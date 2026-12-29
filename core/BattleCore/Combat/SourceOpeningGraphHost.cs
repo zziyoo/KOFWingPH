@@ -69,6 +69,7 @@ public sealed class SourceOpeningGraphHost
         Need((walk==null||body.WinObserver!=null)&&(normal==null||walk!=null)&&(contact==null||normal!=null),"Walk/normal requires the linked control graph.");
         Need((normal?.NearLightLinked==true)==(contact?.NearLightLinked==true)&&(!(normal?.NearLightLinked==true)||continuation),"Unproved near-light source body/geometry binding.");
         Need((normal?.KickLightLinked==true)==(contact?.KickLightLinked==true)&&(normal?.KickLightLinked==true)==(recovery?.LowLinked==true),"Unproved kick-light low receiver binding.");
+        Need((normal?.FarKickLinked==true)==(contact?.FarKickLinked==true),"Unproved far kick source geometry binding.");
     }
     private SourceOrderedOpeningInputSession Fresh(int seed)
     {
@@ -97,8 +98,8 @@ public sealed class SourceOpeningGraphHost
         Need(g.RecoveryProgram==null||recovery&&thaw,"Foreign recovery marker.");
         bool continuation=g.ContinuationProgram==ContinuationFingerprint;
         Need(g.ContinuationProgram==null||continuation&&recovery,"Foreign continuous source marker.");
-        bool kick=g.GroundBodyProgram==SourceOpeningNormalProgram.KickLightFingerprint;bool near=kick||g.GroundBodyProgram==SourceOpeningNormalProgram.NearLightFingerprint;
-        bool Light(int state)=>SourceOpeningNormalProgram.IsLightState(state,near,kick);
+        bool farKick=g.GroundBodyProgram==SourceOpeningNormalProgram.FarKickFingerprint;bool kick=SourceOpeningNormalProgram.KickMarker(g.GroundBodyProgram);bool near=SourceOpeningNormalProgram.NearMarker(g.GroundBodyProgram);
+        bool Light(int state)=>SourceOpeningNormalProgram.IsLightState(state,near,kick,farKick);
         bool bodyLinked=g.GroundBodyProgram==SourceGroundNormalBodyProgram.Fingerprint||near;
         Need(g.GroundBodyProgram==null||bodyLinked&&continuation&&c.Roots is {Length:2},"Foreign general body marker.");
         for(int i=0;i<2;i++){
@@ -116,7 +117,7 @@ public sealed class SourceOpeningGraphHost
         Need(g.ThawProgram==null||thaw&&freeze,"Foreign source thaw marker.");
         int age=paid?frame-hit!.Tick-1:0;bool recovered=recovery&&age>13;
         Need((g.RecoveryAux!=null)==recovered,"Unproved recovery auxiliary boundary.");
-        Need((g.FreezeProgram==null||freeze&&payment)&&(!paid||age>=1&&age<=(recovery?24:thaw?13:freeze?11:1)),"Unproved source pause age or marker.");
+        Need((g.FreezeProgram==null||freeze&&payment)&&(!paid||age>=1&&age<=(recovery?(farKick?SourceOpeningNormalProgram.TerminalAge(hit!):24):thaw?13:freeze?11:1)),"Unproved source pause age or marker.");
         Need((g.PaymentProgram==null||payment&&contactLane)&&(!paid||payment),"Foreign source payment lane.");
         if(payment&&hit!=null)Need(hit.AttackerSeat is 0 or 1&&hit.ReceiverSeat==1-hit.AttackerSeat&&hit.HitDef!=null&&hit.HitDef.Pause is {Length:2}&&hit.Geometry!=null&&float.IsFinite(hit.AttackMultiplier)&&hit.AttackMultiplier>0&&float.IsFinite(hit.FinalDefense)&&hit.FinalDefense>0,"Malformed payment contact ledger.");
         Need((g.PaymentAux!=null)==(payment&&hit!=null),"Foreign source payment auxiliary ledger.");
@@ -133,7 +134,7 @@ public sealed class SourceOpeningGraphHost
             c.CtrlTime==2&&c.InitialIntro==5&&c.InitialSeed==g.Random.InitialSeed&&c.Seed==g.Random.Seed&&
             g.Random.InitialSeed>0&&g.Random.InitialSeed<int.MaxValue&&g.Random.Draws==6L*frame+Math.Min(frame,2)*2+(normal?g.Roots.Sum(r=>r.Normal!.Draws):0)-3L*Math.Min(age,11)+(recovered?1:0)&&
             queue.Program!=null&&queue.Limit==56&&queue.SourceSeats!=null&&queue.Roots!=null&&queue.Actors!=null&&queue.Order!=null&&queue.SourceSeats.SequenceEqual(new[]{0,1})&&queue.Roots.Count==2&&queue.Roots.GetValueOrDefault(0)==56&&queue.Roots.GetValueOrDefault(1)==57&&
-            c.Roots is {Length:2}&&c.Roots.All(x=>x!=null)&&c.Roots.Select(x=>x.Seat).SequenceEqual(new[]{0,1})&&c.Roots.Select(x=>x.Id).SequenceEqual(new[]{56,57})&&c.Roots.All(r=>hit!=null&&r.Seat==hit.ReceiverSeat?(recovered?age==24?r.State==0&&r.Ctrl:r.State==5001&&!r.Ctrl:r.State==5000&&!r.Ctrl):(normal||!Light(r.State))&&r.Ctrl==(c.Intro==0&&(!normal||!Light(r.State)))&&(!r.Ctrl||r.State==0||walking&&r.State==20)),
+            c.Roots is {Length:2}&&c.Roots.All(x=>x!=null)&&c.Roots.Select(x=>x.Seat).SequenceEqual(new[]{0,1})&&c.Roots.Select(x=>x.Id).SequenceEqual(new[]{56,57})&&c.Roots.All(r=>hit!=null&&r.Seat==hit.ReceiverSeat?(recovered?age>=24?r.State==0&&r.Ctrl:r.State==5001&&!r.Ctrl:r.State==5000&&!r.Ctrl):(normal||!Light(r.State))&&r.Ctrl==(c.Intro==0&&(!normal||!Light(r.State)))&&(!r.Ctrl||r.State==0||walking&&r.State==20)),
             "Unproved quiet mirror checkpoint clock.");
         bool linked=s.Session.WinObserver==SourceOpeningWinObserverProgram.Fingerprint;
         Need((s.Session.WinObserver==null||linked)&&((c.Intro>0&&g.ControlFrame==null)||(linked&&c.Intro==0&&g.ControlFrame is int grant&&grant>0&&grant<=frame&&frame-grant<=(near?48:recovery?35:normal?30:12))),"Unproved source graph control handoff.");
@@ -164,7 +165,7 @@ public sealed class SourceOpeningGraphHost
                 Need(contactLane?distance>(near?35:46)&&distance<(recovered?160:79):distance>79&&distance<230,"Unproved checkpoint collision/whiff geometry.");}
             foreach(var root in c.Roots){var h=g.Roots[root.Seat].Normal!.HitDef;
                 Need((h!=null)==(Light(root.State)&&root.Air>=SourceOpeningNormalProgram.Startup(root.State)+1),"Unproved checkpoint HitDef lifetime.");
-                if(h!=null)Need(h.Attr==65&&h.HitFlag==23&&h.GuardFlag==3&&h.Damage>=0&&h.GetPower>=0&&h.GivePower>=0&&h.GuardDamage==0&&h.Pause is {Length:2}&&h.GuardPause is {Length:2}&&(h.GroundType==1||kick&&root.State==235&&h.GroundType==2)&&h.Slide==9&&h.HitTime==9&&h.GroundVel is {Length:3}&&h.GroundVel.All(float.IsFinite)&&h.AirVel is {Length:3}&&h.AirVel.All(float.IsFinite)&&h.Id==10,"Foreign checkpoint source HitDef.");
+                if(h!=null)Need(h.Attr==65&&h.HitFlag==23&&h.GuardFlag==3&&h.Damage>=0&&h.GetPower>=0&&h.GivePower>=0&&h.GuardDamage==0&&h.Pause is {Length:2}&&h.GuardPause is {Length:2}&&(h.GroundType==1||(kick&&root.State==235||farKick&&root.State==230)&&h.GroundType==2)&&h.Slide==9&&h.HitTime==9&&h.GroundVel is {Length:3}&&h.GroundVel.All(float.IsFinite)&&h.AirVel is {Length:3}&&h.AirVel.All(float.IsFinite)&&h.Id==10,"Foreign checkpoint source HitDef.");
             }
         }
         if(hit!=null){
@@ -181,12 +182,12 @@ public sealed class SourceOpeningGraphHost
     }
     private static void ValidateContinuation(SourceOpeningGraphState g,int frame)
     {
-        bool kick=g.GroundBodyProgram==SourceOpeningNormalProgram.KickLightFingerprint;bool near=kick||g.GroundBodyProgram==SourceOpeningNormalProgram.NearLightFingerprint;bool Light(int s)=>SourceOpeningNormalProgram.IsLightState(s,near,kick);
+        bool farKick=g.GroundBodyProgram==SourceOpeningNormalProgram.FarKickFingerprint;bool kick=SourceOpeningNormalProgram.KickMarker(g.GroundBodyProgram);bool near=SourceOpeningNormalProgram.NearMarker(g.GroundBodyProgram);bool Light(int s)=>SourceOpeningNormalProgram.IsLightState(s,near,kick,farKick);
         var history=g.ContinuationAux!;var first=history.FirstTerminal;
         Need(first!=null&&first.ContinuationAux==null&&first.ContinuationProgram==ContinuationFingerprint&&first.Contact is {Paid:true,Targets:{Length:0}}&&first.RecoveryAux!=null,"Unproved first completed source contact archive.");
         int start=first.Session.Persistent!.Tick;
         ValidateEnvelope(first,start);
-        Need(first.Contact!.Tick+25==start&&frame>start&&frame<=420&&g.ControlFrame==first.ControlFrame&&g.Random.InitialSeed==first.Random.InitialSeed,"Unproved continuity interval.");
+        Need(first.Contact!.Tick+SourceOpeningNormalProgram.TerminalAge(first.Contact)+1==start&&frame>start&&frame<=420&&g.ControlFrame==first.ControlFrame&&g.Random.InitialSeed==first.Random.InitialSeed,"Unproved continuity interval.");
         var c=g.Session.Persistent!;var queue=g.Session.Session.Queue;var hit=g.Contact;
         Need(hit==null||hit.AttackerSeat is 0 or 1&&hit.ReceiverSeat==1-hit.AttackerSeat&&hit.HitDef!=null&&hit.HitDef.Pause is {Length:2}&&hit.Geometry!=null&&hit.Tick>=start&&float.IsFinite(hit.AttackMultiplier)&&hit.AttackMultiplier>0&&float.IsFinite(hit.FinalDefense)&&hit.FinalDefense>0,"Malformed continuous contact ledger.");
         bool paid=hit?.Paid==true;int age=paid?frame-hit!.Tick-1:0;
@@ -194,7 +195,7 @@ public sealed class SourceOpeningGraphHost
         var finished=history.SecondTerminal;
         if(finished!=null){
             Need(hit==null&&finished.ContinuationAux is {SecondTerminal:null,SecondAnchor:not null} fHistory&&finished.Contact is {Paid:true,Targets:{Length:0}}&&finished.RecoveryAux!=null&&JsonSerializer.Serialize(fHistory.FirstTerminal)==JsonSerializer.Serialize(first)&&JsonSerializer.Serialize(fHistory.SecondAnchor)==JsonSerializer.Serialize(history.SecondAnchor),"Unproved completed second contact archive.");
-            Need(finished.Session.Persistent!.Tick==finished.Contact!.Tick+25&&finished.Session.Persistent.Tick<frame&&finished.Random.InitialSeed==g.Random.InitialSeed,"Unproved second terminal identity.");
+            Need(finished.Session.Persistent!.Tick==finished.Contact!.Tick+SourceOpeningNormalProgram.TerminalAge(finished.Contact)+1&&finished.Session.Persistent.Tick<frame&&finished.Random.InitialSeed==g.Random.InitialSeed,"Unproved second terminal identity.");
             ValidateEnvelope(finished,finished.Session.Persistent.Tick);
         }
         Need(c.Tick==frame&&queue.Tick==frame&&c.CtrlTime==2&&c.InitialIntro==5&&c.Intro==0&&c.Seed==g.Random.Seed&&c.InitialSeed==g.Random.InitialSeed&&c.Normal==SourceOpeningNormalProgram.Fingerprint&&c.Walk==SourceOpeningWalkProgram.Fingerprint&&g.ContactProgram==SourceOpeningContactProgram.Fingerprint&&g.PaymentProgram==PaymentFingerprint&&g.FreezeProgram==FreezeFingerprint&&g.ThawProgram==ThawFingerprint&&g.RecoveryProgram==RecoveryFingerprint,"Unproved continued source graph bindings.");
@@ -202,7 +203,7 @@ public sealed class SourceOpeningGraphHost
         Need(g.Roots.All(r=>r!=null&&r.Normal!=null)&&g.Roots.Sum(r=>r.Normal!.Entries) is >=1 and <=2&&g.Random.Draws==6L*frame+Math.Min(frame,2)*2+g.Roots.Sum(r=>r.Normal!.Draws)-33+1-3L*Math.Min(age,11)+(recovered?1:0)-(finished!=null?32:0),"Unproved cumulative source draw clock.");
         g.Random.Validate();
         var second=history.SecondAnchor;
-        Need((second!=null)==(paid||finished!=null)&&(g.RecoveryAux!=null)==recovered&&(g.PaymentAux!=null)==(hit!=null)&&(!paid||age is >=1 and <=24),"Unproved continuous settlement archives.");
+        Need((second!=null)==(paid||finished!=null)&&(g.RecoveryAux!=null)==recovered&&(g.PaymentAux!=null)==(hit!=null)&&(!paid||age>=1&&age<=(farKick?SourceOpeningNormalProgram.TerminalAge(hit!):24)),"Unproved continuous settlement archives.");
         if(paid){
             Need(second!.ContinuationAux is {SecondAnchor:null} prior&&second.Contact is {Paid:false} secondHit&&secondHit.Tick==hit!.Tick&&secondHit.AttackerSeat==hit.AttackerSeat&&second.Random.InitialSeed==g.Random.InitialSeed&&JsonSerializer.Serialize(prior.FirstTerminal)==JsonSerializer.Serialize(first),"Unproved second immutable initial contact.");
             ValidateEnvelope(second,hit!.Tick+1);
@@ -257,14 +258,14 @@ public sealed class SourceOpeningGraphHost
         var expected=original with{MoveContact=contact,ReceiverHitTime=Math.Max(-1,22-age),HitCount=attackReturned?0:1,HitDefTargets=attackReturned?[]:original.HitDefTargets,Targets=receiverReturned?[]:original.Targets,TargetedBy=receiverReturned?[]:original.TargetedBy};
         Need(JsonSerializer.Serialize(h)==JsonSerializer.Serialize(expected),"Unproved evolved contact ledger.");
         var sourceRandom=new SourceRandomFrame(a.Anchor.Random);for(int i=0;i<6;i++)sourceRandom.NextRange(0,999);bool dust=sourceRandom.NextRange(0,999)<=350;
-        Need(a.DustAge==(dust?(int?)(age-14):null)&&a.ReceiverMask!=null&&a.ReceiverMask.SequenceEqual(receiverReturned?new[]{1,7,1}:new[]{0,0,0}),"Unproved recovery effects or mask.");
+        Need(a.DustAge==(dust?(int?)(age-14):null)&&a.ReceiverMask!=null&&a.ReceiverMask.SequenceEqual(age==24?new[]{1,7,1}:new[]{0,0,0}),"Unproved recovery effects or mask.");
         var rm=a.Anchor.Roots[h.ReceiverSeat].Motion!;float vx=original.ReceiverHitVelX*Facing(h.ReceiverSeat),x=rm.X;
         for(int t=0;t<=Math.Min(age-14,9);t++){if(t>=9)vx*=.6f;x+=vx*Facing(h.ReceiverSeat);vx*=.85f;if(Math.Abs(vx)<1)vx=0;}
         if(receiverReturned)vx=0;
         Need(g.Roots[h.ReceiverSeat].Motion==new SourceOpeningGroundMotion(x,vx)&&g.Roots[h.AttackerSeat].Motion==a.Anchor.Roots[h.AttackerSeat].Motion,"Unproved recovery motion from contact anchor.");
         var ac=g.Session.Persistent!.Roots[h.AttackerSeat];var rc=g.Session.Persistent.Roots[h.ReceiverSeat];
         Need(attackReturned?ac.State==0&&ac.Time==age-returnAge+1&&ac.Air==ac.Time:ac.State==h.Geometry.AttackAnim&&ac.Time==age-h.HitDef.Pause[0]+h.Geometry.AttackAir+1&&ac.Air==ac.Time,"Unproved attacker return clock.");
-        Need(receiverReturned?rc.State==0&&rc.Time==1&&rc.Air==1:rc.State==5001&&rc.Time==age-13&&(rc.Time<=5?rc.Anim==SourceOpeningNormalProgram.ReceiveAnim(h)&&rc.Air==rc.Time:rc.Anim==SourceOpeningNormalProgram.ReceiveAnim(h)+5&&rc.Air==rc.Time-5),"Unproved receiver recovery clock.");
+        Need(receiverReturned?rc.State==0&&rc.Time==age-23&&rc.Air==age-23:rc.State==5001&&rc.Time==age-13&&(rc.Time<=5?rc.Anim==SourceOpeningNormalProgram.ReceiveAnim(h)&&rc.Air==rc.Time:rc.Anim==SourceOpeningNormalProgram.ReceiveAnim(h)+5&&rc.Air==rc.Time-5),"Unproved receiver recovery clock.");
     }
     private static int PendingRed(SourceOpeningContactPending h)=>checked((int)Math.Round((int)(0.75f*h.HitDef.Damage)*(double)h.AttackMultiplier/h.FinalDefense,MidpointRounding.AwayFromZero));
     private static float StartX(int seat)=>seat==0?-StartOffset:StartOffset;
@@ -283,14 +284,15 @@ public sealed class SourceOpeningGraphHost
         Need(before.ThawProgram==(_thaw?ThawFingerprint:null),"Foreign source thaw marker.");
         Need(before.FreezeProgram==(_freeze?FreezeFingerprint:null),"Foreign source freeze marker.");
         Need(before.PaymentProgram==(_payment?PaymentFingerprint:null),"Foreign linked source payment marker.");
-        Need(before.Contact==null||_continuation&&(before.ContinuationAux==null||before.ContinuationAux.SecondTerminal==null)&&before.Contact.Paid&&before.Contact.Targets.Length==0||_payment&&(!before.Contact.Paid||_freeze&&(before.Contact.AttackerHitPause>0||_thaw&&before.Contact.ReceiverHitShake>0||_recovery!=null&&before.Contact.Targets.Length==1)),"Unlinked next source hitpause/payment step after pending contact.");
+        bool tail=before.Contact is {Paid:true,Targets:{Length:0},HitCount:1}&&_normal?.FarKickLinked==true&&before.Contact.Geometry.AttackAnim==230;
+        Need(tail||before.Contact==null||_continuation&&(before.ContinuationAux==null||before.ContinuationAux.SecondTerminal==null)&&before.Contact.Paid&&before.Contact.Targets.Length==0||_payment&&(!before.Contact.Paid||_freeze&&(before.Contact.AttackerHitPause>0||_thaw&&before.Contact.ReceiverHitShake>0||_recovery!=null&&before.Contact.Targets.Length==1)),"Unlinked next source hitpause/payment step after pending contact.");
         var history=before.ContinuationAux;
-        bool archiveFirst=_continuation&&history==null&&before.Contact is {Paid:true,Targets:{Length:0}};
+        bool archiveFirst=!tail&&_continuation&&history==null&&before.Contact is {Paid:true,Targets:{Length:0}};
         if(archiveFirst)history=new(before);
-        bool archiveSecond=_continuation&&!archiveFirst&&history is {SecondTerminal:null,SecondAnchor:not null}&&before.Contact is {Paid:true,Targets:{Length:0}};
+        bool archiveSecond=!tail&&_continuation&&!archiveFirst&&history is {SecondTerminal:null,SecondAnchor:not null}&&before.Contact is {Paid:true,Targets:{Length:0}};
         if(archiveSecond)history=history! with{SecondTerminal=before};
         bool continuing=history!=null;
-        Need(!continuing||archiveFirst||archiveSecond||before.Contact==null||!before.Contact.Paid||before.Contact.Targets.Length>0,"Unlinked next second source contact continuation.");
+        Need(tail||!continuing||archiveFirst||archiveSecond||before.Contact==null||!before.Contact.Paid||before.Contact.Targets.Length>0,"Unlinked next second source contact continuation.");
         var payment=archiveFirst||archiveSecond?null:before.Contact;
         if(continuing&&payment is {Paid:false})history=history! with{SecondAnchor=before};
         bool recovering=_recovery!=null&&payment is {Paid:true,ReceiverHitShake:0};
@@ -300,7 +302,7 @@ public sealed class SourceOpeningGraphHost
         bool Paying(int ss)=>payment!=null&&payment.AttackerSeat==ss;
         bool Paused(int ss)=>Paying(ss)&&payment!.AttackerHitPause>0;
         int Target(int ss)=>Paying(ss)?payment!.Targets.Length:0;
-        bool Hit(int ss)=>payment!=null&&payment.ReceiverSeat==ss&&recoveryReceipt?.Returned!=true;
+        bool Hit(int ss)=>payment!=null&&payment.ReceiverSeat==ss&&!tail&&recoveryReceipt?.Returned!=true;
         int Contact(int ss)=>Paying(ss)?payment!.MoveContact:0;
         bool HitOver(int ss)=>!Hit(ss)||recovering&&(recoveryReceipt?.HitTime??payment!.ReceiverHitTime)<0;
         bool ShakeOver(int ss)=>!Hit(ss)||payment!.ReceiverHitShake==0;
@@ -413,7 +415,7 @@ public sealed class SourceOpeningGraphHost
                 if(a.Source==30000)s.DetectorBody(a.Id,phase);
                 else{
                     Need(_body.OwnsBody(a.Source),"Unlinked source helper body.");
-                    bodies.Add(s.RunBody(a.Id,new(phase,r.Palette,c.State,"S",Move(seat),true,HitOver(seat),r.Life,1000,X(seat),p.State,p.Time,Move(other),pr.Life,X(other),[],r.Power,null,"Terry Bogard","ikaruga",_walk!=null,_normal!=null,_payment,_recovery!=null,_normal?.NearLightLinked==true,_normal?.KickLightLinked==true)));
+                    bodies.Add(s.RunBody(a.Id,new(phase,r.Palette,c.State,"S",Move(seat),true,HitOver(seat),r.Life,1000,X(seat),p.State,p.Time,Move(other),pr.Life,X(other),[],r.Power,null,"Terry Bogard","ikaruga",_walk!=null,_normal!=null,_payment,_recovery!=null,_normal?.NearLightLinked==true,_normal?.KickLightLinked==true,_normal?.FarKickLinked==true)));
                 }
             }
         });
@@ -454,7 +456,12 @@ public sealed class SourceOpeningGraphHost
             aux=aux with{SparkTime=aux.SparkTime+1,AttackMaskTime=paused?1:0,AttackMaskFlag=paused?7:0};
             pending=payment with{ReceiverHitShake=payment.ReceiverHitShake-1,AttackerHitPause=Math.Max(0,payment.AttackerHitPause-1),MoveContact=payment.MoveContact+(paused?0:1),ReceiverHitTime=payment.ReceiverHitTime-(payment.ReceiverHitShake==1?1:0)};
         }
-        if(recovering){
+        if(tail){
+            Need(payment!=null&&recoveryAux!=null&&aux!=null&&snapshot.Persistent!.Roots.All(r=>r.State==0&&r.Ctrl),"Unproved asymmetric far-kick terminal.");
+            pending=payment with{MoveContact=0,HitCount=0,HitDefTargets=[]};
+            recoveryAux=recoveryAux with{DustAge=recoveryAux.DustAge is int dust?dust+1:null,ReceiverMask=[0,0,0]};
+        }
+        else if(recovering){
             Need(payment!=null&&recoveryReceipt!=null&&recoveryAux!=null&&aux!=null,"Unproved owned ground recovery result.");
             var ac=snapshot.Persistent!.Roots[payment.AttackerSeat];bool returned=ac.State==0;
             pending=payment with{MoveContact=returned?0:payment.MoveContact+1,ReceiverHitTime=recoveryReceipt.HitTime,HitCount=returned?0:1,HitDefTargets=returned?[]:payment.HitDefTargets,Targets=recoveryReceipt.Returned?[]:payment.Targets,TargetedBy=recoveryReceipt.Returned?[]:payment.TargetedBy};

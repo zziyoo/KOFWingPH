@@ -129,9 +129,9 @@ public sealed class SourceOpeningRootNegativeOneProgram
             bank.Vars[slot]=val;writes.Add(new(index,slot,val));
         }
         for(int i=0;i<86;i++){
-            if(host.NormalLinked&&(i==67||host.NearNormalLinked&&i==66||host.KickNormalLinked&&i==70)){if(!Guard(i))continue;
-                Need(f.State==0&&f.Ctrl&&f.Move=="I"&&input.Vars[59]==-1&&(i==70?f.P2BodyX<=28&&commands.Contains("a"):(i==66?f.P2BodyX<=16:f.P2BodyX>16)&&commands.Contains("x")),"Unproved original far normal transfer.");
-                int target=int.Parse(_rows[i].GetProperty("params").EnumerateArray().Single(x=>x[0].GetString()=="value")[1].GetString()!);Need(host.OwnsNormal(target),"Unlinked source-selected state");fired.Add(i);var early=host.Queue.NegativeSelectedLight(id,target,host.NearNormalLinked,host.KickNormalLinked);return new(bank,target,0,f.Anim,f.Elem[1],f.AnimTime,f.Ctrl,f.Seed,visited,fired.ToArray(),writes.ToArray(),early);
+            if(host.NormalLinked&&(i==67||host.NearNormalLinked&&i==66||host.KickNormalLinked&&i==70||host.FarKickLinked&&i==71)){if(!Guard(i))continue;
+                Need(f.State==0&&f.Ctrl&&f.Move=="I"&&input.Vars[59]==-1&&(i is 70 or 71?(i==70?f.P2BodyX<=28:f.P2BodyX>28)&&commands.Contains("a"):(i==66?f.P2BodyX<=16:f.P2BodyX>16)&&commands.Contains("x")),"Unproved original far normal transfer.");
+                int target=int.Parse(_rows[i].GetProperty("params").EnumerateArray().Single(x=>x[0].GetString()=="value")[1].GetString()!);Need(host.OwnsNormal(target),"Unlinked source-selected state");fired.Add(i);var early=host.Queue.NegativeSelectedLight(id,target,host.NearNormalLinked,host.KickNormalLinked,host.FarKickLinked);return new(bank,target,0,f.Anim,f.Elem[1],f.AnimTime,f.Ctrl,f.Seed,visited,fired.ToArray(),writes.ToArray(),early);
             }Row(i);
         }
         bool creates=Guard(86);if(creates)fired.Add(86);bool copies=false;
