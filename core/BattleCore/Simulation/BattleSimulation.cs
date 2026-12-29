@@ -398,6 +398,8 @@ public sealed partial class BattleSimulation
         public bool MoveStartedThisFrame;
         public CommandMatch? StartedMatch;
         public FixedPoint KnockbackFriction;
+        // Transient, actual ground reaction movement of this tick only.
+        public FixedPoint GroundKnockbackStep;
         public int LandingKnockdownFrames;
         public int LandingWakeupFrames;
         public int MoveElapsedFrames;
@@ -1080,6 +1082,7 @@ public sealed partial class BattleSimulation
 
             // 3) 运动（D65 地面步行 / D69 空中积分）。
             FixedPoint x = fighter.PositionX;
+            FixedPoint groundKnockbackStep = FixedPoint.Zero;
             FixedPoint y = fighter.PositionY;
             FixedPoint vx = FixedPoint.Zero;
             FixedPoint guardWalkMomentum = FixedPoint.Zero;
@@ -1287,6 +1290,7 @@ public sealed partial class BattleSimulation
                     if (reaction is not null && logic == FighterLogicState.Hitstun && stunRemaining == 1)
                         speed *= reaction.LastHitStepScale;
                     x = fighter.PositionX + speed;
+                    groundKnockbackStep = speed;
                     FixedPoint friction = fighter.KnockbackFriction;
                     FixedPoint? crouchRetention = logic == FighterLogicState.Blockstun && resolved.Down
                         ? reaction?.CrouchGuardVelocityRetention
@@ -1447,6 +1451,7 @@ public sealed partial class BattleSimulation
                 MoveStartedThisFrame = tick.ConsumedMatch is not null || scopedTransition,
                 StartedMatch = tick.ConsumedMatch,
                 KnockbackFriction = knockbackFriction,
+                GroundKnockbackStep = groundKnockbackStep,
                 LandingKnockdownFrames = landingKnockdown,
                 LandingWakeupFrames = landingWakeup,
                 MoveElapsedFrames = logic == FighterLogicState.Landing ? 0 : tick.MoveElapsedFrames,
@@ -1518,35 +1523,66 @@ public sealed partial class BattleSimulation
         FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations,effectFrame,targets,!roundOutroPending,superPauseRequest?.IsActive==true,random,globalFrame?.EntryAir,nativeBoundarySeeds) : null;
 
         // ── 第 3 阶段：场地边界（D70）——双方候选统一钳制（含空中）。
-        // E5 板边击退：地面受击/防御者撞墙时，把被钳制掉的位移转给当前招式的攻击方，
-        // 双方分离距离保持不变，表现为攻击方被向后推开（不再需要贴墙抖动）。
-        for (int i = 0; i < candidates.Length; i++)
+        if (_roster.UsePerFrameWallKnockbackTransfer)
         {
-            FixedPoint rawX = candidates[i].PositionX;
-            FixedPoint clampedX = _stage.ClampX(rawX);
-            candidates[i].PositionX = clampedX;
-            if (!_wallKnockbackTransfer || rawX == clampedX)
-                continue;
+            // Transfer only the part of this tick's actual ground reaction step
+            // that the wall prevented. No motion ID, contact stamp or active
+            // attack lifetime is required. Airborne attackers discard that tick.
+            // Resolve both wall clamps first, then apply both transfers once.
+            Span<FixedPoint> transfers = stackalloc FixedPoint[2];
+            transfers.Clear();
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                FixedPoint rawX = candidates[i].PositionX;
+                FixedPoint clampedX = _stage.ClampX(rawX);
+                candidates[i].PositionX = clampedX;
+                FixedPoint lost = rawX - clampedX;
+                FixedPoint step = candidates[i].GroundKnockbackStep;
+                FixedPoint blocked = step > FixedPoint.Zero && lost > FixedPoint.Zero
+                    ? (lost < step ? lost : step)
+                    : step < FixedPoint.Zero && lost < FixedPoint.Zero
+                        ? (lost > step ? lost : step)
+                        : FixedPoint.Zero;
+                int attacker = 1 - i;
+                if (blocked != FixedPoint.Zero && !IsAirborneCandidate(candidates[attacker]))
+                    transfers[attacker] -= blocked;
+            }
+            for (int i = 0; i < candidates.Length; i++)
+                candidates[i].PositionX = _stage.ClampX(candidates[i].PositionX + transfers[i]);
+        }
+        else
+        {
+            // Historical replay retains the original E5 standing-normal rule.
+            // E5 板边击退：地面受击/防御者撞墙时，把被钳制掉的位移转给当前招式的攻击方，
+            // 双方分离距离保持不变，表现为攻击方被向后推开（不再需要贴墙抖动）。
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                FixedPoint rawX = candidates[i].PositionX;
+                FixedPoint clampedX = _stage.ClampX(rawX);
+                candidates[i].PositionX = clampedX;
+                if (!_wallKnockbackTransfer || rawX == clampedX)
+                    continue;
 
-            FighterState defenderBefore = state.Fighters[i];
-            if (defenderBefore.LogicState is not (FighterLogicState.Hitstun or FighterLogicState.Blockstun) ||
-                defenderBefore.PositionY != FixedPoint.Zero || defenderBefore.LastHitAttackStartFrame < 0)
-                continue;
+                FighterState defenderBefore = state.Fighters[i];
+                if (defenderBefore.LogicState is not (FighterLogicState.Hitstun or FighterLogicState.Blockstun) ||
+                    defenderBefore.PositionY != FixedPoint.Zero || defenderBefore.LastHitAttackStartFrame < 0)
+                    continue;
 
-            int attacker = 1 - i;
-            if (frozenThisFrame[attacker])
-                continue;
-            FighterState attackerBefore = state.Fighters[attacker];
-            if (!attackerBefore.IsInMove || attackerBefore.MoveStartedFrame != defenderBefore.LastHitAttackStartFrame ||
-                attackerBefore.MoveId is not string attackMoveId)
-                continue;
+                int attacker = 1 - i;
+                if (frozenThisFrame[attacker])
+                    continue;
+                FighterState attackerBefore = state.Fighters[attacker];
+                if (!attackerBefore.IsInMove || attackerBefore.MoveStartedFrame != defenderBefore.LastHitAttackStartFrame ||
+                    attackerBefore.MoveId is not string attackMoveId)
+                    continue;
 
-            // 只处理地面拳脚（5A–5D）：普通技在板边把攻击方推开；必杀/超必杀保持原行为。
-            MoveDefinition? attackMove = _roster.Fighter(attacker).FindMoveById(attackMoveId);
-            if (attackMove?.CommandId is not ("5A" or "5B" or "5C" or "5D"))
-                continue;
+                // 只处理地面拳脚（5A–5D）：普通技在板边把攻击方推开；必杀/超必杀保持原行为。
+                MoveDefinition? attackMove = _roster.Fighter(attacker).FindMoveById(attackMoveId);
+                if (attackMove?.CommandId is not ("5A" or "5B" or "5C" or "5D"))
+                    continue;
 
-            candidates[attacker].PositionX = _stage.ClampX(candidates[attacker].PositionX - (rawX - clampedX));
+                candidates[attacker].PositionX = _stage.ClampX(candidates[attacker].PositionX - (rawX - clampedX));
+            }
         }
 
         // ── 第 4 阶段：双人最小间距（D71 修订：帧开始顺序约束 + 墙角残差再分配）。

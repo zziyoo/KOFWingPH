@@ -420,7 +420,8 @@ public partial class BattleScene : Node2D
             p1AirTechAnimationFrames: recoveryRules ? AirTechFrames(p1.FighterId) : null,
             p2AirTechAnimationFrames: recoveryRules ? AirTechFrames(p2.FighterId) : null,
             useDirectionalCombatRules: _managed && (!UsesResearchReplayArgs() || HasArg("--directional-combat-rules")),
-            disableAirGuard: _managed && (!UsesResearchReplayArgs() || HasArg("--disable-air-guard")));
+            disableAirGuard: _managed && (!UsesResearchReplayArgs() || HasArg("--disable-air-guard")),
+            usePerFrameWallKnockbackTransfer: _managed && (!UsesResearchReplayArgs() || HasArg("--per-frame-wall-knockback")));
     }
 
     private int? AirTechFrames(string fighterId)

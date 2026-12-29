@@ -58,8 +58,8 @@ internal static class ReplayV29
 
     internal static JsonSerializerOptions ForRoster(FightRoster roster)
     {
-        if (roster.UseDirectionalCombatRules || roster.DisableAirGuard)
-            throw new NotSupportedException("Live directional or no-air-guard rules have no v29 encoding.");
+        if (roster.UseDirectionalCombatRules || roster.DisableAirGuard || roster.UsePerFrameWallKnockbackTransfer)
+            throw new NotSupportedException("Live directional, no-air-guard or wall-knockback rules have no v29 encoding.");
         static bool Passive(FighterDefinition fighter) => fighter.SourceNeutral == null &&
             fighter.Moves.All(m => m.Attacks.Count == 0 && m.Throws.Count == 0 &&
                 m.Projectiles.Count == 0 && m.Reversals.Count == 0 && m.StrikeCapture == null &&
