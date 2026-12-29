@@ -262,7 +262,8 @@ public sealed record FighterAuthoringView(
         projectile.Timeline?.HitSpans.Select(span => new AuthoringProjectileSpan(span.FirstFrame, span.LastFrame,
             ToBox(span.LocalHitbox), ToAttack(span.Hit, 0), span.GuardDamage, span.ContactOnEdge,
             span.LaunchGravity?.ToDouble(), ToLaunchReaction(span.LaunchReaction), ToLaunchReaction(span.AirLaunchReaction),
-            span.ClashHitbox is { } box ? ToBox(box) : null, span.RequiresTargetAheadOfOwner)).ToArray() ?? []);
+            span.ClashHitbox is { } box ? ToBox(box) : null, span.RequiresTargetAheadOfOwner)).ToArray() ?? [])
+        { SourceProjectileId = projectile.SourceProjectileId, SpawnWhenEmpty = projectile.SpawnWhenEmpty?.ToString() };
 
     private static AuthoringBox ToBox(FixedRect rect) => new(
         rect.MinX.ToDouble(), rect.MaxX.ToDouble(), rect.MinY.ToDouble(), rect.MaxY.ToDouble());
@@ -432,7 +433,13 @@ public sealed record AuthoringProjectile(
     double SpeedX, double SpeedY, double? EdgeBound, int HitFirstActiveFrame, int HitLastActiveFrame,
     int HitDamage, int HitGuardDamage, bool HasTimeline, int? MovementFrames, int HitSpanCount,
     bool? ContactOnSpawnFrame, bool? RemoveAfterFirstContact, bool? ProjectileClash,
-    ProjectileInteractionProfile? Interaction = null, AuthoringAttack? Hit = null, AuthoringProjectileSpan[]? HitSpans = null);
+    ProjectileInteractionProfile? Interaction = null, AuthoringAttack? Hit = null, AuthoringProjectileSpan[]? HitSpans = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SourceProjectileId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SpawnWhenEmpty { get; init; }
+}
 
 public sealed record AuthoringProjectileSpan(int FirstFrame, int LastFrame, AuthoringBox LocalHitbox,
     AuthoringAttack Hit, int GuardDamage, bool ContactOnEdge, double? LaunchGravity,

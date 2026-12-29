@@ -67,7 +67,10 @@ def fixed_margin(row):
 
 
 def validate_shot(entry):
-    keys(entry, ('state', 'projId', 'projAnim', 'clashBoxSource', 'interaction'), ('edgeBoundSource',))
+    keys(entry, ('state', 'projId', 'projAnim', 'clashBoxSource', 'interaction'), ('edgeBoundSource', 'countSource'))
+    if 'countSource' in entry:
+        require(entry['countSource'] == 'ownerAtFrameStart', 'unsupported countSource')
+        bounded(entry, 'projId', 1)
     if 'edgeBoundSource' in entry:
         require(entry['edgeBoundSource'] == 'matchedFixedBounds', 'unsupported edgeBoundSource')
     bounded(entry, 'projAnim')
@@ -143,6 +146,7 @@ class ProjectileReview:
                 mapping[selector] = entry
         require(self.shots or self.responses, 'empty interaction review')
         self.states = set(self.responses) | {state for state, _ in self.shots}
+        self.track_ids = any('countSource' in entry for entry in self.shots.values())
         self.fixed_states = {state for (state, _), entry in self.shots.items() if 'edgeBoundSource' in entry}
         self.linked = receipt['linked']
         self.air = source_lines(air)
@@ -269,6 +273,8 @@ class ProjectileReview:
                                 ages=[[s['firstFrame'], s['lastFrame']] for s in spans]))
         if 'edgeBoundSource' in entry:
             self.linked[-1].update(edgeBoundSource=entry['edgeBoundSource'], edgeBound=edge['numerator'])
+        if 'countSource' in entry:
+            self.linked[-1].update(countSource=entry['countSource'], spawnWhenEmpty=shot['spawnWhenEmpty'])
 
     def finish(self, fighter, binding, report):
         for selector in [*self.shots, *self.responses]:

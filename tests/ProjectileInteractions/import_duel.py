@@ -29,12 +29,14 @@ CASES = {
     "bounds-mirror": [],
     "timing": [],
     "timing-mirror": [],
+    "count": [],
+    "count-mirror": [],
     "return-last": [(41, "Reflected", 1, 0), (59, "Hit", 1, 60)],
     "return-last-mirror": [(41, "Reflected", 0, 0), (59, "Hit", 0, 60)],
     "return-expired": [(41, "Reflected", 1, 0)],
     "return-expired-mirror": [(41, "Reflected", 0, 0)],
 }
-HIGH_CASES = {"bounds", "bounds-mirror", "timing", "timing-mirror"}
+HIGH_CASES = {"bounds", "bounds-mirror", "timing", "timing-mirror", "count", "count-mirror"}
 RETURN_TTL = {"return-last": 36, "return-last-mirror": 36, "return-expired": 35, "return-expired-mirror": 35}
 
 
@@ -83,6 +85,12 @@ def import_fighter(folder, seat, case):
             rules["projectiles"][0]["edgeBoundSource"] = "matchedFixedBounds"
             if case.startswith("timing"):
                 script = timed_pair(script, rules)
+            elif case.startswith("count"):
+                script = script.replace("trigger1 = animelem = 2",
+                                        "triggerall = NumProjID(9) = 0\ntrigger1 = AnimElem = 3, >= 1", 1)
+                script = script.replace("projremovetime = 90", "projremovetime = 3")
+                rules["projectiles"][0]["countSource"] = "ownerAtFrameStart"
+                policy["projectileMaxAlive"] = 2  # The capacity alone would allow overlapping shots.
         archive = folder / f"probe-{seat}.zip"
         with zipfile.ZipFile(archive, "w") as z:
             z.writestr("probe.def", "[Files]\ncmd=source.cmd\nanim=probe.air\n")
@@ -149,6 +157,8 @@ def verify(log, case, expected):
     caster = int(case.endswith("mirror"))
     bounds = case in HIGH_CASES
     timing = case.startswith("timing")
+    count = case.startswith("count")
+    lifetime = 3 if count else 12 if timing else RETURN_TTL.get(case, 90)
     end, outcome, owner, damage = expected[-1] if expected else (0, "Miss", caster, 0)
     clash = outcome == "Clash"
     paid = outcome == "Hit"
@@ -160,22 +170,23 @@ def verify(log, case, expected):
 
     def wave(age, origin, credit, x, entity_id=1, proj_id=9):
         # Raw Q16.16 coordinates. Source identity never flips.
-        lifetime = 12 if timing else RETURN_TTL.get(case, 90)
         return (f"{entity_id},{credit},WaveProbe{origin}Projectile{proj_id},WaveProbe{origin}State200,"
                 f"{x * 65536},{(150 if bounds else 60) * 65536},{(6 if credit == 0 else -6) * 65536},0,{lifetime - age}")
 
-    if timing:
+    if timing or count:
         casts = re.findall(r"Frame = (\d+), EventId = \d+, Type = MoveStarted, SourceFighterId = (\d), "
                            r"TargetFighterId = \d, MoveId = WaveProbe\dState200,", log)
         check("single cast", casts, [("19", str(caster))])
-        # F19 + 7 and F19 + 10 commit at states 27 and 30. The first displacement
-        # already counts at age zero, so each wave starts at ±(121 - 39 - 6).
+        # The one-shot pair uses ticks 7 and 10. NumProjID instead sees the expiring
+        # shot at frame start, so states 30 and 34 are empty. Tick 16 ends the window.
+        births = ((27, 1, 9), (31, 2, 9), (35, 3, 9)) if count else ((27, 1, 9), (30, 2, 10))
+        # The first displacement counts at age zero. Each wave starts at ±(121 - 39 - 6).
         sign = 1 if caster == 0 else -1
         for state in range(19, 91):
             live = []
-            for birth, entity, projectile in ((27, 1, 9), (30, 2, 10)):
+            for birth, entity, projectile in births:
                 age = state - birth
-                if 0 <= age < 12:
+                if 0 <= age < lifetime:
                     live.append(wave(age, caster, caster, sign * (-76 + 6 * age), entity, projectile))
             check(f"state {state}", states[state], live)
     elif bounds:

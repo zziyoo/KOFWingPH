@@ -17,7 +17,7 @@ import zipfile
 
 from .air import parse_air
 from . import projectile_interactions as interactions
-from .projectile_timing import finite_prefix, launch_tick
+from .projectile_timing import counted_launch, finite_prefix, launch_tick
 from .state200 import read_sections, collision_boxes
 
 # Shared by static lowering and the read-only source inventory. Keep the
@@ -406,11 +406,19 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                 try:
                     row = fields(controller)
                     kind = row['type'].lower()
-                    selected = (review is not None and kind == 'projectile' and
-                                (number_, integer(row['projid'])) in review.shots)
+                    selector = None
+                    count_gate = None
+                    if review is not None and kind == 'projectile':
+                        pid = integer(row['projid'])
+                        selector = review.shots.get((number_, pid))
+                        if review.track_ids and (not re.fullmatch('[0-9]{1,10}', row['projid']) or
+                                                 not 1 <= pid <= 2147483647):
+                            raise ValueError('counted fighters need positive literal IDs for every Projectile')
                     # Repeated trigger keys are conjunctive. Keep the original
                     # entries and resolve the firing clock before computing Active.
-                    if selected:
+                    if selector is not None and 'countSource' in selector:
+                        at, count_gate = counted_launch(controller.entries, action, pid)
+                    elif selector is not None:
                         at = launch_tick(controller.entries, action)
                     else:
                         try:
@@ -445,7 +453,7 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                     if unknown: raise ValueError('unmapped controller fields: ' + ','.join(sorted(unknown)))
                     if kind == 'hitdef': attack_rows.append((at,row,controller))
                     elif kind == 'reversaldef': response_rows.append((at,row,controller))
-                    elif kind == 'projectile':projectile_rows.append((at,row,controller,selected))
+                    elif kind == 'projectile':projectile_rows.append((at,row,controller,selector is not None,count_gate))
                     elif kind in ('velset','veladd'):
                         if at in velocity_events: raise ValueError('multiple velocity controllers in one tick need ordering translation')
                         velocity_events[at] = (kind, {key: number(row[key]) for key in ('x','y') if key in row})
@@ -480,14 +488,14 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                 hurt.append({'frames':duration,'boxes':[rectangle(b) for b in boxes[2][i]]})
             flat = [frame for i,duration in enumerate(durations) for frame in [i]*duration]
             attack_ticks = [t for t,i in enumerate(flat) if boxes[1][i] and any(at<=t for at,_,_ in attack_rows)]
-            active_ticks=sorted(set(attack_ticks)|{at for at,_,_,_ in projectile_rows})
+            active_ticks=sorted(set(attack_ticks)|{row[0] for row in projectile_rows})
             windows = []
             if review is not None and number_ in review.states:
                 review.validate_owner(head, action, transitions, total)
             if review is not None and len(projectile_rows) > 31:
                 raise ValueError('projectile spawn mask supports at most 31 slots in a move')
             for cue_tick, cue in shared_cues:
-                if not any(selected and at == cue_tick for at, _, _, selected in projectile_rows):
+                if not any(selected and not gate and at == cue_tick for at, _, _, selected, gate in projectile_rows):
                     gap(file, cue, 'controller', str(cue.entries), 'cue needs a reviewed projectile on the same tick')
             if response_rows:
                 if len(response_rows) != 1 or projectile_rows or attack_rows:
@@ -572,7 +580,7 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                     move['attacks'].append(a)
                 if attr=='NA': move['actionBufferFrames']=11
                 elif attr=='SA': move['actionBufferFrames']=5
-            for at,row,controller,selected in projectile_rows:
+            for at,row,controller,selected,count_gate in projectile_rows:
                 try:
                     anim=integer(row['projanim']);pid=integer(row['projid']);lifetime=integer(row['projremovetime'])
                     if row.get('projhits','1')!='1' or row.get('projremove','1')!='1':raise ValueError('multi-contact projectile requires contact-reset translation')
@@ -652,6 +660,10 @@ value=0
                         'lifetimeFrames':lifetime,'maxAlive':maximum,'spawnAtActiveFrame':at-first,'edgeBound':frac(number(row['edgebound'])),
                         'timeline':{'movementFrames':lifetime,'hitSpans':spans,'contactOnSpawnFrame':True,'removeAfterFirstContact':True}}
                     if review is not None:
+                        if review.track_ids:
+                            shot['sourceProjectileId'] = pid
+                        if count_gate:
+                            shot['spawnWhenEmpty'] = count_gate
                         if any(p['projectileTypeId'] == type_id for p in move['projectiles']):
                             raise ValueError('duplicate projectile ID in one state')
                         previous = binding['clips'].get('projectile_' + type_id)

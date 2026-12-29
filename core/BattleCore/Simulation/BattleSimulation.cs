@@ -3963,11 +3963,15 @@ public sealed partial class BattleSimulation
         for (int i = 0; i < fighters.Length; i++)
         {
             FighterState fighter = fighters[i];
-            if (fighter.LogicState != FighterLogicState.Active || fighter.MoveId is null)
+            if (fighter.LogicState is not (FighterLogicState.Active or FighterLogicState.Recovery) ||
+                fighter.MoveId is null)
                 continue;
 
             MoveDefinition? move = _roster.Fighter(i).FindMoveById(fighter.MoveId);
             if (move is null || move.Projectiles.Count == 0)
+                continue;
+            if (fighter.LogicState == FighterLogicState.Recovery &&
+                !move.Projectiles.Any(p => p.SpawnWhenEmpty == ProjectileSpawnGate.SameIdUntilExit))
                 continue;
 
             int elapsed = move.ActiveFrames - fighter.PhaseRemainingFrames;
@@ -3990,9 +3994,16 @@ public sealed partial class BattleSimulation
             for (int k = 0; k < move.Projectiles.Count; k++)
             {
                 ProjectileDefinition definition = move.Projectiles[k];
-                if (elapsed != definition.SpawnAtActiveFrame)
+                bool repeat = definition.SpawnWhenEmpty == ProjectileSpawnGate.SameIdUntilExit;
+                if (repeat ? fighter.MoveElapsedFrames < move.StartupFrames + definition.SpawnAtActiveFrame
+                           : fighter.LogicState != FighterLogicState.Active || elapsed != definition.SpawnAtActiveFrame)
                     continue;
-                if ((mask & (1 << k)) != 0)
+                if (!repeat && (mask & (1 << k)) != 0)
+                    continue;
+                // During a personal hitstop the old projectile can expire while
+                // its controller's clock stands still. Do not retry on that tick.
+                if (definition.SpawnWhenEmpty.HasValue && before.Fighter(i).MoveStartedFrame == fighter.MoveStartedFrame &&
+                    before.Fighter(i).MoveElapsedFrames == fighter.MoveElapsedFrames)
                     continue;
 
                 // 无论是否因数量上限被拒绝，都要标记「本次发动已经处理过这一条」——
@@ -4009,6 +4020,10 @@ public sealed partial class BattleSimulation
                 }
                 mask |= 1 << k;
 
+                if (definition.SpawnWhenEmpty is { } gate &&
+                    (Occupied(incoming, 0, i, gate, definition) ||
+                     Occupied(survivors, spawnedStart, i, gate, definition)))
+                    continue;
                 if (CountAlive(survivors, i, definition.ProjectileTypeId) >= definition.MaxAlive)
                     continue;
 
@@ -4107,6 +4122,24 @@ public sealed partial class BattleSimulation
         }
 
         return new ProjectileStep(survivors, events, nextProjectileId);
+    }
+
+    // Read frame-start ownership, plus already executed root controllers in
+    // source order. Old entities are never counted a second time as survivors.
+    // Reflection changes the owner but the source definition supplies projid.
+    private bool Occupied(IReadOnlyList<ProjectileState> entities, int start, int owner,
+        ProjectileSpawnGate gate, ProjectileDefinition firing)
+    {
+        for (int i = start; i < entities.Count; i++)
+        {
+            ProjectileState current = entities[i];
+            if (current.OwnerFighterId != owner) continue;
+            if (gate == ProjectileSpawnGate.Owner) return true;
+            int? id = ResolveProjectile(current).SourceProjectileId;
+            // An untagged legacy or foreign return cannot prove absence.
+            if (!id.HasValue || id == firing.SourceProjectileId) return true;
+        }
+        return false;
     }
 
     /// <summary>场上属于该发射者的实体数量（原版 `NumProj` / CMD `!NumProj` 的求值相位）。</summary>

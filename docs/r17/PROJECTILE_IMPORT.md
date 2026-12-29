@@ -4,7 +4,7 @@
 
 ## 如何使用
 
-处理授权原包前可先运行[脱敏源审计](PROJECTILE_AUDIT.md)。其中也说明了逐招可选的 `edgeBoundSource`、固定场地假设及验证边界。已审核的 Projectile 还可使用[单拍触发组合与有界寿命](PROJECTILE_SOURCE_TIMING.md)。
+处理授权原包前可先运行[脱敏源审计](PROJECTILE_AUDIT.md)。其中也说明了逐招可选的 `edgeBoundSource`、固定场地假设及验证边界。已审核的 Projectile 可以使用[单拍触发组合与有界寿命](PROJECTILE_SOURCE_TIMING.md)。含数量条件的版本还需[审核发射时的场上实体](PROJECTILE_SOURCE_COUNT.md)，并使用支持相应可选字段的 Core。
 
 [完整样例](../../tests/fixtures/generic-import/interactions/)含手写的 [CNS](../../tests/fixtures/generic-import/interactions/sample.cns)、[AIR](../../tests/fixtures/generic-import/interactions/sample.air) 和 [policy.json](../../tests/fixtures/generic-import/interactions/policy.json)。在仓库根目录运行以下命令。输出保存在新建的临时目录，不会安装角色。
 

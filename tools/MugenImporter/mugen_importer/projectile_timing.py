@@ -1,4 +1,4 @@
-"""Static one-shot schedules for explicitly reviewed Projectile controllers."""
+"""Bounded schedules for explicitly reviewed Projectile controllers."""
 from itertools import accumulate
 import re
 
@@ -9,6 +9,19 @@ def _index(node):
     if node.kind != 'number' or not re.fullmatch('[0-9]{1,10}', node.value):
         raise ValueError('projectile clocks require unsigned integer literals')
     return int(node.value)
+
+
+def _exact(node):
+    if node.value == '=' and node.kind == 'legacy-animelem':
+        element, age = node.args
+        return _index(element), _index(age)
+    if node.value == '=' and node.kind == 'binary':
+        left, age = node.args
+        if left.kind == 'symbol' and left.value == 'time':
+            return None, _index(age)
+        if left.kind == 'call' and left.value == 'animelemtime' and len(left.args) == 1:
+            return _index(left.args[0]), _index(age)
+    raise ValueError('expected an exact Time, AnimElem or AnimElemTime projectile trigger')
 
 
 def clock_terms(entries):
@@ -23,21 +36,54 @@ def clock_terms(entries):
             for child in node.args:
                 yield from visit(child)
             return
-        if node.value == '=' and node.kind == 'legacy-animelem':
-            element, age = node.args
-            yield _index(element), _index(age)
-            return
-        if node.value == '=' and node.kind == 'binary':
-            left, age = node.args
-            if left.kind == 'symbol' and left.value == 'time':
-                yield None, _index(age)
-                return
-            if left.kind == 'call' and left.value == 'animelemtime' and len(left.args) == 1:
-                yield _index(left.args[0]), _index(age)
-                return
-        raise ValueError('expected an exact Time, AnimElem or AnimElemTime projectile trigger')
+        yield _exact(node)
 
     return tuple(visit(trigger_expression(entries)))
+
+
+def count_terms(entries, pid):
+    """One zero-count predicate conjoined with a clock. Never lift from OR."""
+    def leaves(node):
+        if node.kind in ('binary', 'group') and node.value == '&&':
+            for child in node.args:
+                yield from leaves(child)
+        else:
+            yield node
+
+    row = dict(entries)
+    if row.get('ignorehitpause', '0') != '0' or row.get('persistent', '1') not in ('0', '1'):
+        raise ValueError('projectile counting requires ordinary owner-clock advancement')
+    terms, gates, lower = [], [], []
+    for node in leaves(trigger_expression(entries)):
+        if node.kind == 'legacy-animelem' and node.value == '>=':
+            lower.append(tuple(map(_index, node.args)))
+            continue
+        if node.kind == 'unary' and node.value == '!':
+            operand, = node.args
+        elif (node.kind == 'binary' and node.value == '=' and
+              node.args[1].kind == 'number' and node.args[1].value == '0'):
+            operand = node.args[0]
+        else:
+            terms.append(_exact(node))
+            continue
+        if operand.kind == 'symbol' and operand.value == 'numproj':
+            gates.append('Owner')
+        elif operand.kind == 'call' and operand.value == 'numprojid' and len(operand.args) == 1:
+            if _index(operand.args[0]) != pid or not 1 <= pid <= 2147483647:
+                raise ValueError('NumProjID requires the same positive literal projid')
+            gates.append('SameId')
+        else:
+            terms.append(_exact(node))
+
+    if len(gates) != 1:
+        raise ValueError('countSource requires one conjoined NumProj or NumProjID zero check')
+    if lower:
+        if terms or len(lower) != 1 or gates != ['SameId'] or row.get('persistent', '1') != '1':
+            raise ValueError('repeated emission requires one persistent same-ID lower bound')
+        return tuple(lower), 'SameIdUntilExit'
+    if not terms:
+        raise ValueError('projectile count requires an explicit firing clock')
+    return tuple(terms), gates[0]
 
 
 def resolve_tick(terms, durations):
@@ -59,14 +105,25 @@ def resolve_tick(terms, durations):
     return ticks.pop()
 
 
-def launch_tick(entries, owner):
+def _launch(terms, owner):
     if owner['loop_start'] is not None:
         raise ValueError('a repeating owner animation cannot prove a single firing tick')
     durations = [f['time'] for f in owner['frames']]
-    tick = resolve_tick(clock_terms(entries), durations)
+    tick = resolve_tick(terms, durations)
     if not 0 < tick < sum(durations) - 1:
         raise ValueError('projectile needs positive startup and recovery')
     return tick
+
+
+def launch_tick(entries, owner):
+    return _launch(clock_terms(entries), owner)
+
+
+def counted_launch(entries, owner, pid):
+    terms, rule = count_terms(entries, pid)
+    if rule == 'SameIdUntilExit' and terms[0][0] != len(owner['frames']):
+        raise ValueError('repeated emission must start within the final finite owner AIR element')
+    return _launch(terms, owner), rule
 
 
 def finite_prefix(removal, action):

@@ -16,7 +16,7 @@ from .combat import PROJECTILE_FIELDS, archive_inputs, compile_character, decode
 from .expressions import ExpressionError, _attr_masks
 from .object_states import dead_in_helper
 from .projectile_interactions import FIXED_BOUND_FIELDS, KEY, ProjectileReview, fixed_margin, read_policy
-from .projectile_timing import clock_terms, finite_prefix, launch_tick
+from .projectile_timing import clock_terms, counted_launch, finite_prefix, launch_tick
 from .source_ir import build_ir, select_archive_positive_states
 from .source_text import source_lines
 from .state200 import collision_boxes
@@ -272,6 +272,16 @@ def inventory(sources, air, missing, dependencies):
             if kind == 'projectile':
                 flags.add(clock_flag(ctrl, state, actions))
                 flags.update(trigger_dependencies(ctrl['condition']))
+                owners = actions.get(literal(state, 'anim'), ())
+                pid = literal(ctrl, 'projid')
+                if ('triggerProjectileCount' in flags and len(owners) == 1 and pid and
+                        'duplicateFields' not in flags and 'globalOwner' not in flags):
+                    try:
+                        counted_launch(ctrl['entries'], owners[0], pid)
+                    except ValueError:
+                        pass  # Retain the default unsupportedTrigger classification.
+                    else:
+                        flags.add('countGateNeedsReview')
                 flags.update(projectile_flags(ctrl, actions, lines, cache))
             elif kind == 'helper':
                 flags.update(helpers[local_target(ctrl, 'stateno')])

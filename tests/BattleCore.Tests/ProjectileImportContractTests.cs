@@ -23,12 +23,12 @@ public sealed class ProjectileImportContractTests
     private const int Frames = 60;
 
     private static async Task<FighterDefinition> Import(bool useAttackBox = false, bool unitDamage = false,
-        bool fixedBounds = false, bool timedPair = false)
+        bool fixedBounds = false, bool timedPair = false, bool retry = false)
     {
         var temp = Directory.CreateTempSubdirectory("projectile-import-");
         try
         {
-            return await CompileAndLoad(temp.FullName, useAttackBox, unitDamage, fixedBounds, timedPair);
+            return await CompileAndLoad(temp.FullName, useAttackBox, unitDamage, fixedBounds, timedPair, retry);
         }
         finally
         {
@@ -37,7 +37,7 @@ public sealed class ProjectileImportContractTests
     }
 
     private static async Task<FighterDefinition> CompileAndLoad(string directory, bool useAttackBox, bool unitDamage,
-        bool fixedBounds, bool timedPair)
+        bool fixedBounds, bool timedPair, bool retry)
     {
         string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
         string fixture = Path.Combine(root, "tests/fixtures/generic-import/interactions");
@@ -49,7 +49,7 @@ public sealed class ProjectileImportContractTests
         if (unitDamage) rules["responses"]![0]!.AsObject().Remove("reflectionDamageMultiplier");
         string source = Path.Combine(fixture, "sample.cns");
         string air = Path.Combine(fixture, "sample.air");
-        if (fixedBounds || timedPair)
+        if (fixedBounds || timedPair || retry)
         {
             // Let the shot clear both fighters vertically, so its entire lifetime is observable.
             string script = File.ReadAllText(source).ReplaceLineEndings("\n")
@@ -74,6 +74,14 @@ public sealed class ProjectileImportContractTests
                 copy["projId"] = 10;
                 selected.Add(copy);
             }
+            if (retry)
+            {
+                script = script.Replace("type = Projectile\ntrigger1 = animelem = 2",
+                    "type = Projectile\ntriggerall = NumProjID(9) = 0\ntrigger1 = AnimElem = 3, >= 1")
+                    .Replace("projremovetime = 90", "projremovetime = 3");
+                rules["projectiles"]![0]!["countSource"] = "ownerAtFrameStart";
+                policy["projectileMaxAlive"] = 2;
+            }
             source = Path.Combine(directory, "shot.cns");
             File.WriteAllText(source, script);
             var reviewed = JsonSerializer.SerializeToUtf8Bytes(new[] { script, File.ReadAllText(air).ReplaceLineEndings("\n") },
@@ -82,6 +90,54 @@ public sealed class ProjectileImportContractTests
         }
         File.WriteAllText(policyPath, policy.ToJsonString());
 
+        var (json, bindingJson) = await RunCompiler(root, source, air, policyPath, output);
+        var fighter = FighterDataLoader.LoadDocument(json, "WaveProbe").Definition;
+        Assert.True(FighterAuthoring.Load(json, "WaveProbe").Ok);
+        var binding = SpriteBinding.Parse(bindingJson, "wave-probe");
+        Assert.Equal(2, fighter.Moves.Count);
+        var cast = Assert.Single(fighter.Moves, move => move.Projectiles.Count != 0);
+        var respond = Assert.Single(fighter.Moves, move => move.Reversals.Count != 0);
+        Assert.Equal(200, binding.Clips[binding.ResolveClip("idle", cast.MoveId, "Active")].Action);
+        Assert.Equal(210, binding.Clips[binding.ResolveClip("idle", respond.MoveId, "Active")].Action);
+        if (retry)
+        {
+            Assert.Equal(17, cast.TotalFrames);
+            Assert.False(cast.RequiresNoActiveProjectiles);
+        }
+        else
+            Assert.Equal(timedPair ? (7, 4, 6) : (5, 1, 11), (cast.StartupFrames, cast.ActiveFrames, cast.RecoveryFrames));
+        Assert.Equal(timedPair ? new[] { 0, 3 } : new[] { 0 }, cast.Projectiles.Select(p => p.SpawnAtActiveFrame));
+        Assert.Empty(respond.Attacks);
+        var reversal = Assert.Single(respond.Reversals);
+        Assert.Equal((1, 8, ProjectileResponse.Reflect), (reversal.FirstFrame, reversal.LastFrame, reversal.ProjectileResponse));
+        Assert.Equal(unitDamage ? 1m : 1.5m, reversal.ReflectionDamageMultiplier);
+        foreach (var wave in cast.Projectiles)
+        {
+            Assert.Equal(FixedPoint.FromInt(40), wave.EdgeBound);
+            Assert.Equal(300, binding.Clips["projectile_" + wave.ProjectileTypeId].Action);
+            Assert.Equal(2, wave.Interaction!.MaxReflections);
+            if (retry)
+            {
+                Assert.Equal((3, 2), (wave.LifetimeFrames, wave.MaxAlive));
+                var span = Assert.Single(wave.Timeline!.HitSpans);
+                Assert.Equal((1, 2), (span.FirstFrame, span.LastFrame));
+                continue;
+            }
+            Assert.Equal(timedPair ? 12 : 90, wave.LifetimeFrames);
+            if (useAttackBox) continue;
+            var spans = wave.Timeline!.HitSpans;
+            Assert.Equal(2, spans.Count);
+            Assert.Equal((1, 9, 10, timedPair ? 11 : 89), (spans[0].FirstFrame, spans[0].LastFrame, spans[1].FirstFrame, spans[1].LastFrame));
+            Assert.All(spans, s => Assert.Equal(new FixedRect(-14, 14, -14, 14), s.LocalHitbox));
+            Assert.Equal(new FixedRect(-8, 16, -8, 8), spans[0].ClashHitbox ?? wave.Interaction.ClashHitbox);
+            Assert.Equal(new FixedRect(-8, 36, -8, 8), spans[1].ClashHitbox ?? wave.Interaction.ClashHitbox);
+        }
+        return fighter;
+    }
+
+    internal static async Task<(string Fighter, string Binding)> RunCompiler(
+        string root, string source, string air, string policyPath, string output)
+    {
         var start = new ProcessStartInfo("python")
         {
             WorkingDirectory = Path.Combine(root, "tools/MugenImporter"),
@@ -104,36 +160,7 @@ public sealed class ProjectileImportContractTests
         var report = JsonNode.Parse(Read("import-report.json"))!;
         Assert.True(report["gaps"]!.AsArray().Count == 0, report["gaps"]!.ToJsonString());
         Assert.Empty(report["unroutedStates"]!.AsArray());
-        string json = Read("fighter.json");
-        var fighter = FighterDataLoader.LoadDocument(json, "WaveProbe").Definition;
-        Assert.True(FighterAuthoring.Load(json, "WaveProbe").Ok);
-        var binding = SpriteBinding.Parse(Read("binding.json"), "wave-probe");
-        Assert.Equal(2, fighter.Moves.Count);
-        var cast = Assert.Single(fighter.Moves, move => move.Projectiles.Count != 0);
-        var respond = Assert.Single(fighter.Moves, move => move.Reversals.Count != 0);
-        Assert.Equal(200, binding.Clips[binding.ResolveClip("idle", cast.MoveId, "Active")].Action);
-        Assert.Equal(210, binding.Clips[binding.ResolveClip("idle", respond.MoveId, "Active")].Action);
-        Assert.Equal(timedPair ? (7, 4, 6) : (5, 1, 11), (cast.StartupFrames, cast.ActiveFrames, cast.RecoveryFrames));
-        Assert.Equal(timedPair ? new[] { 0, 3 } : new[] { 0 }, cast.Projectiles.Select(p => p.SpawnAtActiveFrame));
-        Assert.Empty(respond.Attacks);
-        var reversal = Assert.Single(respond.Reversals);
-        Assert.Equal((1, 8, ProjectileResponse.Reflect), (reversal.FirstFrame, reversal.LastFrame, reversal.ProjectileResponse));
-        Assert.Equal(unitDamage ? 1m : 1.5m, reversal.ReflectionDamageMultiplier);
-        foreach (var wave in cast.Projectiles)
-        {
-            Assert.Equal(FixedPoint.FromInt(40), wave.EdgeBound);
-            Assert.Equal(300, binding.Clips["projectile_" + wave.ProjectileTypeId].Action);
-            Assert.Equal(timedPair ? 12 : 90, wave.LifetimeFrames);
-            Assert.Equal(2, wave.Interaction!.MaxReflections);
-            if (useAttackBox) continue;
-            var spans = wave.Timeline!.HitSpans;
-            Assert.Equal(2, spans.Count);
-            Assert.Equal((1, 9, 10, timedPair ? 11 : 89), (spans[0].FirstFrame, spans[0].LastFrame, spans[1].FirstFrame, spans[1].LastFrame));
-            Assert.All(spans, s => Assert.Equal(new FixedRect(-14, 14, -14, 14), s.LocalHitbox));
-            Assert.Equal(new FixedRect(-8, 16, -8, 8), spans[0].ClashHitbox ?? wave.Interaction.ClashHitbox);
-            Assert.Equal(new FixedRect(-8, 36, -8, 8), spans[1].ClashHitbox ?? wave.Interaction.ClashHitbox);
-        }
-        return fighter;
+        return (Read("fighter.json"), Read("binding.json"));
     }
 
     private static FrameInput Input(int frame, int caster)
@@ -242,6 +269,78 @@ public sealed class ProjectileImportContractTests
         }
     }
 
+    private static BattleState PauseAfterLaunch(BattleState state, int caster, int freeze, bool ownerOnly)
+    {
+        var fighters = state.Fighters.ToArray();
+        if (ownerOnly)
+            fighters[caster] = fighters[caster] with { HitstopRemainingFrames = freeze };
+        return new BattleState(state.Frame, fighters, state.StateVersion, state.Round, state.Projectiles,
+            state.NextProjectileId, superPause: ownerOnly ? default : new SuperPauseState(1 - caster, freeze, 0));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task CountedRetryReadsFrameStartAndWaitsForAnUnfrozenOwner(int caster)
+    {
+        var fighter = await Import(retry: true);
+        var roster = new FightRoster(fighter, fighter);
+        int direction = caster == 0 ? 1 : -1;
+        // A three-tick shot still counts on its retirement tick. Personal hitstop
+        // leaves the shot moving, so the first free trial follows the thaw at 12.
+        foreach (var (freeze, ownerOnly, births) in new[]
+        {
+            (0, false, new[] { 7, 11, 15 }),
+            (4, true,  new[] { 7, 12, 16, 20 }),
+            (4, false, new[] { 7, 15, 19 })
+        })
+        {
+            var sim = new BattleSimulation(roster);
+            var state = new BattleState(0, [FighterState.Create(0, 1000, -48, Facing.Right),
+                FighterState.Create(1, 1000, 48, Facing.Left)], BattleState.CurrentStateVersion);
+            var live = new List<BattleStepResult>();
+            for (int frame = 0; frame <= 20 + freeze; frame++)
+            {
+                if (freeze > 0 && frame == 8)
+                    state = PauseAfterLaunch(state, caster, freeze, ownerOnly);
+                var step = sim.Step(state, frame == 0 ? Input(0, caster) : FrameInput.Empty(frame));
+                live.Add(step);
+                state = step.State;
+                int started = births.Count(b => b <= frame);
+                int moveTick = frame - Math.Clamp(frame - 7, 0, freeze);
+                var actor = state.Fighter(caster);
+                Assert.Equal(moveTick < 17, actor.IsInMove);
+                Assert.Equal(moveTick is >= 7 and < 17 ? 1 : 0, actor.ProjectileSpawnMask);
+                Assert.Equal(1 + started, state.NextProjectileId);
+                Assert.Equal((20, 0), (actor.Power, state.Fighter(1 - caster).Power));
+                Assert.All(state.Fighters, f => Assert.Equal(1000, f.Health));
+                Assert.Empty(step.ContactBoxes);
+
+                int age = started == 0 ? -1 : frame - births[started - 1];
+                if (started == 1 && !ownerOnly)
+                    age = moveTick - 7;
+                if (age is < 0 or >= 3)
+                {
+                    Assert.Empty(state.Projectiles);
+                    continue;
+                }
+                var wave = Assert.Single(state.Projectiles);
+                Assert.Equal((started, caster, "WaveProbeProjectile9", 3 - age),
+                    (wave.ProjectileId, wave.OwnerFighterId, wave.TypeId, wave.RemainingLifetime));
+                Assert.Equal(FixedPoint.FromInt(direction * (-3 + 6 * age)), wave.PositionX);
+                Assert.False(wave.HasContact);
+            }
+
+            // The empty tick immediately before the second shot retains the
+            // registration bit. Restoring it must still permit the next trial.
+            foreach (int frame in new[] { 8, births[1] - 1, births[^1] - 1, 16 + freeze })
+            {
+                ReplaySuffix(roster, live, BattleCheckpoint.Write(live[frame].State));
+                ReplaySuffix(roster, live, BattleCheckpoint.WriteHistorical(live[frame].State));
+            }
+        }
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -259,16 +358,8 @@ public sealed class ProjectileImportContractTests
             for (int frame = 0; frame <= 22 + freeze; frame++)
             {
                 // Pause immediately after the first launch, while its slot is still active.
-                if (ownerOnly && frame == 8)
-                {
-                    var fighters = state.Fighters.ToArray();
-                    fighters[caster] = fighters[caster] with { HitstopRemainingFrames = freeze };
-                    state = new BattleState(frame, fighters, state.StateVersion, state.Round, state.Projectiles,
-                        state.NextProjectileId);
-                }
-                else if (freeze > 0 && frame == 8)
-                    state = new BattleState(frame, state.Fighters, state.StateVersion, state.Round, state.Projectiles,
-                        state.NextProjectileId, superPause: new SuperPauseState(1 - caster, freeze, 0));
+                if (freeze > 0 && frame == 8)
+                    state = PauseAfterLaunch(state, caster, freeze, ownerOnly);
                 var step = sim.Step(state, frame == 0 ? Input(0, caster) : FrameInput.Empty(frame));
                 live.Add(step);
                 state = step.State;
