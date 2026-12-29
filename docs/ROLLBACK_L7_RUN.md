@@ -27,6 +27,8 @@ python -B tools/rollback_l7_spans.py --out "$base\spans.json" @pairs
 if ($LASTEXITCODE) { throw 'Span audit' }
 python -B tools/rollback_l7_tables.py $base --out "$base\tables"
 if ($LASTEXITCODE) { throw 'Table audit' }
+python -B tools/rollback_l7_windows.py --out "$base\tables\WINDOWS.csv" @pairs
+if ($LASTEXITCODE) { throw 'Round audit' }
 ```
 
 矩阵测试独立于 main 的导入器子进程。六批全量测试按 main Q7 的过滤清单另跑。Q7 额外测试使用 `tools/Q7/Q7.targets` 和 `python -B -m unittest discover -s tools/Q7 -p 'test_*.py' -v`。若历史编译器固定提交不在本地对象库，先用 `git cat-file -t ae5f12f0718ee05d8f3e398becb83dd914bf4e8f` 验证，在当前检查进程只读引用已验证的 Git 对象库。本机为 `D:\KOF-Q\repo.git\objects`，不跳过固定提交检查。
@@ -108,3 +110,34 @@ $pairs | Set-Content "$base\accepted.txt" -Encoding utf8
 ```
 
 接着运行本文第一节的三个 Python 汇总命令及制表命令，再用最终 Core 独立复算十项。若单场已通过，连打需要重试，只重开 Soak 并使用成功的清单。不要将受控负载纳入清单。
+
+## 已完成的最终清单与停等复核
+
+最终实测清单为 `D:\KOF-L4\proof\l7-resume-1805-all\accepted.txt`。它按原顺序列出八组旧目录、复测的 D2 抖动单场和第二次十连。命令中的 Tag 可换成另一个全新目录名，不能覆盖留档。首次十连虽完成且离线核对成功，运行中负载超限，不在清单里。复算使用 `D:\KOF-L4\proof\l7\air-final\RollbackHistory.exe`，从项目根目录执行。
+
+```powershell
+$ErrorActionPreference = 'Stop'
+. .\tools\rollback_l4_env.ps1
+$accepted = @(Get-Content "$root\proof\l7-resume-1805-all\accepted.txt")
+$check = "$root\proof\l7-check-$(Get-Date -Format yyyyMMdd-HHmmss)"
+if ((Get-PSDrive D).Free -lt (3GB+128MB)) { throw 'Reserve' }
+New-Item -ItemType Directory $check | Out-Null
+& "$root\proof\l7\air-final\RollbackHistory.exe" @accepted
+if ($LASTEXITCODE) { throw 'History' }
+python -B tools/rollback_l4_summary.py --require-idle --require-post --out "$check\strict" @accepted
+if ($LASTEXITCODE) { throw 'Frame audit' }
+python -B tools/rollback_l5_clocks.py --out "$check\clocks.json" @accepted
+if ($LASTEXITCODE) { throw 'Clock audit' }
+python -B tools/rollback_l7_spans.py --out "$check\spans.json" @accepted
+if ($LASTEXITCODE) { throw 'Span audit' }
+python -B tools/rollback_l7_tables.py $check --out "$check\tables"
+if ($LASTEXITCODE) { throw 'Table audit' }
+python -B tools/rollback_l7_windows.py --out "$check\tables\WINDOWS.csv" @accepted
+if ($LASTEXITCODE) { throw 'Round audit' }
+```
+
+RUNS、SAMPLES 与 WINDOWS 对应 docs 下 `ROLLBACK_L7_FINAL_*.csv`。在 Windows 上比较工作树副本时允许文本行尾规范化，数字和行序须逐项匹配。
+
+WINDOWS 只用于同机双方共享 QPC 的记录，先完成 L4 原始帧校验。每行对应一个接收席和一个全局回合。openTransitMs 从对席提交 Open 到本席解码。openRxMinusPeerMs 和 firstTxMinusPeerMs 均用本席减对席，正数表示本席较晚。hashMaxMs 等分位反映对席提交哈希至本席解码的时间，不能当作整段停步。工具逐条核对本席及对席的哈希序号和内容。
+
+inputs、hashes、predictionEnd 分别表示输入满窗、等待对方哈希和预测终局待确认。Groups 是各原因的连续段数，其余列取该原因下 entryNext 不变且入口周期间隔之和最大的段。EntryMs 包含解除等待的那次轮询。首尾 QPC 入口时间加各自 pollApplyMs 之差记为 PollEndSpanMs，仅在末次轮询观察到解除时填写。该值近似轮询后的停等区间，全场实测以 RUNS 的 TrackWait 为准。
