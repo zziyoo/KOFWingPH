@@ -2,7 +2,9 @@
 
 [结论和证据边界](../../../docs/AI_CREDIT_AUDIT.md) · [合成统计](../../../docs/ai-credit-audit/summary.json) · [v1 交换](../../AiExchange/README.md) · [v3 实验](../Edges/README.md)
 
-仅需 .NET 8。两条命令都只向标准输出写一份汇总 JSON，无模型文件、帧序列、原始输入或个人标识。没有监听或录制设备的入口。公开角色只支持交换 v1 内置的 Kai 和 Rei。
+另有独立的 [reflection-credit 合成反波审计](../../../docs/AI_REFLECTION_CREDIT.md)，不读取交换文件，也不运行策略。
+
+下列入口仅需 .NET 8。两条命令都只向标准输出写一份汇总 JSON，无模型文件、帧序列、原始输入或个人标识。没有监听或录制设备的入口。公开角色只支持交换 v1 内置的 Kai 和 Rei。
 
 ```bash
 set -eu

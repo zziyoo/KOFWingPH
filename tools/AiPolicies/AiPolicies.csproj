@@ -9,5 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="../AiExchange/AiExchange.csproj" />
     <InternalsVisibleTo Include="AiPolicies.Tests" />
+    <InternalsVisibleTo Include="BattleCore.Tests" Condition="'$(WithCreditAudit)' == 'true'" />
+    <EmbeddedResource Include="../../docs/examples/R17EditorExample.fighter.json" LogicalName="audit.R17.json" />
   </ItemGroup>
 </Project>

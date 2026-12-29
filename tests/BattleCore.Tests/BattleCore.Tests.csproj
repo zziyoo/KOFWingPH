@@ -15,6 +15,11 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(WithCreditAudit)' == 'true'">
+    <ProjectReference Include="../../tools/AiPolicies/AiPolicies.csproj" />
+    <Compile Include="../ReflectionCredit/HelperCreditTests.cs" Link="HelperCreditTests.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Compile Include="../../tools/O2Replay/ReplayV29.cs" Link="ReplayV29.cs" />
     <!-- 只引用纯 C# 核心模块；测试不依赖 Godot。 -->

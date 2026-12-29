@@ -30,13 +30,15 @@ internal sealed class SeatCredit
 
 internal readonly record struct MoveKey(int Seat, int Frame, string Id);
 internal sealed record Origin(MoveKey Move, int? Button, int? Block);
-internal sealed record Shot(Origin Origin, string Type, int Born);
+internal sealed record Shot(Origin Origin, string Type, int Born,
+    ProjectileState? Verified = null, Origin? LastReflect = null, int? Consumed = null);
 
 // One instance per round. No identity, input or command clock survives the reset.
 internal sealed partial class CreditRound
 {
     private readonly FightRoster _roster;
     private readonly BlockTrace? _trace;
+    private readonly bool _reflections;
     private readonly Dictionary<MoveKey, Origin> _moves = [];
     private readonly Dictionary<int, Shot> _shots = [];
     private readonly List<FrameInput> _inputs = [];
@@ -46,8 +48,10 @@ internal sealed partial class CreditRound
     public int Replacements { get; private set; }
     public int Frames => _inputs.Count;
 
-    public CreditRound(FightRoster roster, BlockTrace? trace = null, SeatCredit[]? totals = null)
+    public CreditRound(FightRoster roster, BlockTrace? trace = null, SeatCredit[]? totals = null, bool reflections = false)
     {
+        if (reflections && trace != null) throw new ArgumentException("No reflection reward policy.");
+        _reflections = reflections;
         _roster = roster;
         _trace = trace;
         Seats = totals ?? [new(), new()];
@@ -128,6 +132,11 @@ internal sealed partial class CreditRound
         var hits = step.Events.Where(e => e.TargetFighterId == target && e.Type is BattleEventType.Hit
             or BattleEventType.Blocked or BattleEventType.ThrowHit or BattleEventType.ThrowDamage
             or BattleEventType.ProjectileHit or BattleEventType.ProjectileBlocked).ToArray();
+        if (_reflections && (before.Fighter(target).PendingReturn != null || step.State.Fighter(target).PendingReturn != null))
+        {
+            if (!ObserveDeferredHit(before, step, target, hits, lost)) Flag("helperReturnUnassigned");
+            return;
+        }
         // ProjectileBlocked.Amount measures guard stun. A chip discrepancy or
         // delayed settlement invalidates all damage links on this target/tick.
         if (hits.Any(e => e.SourceFighterId != 1 - target || e.Amount < 0 || e.SourceObjectId.HasValue) ||

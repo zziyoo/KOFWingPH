@@ -9,6 +9,7 @@ namespace NewKOF.AiPolicies;
 internal static class Program
 {
     private const string Usage = """
+        reflection-credit
         audit-credit V1_EXCHANGE
         credit-control
         train-v3 NEW_MODEL
@@ -34,6 +35,9 @@ internal static class Program
                 case ["--help"]:
                     Console.WriteLine(Usage);
                     return 0;
+                case ["reflection-credit"]:
+                    report = ReflectionStudy.Run();
+                    break;
                 case ["audit-credit", var exchangePath]:
                     report = CreditAudit.Load(exchangePath);
                     break;
