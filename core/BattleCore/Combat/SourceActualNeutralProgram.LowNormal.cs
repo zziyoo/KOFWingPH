@@ -89,7 +89,7 @@ public sealed partial class SourceActualNeutralProgram
         var receipt=round.BlockSparkDuration==0?target.Hit?.Boundary??target.Pursuit?.Hit?.Boundary:strike is {Damage:>0}?strike.Boundary:null;
         if(receipt==null || receipt.Attacker!=seat || receipt.Frame+low.MissingAge!=attacker.Frame)return step;
         int site=receipt.SourceSite;
-        SourceActualRequest request=new(seat,strike?.State??200,site,"aux")
+        SourceActualRequest request=new(seat,strike?.State??(target.Pursuit?.Hit?.Boundary==receipt?target.Pursuit.Choice?.State:null)??200,site,"aux")
             {Aux=new("missing-sprite",site,low.MissingGroup,low.MissingIndex,0,0)};
         return step with{Requests=step.Requests.Append(request).ToArray()};
     }

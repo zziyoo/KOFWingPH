@@ -21,6 +21,7 @@ public sealed partial class SourceActualNeutralProgram
     }
     private SourceActualNeutralProgram ForRoot(SourceActualNeutralFrame f)
     {
+        if(f.Pursuit is {Choice.State:201} chase && f.State==201 && !HasQuietSource)return PursuitBody(chase);
         if(_profiles is null)return this;
         if(f.Hit is {} hit)return ForSite(hit.Boundary.SourceSite);
         if(f.Attack!=null&&_profiles.TryGetValue(f.State,out var p))return p;

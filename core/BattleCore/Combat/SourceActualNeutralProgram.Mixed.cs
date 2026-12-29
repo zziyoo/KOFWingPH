@@ -73,7 +73,10 @@ public sealed partial class SourceActualNeutralProgram
         a=first.ActRoot(a,b,x,0,pair.Frame,null,second.SourceFront,random,trace);
         if(!reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace);
         var push=first.HasReselect?ResolvePush(first,second,ref a,ref b):null;
-        if(F(b.PositionX)-F(a.PositionX)<Gap(a,push!=null))throw new ArgumentException("Mixed neutral reaches unlinked contact domain.");
+        // A prior symmetric push can leave rounded edges exactly equal
+        // while the centre difference remains two ULPs below their sum.
+        bool touching=TouchingFronts(first,second,a,b);
+        if(F(b.PositionX)-F(a.PositionX)<Gap(a,push!=null || touching))throw new ArgumentException("Mixed neutral reaches unlinked contact domain.");
         return FinishMixed(first,second,pair,a,b,random,trace,contact,payment,recovery,session,push);
     }
 
@@ -288,7 +291,7 @@ public sealed partial class SourceActualNeutralProgram
         // Only a push-aware pair admits the exact front-to-front boundary.
         // Additionally refuse overlapping AIR hurt boxes unless both programs
         // supply the explicit fallback size proof.
-        if(F(b.PositionX)-F(a.PositionX)<first.SourceFront+second.SourceFront ||
+        if(F(b.PositionX)-F(a.PositionX)<first.SourceFront+second.SourceFront && !TouchingFronts(first,second,a,b) ||
             !first.HasClose && F(b.PositionX)-F(a.PositionX)==first.SourceFront+second.SourceFront||
             (!first._sizeDisjoint||!second._sizeDisjoint)&&aa.Hurt[ai].Any(x=>bb.Hurt[bi].Any(y=>{var o=Overlap(x,a,y,b);return o.X>=0&&o.Y>=0;})))
             throw new ArgumentException("Unproved mixed player push scope.");

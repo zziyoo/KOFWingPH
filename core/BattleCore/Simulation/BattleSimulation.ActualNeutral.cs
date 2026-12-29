@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasPursuit!=second.HasPursuit || first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasPursuitChoices!=second.HasPursuitChoices || first.HasPursuit!=second.HasPursuit || first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -118,8 +118,9 @@ public sealed partial class BattleSimulation
                (push.Seat==0?a:b).State==203)
                 minimum=push.Seat==0?source.LaunchAirFront+second.SourceFront:second.LaunchAirFront+source.SourceFront;
             // Two independently rounded translations can leave a two-ULP
-            // residual. Only admit it with a replayable same-tick push.
-            if(cast.Chain!.Close!.Push!=null || a.CompletedLaunch!=null && cast.Chain.Sequence?.Push!=null)minimum=MathF.BitDecrement(MathF.BitDecrement(minimum));
+            // residual. The opt-in chase can also retain exact edge contact.
+            if(cast.Chain!.Close!.Push!=null || a.CompletedLaunch!=null && (cast.Chain.Sequence?.Push!=null ||
+               SourceActualNeutralProgram.TouchingFronts(source,second,a,b)))minimum=MathF.BitDecrement(MathF.BitDecrement(minimum));
         }
         if(x<min+margin||y>max-margin2||y-x<minimum)throw new ArgumentException("Actual neutral outside no-contact/no-wall domain.");
     }
@@ -192,7 +193,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanPursue==true)!=source.HasPursuit ||
+        if((opening?.Cast?.Chain?.Sequence?.CanChoosePursuit==true)!=source.HasPursuitChoices ||
+           (opening?.Cast?.Chain?.Sequence?.CanPursue==true)!=source.HasPursuit ||
            (opening?.Cast?.Chain?.Sequence?.CanNeutralRetreat==true)!=source.HasNeutralRetreat ||
            (opening?.Cast?.Chain?.Sequence?.CanGuardMotion==true)!=source.HasGuardMotion ||
            (opening?.Cast?.Chain?.Sequence?.CanGuardWalk==true)!=source.HasGuardWalk ||
@@ -254,8 +256,8 @@ public sealed partial class BattleSimulation
         }
         if(!entering && !casting && ongoing==null)
         {
-            if(!_mixedPayment||a.Root.Hit==null && a.Root.Block==null && !(a.QuietSource && (neutral?.Dash!=null || a.Root.Pursuit?.Hit?.Pose.State>0)))source.Validate(a.Root);
-            if(!_mixedPayment||b.Root.Hit==null && b.Root.Block==null && !(b.QuietSource && (neutral?.Dash!=null || b.Root.Pursuit?.Hit?.Pose.State>0)))second.Validate(b.Root);
+            if(!_mixedPayment||a.Root.Hit==null && a.Root.Block==null && !(a.QuietSource && (neutral?.Dash!=null || a.Root.Pursuit?.LivePose!=null)))source.Validate(a.Root);
+            if(!_mixedPayment||b.Root.Hit==null && b.Root.Block==null && !(b.QuietSource && (neutral?.Dash!=null || b.Root.Pursuit?.LivePose!=null)))second.Validate(b.Root);
         }
         RequireActualGeometry(a.Root,b.Root,opening?.Cast);
         var leftMotion=source.GuardButton(a)?null:source.ReleaseEdge(a,input.Player1);
@@ -327,7 +329,7 @@ public sealed partial class BattleSimulation
             var owner=pendingAir.Boundary.Attacker==0?source:second;
             events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
                 BattleEventType.Hit,pendingAir.Boundary.Attacker,pendingAir.Boundary.Defender,
-                "source-state-"+owner.AttackStateForSite(pendingAir.Boundary.SourceSite),pendingAir.Damage));
+                "source-state-"+(a.Root.Pursuit.Choice?.State??owner.AttackStateForSite(pendingAir.Boundary.SourceSite)),pendingAir.Damage));
         }
         if(ongoing?.Latest is {Paid:false} strike && cast?.Chain?.Sequence?.Launch?.Latest is {Paid:true})
             events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),

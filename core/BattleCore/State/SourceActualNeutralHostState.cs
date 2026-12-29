@@ -42,7 +42,7 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourcePublicRound? PublicRound {get;init;}
     private SourceLaunch? Launch=>PublicRound?.Cast?.Chain?.Sequence?.Launch;
-    private SourceAirPose? AirPose=>QuietSource && Root.Pursuit?.Hit?.Pose is {State:>0} air?air:null;
+    private SourceAirPose? AirPose=>QuietSource && Root.Pursuit?.LivePose is {} air?air:null;
     private SourceGuardDash? Dash=>QuietSource?Launch?.Route?.Dash??
         PublicRound?.Cast?.Chain?.Sequence?.Neutral?.Dash:null;
     // Public projection validates the source position/velocity on both seats.
@@ -123,7 +123,8 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
                 throw new ArgumentException("Invalid source air response.");
             retreat=true;
         }
-        int normal=QuietSource && (chain?.Sequence?.Last?.State??chain?.Close?.Selected)==205?205:200;
+        int normal=!QuietSource && Root?.Pursuit is {Choice.State:201} pursuit && Root.Attack?.EntryFrame==pursuit.Press?201:
+            QuietSource && (chain?.Sequence?.Last?.State??chain?.Close?.Selected)==205?205:200;
         int sessionLimit=Root?.CompletedLaunch!=null?SourceLaunch.RouteLimit:PublicRound?.Cast?.Chain==null?600:SourceRecast.FrameLimit(PublicRound.Cast.StartPower);
         if(Root is null||Frame<0||Root.Owner is not {Length:64} hash||!hash.All(Uri.IsHexDigit)||
             MixedSession&&!MixedRecovery||MixedRecovery&&!MixedPayment||MixedPayment&&!MixedContact||MixedContact&&!MixedWhiff||MixedWhiff&&(!MixedNeutral||Root.Attack is {} mixedAttack&&Punch?.LastPressFrame!=mixedAttack.EntryFrame)||MixedNeutral&&((Punch!=null)!=MixedWhiff||ContactGeometry!=MixedContact||ContactSettlement!=MixedPayment||ContactRecovery!=MixedRecovery||ContactSession!=MixedSession||AttackProfile!=0||!MixedWhiff&&Root.Attack!=null||!MixedPayment&&(Root.Hit!=null||Root.ContactFreeze!=0)||!MixedSession&&Root.Session!=null||MixedContact&&!MixedSession&&Root.State==20||!retreat&&Root.State is not(0 or 20)&&!(MixedWhiff&&Root.State==normal)&&!(MixedPayment&&Root.State==5000)&&!(MixedRecovery&&Root.State==5001)||Frame>(MixedSession?sessionLimit:112)||!MixedPayment&&Root.Power!=0)||QuietWalk&&(!QuietSource||Frame>0&&Root.Time==0&&AirPose==null&&!(ContactSettlement&&Root.Hit is {Paid:false})&&!(ContactRecovery&&Root.Hit is {Clock.Reaction.TerminalRequested:false}))||QuietAttack&&(!QuietWalk||Punch==null||Root.Attack is {} quietActive&&Punch.LastPressFrame!=quietActive.EntryFrame)||QuietSource&&((Punch!=null)!=QuietAttack||ContactGeometry&&!QuietAttack||ContactSettlement&&(!QuietAttack||ContactSession&&AttackProfile!=57&&!MixedSession)||

@@ -40,10 +40,14 @@ public sealed record SourceNeutralMotion(SourceDoubleTapClock Clock,int LastBack
     internal void CheckInput(SourceActualNeutralHostState h)
     {
         if(Clock.Frame!=(End<0?h.Frame:End)-1 || End< -1 || End>=h.Frame ||
-           LastBack!=h.LastBackFrame || (End<0 ? h.LastDirection!=(Clock.Held?-1:0) :
+           LastBack!=h.LastBackFrame || (End<0 ? h.LastDirection!=(Clock.Held?-1:h.Root.Pursuit?.Drive is {Release:-1}?1:0) :
            Clock.Held || h.LastForwardFrame<End || Dash!=null) ||
-           (Dash!=null)!=(h.Root.State is 105 or 106 || h.Root.Pursuit?.Hit?.Pose.State>0))
+           (Dash!=null)!=(h.Root.State is 105 or 106 || h.Root.Pursuit?.LivePose!=null))
             throw new ArgumentException("Neutral retreat input drift.");
+        if(h.QuietSource && h.Root.Pursuit?.Drive is {} drive &&
+           (drive.Walk>=0?drive.Walk!=End || drive.Release!=-1 :
+            End<0 && h.LastForwardFrame!=(drive.Release<0?h.Frame:drive.Release)-1))
+            throw new ArgumentException("Recovery direction drift.");
         int next=Clock.Frame+1,count=0;
         for(var r=Runs;r!=null;r=r.Earlier)
         {

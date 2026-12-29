@@ -129,6 +129,13 @@ public sealed class SourceCommonWalkProgram
         return RunBody(input,holdBack,holdForward);
     }
 
+    internal SourceCommonWalkFrame EnterFromLanding(SourceCommonWalkFrame input)
+    {
+        if(input is not {Time:0,Animation:47,AnimTime:0,VelocityX:0,Control:true})
+            throw new ArgumentException("Unverified walk after landing.");
+        return RunBody(input,false,true);
+    }
+
     internal SourceCommonWalkFrame EnterFromRise(SourceCommonWalkFrame input,bool back)
     {
         if(!back || input is not {Time:0,Animation:12,AnimTime:<0,VelocityX:0,Control:true})

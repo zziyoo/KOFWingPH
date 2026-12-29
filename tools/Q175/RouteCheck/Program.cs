@@ -5,13 +5,14 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-bool pursuit=args.Length==19 && args[14]=="--retreat-contact";
+bool closePursuit=args.Length==20 && args[14]=="--close-pursuit";
+bool pursuit=closePursuit || args.Length==19 && args[14]=="--retreat-contact";
 bool neutral=pursuit || args.Length==18 && args[14]=="--neutral-retreat";
 bool fullControl=neutral || args.Length==18 && args[14]=="--guard-motion";
 bool walks=fullControl || args.Length==18 && args[14]=="--guard-walk";
 bool retake=walks || args.Length==17 && args[14]=="--guard-retake";
 bool guardStart=retake || args.Length==17 && args[14]=="--guard-start";
-var contacts=pursuit?ContactCase.Pursuit:neutral?ContactCase.Neutral:fullControl?ContactCase.Motion:walks?ContactCase.Walks:retake?ContactCase.Retakes:guardStart?ContactCase.Starts:ContactCase.All;
+var contacts=closePursuit?ContactCase.ClosePursuit:pursuit?ContactCase.Pursuit:neutral?ContactCase.Neutral:fullControl?ContactCase.Motion:walks?ContactCase.Walks:retake?ContactCase.Retakes:guardStart?ContactCase.Starts:ContactCase.All;
 bool contactRelease=guardStart || args.Length==17 && args[14]=="--contact-release";
 bool standing=contactRelease || args.Length==17 && args[14]=="--standing";
 var replies=standing?ReversalCase.Standing:ReversalCase.All;
@@ -19,14 +20,17 @@ bool reversals=standing || args.Length==17 && args[14]=="--reversal";
 bool changes=reversals || args.Length==16 && args[14]=="--edges";
 bool lows=changes || args.Length==15;
 bool exits=args.Length==14 || lows;
-if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM | --guard-walk RETREAT SYSTEM | --guard-motion RETREAT SYSTEM | --neutral-retreat RETREAT SYSTEM | --retreat-contact RETREAT AIR SYSTEM]]] NATIVE");
+if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM | --guard-walk RETREAT SYSTEM | --guard-motion RETREAT SYSTEM | --neutral-retreat RETREAT SYSTEM | --retreat-contact RETREAT AIR SYSTEM | --close-pursuit RETREAT AIR CHOICES SYSTEM]]] NATIVE");
 var system=reversals?File.ReadAllBytes(args[^2]):[];
 var retreat=walks?File.ReadAllBytes(args[15]):[];
 var airContact=pursuit?File.ReadAllBytes(args[16]):[];
-var p=args.SkipLast(pursuit?5:walks?4:reversals?3:changes?2:1).Select(File.ReadAllBytes).ToArray();
+var choices=closePursuit?File.ReadAllBytes(args[17]):[];
+var p=args.SkipLast(closePursuit?6:pursuit?5:walks?4:reversals?3:changes?2:1).Select(File.ReadAllBytes).ToArray();
 BattleSimulation Load(int seat,bool routes)
 {
-    var (a,b)=pursuit && routes?SourceActualNeutralProgram.ParseRetreatContactSession(
+    var (a,b)=closePursuit && routes?SourceActualNeutralProgram.ParseClosePursuitSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices)
+        :closePursuit || pursuit && routes?SourceActualNeutralProgram.ParseRetreatContactSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact)
         :pursuit || neutral && routes?SourceActualNeutralProgram.ParseNeutralRetreatSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat)
@@ -156,6 +160,11 @@ for(int i=0;i<2;i++)
     }
     var normal=root.GetProperty("normalAttack");
     Track(200,normal);
+    if(closePursuit && i==1)
+    {
+        using var set=JsonDocument.Parse(choices);
+        Track(201,set.RootElement.GetProperty("normalSet").GetProperty("profiles")[2].GetProperty("normalAttack"));
+    }
     if(i==0)
     {
         if(pursuit)
@@ -273,6 +282,16 @@ if(walks)
         var (candidate,_)=SourceActualNeutralProgram.ParseRetreatContactSession(
             p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact);
         Reject(()=>BattleSimulation.ForActualMixedSession(candidate,original,new(-600,600,0,34)));
+        if(closePursuit)
+        {
+            var (_,near)=SourceActualNeutralProgram.ParseClosePursuitSession(
+                p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices);
+            Reject(()=>BattleSimulation.ForActualMixedSession(candidate,near,new(-600,600,0,34)));
+            var altered=choices.ToArray();
+            altered[^1]^=1;
+            Reject(()=>SourceActualNeutralProgram.ParseClosePursuitSession(
+                p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,altered));
+        }
         var bad=airContact.ToArray();
         bad[^1]^=1;
         Reject(()=>SourceActualNeutralProgram.ParseRetreatContactSession(
@@ -313,8 +332,10 @@ try
     var s=prior.CreatePublicOpeningStart(-60,60,1);
     ContactCase? contactCase=contactRelease?contacts[name]:null;
     ReversalCase? reply=contactCase!=null?contactCase.Reply:reversals?replies[name]:null;
-    bool airHit=pursuit && name is "early" or "held" or "opening" or "near" or "last";
-    int red=pursuit?(contactCase!.Approach>0?616:contactCase.PeerPress):neutral?contactCase!.Backs.First(r=>r.From>615 || r.From==613).From:fullControl?contactCase!.Action:walks?(contactCase!.Double>0?contactCase.Double:contactCase.Retake>0?contactCase.Retake:611):retake?(contactCase!.Retake>0?contactCase.Retake:-1):guardStart?contactCase!.ParentBoundary:contactCase!=null?contactCase.OldBoundary:reply!=null?reply.PriorRejection:changes?EdgeCase.All[name].FirstRejected:lows?589:exits?Math.Min(641,CrouchCase.Cases[name].Release):name switch{"stand" or "near" or "raise"=>591,"both"=>760,_=>590};
+    bool walkOut=closePursuit && name is "carry" or "resume";
+    bool airHit=closePursuit?name is not ("outside" or "ground" or "landed") &&
+        !(seat==1 && name is "split" or "delay"):pursuit && name is "early" or "held" or "opening" or "near" or "last";
+    int red=closePursuit?621:pursuit?(contactCase!.Approach>0?616:contactCase.PeerPress):neutral?contactCase!.Backs.First(r=>r.From>615 || r.From==613).From:fullControl?contactCase!.Action:walks?(contactCase!.Double>0?contactCase.Double:contactCase.Retake>0?contactCase.Retake:611):retake?(contactCase!.Retake>0?contactCase.Retake:-1):guardStart?contactCase!.ParentBoundary:contactCase!=null?contactCase.OldBoundary:reply!=null?reply.PriorRejection:changes?EdgeCase.All[name].FirstRejected:lows?589:exits?Math.Min(641,CrouchCase.Cases[name].Release):name switch{"stand" or "near" or "raise"=>591,"both"=>760,_=>590};
     if(red>=0)
     {
         for(int t=0;t<red;t++)s=prior.Step(s,Keys(name,t,seat)).State;
@@ -360,6 +381,8 @@ try
     var nest=Events("NEST");
     var read=Events("READ");
     var chosen=Events("CHOICE");
+    var ranges=Events("RANGE");
+    var armed=Events("ARM");
     var distance=Events("BODY");
     var overlap=Events("AIR");
     var direct=Events("REQUEST");
@@ -395,6 +418,12 @@ try
                 Chain=c.Chain! with{Sequence=c.Chain!.Sequence! with{Neutral=changed}}}),input));
             if(pursuit)
             {
+                if(closePursuit)
+                {
+                    if(name=="delay" && t==628)Reject(()=>sim.Step(s,Edge(0,back)));
+                    if(name=="close" && t is 683 or 684)Reject(()=>sim.Step(s,Edge(InputBits.LightPunch)));
+                    if(name=="close" && t==683)Reject(()=>sim.Step(s,Edge(seat==0?InputBits.Right:InputBits.Left)));
+                }
                 if(name=="held" && t==621)Reject(()=>sim.Step(s,Edge(0,back)));
                 if(name=="held" && t==662)
                 {
@@ -409,8 +438,24 @@ try
                     {
                         Change(null);
                         Change(attack with{Press=t});
+                        if(attack.Choice is {} sample)
+                        {
+                            Change(attack with{Choice=null});
+                            Change(attack with{Choice=sample with{State=sample.State==201?200:201}});
+                            Change(attack with{Choice=sample with{TargetX=sample.TargetX^1u}});
+                            Change(attack with{Choice=sample with{TargetState=0}});
+                            Change(attack with{Choice=sample with{Front=sample.Front+1}});
+                            Change(attack with{Choice=sample with{Site=sample.Site+1}});
+                            Change(attack with{Choice=sample with{Distance=sample.Distance+1}});
+                        }
                         Change(attack with{Edge=attack.Edge! with{VelocityX=1}});
                         Reject(()=>sim.Step(s,Edge(0,InputBits.LightPunch)));
+                    }
+                    if(attack.Drive is {} drive && t is 706 or 707 or 708)
+                    {
+                        Change(attack with{Drive=drive with{Press=attack.Press}});
+                        Change(attack with{Drive=drive with{Release=t}});
+                        Change(attack with{Drive=drive with{Walk=t}});
                     }
                     if(attack.Hit is {} hit && (t==hit.Boundary.Frame+1 || t==hit.Boundary.Frame+2 ||
                        hit.Pose is {State:52,Time:1} || t==contactCase!.Plan.Start))
@@ -822,6 +867,44 @@ try
         var data=s.Fighter(seat).SourceActualNeutralHost!.PublicRound!.Cast!;
         var current=data.Chain!.Sequence!.Launch;
         var q=current??s.Fighter(seat).SourceActualNeutralHost!.Root.CompletedLaunch;
+        if(closePursuit && t>=contactCase!.PeerPress && t<720)
+        {
+            var me=s.Fighter(seat).SourceActualNeutralHost!;
+            var peer=s.Fighter(1-seat).SourceActualNeutralHost!.Root;
+            var chase=peer.Pursuit!;
+            var sample=chase.Choice!;
+            int id=57-seat;
+            if(t==chase.Press)
+            {
+                var range=$"{id}/{sample.TargetState}/{(sample.TargetState==105?4:1)}/{peer.PositionX:x8}/{sample.TargetX:x8}/18/{sample.Front}/{sample.Distance}";
+                Check(ranges[t].SequenceEqual([range]) && chosen[t].Contains($"{id}/{sample.State}/171") &&
+                    peer.State==sample.State && requests.Count(x=>x.Kind=="start" && x.Seat==1-seat &&
+                    x.State==sample.State && x.Site==sample.Site)==1,"ordered X sample "+range);
+            }
+            bool near=sample.State==201;
+            int site=near?1143:1101;
+            if(t==chase.Press+2)
+            {
+                var offsets=near?"-5/-80":"0/-73";
+                Check(armed[t].SequenceEqual([$"{id}/23/7/1/5/{offsets}/10/10"]) &&
+                    peer.Attack is {HitDefActive:true} active && active.ActivatedFrame==t && active.HitDefSite==site &&
+                    requests.Count(x=>x.Kind=="hitdef" && x.State==sample.State && x.Site==site)==1,"armed near/far");
+                Check((chase.Hit!=null)==airHit && (!airHit || requests.Any(x=>x.State==sample.State &&
+                    x.Site==site && x.Aux is {Kind:"hit-spark"} spark && $"{spark.B}/{spark.C}"==offsets)),
+                    "air overlap, guard or spark");
+            }
+            if(t==chase.Press+3 && airHit)
+                Check(result.Events.Single(e=>e.Type==BattleEventType.Hit).MoveId=="source-state-"+sample.State,
+                    "air payment owner");
+            if(me.Root is {State:5040,Time:1})
+                Check(nest[t].Contains($"{56+seat}/5040/0/true/true/true/0/0/1/true/false"),"controlled recovery -1");
+            if(contactCase.Advancing(t))
+                Check(me.LastForwardFrame==t && me.LastDirection==1 &&
+                    chase.Drive?.Press==contactCase.RecoveryForward.From,"held recovery direction");
+            if(walkOut && t==707)
+                Check(chase.Drive?.Walk==t && pre[t].Contains($"{56+seat}/20/52/0/47/true") &&
+                    me.Root is {State:20,PreviousState:52,Time:1,Animation:20},"landing walk prepare");
+        }
         if(contactCase!=null && t==592)
         {
             string tag=$"{56+seat}/";
@@ -876,7 +959,7 @@ try
             else if(reply==null)Check(k.SourceActualNeutralHost!.Root.Power==(contactCase.Hit?31:16) &&
                 other.SourceActualNeutralHost!.Root.Power==(contactCase.Hit?180:163),"unguarded settlement");
         }
-        if(walks && reply==null && t>=610 && t<=(pursuit?719:neutral?contactCase!.Plan.Start-1:fullControl?639:635))
+        if(walks && reply==null && t>=610 && t<=(walkOut?706:pursuit?719:neutral?contactCase!.Plan.Start-1:fullControl?639:635))
         {
             var r=q!.Route!;
             var root=s.Fighter(seat).SourceActualNeutralHost!.Root;
@@ -1101,7 +1184,7 @@ try
             var clock=h.PublicRound!;
             var parts=row[8+role].Split(':');
             var times=air[role][root.State==191?191:root.Animation];
-            var response=role==0 && root.Pursuit?.Hit?.Pose is {State:>0} airPose?airPose:null;
+            var response=role==0 && root.Pursuit?.Drive is not {Walk:>=0} && root.Pursuit?.Hit?.Pose is {State:>0} airPose?airPose:null;
             var view=$"{root.State}/{root.PreviousState}/{root.Time}/{root.Animation}/{Bool(response?.Control==true || clock.Countdown==0 && root.State is 0 or 10 or 11 or 12 or 20 or 120 or 130 or 131 or 140)}/{root.PositionX:x8}/{root.VelocityX:x8}/{f.Health}/{root.Power}/{f.HitstopRemainingFrames}/{root.Facing}/{Elem(times,root.AirTime)}/{Elem(times,root.AirTime-1)}";
             Check(view==parts[0],$"role {role} {view} native {parts[0]}");
             Check(parts[1]==string.Concat(root.Variables.Select((v,j)=>v==0?"":$"{j}={v},")),"variable bank");
@@ -1119,7 +1202,7 @@ try
             Check(motion[t][role+2]==vertical,$"role {role} motion {vertical} expected {motion[t][role+2]}");
             string Target(int target)=>target<0?"0/-1":$"1/{56+target}";
             var sig=root.Signals!;
-            int move=response?.State==5040?32768:root.State is 150 or 151 or 152 or 153 or >=5000 and <5120?65536:root.State is 200 or 205 or 202 or 203 or 204 or 400?131072:32768;
+            int move=response?.State==5040?32768:root.State is 150 or 151 or 152 or 153 or >=5000 and <5120?65536:root.State is 200 or 201 or 205 or 202 or 203 or 204 or 400?131072:32768;
             int posture=root.State switch
             {
                 120 when root.Animation==121=>2,140 when root.Animation==141=>2,10 or 11 or 131 or 400=>2,
@@ -1228,8 +1311,8 @@ try
         var other=s.Fighter(1-seat);
         var receipt=k.SourceActualNeutralHost!.PublicRound!.Cast!.Chain!.Sequence!.Neutral!;
         var completed=new[]{receipt.First,receipt.Second}.OfType<SourceGuardDash>().ToArray();
-        Check(receipt.End==plan.Plan.Start && receipt.Dash==null &&
-            (airHit?k.SourceActualNeutralHost.Root.Pursuit!.Hit is {Paid:true,Pose.State:0} impact &&
+        Check(receipt.End==(walkOut?707:plan.Plan.Start) && receipt.Dash==null &&
+            (airHit?k.SourceActualNeutralHost.Root.Pursuit!.Hit is {Paid:true} impact && impact.Pose.State==(walkOut?52:0) &&
                 impact.Interrupted.Press==plan.Jumps.Single() && impact.Interrupted.Land<0 && completed.Length==0:
                 completed.Select(x=>x.Press).SequenceEqual(plan.Jumps)) &&
             completed.All(x=>x.Land==x.Press+18 && x.Y==0 && x.Vy==0) &&
@@ -1287,6 +1370,12 @@ try
     Console.WriteLine($"{name} seat={seat} steps={s.Frame} hits={paid} blocks={blocked} touches={final.First?.Boundary.Frame},{final.Second?.Boundary.Frame} exit={final.Route!.End} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
 }
 catch(Exception e){throw new InvalidDataException(label,e);}
+if(closePursuit)
+{
+    Check(steps==22560 && hits==112 && blocks==24 && keyChecks==6240,"pursuit choices");
+    Console.WriteLine($"Q192 steps={steps} restores={steps} payments={hits} blocks={blocks} pushes={pushes} missing={missing} draws={draws} negatives={refusals} phases={phaseChecks} keys={keyChecks} taps={tapChecks}");
+    return;
+}
 if(pursuit)
 {
     Check(steps==16920 && hits==82 && blocks==18 && keyChecks==4680,"pursuit totals");

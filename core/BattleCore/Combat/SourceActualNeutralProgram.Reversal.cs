@@ -127,6 +127,17 @@ public sealed partial class SourceActualNeutralProgram
         internal bool Reenter(ref SourceActualNeutralFrame f,Action<int> run)
         {
             if(Seat(f)!=Defender || Data.Route?.Reversal is not {} w)return false;
+            if(lib.Choices!=null && AirHit?.Pose is {State:5040,Time:1,Control:true})
+            {
+                // +1 rechecks -1 on the first controlled aerial action.
+                // Only direction or neutral can arrive here, never an air attack.
+                var output=f;
+                f=f with{Time=0,AirTime=0};
+                run(-1);
+                if(f.State!=5040 || f.Attack!=null)throw new ArgumentException("Unlinked aerial reply.");
+                f=output;
+                return false;
+            }
             if(Route.Guard is {} hit)
             {
                 Route=Route with{Reversal=w with{PreviousControl=hit.Reaction.Control,GotHit=Hurt(f)}};

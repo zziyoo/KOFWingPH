@@ -33,7 +33,8 @@ public sealed partial class SourceActualNeutralProgram
         var d=first.HasQuietSource?pair.P1:pair.P2;
         var input=(first.HasQuietSource?left:right).ToHashSet(StringComparer.Ordinal);
         if(target.HasPursuit && ((first.HasQuietSource?right:left).Length!=0 ||
-           d.Pursuit is {Walk:>=0,Stop:<0} || d.Pursuit is {Press:>=0} && !input.Contains("holdfwd")))
+           d.Pursuit is {Walk:>=0,Stop:<0} || d.Pursuit is {Press:>=0} &&
+           (!input.Contains("holdfwd") || target.HasPursuitChoices && d.Pursuit.LivePose!=null)))
         {
             var resultP=StepPursuit(first,second,pair,left,right,motion,cursor,out var updated);
             cast=cast with{Chain=chain with{Sequence=sequence with{Neutral=updated}}};
@@ -153,9 +154,14 @@ public sealed partial class SourceActualNeutralProgram
             }
             for(int t=Route.End+1;t<=n.Clock.Frame;t++)
             {
+                int before=state;
+                uint beforeX=x;
                 int lift=m.LastBack+1;
                 bool back=n.Held(t);
                 m=m.Sample(t,back,out bool bb);
+                if(chase?.Drive is {} drive && t==drive.Press &&
+                   !RecoveryDirection(expected?.Pose))
+                    throw new ArgumentException("Premature recovery input.");
                 if(expected is {Pose.State:>0})
                 {
                     var pose=lib.AirNormal!.Step(expected.Pose,d.Facing,null);
@@ -210,7 +216,15 @@ public sealed partial class SourceActualNeutralProgram
                 air++;
                 if(chase is {Press:>=0} && t>=chase.Press && expected==null)
                 {
-                    var prog=actor._standard!;
+                    var root=actor._standard!;
+                    if(t==chase.Press)
+                    {
+                        bool peerFirst=Seat(a)==0;
+                        var choice=lib.Choices?.Choose(root,target,startX,peerFirst?beforeX:x,
+                            peerFirst?(bb?20:before):state,a.Facing);
+                        if(choice!=chase.Choice)throw new ArgumentException("Pursuit distance or action order drift.");
+                    }
+                    var prog=root.PursuitBody(chase);
                     int elapsed=t-chase.Press+1;
                     if(t==chase.Press && m.Dash==null)
                         throw new ArgumentException("No retreat at strike selection.");
@@ -233,8 +247,25 @@ public sealed partial class SourceActualNeutralProgram
                     }
                 }
             }
+            bool walking=false;
+            if(chase?.Drive is {} held)
+            {
+                if(lib.Choices==null || expected==null || held.Press<=expected.Boundary.Frame ||
+                   held.Press>n.Clock.Frame || held.Release< -1 || held.Walk< -1 ||
+                   held.Release>=0 && (held.Release<=held.Press || held.Release>n.Clock.Frame) ||
+                   held.Release<0 && (expected.Pose.State==0 || held.Walk!=n.End))
+                    throw new ArgumentException("Invalid recovery direction.");
+                walking=held.Walk>=0;
+                if(walking)
+                {
+                    if(held.Release!=-1 || held.Walk!=n.End || expected.Pose is not {State:52,Control:true} ||
+                       n.End!=n.Clock.Frame+1)
+                        throw new ArgumentException("Invalid landing control handoff.");
+                    m=m with{Dash=null};
+                }
+            }
             int animation=expected is {Pose.State:>0}?expected.Pose.Animation:state==20?21:state;
-            if(expected!=chase?.Hit || m!=n with{End=-1} || (n.End>=0 ? state!=0 || vx!=0 :
+            if(expected!=chase?.Hit || m!=n with{End=-1} || (n.End>=0 ? !walking && state!=0 || vx!=0 :
                d.State!=state || d.PreviousState!=previous || d.Time!=age ||
                d.Animation!=animation || d.AirTime!=air || d.PositionX!=x || d.VelocityX!=vx))
                 throw new ArgumentException("Neutral motion history or pose drift.");

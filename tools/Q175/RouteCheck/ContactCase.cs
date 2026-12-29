@@ -111,6 +111,17 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         ["short"]=Chase(0,2,1),["near"]=Chase(5,2,11),["last"]=Chase(5,3,1),
         ["late"]=Chase(5,4,11),["land"]=Chase(5,16,1),["recover"]=Chase(5,18,1)
     };
+    internal static Dictionary<string,ContactCase> ClosePursuit {get;}=new()
+    {
+        ["order"]=Chase(8,0,1),["limit"]=Chase(9,0,11),["close"]=Chase(10,0,1),
+        ["split"]=Chase(10,2,1),["reach"]=Chase(11,2,11),["delay"]=Chase(12,3,1),
+        ["outside"]=Chase(10,7,1),["ground"]=Chase(10,16,1),["landed"]=Chase(10,18,1),
+        ["release"]=Chase(10,0,1) with{RecoveryForward=(684,707)},
+        ["carry"]=Chase(10,0,1) with{RecoveryForward=(684,710)},
+        ["resume"]=Chase(10,0,1) with{RecoveryForward=(706,710)}
+    };
+    internal (int From,int Until) RecoveryForward {get;init;}
+    internal bool Advancing(int t)=>t>=RecoveryForward.From && t<RecoveryForward.Until;
     private static ContactCase Chase(int approach,int offset,int hold)=>
         new(10,593,Start:592){Backs=[(662,663),(665,665+hold)],Jumps=[665],
             Plan=(725,42,790,850),Approach=approach,PeerPress=665+offset};
@@ -139,7 +150,7 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         {
             var direction=seat==0?InputBits.Right:InputBits.Left;
             var k=Held(t)?(seat==0?InputBits.Left:InputBits.Right):
-                t>=Plan.Start && t<Plan.Start+Plan.Steps?direction:t==Plan.First?InputBits.LightPunch:0;
+                Advancing(t) || t>=Plan.Start && t<Plan.Start+Plan.Steps?direction:t==Plan.First?InputBits.LightPunch:0;
             var other=t==Plan.Second || t==PeerPress?InputBits.LightPunch:
                 t>=616 && t<616+Approach?(seat==0?InputBits.Left:InputBits.Right):0;
             return new(t,seat==0?k:other,seat==0?other:k);

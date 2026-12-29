@@ -19,9 +19,9 @@ public sealed partial class SourceActualNeutralProgram
         return (a,b);
     }
 
-    private SourceActualNeutralProgram AtDistance(float distance,SourceActualNeutralProgram opponent)
+    private SourceActualNeutralProgram AtDistance(float distance,SourceActualNeutralProgram opponent,bool touching=false)
     {
-        if(!float.IsFinite(distance) || distance<_frontSum || distance>600)
+        if(!float.IsFinite(distance) || distance<_frontSum && !touching || distance>600)
             throw new ArgumentException("Invalid standing origins.");
         return HasQuietSource && StandingDistance(distance,opponent.SourceFront)<_closeVariant!._quietNearThreshold
             ?_closeVariant:_standard!;
@@ -72,7 +72,7 @@ public sealed partial class SourceActualNeutralProgram
                a.Hit!=null || b.Hit!=null || a.Block!=null || b.Block!=null || a.Attack!=null || b.Attack!=null)
                 throw new ArgumentException("Normal requires two recovered standing roots.");
             var actor=l?left:right;
-            near=actor.AtDistance(F(b.PositionX)-F(a.PositionX),l?right:left).HasQuietNear;
+            near=actor.AtDistance(F(b.PositionX)-F(a.PositionX),l?right:left,TouchingFronts(left,right,a,b)).HasQuietNear;
         }
         else if((keys.Player1!=0 || keys.Player2!=0) && (a.Hit!=null || b.Hit!=null))
             throw new ArgumentException("Directional input during an unresolved hit.");
@@ -96,8 +96,9 @@ public sealed partial class SourceActualNeutralProgram
         if(a.Pursuit?.Press==tick)
         {
             var actor=first.HasQuietSource?b:a;
-            if(actor.Attack?.EntryFrame!=tick || actor.State!=200 || motion==null || motion!=a.Pursuit.Edge ||
-               step.Requests.Count(q=>q.Kind=="start" && q.Seat==Seat(actor) && q.State==actor.State)!=1)
+            if(actor.Attack?.EntryFrame!=tick || actor.State!=(a.Pursuit.Choice?.State??200) || motion==null || motion!=a.Pursuit.Edge ||
+               step.Requests.Count(q=>q.Kind=="start" && q.Seat==Seat(actor) && q.State==actor.State &&
+                   (a.Pursuit.Choice==null || q.Site==a.Pursuit.Choice.Site))!=1)
                 throw new ArgumentException("Unpaid pursuit selection.");
             return;
         }
@@ -142,7 +143,10 @@ public sealed partial class SourceActualNeutralProgram
             var to=l?b:a;
             var receiver=l?right:left;
             float gap=striker.Facing*(F(entry.DefenderX)-F(entry.AttackerX));
-            var owner=(l?left:right).AtDistance(gap,receiver);
+            bool touching=gap<left._frontSum && TouchingFronts(left,right,
+                a with{PositionX=l?entry.AttackerX:entry.DefenderX},
+                b with{PositionX=l?entry.DefenderX:entry.AttackerX});
+            var owner=(l?left:right).AtDistance(gap,receiver,touching);
             if(owner.AttackState!=entry.State || entry.IdleAirTime>receiver.Duration(0) ||
                Math.Abs(F(entry.DefenderX))>600 || Math.Abs(F(entry.AttackerX))>600)
                 throw new ArgumentException("Wrong source selection.");

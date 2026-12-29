@@ -8,7 +8,14 @@ namespace NewKOF.BattleCore.Combat;
 // One original normal and its optional contact. The guard payment remains
 // immutable. A miss has no pending hit, even after the attack has retired.
 public sealed record SourcePursuit(int Walk,int Stop=-1,int Press=-1,SourceWalkRelease? Edge=null,
-    SourceAirImpact? Hit=null);
+    SourceAirImpact? Hit=null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourcePursuitChoice? Choice {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceRecoveryDrive? Drive {get;init;}
+    internal SourceAirPose? LivePose=>Drive is not {Walk:>=0} && Hit?.Pose is {State:>0} p?p:null;
+}
 public sealed record SourceAirImpact(SourceActualContactBoundary Boundary,int Damage,int Gain,int Give,
     SourceGuardDash Interrupted,SourceAirPose Pose,int Voice)
 {

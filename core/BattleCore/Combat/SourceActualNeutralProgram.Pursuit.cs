@@ -5,7 +5,10 @@ namespace NewKOF.BattleCore.Combat;
 
 public sealed partial class SourceActualNeutralProgram
 {
-    private const int ApproachLimit=5;
+    private int ApproachLimit=>HasPursuitChoices?12:5;
+
+    private static bool RecoveryDirection(SourceAirPose? p)=>p is
+        {State:5030,Hit:<0} or {State:5040,Control:true} or {State:52,Control:false};
 
     private static SourceActualNeutralStep StepPursuit(SourceActualNeutralProgram first,
         SourceActualNeutralProgram second,SourceActualNeutralPair pair,string[] left,string[] right,
@@ -19,7 +22,7 @@ public sealed partial class SourceActualNeutralProgram
         var keys=(first.HasQuietSource?right:left).ToHashSet(StringComparer.Ordinal);
         int tick=pair.Frame,seat=Seat(a);
         if(!SourceNeutralMotion.Eligible(d.CompletedLaunch) || tick>=SourceLaunch.RouteLimit ||
-           d.Pursuit!=a.Pursuit || input.Any(c=>c!="holdback") ||
+           d.Pursuit!=a.Pursuit || input.Count>1 || input.Any(c=>c is not ("holdback" or "holdfwd")) ||
            a.Power!=PriorPower(a) || d.Power!=PriorPower(d))
             throw new ArgumentException("Invalid pursuit origins.");
         bool back=input.Contains("holdback");
@@ -29,7 +32,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             bool forward=keys.SetEquals(["holdfwd"]);
             if(!forward && keys.Count!=0 || p.Stop>=0 || !forward && p.Walk<0 ||
-               p.Walk>=0 && tick-p.Walk>=ApproachLimit && forward ||
+               p.Walk>=0 && tick-p.Walk>=actor.ApproachLimit && forward ||
                back || cursor.Runs!=null || d.State!=0 || d.VelocityX!=0 ||
                a.State!=(p.Walk<0?0:20))
                 throw new ArgumentException("Unproved forward approach.");
@@ -52,12 +55,34 @@ public sealed partial class SourceActualNeutralProgram
         }
         else if(keys.Count!=0 || back && !cursor.Clock.Held)
             throw new ArgumentException("Competing pursuit action.");
+        bool advance=input.Contains("holdfwd");
+        bool walk=false;
+        if(advance)
+        {
+            if(!target.HasPursuitChoices || p.Drive is {Release:>=0} ||
+               p.Drive==null && !RecoveryDirection(p.LivePose))
+                throw new ArgumentException("Unlinked recovery direction.");
+            var drive=p.Drive??new(tick);
+            if(p.LivePose is {State:52,Control:true})
+            {
+                if(a.State!=0 || d.State!=52 || d.VelocityX!=0 || cursor.Clock.Held)
+                    throw new ArgumentException("Incomplete landing handoff.");
+                drive=drive with{Walk=tick};
+                walk=true;
+                next=cursor with{End=tick,Dash=null};
+                // actionPrepare changes the state, retaining the old AIR
+                // until State 20 runs its own animation controller.
+                d=d with{State=20,PreviousState=d.State,Time=0};
+            }
+            p=p with{Drive=drive};
+        }
+        else if(p.Drive is {Release:-1} held)p=p with{Drive=held with{Release=tick}};
         var trace=new ActualRunTrace();
         var random=new SourceRandomFrame(pair.Random);
         var pass=new LaunchPass(actor._launch!,actor,target,d.CompletedLaunch!,tick,trace);
         pass.UseMotion(next,bb,cursor.LastBack+1);
-        pass.AirHit=p.Hit is {Pose.State:>0}?p.Hit:null;
-        bool moving=bb || cursor.Dash!=null;
+        pass.AirHit=p.LivePose!=null?p.Hit:null;
+        bool moving=!walk && (bb || cursor.Dash!=null);
         bool actorFirst=RootPriority(a)==RootPriority(d)?seat==0:RootPriority(a)>RootPriority(d);
         a=actor.Prepare(a,keys) with{Pursuit=p};
         d=d with{Pursuit=p};
@@ -66,7 +91,19 @@ public sealed partial class SourceActualNeutralProgram
             d=target.Prepare(d,input);
             input.Add("BB");
         }
-        void Peer()=>a=actor.ActRoot(a,d,keys,seat,tick,null,target.SourceFront,random,trace);
+        var program=actor.PursuitBody(p);
+        void Peer()
+        {
+            // Both roots have prepared. Only the earlier action has advanced
+            // its body and physics when the later action samples distance.
+            if(p.Press==tick && actor._launch!.Choices is {} options)
+            {
+                p=p with{Choice=options.Choose(actor,target,a.PositionX,d.PositionX,d.State,a.Facing)};
+                program=actor.PursuitBody(p);
+                a=a with{Pursuit=p};
+            }
+            a=program.ActRoot(a,d,keys,seat,tick,null,p.Choice?.Front??target.SourceFront,random,trace);
+        }
         if(actorFirst)Peer();
         d=target.ActRoot(d,a,input,1-seat,tick,null,actor.SourceFront,random,trace,launch:moving?pass:null);
         if(!actorFirst)Peer();
@@ -81,19 +118,19 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(next.Dash is {} jump)
             {
-                var hit=actor._launch!.AirNormal!.Contact(actor,a,d,jump,tick,back);
+                var hit=actor._launch!.AirNormal!.Contact(program,a,d,jump,tick,back);
                 if(hit!=null)
                 {
                     var c=hit.Boundary;
                     if(PriorDamage(d)+hit.Damage>=target.SourceLife || ContactCount(a)>=actor.MixedLimit ||
-                       !actor.ActualActivationAtContact(a,c))
+                       !program.ActualActivationAtContact(a,c))
                         throw new ArgumentException("Unlinked air settlement.");
                     p=p with{Hit=hit};
-                    a=a with{ContactFreeze=actor._pause-1};
+                    a=a with{ContactFreeze=program._pause-1};
                     d=d with{State=hit.Pose.State,PreviousState=d.State,Time=0};
                     trace.payments.Add(new("touch",seat,1,1-seat,actor._strikePriority));
-                    trace.requests.Add(actor._publicEntry!.ContactSound(c,actor.AttackState));
-                    trace.requests.Add(actor._publicEntry.ContactSpark(c,actor.AttackState));
+                    trace.requests.Add(program._publicEntry!.ContactSound(c,program.AttackState));
+                    trace.requests.Add(program._publicEntry.ContactSpark(c,program.AttackState));
                 }
             }
             else if(FindMixedContact(first,second,seat==0?a:d,seat==0?d:a,tick)!=null)
@@ -130,7 +167,7 @@ public sealed partial class SourceActualNeutralProgram
             if(p.Walk>=0)
             {
                 int count=(p.Stop<0?until:p.Stop)-p.Walk;
-                if(count is <1 or >ApproachLimit)throw new ArgumentException("Unverified approach length.");
+                if(count<1 || count>prog.ApproachLimit)throw new ArgumentException("Unverified approach length.");
                 uint step=prog._walk.StandMotion(prog._walk.ForwardBits).LocalDisplacementX;
                 for(int j=0;j<count;j++)x=SourceFloat32.Add(x,a.Facing==1?step:SourceFloat32.Negate(step));
             }
@@ -142,6 +179,7 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Approach clock drift.");
             if(p.Press>=0)
             {
+                prog=prog.PursuitBody(p);
                 int frozen=p.Hit is {} h?Math.Clamp(n.Clock.Frame-h.Boundary.Frame,0,prog._pause-1):0;
                 int freeze=p.Hit==null?0:prog._pause-1-frozen;
                 int age=until-p.Press-frozen;

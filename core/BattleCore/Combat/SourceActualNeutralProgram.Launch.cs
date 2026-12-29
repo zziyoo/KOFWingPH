@@ -34,6 +34,7 @@ public sealed partial class SourceActualNeutralProgram
         internal LowLibrary? Low;
         internal RetreatLibrary? Retreat;
         internal AirNormalLibrary? AirNormal;
+        internal PursuitLibrary? Choices;
         internal readonly JsonElement Owner,Victim;
         internal readonly SourceOwnedKnockout Fall;
         internal readonly Dictionary<int,ContactAir> Air=[];
