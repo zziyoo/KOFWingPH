@@ -122,6 +122,28 @@ internal static class Experiment
         });
     }
 
+    // Post-hoc sensitivity check, never included in held-out win counts.
+    public static object DurationCheck(Tables frozen)
+    {
+        const uint seed = 18001;
+        byte[] model = Model.Encode(frozen);
+        var pairs = new List<object>();
+        foreach (string mode in new[] { "rules", "imitation", "reinforcement" })
+            foreach (string fighter in Fighters)
+                for (int seat = 0; seat < 2; seat++)
+                    foreach (int seconds in new[] { Arena.Seconds, 15 })
+                    {
+                        var game = Arena.Duel(frozen, mode, fighter, seat, seed, seconds: seconds);
+                        var scores = new Scores();
+                        scores.Add(game, seat);
+                        pairs.Add(new { mode, fighter, seat = seat + 1, seconds, scores,
+                            sha256 = Wire.Hash(game.Encode()) });
+                    }
+        if (!model.AsSpan().SequenceEqual(Model.Encode(frozen)))
+            throw new InvalidOperationException("Duration check modified model.");
+        return new { modelSha256 = Wire.Hash(model), seed, pairs };
+    }
+
     public static object Evaluate(Tables frozen, bool development)
     {
         byte[] initial = Model.Encode(frozen);

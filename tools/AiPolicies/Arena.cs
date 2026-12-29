@@ -38,10 +38,11 @@ internal static class Arena
     private static AiController Teacher() => new(AiDifficultyProfile.For(AiDifficulty.Hard), AiTactic.Offensive);
     private static AiController Opponent() => new(AiDifficultyProfile.For(AiDifficulty.Expert), AiTactic.Defensive);
 
-    public static VerifiedMatch Duel(Tables tables, string mode, string fighter, int seat, uint seed, int epsilon = 0)
+    public static VerifiedMatch Duel(Tables tables, string mode, string fighter, int seat, uint seed,
+        int epsilon = 0, int seconds = Seconds)
     {
         if (seat is not (0 or 1) || seed == 0 || epsilon is < 0 or > 100) throw new ArgumentException();
-        var game = Exchange.Play(new(fighter, fighter, Seconds), (match, roster) =>
+        var game = Exchange.Play(new(fighter, fighter, seconds), (match, roster) =>
         {
             int round = match.State.RoundNumber;
             // Keep P1's teacher and P2's opponent random streams bound to roles even

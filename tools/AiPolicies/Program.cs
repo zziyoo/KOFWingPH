@@ -12,6 +12,7 @@ internal static class Program
         train NEW_MODEL
         evaluate MODEL
         development MODEL
+        duration MODEL
         duel MODEL imitation|majority|reinforcement|rules|untrained|random|head-to-head Kai|Rei 1|2 SEED NEW_EXCHANGE
         """;
 
@@ -37,6 +38,9 @@ internal static class Program
                     break;
                 case ["evaluate" or "development", var model]:
                     report = Experiment.Evaluate(Model.Load(model), args[0] == "development");
+                    break;
+                case ["duration", var frozen]:
+                    report = Experiment.DurationCheck(Model.Load(frozen));
                     break;
                 case ["duel", var path, var mode, "Kai" or "Rei", "1" or "2", var raw, var output]:
                     uint seed = uint.Parse(raw, NumberStyles.None, CultureInfo.InvariantCulture);
