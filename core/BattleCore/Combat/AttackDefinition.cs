@@ -131,7 +131,7 @@ public sealed class AttackDefinition
         bool universalFollowUp = false,
         bool forceKnockdown = false,
         FixedPoint maxModeImpactSpeedBonus = default, FixedPoint? groundLaunchSpeedY = null, string? sourceHitAttr = null,
-        int? hitPriority = null, CounterHitBonus? counterHitBonus = null)
+        int? hitPriority = null, CounterHitBonus? counterHitBonus = null, int contactSegment = 0)
     {
         if (hitPriority is < 0 or > 7)
             throw new ArgumentOutOfRangeException(nameof(hitPriority), "Static Hit priority must be within 0..7.");
@@ -156,6 +156,10 @@ public sealed class AttackDefinition
             throw new ArgumentOutOfRangeException(nameof(counterDamage), counterDamage, "反击伤害不能为负。");
         if (contactGroup is < 0 or > 31)
             throw new ArgumentOutOfRangeException(nameof(contactGroup), "接触组必须在 0..31 内。");
+        if (contactSegment is < 0 or > 31)
+            throw new ArgumentOutOfRangeException(nameof(contactSegment), "接触段号必须在 0..31 内。");
+        if (contactSegment != 0 && retainedHitDef is not null)
+            throw new ArgumentException("contactSegment 不能与 retainedHitDef 同时使用。", nameof(contactSegment));
         if (damageAfterPriorContact < 0 || (damageAfterPriorContact.HasValue && contactGroup == 0))
             throw new ArgumentException("接触后的伤害必须非负且仅用于显式接触组。", nameof(damageAfterPriorContact));
         if (getPowerHit < 0 || getPowerGuard < 0 || givePowerHit < 0 || givePowerGuard < 0)
@@ -264,6 +268,7 @@ public sealed class AttackDefinition
         ContactOnEdge = contactOnEdge;
         CounterDamage = counterDamage;
         ContactGroup = contactGroup;
+        ContactSegment = contactSegment;
         DamageAfterPriorContact = damageAfterPriorContact;
         DynamicDamage = dynamicDamage;
         GuardDamage = guardDamage;
@@ -355,8 +360,11 @@ public sealed class AttackDefinition
     public int? CounterDamage { get; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public CounterHitBonus? CounterHitBonus { get; }
-    /// <summary>同一招式中共享结算资格的判定框组；0 表示整招一次结算。</summary>
+    /// <summary>同一招式中共享结算资格的判定框组。0 表示整招共享一组。</summary>
     public int ContactGroup { get; }
+    /// <summary>0 表示命中或防御都锁组。正数标识攻击段，防御只锁段，命中才锁组。</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int ContactSegment { get; }
     public int? DamageAfterPriorContact { get; }
     public DynamicAttackDamage? DynamicDamage { get; }
     public int GuardDamage { get; }

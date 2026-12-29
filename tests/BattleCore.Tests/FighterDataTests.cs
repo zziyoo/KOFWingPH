@@ -1686,7 +1686,7 @@ public class FighterDataTests
     {
         ExpectFailure("{ not json");
         FighterDataException version = ExpectFailure(
-            Mutate(Json("Kai"), o => o["schemaVersion"] = 3));
+            Mutate(Json("Kai"), o => o["schemaVersion"] = 4));
         Assert.Contains("schemaVersion", version.FieldPath);
         FighterDataException missing = ExpectFailure(
             Mutate(Json("Kai"), o => o.Remove("schemaVersion")));

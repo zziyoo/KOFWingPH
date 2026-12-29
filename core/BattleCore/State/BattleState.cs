@@ -247,6 +247,13 @@ public sealed record BattleState
         {
             FighterState fighter = Fighters[seat];
             fighter.Validate();
+            if (fighter.SettledContactSegments is uint segments &&
+                (segments is 0 or > int.MaxValue || fighter.LastHitAttackStartFrame < 0 ||
+                 fighter.LastHitAttackStartFrame >= frame || fighter.LastHitContactEpoch != 0 ||
+                 fighter.LastHitContactGroups > 0x80000000u ||
+                 System.Numerics.BitOperations.PopCount(fighter.LastHitContactGroups) >
+                 System.Numerics.BitOperations.PopCount(segments)))
+                throw new ArgumentException("Invalid segmented strike history.", nameof(fighters));
             if ((fighter.Var9Latch || fighter.LaunchReaction?.Profile.GroundSlam != null) &&
                 stateVersion != StrikeSequenceVersion)
                 throw new ArgumentException("Borrowed state requires the sequence version.");

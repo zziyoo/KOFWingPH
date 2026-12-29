@@ -15,12 +15,12 @@ namespace NewKOF.BattleCore.Tests;
 public sealed class ContactGroupContractTests
 {
     private const string Example = "docs/examples/ContactGroupExample.fighter.json";
-    private const string Imported = "tests/fixtures/combat-import/generated/owned-c/fighter.json";
+    internal const string Imported = "tests/fixtures/combat-import/generated/owned-c/fighter.json";
 
-    private static JsonNode Document(string path = Example) => JsonNode.Parse(File.ReadAllText(
+    internal static JsonNode Document(string path = Example) => JsonNode.Parse(File.ReadAllText(
         Path.GetFullPath("../../../../../" + path, AppContext.BaseDirectory)))!;
 
-    private static JsonNode WithGroups(params int[] groups)
+    internal static JsonNode WithGroups(params int[] groups)
     {
         var doc = Document();
         var move = doc["moves"]![0]!;
@@ -41,7 +41,7 @@ public sealed class ContactGroupContractTests
         return doc;
     }
 
-    private static MatchSession Start(JsonNode doc, int halfDistance = 20)
+    internal static MatchSession Start(JsonNode doc, int halfDistance = 20)
     {
         string json = doc.ToJsonString();
         var view = FighterAuthoring.Load(json);
@@ -60,8 +60,8 @@ public sealed class ContactGroupContractTests
         return match;
     }
 
-    private static BattleStepResult[] Play(MatchSession match, int seat, bool blockFirst = false,
-        bool cancel = false, bool repeat = false, bool source = false)
+    internal static BattleStepResult[] Play(MatchSession match, int seat, bool blockFirst = false,
+        bool cancel = false, bool repeat = false, bool source = false, int guardFromFrame = int.MaxValue)
     {
         var forward = seat == 0 ? InputBits.Right : InputBits.Left;
         var steps = new BattleStepResult[repeat ? 80 : 60];
@@ -78,8 +78,8 @@ public sealed class ContactGroupContractTests
                 11 when cancel => InputBits.LightKick,
                 _ => InputBits.None
             };
-            // Back is held only on the first contact, never during a later window.
-            var defender = blockFirst && i == (source ? 2 : 6) ? forward : InputBits.None;
+            bool guarding = i >= guardFromFrame || (blockFirst && i == (source ? 2 : 6));
+            var defender = guarding ? forward : InputBits.None;
             var input = seat == 0 ? new FrameInput(i, attacker, defender) : new FrameInput(i, defender, attacker);
             match.RoundInputBuffer.Sample(input.Player1, input.Player2);
             Assert.Equal(1, match.Advance(FixedStepScheduler.FixedStepSeconds));
@@ -92,7 +92,7 @@ public sealed class ContactGroupContractTests
         return steps;
     }
 
-    private static BattleEvent[] Settled(BattleStepResult[] steps) =>
+    internal static BattleEvent[] Settled(BattleStepResult[] steps) =>
         steps.SelectMany(s => s.Events).Where(e => e.Type is BattleEventType.Hit or BattleEventType.Blocked).ToArray();
 
     [Theory]

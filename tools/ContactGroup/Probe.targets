@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'NewKOF'">
+    <Compile Include="$(MSBuildThisFileDirectory)ContactGroupProbe.cs" />
+  </ItemGroup>
+</Project>
