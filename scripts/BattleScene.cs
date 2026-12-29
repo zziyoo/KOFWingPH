@@ -227,6 +227,7 @@ public partial class BattleScene : Node2D
     public Action<string, float>? EffectSound { get; set; }
     public Action<int, string, float, int>? ChannelEffectSound { get; set; }
     public TrainingDirector? TrainingDirector => _trainingDirector;
+    internal int TrainingSpot => _trainingSpot;
     public TrainingRules? TrainingRules => _trainingRules;
     public TrainingStatsTracker? TrainingStats => _trainingStats;
     public string? TrainingDummyAiAction => _trainingInput?.DummyAiTarget ?? _trainingInput?.DummyAiAction;

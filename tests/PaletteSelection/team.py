@@ -2,6 +2,7 @@
 
 python tests/PaletteSelection/team.py --godot <console.exe> --output <evidence-dir>
 Pass --practice to test two forms sharing an atlas in the practice menu.
+Pass --mixed to rotate through all three forms with six distinct palettes.
 Pass --headless to check events only. Graphical runs also inspect PNGs with Pillow.
 Uses temporary app data, a local roster and its verified sidecars. No save is replaced.
 """
@@ -16,6 +17,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 COLORS = {2: ("Jade", "#35EBC9", "#006F67"), 8: ("Orchid", "#EA81FF", "#802D96")}
+MIXED = {**COLORS, 12: ("Amber", "#FAA113", "#BA4F02"), 18: ("Azure", "#137DEC", "#1755A3"),
+         22: ("Lime", "#B1E539", "#5C8321"), 28: ("Rose", "#FC335C", "#971937")}
 
 
 def fixture(data, entry, slots):
@@ -34,7 +37,7 @@ def fixture(data, entry, slots):
     return tuple(bank["colors"][str(i)] for i in indices)
 
 
-def controls(practice):
+def controls(practice, mixed=False):
     # In practice the first seat's inputs switch to the dummy after confirmation.
     # For teams, combine keyboard and pad inputs, revisit row 1's form and the stage menu.
     taps = {
@@ -47,18 +50,24 @@ def controls(practice):
         108: "S Down", 114: "Left", 120: "P L", 126: "O Apostrophe",
         140: "J Comma", 150: "Escape", 162: "J Comma", 174: "Enter",
     }
+    if mixed:
+        # Start [0,1,0] vs [1,0,1]. End [0,1,2] vs [1,2,0].
+        taps = {12: "Enter", 24: "S", 36: "S", 48: "Enter", 72: "P L",
+                90: "S Down", 96: "Left", 108: "S Down", 114: "A Left", 120: "P L",
+                140: "J Comma", 150: "Escape", 162: "J Comma", 174: "Enter"}
     for frame, buttons in taps.items():
         for button in buttons.split():
             yield f"--ui-key={frame}:down:{button}"
             yield f"--ui-key={frame + 1}:up:{button}"
     if practice:
         return
-    for pad, button in enumerate(("LeftShoulder", "RightShoulder")):
+    shoulders = ("LeftShoulder", "RightShoulder")
+    for pad, button in enumerate(reversed(shoulders) if mixed else shoulders):
         yield f"--ui-pad=102:down:{button}:{pad}"
         yield f"--ui-pad=103:up:{button}:{pad}"
 
 
-def check_pixels(work, frames, originals=None):
+def check_pixels(work, frames, originals=None, colors=COLORS):
     from PIL import Image
     for frame, slots in frames:
         path, = work.glob(f"ui-{frame:05d}-state-*.png")
@@ -69,7 +78,7 @@ def check_pixels(work, frames, originals=None):
                 region = rgb.crop((640 * seat, 240, 640 * (seat + 1), 700))
                 counts = {c: n for n, c in region.getcolors(640 * 460)}
                 shades = []
-                for slot, (_, *ramp) in COLORS.items():
+                for slot, (_, *ramp) in colors.items():
                     for color in ramp:
                         pixels = counts.get(tuple(bytes.fromhex(color[1:])), 0)
                         assert (pixels > 100 if slot == expected else pixels == 0), (
@@ -85,7 +94,7 @@ def check_pixels(work, frames, originals=None):
                         pixels = counts.get(target, 0)
                         assert pixels > 100, (path.name, seat, target, pixels)
                         shades.append(pixels)
-                label = COLORS[expected][0] if expected else "Original"
+                label = colors[expected][0] if expected else "Original"
                 print(f"{path.name}: P{seat+1} {label} {shades} OK")
 
 
@@ -94,7 +103,9 @@ def main():
     parser.add_argument("--godot", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--headless", action="store_true")
-    parser.add_argument("--practice", action="store_true")
+    variant = parser.add_mutually_exclusive_group()
+    variant.add_argument("--practice", action="store_true")
+    variant.add_argument("--mixed", action="store_true")
     args = parser.parse_args()
     if os.name != "nt":
         parser.error("This fixture uses the Windows Godot user directory layout.")
@@ -114,7 +125,11 @@ def main():
         config = ["--ui-quit-frame=395"]
     else:
         fighter = entries[0]["fighterId"]
-        originals = fixture(data, entries[0], COLORS)
+        if args.mixed:
+            for i, entry in enumerate(entries):
+                fixture(data, entry, {slot: MIXED[10*i + slot] for slot in COLORS})
+        else:
+            originals = fixture(data, entries[0], COLORS)
         frames = "82,133,156,240,380,695,1010"
         config = ["--sim-pad", "--sim-pad-p1", "--sim-pad-p2",
                   "--ui-round-time=1", "--ui-quit-frame=1250"]
@@ -126,7 +141,7 @@ def main():
     command = [
         str(args.godot.resolve()), "--path", str(ROOT), *display, "--audio-driver", "Dummy",
         "--fixed-fps", "60", "--log-file", str(work / "engine.log"), "--",
-        "--ui-palette-audit", "--ui-initial-window=1280x720", *config, *shots, *controls(args.practice),
+        "--ui-palette-audit", "--ui-initial-window=1280x720", *config, *shots, *controls(args.practice, args.mixed),
     ]
     output = work / "output.log"
     with output.open("wb") as stream:
@@ -147,6 +162,15 @@ def main():
         return
     assert screens == ["Title", "MainMenu", "TeamSelect", "StageSelect",
                        "TeamSelect", "StageSelect", "Versus", "Battle", "Results"], screens
+    if args.mixed:
+        expected = [(s, m, entries[(s+m) % 3]["fighterId"], (2, 8)[s])
+                    for m in range(3) for s in range(2)]
+        assert picks == [(str(s), str(m), f, str(slot)) for s, m, f, slot in expected], picks
+        assert bouts == [(str(s+1), str(m), f, str(slot)) for s, m, f, slot in expected], bouts
+        if not args.headless:
+            check_pixels(work, [(380, (2, 18)), (695, (12, 28)), (1010, (22, 8))], colors=MIXED)
+        print("PASS: mixed team handoff with shared atlas and independent form colors")
+        return
     expected = [(0, 0, 2), (1, 0, 8), (0, 1, 8), (1, 1, 2),
                 (0, 2, 2), (1, 2, 8), (0, 2, 0), (1, 2, 0)]
     assert picks == [(str(s), str(m), fighter, str(slot)) for s, m, slot in expected], picks

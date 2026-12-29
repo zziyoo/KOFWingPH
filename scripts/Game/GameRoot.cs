@@ -381,7 +381,7 @@ public sealed partial class GameRoot : Control
         if (_screen == Screen.Battle)
         {
             if (key.Pressed && !key.Echo && _mode == MatchMode.Training &&
-                !_trainingMenu && !_trainingMoveList && !LessonsOpen)
+                !BattleMenuOpen && !_introActive && !LessonsOpen)
             {
                 switch (key.Keycode)
                 {
@@ -1199,7 +1199,7 @@ public sealed partial class GameRoot : Control
                 $"stage={Stage.StageId}");
             scene.StartManagedTraining(P1Entry.FighterId, P2Entry.FighterId, Stage);
             _hud.BindFighters(P1Entry, P2Entry);
-            _trainingSpot = 1;
+            _trainingSpot = scene.TrainingSpot;
             _trainingRegen = 0;
             _trainingPowerP1 = 0;
             _trainingPowerP2 = 0;

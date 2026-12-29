@@ -164,7 +164,7 @@ def main():
     keys, points = inputs()
     command = [args.godot, "--headless", "--path", str(ROOT), "--fixed-fps", "60",
                "--log-file", str(out / "training.godot.log"), "--", "--ui-auto-start=training",
-               "--frozen-default-bindings", "--ui-flow-audit", "--training-audit", *keys]
+               "--frozen-default-bindings", "--no-preload", "--ui-flow-audit", "--training-audit", *keys]
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         env = os.environ.copy()
         for name in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "APPDATA", "LOCALAPPDATA"):

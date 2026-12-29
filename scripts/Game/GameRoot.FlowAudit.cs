@@ -11,7 +11,18 @@ public sealed partial class GameRoot
         bool tableAudit = _trainingMoveList && OS.GetCmdlineUserArgs().Contains("--ui-move-list-audit");
         bool menuAudit = (_screen is Screen.MainMenu or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus)
             && OS.GetCmdlineUserArgs().Contains("--ui-menu-audit");
-        if (tableAudit || menuAudit)
+        bool trainingLayout = _mode == MatchMode.Training && OS.GetCmdlineUserArgs().Contains("--ui-training-layout-audit");
+        bool trainingAudit = trainingLayout && _trainingMenu;
+        if (trainingLayout && _transport?.IsVisibleInTree() == true && !_pauseOpen)
+        {
+            var data = _hud.GetNode<Control>("TrainingData");
+            var labels = data.GetChildren().OfType<Label>().Append(_transport)
+                .Where(l => l.IsVisibleInTree())
+                .Select(l => new { text = l.Text, lines = l.GetLineCount(), width = l.Size.X, height = l.Size.Y,
+                    x = l.GlobalPosition.X, y = l.GlobalPosition.Y });
+            GD.Print("[TrainingHud] " + JsonSerializer.Serialize(new { render, labels }));
+        }
+        if (tableAudit || menuAudit || trainingAudit)
         {
             var labels = _ui.FindChildren("*", "Label", true, false).OfType<Label>()
                 .Where(label => label.IsVisibleInTree() && (!tableAudit || !_moveBody.IsAncestorOf(label) ||
@@ -25,9 +36,10 @@ public sealed partial class GameRoot
                     : font.GetMultilineStringSize(label.Text, HorizontalAlignment.Left, label.Size.X, size);
                 return new { text = label.Text, size, width = label.Size.X, height = label.Size.Y,
                     neededWidth = extent.X, neededHeight = extent.Y,
-                    x = label.GlobalPosition.X, y = label.GlobalPosition.Y };
+                    x = label.GlobalPosition.X, y = label.GlobalPosition.Y,
+                    align = label.HorizontalAlignment.ToString() };
             });
-            GD.Print((tableAudit ? "[MoveListAudit] " : "[MenuAudit] ") +
+            GD.Print((tableAudit ? "[MoveListAudit] " : trainingAudit ? "[TrainingLayout] " : "[MenuAudit] ") +
                 JsonSerializer.Serialize(new { render, labels }));
         }
         var state = _battle?.CurrentBattleState;

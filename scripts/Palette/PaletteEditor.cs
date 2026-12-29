@@ -54,7 +54,9 @@ internal sealed partial class PaletteEditor : Control
         _pose = 0;
         SetRows();
         PreparePreview();
-        LoadSlot(_asset is null ? 0 : _slot);
+        bool unreadable = _asset is not null && PaletteLibrary.Unreadable(Entry, _slot);
+        LoadSlot(_asset is null || unreadable ? 0 : _slot);
+        if (unreadable) _status = T("failed");
         GD.Print($"[PaletteEditor] fighter={Entry.FighterId} banks={_asset?.Banks.Length ?? 0}");
     }
 
@@ -185,7 +187,8 @@ internal sealed partial class PaletteEditor : Control
         if (_asset is null || _slot == 0) return;
         Attempt(() =>
         {
-            PaletteLibrary.Save(new(_slot, Entry.FighterId, _asset, _draft));
+            PaletteLibrary.Save(new(_slot, Entry.FighterId, _asset, _draft),
+                overwrite: Slots.Any(s => s.Slot == _slot));
             _saved = _draft;
             GD.Print($"[PaletteEditor] saved fighter={Entry.FighterId} slot={_slot} edits={_draft.Changes.Count}");
         }, "saved");
@@ -194,7 +197,7 @@ internal sealed partial class PaletteEditor : Control
     private void Copy()
     {
         int target = Enumerable.Range(1, PaletteLibrary.Capacity)
-            .FirstOrDefault(i => i != _slot && Slots.All(s => s.Slot != i));
+            .FirstOrDefault(i => i != _slot && !PaletteLibrary.Unreadable(Entry, i) && Slots.All(s => s.Slot != i));
         if (target == 0) { _status = T("full"); QueueRedraw(); return; }
         var copy = _draft;
         LoadSlot(target);
@@ -234,13 +237,18 @@ internal sealed partial class PaletteEditor : Control
                     throw new InvalidDataException();
                 if (export)
                 {
-                    string target = ProjectSettings.LocalizePath(Path.GetFullPath(path).Replace('\\', '/'));
-                    if (target.StartsWith("res://", StringComparison.OrdinalIgnoreCase) ||
-                        target.StartsWith("user://palettes/", StringComparison.OrdinalIgnoreCase) ||
-                        target.Equals(GameSettings.Path, StringComparison.OrdinalIgnoreCase) ||
-                        target.Equals(InputBindings.Path, StringComparison.OrdinalIgnoreCase))
+                    // FileDialog returns a filesystem path. LocalizePath can leave
+                    // paths below user:// absolute, including existing save files.
+                    static string DiskPath(string uri) => Path.GetFullPath(ProjectSettings.GlobalizePath(uri));
+                    const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
+                    string target = Path.GetFullPath(path);
+                    string slots = DiskPath("user://palettes") + Path.DirectorySeparatorChar;
+                    if (ProjectSettings.LocalizePath(target.Replace('\\', '/')).StartsWith("res://", comparison) ||
+                        target.StartsWith(slots, comparison) ||
+                        target.Equals(DiskPath(GameSettings.Path), comparison) ||
+                        target.Equals(DiskPath(InputBindings.Path), comparison))
                         throw new InvalidDataException("Protected game data.");
-                    PaletteLibrary.Write(path, _asset, Entry.FighterId, _draft);
+                    PaletteLibrary.Write(target, _asset, Entry.FighterId, _draft);
                 }
                 else Change(PaletteLibrary.Read(path, _asset, Entry.FighterId));
             }, export ? "exported" : "imported");

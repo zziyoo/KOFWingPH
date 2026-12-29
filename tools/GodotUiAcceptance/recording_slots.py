@@ -172,7 +172,7 @@ def main():
     def run(name, keys):
         command = [args.godot, "--headless", "--path", str(ROOT), "--fixed-fps", "60",
                    "--log-file", str(out / f"{name}.godot.log"), "--", "--ui-auto-start=training",
-                   "--frozen-default-bindings", *keys]
+                   "--frozen-default-bindings", "--no-preload", *keys]
         with tempfile.TemporaryDirectory(dir=out) as tmp:
             env = os.environ.copy()
             for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "APPDATA", "LOCALAPPDATA"):

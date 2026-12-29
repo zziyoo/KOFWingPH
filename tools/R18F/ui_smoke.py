@@ -13,7 +13,7 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--godot',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
 a=p.parse_args()
 o=a.out.resolve();o.mkdir(parents=True,exist_ok=False)
-env={**os.environ,'XDG_DATA_HOME':str(o/'xdg')}
+env={**os.environ,'XDG_DATA_HOME':str(o/'xdg'),'APPDATA':str(o/'profile'),'LOCALAPPDATA':str(o/'local')}
 log=o/'client.log'
 keys=[*key(450,'Escape'),*key(465,'Up'),*key(480,'Up'),*key(495,'Enter'),
       *key(525,'Right'),*key(555,'Right')]
@@ -21,7 +21,7 @@ for t in range(575,901,30):
     keys+=key(t,'Down')
 keys+=key(915,'Right')+key(945,'Escape')+key(975,'Escape')
 arg=[str(a.godot),'--headless','--path','.', '--fixed-fps','60','--log-file',str(log),'--',
-     '--frozen-default-bindings','--ui-auto-start=training','--ui-rb2-p1','--ui-flow-audit','--ui-move-list-audit',
+     '--frozen-default-bindings','--no-preload','--ui-auto-start=training','--ui-rb2-p1','--ui-flow-audit','--ui-move-list-audit',
      '--ui-quit-frame=1030',*keys]
 proc=subprocess.run(arg,env=env,timeout=90,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT)
 text=log.read_text(encoding='utf-8-sig')
