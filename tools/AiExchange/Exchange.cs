@@ -24,8 +24,12 @@ public static class Exchange
     public static VerifiedMatch Capture(Duel duel, Func<int, IInputSource> sourceForRound)
     {
         ArgumentNullException.ThrowIfNull(sourceForRound);
-        return Run(Setup.Create(duel, null), null, local: sourceForRound);
+        return Run(Setup.Create(duel, null), null, local: (match, _) => sourceForRound(match.State.RoundNumber));
     }
+
+    // Lab policies replay as committed actions, never as the built-in v1 teacher pair.
+    internal static VerifiedMatch Play(Duel duel, Func<MatchSession, FightRoster, AiInputSource> bind) =>
+        Run(Setup.Create(duel, null), null, local: bind);
 
     private sealed class LocalInput(IInputSource source) : IInputSource
     {
@@ -59,7 +63,7 @@ public static class Exchange
             phase: "1v1", scope: round);
 
     private static VerifiedMatch Run(Setup setup, IEnumerable<CommittedInput>? recorded,
-        IReadOnlyList<FrameRow>? expected = null, Func<int, IInputSource>? local = null)
+        IReadOnlyList<FrameRow>? expected = null, Func<MatchSession, FightRoster, IInputSource>? local = null)
     {
         var header = setup.Header;
         var steps = new List<Step>();
@@ -75,7 +79,7 @@ public static class Exchange
                 ? Policies(() => match.CurrentBattleState!, setup.Roster, match.RoundInputBuffer, seed, round)
                 : null;
             IInputSource? live = local == null ? ai :
-                new LocalInput(local(round) ?? throw new InvalidDataException("Missing local input source."));
+                new LocalInput(local(match, setup.Roster) ?? throw new InvalidDataException("Missing local input source."));
             RestoredRound? restored = null;
             var roundSession = match.CurrentRound!;
             while (match.State.IsRoundLive)

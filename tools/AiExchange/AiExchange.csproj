@@ -7,6 +7,7 @@
     <RootNamespace>NewKOF.AiExchange</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="AiPolicies" />
     <ProjectReference Include="../../core/BattleCore/BattleCore.csproj" />
     <EmbeddedResource Include="../../data/fighters/Kai.json;../../data/fighters/Rei.json"
                       LogicalName="fighters/%(Filename)%(Extension)" />

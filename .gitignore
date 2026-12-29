@@ -59,3 +59,6 @@ docs/**/*.import
 # Local AI exchange files and derived per-seat samples
 *.aix.jsonl
 *.aisamples.jsonl
+
+# Locally trained experimental policy tables
+*.aipolicy.json

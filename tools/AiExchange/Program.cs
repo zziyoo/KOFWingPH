@@ -79,7 +79,7 @@ internal static class Program
         return Exchange.Generate(duel, uint.Parse(options.GetValueOrDefault("--seed", "42"), NumberStyles.None, culture));
     }
 
-    private static string Local(string path)
+    internal static string Local(string path)
     {
         if (path.StartsWith("//", StringComparison.Ordinal) || path.StartsWith(@"\\", StringComparison.Ordinal) ||
             path.Contains("://", StringComparison.Ordinal)) throw new ArgumentException();
@@ -106,7 +106,7 @@ internal static class Program
     }
 
     // Create privately in the same directory and publish only after successful completion.
-    private static void Save(string path, Action<Stream> write)
+    internal static void Save(string path, Action<Stream> write)
     {
         string output = Local(path);
         string temp = Path.Combine(Path.GetDirectoryName(output)!, Path.GetRandomFileName());
