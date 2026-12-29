@@ -31,13 +31,24 @@ LATE={'free':(176,175,6,(888,)), 'repeat':(176,175,6,(888,913)),
 EARLY={'locked':(176,175,6,(888,903)), 'recovering':(176,175,6,(888,911))}
 
 
-def capture(build,out,partial=False,late=False):
+# X at different phases of the previous 5001. Only physical inputs.
+OVERLAP={'recovering':(176,175,6,(888,911)), 'same':(176,175,6,(888,912)),
+         'edge':(176,175,6,(888,910)), 'near':(175,174,0,(888,911)),
+         'far':(177,172,7,(888,911)), 'slide':(175,172,0,(888,912)),
+         'whiff':(175,173,13,(888,911)), 'late-miss':(175,173,13,(888,912)),
+         'repeated':(175,174,0,(820,843,866,889)), 'mixed':(174,173,6,(840,864,887)),
+         'early-hit':(175,174,0,(888,910)), 'early-miss':(175,173,13,(888,910))}
+BOUNDARY={'locked':(176,175,6,(888,903)), 'unlock':(176,175,6,(888,904)),
+          'first':(176,175,6,(888,905)), 'before':(176,175,6,(888,909))}
+
+def capture(build,out,partial=False,late=False,overlapping=False):
     require(build.is_dir() and not out.exists(),'new private destination required')
     out.mkdir(mode=0o700)
     for item in ('Opening.test','chars','data','q74-headless.ini'):
         (out/item).symlink_to(build/item)
     defs=[str(next((out/'chars'/x).rglob('*.def'))) for x in ('subject','peer')]
-    matrix=LATE|EARLY if late else PARTIAL|EXCLUDED if partial else CASES
+    matrix=OVERLAP|BOUNDARY if overlapping else LATE|EARLY if late else PARTIAL|EXCLUDED if partial else CASES
+    late=late or overlapping
     for name,plan in matrix.items():
         if late:
             length,other,away,buttons=plan
@@ -57,7 +68,37 @@ def capture(build,out,partial=False,late=False):
             play(out,defs,name,seat,rest=keys,compressed=partial or late)
 
 
-def check_late(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,threshold,profiles,friction):
+def check_interruption(buttons,seat,events,root,actions,threshold,profiles):
+    # Observer-only negative. No idle geometry is used for a 5001 target.
+    owner,peer=56+seat,57-seat
+    expected=[]
+    near=0
+    for i,button in enumerate(buttons):
+        distance=int(events['RANGE',button][0].split('/')[-1])
+        state=205 if distance<threshold else 200
+        near+=int(state==205)
+        require(events['CHOICE',button]==[f'{owner}/{state}/{16+16*i}'] and
+                root(button-1,0)[0:5:4]==['0','true'] and
+                root(button-1,1)[0]==('5001' if i else '0'),'wrong interrupt selection')
+        attack=actions[0][state]
+        active=next(j for j,row in enumerate(attack['attack']) if row)
+        t=button+sum(attack['durations'][:active])
+        prior='5001' if i else '0'
+        require(events['AIR',t][0].startswith(f'{owner}/{peer}/') and
+                any(line.startswith(f'{peer}/{prior}/') for line in events['POST',t]) and
+                root(t,1)[:3]==['5000',prior,'0'] and int(root(t,0)[9])==profiles[state]['attackerPause']-1,
+                'missing direct re-hit')
+        loss=profiles[state]['loss']
+        expected.extend([(t,f'touch/{owner}/{peer}/3/1'),(t+1,f'attack/{owner}/16'),
+                         (t+1,f'damage/{peer}/{loss}'),(t+1,f'receive/{peer}/13')])
+    require([(t,row) for t in range(590,940) for row in events.get(('ORDER',t),[])]==expected
+            and root(939,1)[7:9]==['881','189'] and root(939,0)[8]=='48' and
+            all(root(939,j)[0:5:4]==['0','true'] for j in (0,1)),'interruption payment')
+    return near,len(buttons),0
+
+
+def check_late(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,threshold,profiles,friction,
+               overlapping=False):
     owner,peer=56+seat,57-seat
     expected=[]
     idle_start=peer_end
@@ -66,13 +107,23 @@ def check_late(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,thr
     damage=power=received=0
     for t in range(buttons[0],940):
         require(events['STEP',t][0].split()[:2]==['128' if t in buttons else '0','0'],'late input')
+    if overlapping and name in ('first','before'):
+        return check_interruption(buttons,seat,events,root,actions,threshold,profiles)
     for button in buttons:
         if button<=ready:
-            require(name in EARLY and root(button-1,1)[0]=='5001','unexpected interrupted return')
-            if name=='locked':
+            require((name in EARLY or overlapping) and root(button-1,1)[0]=='5001','unexpected interrupted return')
+            if name in ('locked','unlock'):
                 require(root(button-1,0)[0]=='205' and ('CHOICE',button) not in events,'active X')
                 continue
-            require(name=='recovering' and root(button,1)[0]=='5001','early X')
+            require(root(button-1,0)[0:5:4]==['0','true'] and
+                    f'{owner}/x' in events['BUFFER',button] and f'{owner}/x' in events['READ',button]
+                    and events['PRE',button][0].startswith(f'{owner}/0/') and
+                    events['PRE',button][1].startswith(f'{peer}/5001/'),'early X')
+            for k in range(button,ready):
+                first,other=events['LEDGER',k][0].split()
+                require(first.startswith('0/0/0/0/') and first.split('/')[6:8]==['1',str(peer)]
+                        and other.split('/')[8:10]==['1',str(owner)] and ('ORDER',k) not in events,
+                        'old target must remain without crediting the new attack')
         distance=int(f32(z-x)-sum(fronts))
         selected=205 if distance<threshold else 200
         near+=int(selected==205)
@@ -137,11 +188,17 @@ def check_late(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,thr
                 velocity=0
             require((pos(t,0),pos(t,1))==(x,z) and root(t,1)[6]==bits(-velocity if velocity else 0),
                     'slide clock '+str((name,seat,t)))
+            if overlapping and t==ready and ('AIR',t) in events:
+                # The actual return is observable after actionRun, before
+                # the next collision replaces the state in STEP.
+                require(root(t,1)[:4]==['5000','0','0','0'] and
+                        root(t,1)[7:9]==[str(927-damage),str(163+received)],'early re-payment')
+                continue
             require(root(t,1)[0]==('5000' if t<launch else '5001' if t<ready else '0') and
                     root(t,0)[7:10]==['1000',str(16+power),str(max(0,pause-1-(t-hit)))] and
                     root(t,1)[7:10]==[str(927-damage),str(163+received),'0'],'recovery or payment')
-        require(z==600 and root(ready,1)[:5]==['0','5001','1','0','true'] and
-                (name=='recovering' or root(ready,0)[0:5:4]==['0','true']),'late recovery')
+        require(z==600 and f'{peer}/0/5001/0/0/true' in events['POST',ready] and
+                (overlapping or name=='recovering' or root(ready,0)[0:5:4]==['0','true']),'late recovery')
     require([(t,row) for t in range(590,940) for row in events.get(('ORDER',t),[])]==expected,
             'late payment order')
     require(all(root(t,role)[0:5:4]==['0','true'] for role in (0,1) for t in range(ready,940)) and
@@ -151,6 +208,7 @@ def check_late(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,thr
 
 def verify(args):
     import json
+    args.late=args.late or args.overlap
     from native_active_intercept import source_contract,command_contract,SYSTEM
     out,repeat=args.out,args.repeat
     require(out.resolve()!=repeat.resolve() and
@@ -189,7 +247,7 @@ def verify(args):
             require(site['type']=='hitdef' and site['line']==profile['attackerLine'] and
                     float(fields['ground.velocity'].split(',')[0])==profile['guardVelocity'],'wrong hit source')
             profile.update(loss=int(fields['damage'].split(',')[0]),authoredHit=int(fields['ground.hittime']))
-    matrix=LATE|EARLY if args.late else PARTIAL|EXCLUDED if args.partial else CASES
+    matrix=OVERLAP|BOUNDARY if args.overlap else LATE|EARLY if args.late else PARTIAL|EXCLUDED if args.partial else CASES
     digest=sha256()
     for seat in (0,1):
         frozen=control_rows(*args.prior,'wall',seat)[0]
@@ -280,7 +338,7 @@ def verify(args):
             pushes+=len(shoves)
             if args.late:
                 n,h,m=check_late(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,threshold,
-                                 profiles,friction)
+                                 profiles,friction,args.overlap)
                 near+=n
                 hits+=h
                 misses+=m
@@ -331,6 +389,13 @@ def verify(args):
             require(ready==(None if name=='pin' else button+(24 if expect else 8)) and
                     root(939,0)[7:9]==['1000','32' if expect else '16'] and
                     root(939,1)[7:9]==(['904','176'] if expect else ['927','163']),'recovery')
+    if args.overlap:
+        require((count,pushes,hits,misses,recovered)==(442032,50,58,8,32) and shared==pushes and
+                digest.hexdigest()=='f91e6513968569fbca2e35ab0c28b23ea0e6c560255f65e370bd870a197e0c69',
+                'overlapping recovery evidence drift '+str((count,pushes,hits,misses,recovered)))
+        print('rows',count,'pushes',pushes,'near',near,'hits',hits,'misses',misses,
+              'recovered',recovered,'SHA256',digest.hexdigest())
+        return
     if args.late:
         require((count,pushes,hits,misses,recovered)==(386758,50,50,6,28) and shared==pushes and
                 digest.hexdigest()=='f446ddfa1c20af035ec4f67571caae924874cbdd550b989f119a4b237b23765f',
@@ -360,6 +425,7 @@ if __name__=='__main__':
     parser.add_argument('--prior',type=Path,nargs=2,required=True,help='existing private Q215 observations')
     parser.add_argument('--source',type=Path,nargs=2,help='independent private Q193 builds')
     mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--overlap',action='store_true',help='startup across the prior recovery')
     mode.add_argument('--late',action='store_true',help='mid-hit wall and further standing X')
     mode.add_argument('--partial',action='store_true',help='early release, compressed private traces')
     args=parser.parse_args()
@@ -368,5 +434,5 @@ if __name__=='__main__':
             require(not any(out.resolve().is_relative_to(p.resolve()) for p in
                             (Path(__file__).resolve().parents[2],args.archives,args.engine)),
                     'private destination required')
-            capture(build.resolve(),out.resolve(),args.partial,args.late)
+            capture(build.resolve(),out.resolve(),args.partial,args.late,args.overlap)
     verify(args)

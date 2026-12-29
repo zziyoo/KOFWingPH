@@ -205,8 +205,10 @@ public sealed partial class SourceActualNeutralProgram
                 if(!s.CanLateWall || wall.PeerStop==null || k!=InputBits.LightPunch || other!=0 ||
                    b.Root.Session is not {Count:>0} history ||
                    Math.Abs(F((history.Count>1?history[1]:paid)?.Origin?.ReceiverX??Bits(Screen)))>=Screen ||
-                   a.Root is not {State:0,VelocityX:0} || b.Root is not {State:0,VelocityX:0} ||
-                   paid is not {Paid:true,Clock.Reaction.TerminalRequested:true} ||
+                   a.Root is not {State:0,VelocityX:0} || paid is not {Paid:true} ||
+                   !(b.Root is {State:0,VelocityX:0} && paid.Clock.Reaction.TerminalRequested ||
+                     owner.AtDistance((F(b.Root.PositionX)-F(a.Root.PositionX))*a.Root.Facing,peer)
+                         .CanOverlap(a.Root,b.Root)) ||
                    paid.Boundary.Frame<s.Last.Frame)
                     throw new ArgumentException("No recovered wall attack to continue.");
                 return cast;
@@ -409,7 +411,7 @@ public sealed partial class SourceActualNeutralProgram
             var receiver=profile.HasQuietNear?peer._closeVariant!:peer._standard!;
             if(Screen-F(y)*f.Facing>profile._slideRoom)
                 throw new ArgumentException("Unproved slide room for this attack.");
-            var hit=receipt<d.Session.Count?d.Session[receipt]:d.Hit;
+            var hit=receipt<d.Session.Count?d.Session[receipt]:receipt==d.Session.Count?d.Hit:null;
             if(hit==null)
             {
                 if(later.Count!=0)throw new ArgumentException("Unpaid wall continuation.");
@@ -422,10 +424,24 @@ public sealed partial class SourceActualNeutralProgram
             receipt++;
             if(!later.TryPop(out var next))break;
             int returned=hit.Boundary.Frame+1+hit.Clock.ActiveTicks;
-            if(!hit.Paid || !hit.Clock.Reaction.TerminalRequested || next.Frame<=returned ||
-               next.Frame-selected.Frame<=1 || Math.Abs(F(y))!=Screen)
+            if(!hit.Paid || next.Frame-selected.Frame<=1 || Math.Abs(F(y))!=Screen)
                 throw new ArgumentException("Unrecovered wall continuation.");
-            idleB=IdleClock(peer,next.Frame-returned+1);
+            if(next.RecoveringFrom is int priorImpact)
+            {
+                var nextProfile=AtDistance((F(y)-F(x))*f.Facing,peer);
+                if(!HasRecoveryOverlap || priorImpact!=hit.Boundary.Frame ||
+                   next.Frame>returned || returned-next.Frame>nextProfile.FirstStrike().Tick ||
+                   !hit.Clock.Reaction.TerminalRequested && (returned!=now || d.Hit!=hit ||
+                        f.Attack?.EntryFrame!=next.Frame || f.Time!=now-next.Frame))
+                    throw new ArgumentException("Invalid pre-return wall startup.");
+                idleB=0;
+            }
+            else
+            {
+                if(!hit.Clock.Reaction.TerminalRequested || next.Frame<=returned)
+                    throw new ArgumentException("Expected a completed wall return.");
+                idleB=IdleClock(peer,next.Frame-returned+1);
+            }
             ageA=next.Frame-selected.Frame-profile.Duration(selected.State)-h.InitialFreeze;
             vx=0;
             selected=next;

@@ -11,8 +11,9 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Mixed neutral requires distinct source-certified walk owners.");
     }
     internal static SourceActualNeutralStep StepMixedNeutral(SourceActualNeutralProgram first,SourceActualNeutralProgram second,
-        SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands,bool whiff=false,bool contact=false,bool payment=false,bool recovery=false,bool session=false,SourceWalkRelease? motion=null,SourceWallWalk? wall=null)
+        SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands,bool whiff=false,bool contact=false,bool payment=false,bool recovery=false,bool session=false,SourceWalkRelease? motion=null,SourceNormalSequence? sequence=null)
     {
+        var wall=sequence?.Wall;
         RequireMixedNeutralOwners(first,second,whiff,contact,payment,recovery,session);
         // A same-action body push is recomputed from both pre-push
         // positions by SelectNext. Two rounded half-shifts can leave
@@ -32,7 +33,12 @@ public sealed partial class SourceActualNeutralProgram
             return StepStandingGuard(first,second,pair,x,y);
         if(session)
         {
-            CheckMixedLedger(first,second,pair);
+            CheckMixedLedger(first,second,pair,sequence);
+            if(sequence is {CanRecoveryOverlap:true,Wall.PeerStop:not null} &&
+               (first.HasQuietSource?pair.P2:pair.P1).Hit is
+                   {Paid:true,Clock.Reaction.TerminalRequested:false} previous &&
+               (motion!=null || (first.HasQuietSource?pair.P1:pair.P2).Attack?.EntryFrame>previous.Boundary.Frame))
+                return AdvanceOverlap(first,second,pair,sequence,x,y,previous,motion);
             if(pair.P1.Hit?.Origin?.Mutual==true || pair.P2.Hit?.Origin?.Mutual==true)
                 return AdvanceTrade(first,second,pair,x,y);
             if((pair.P1.Hit??pair.P2.Hit) is {Clock.Reaction.TerminalRequested:true} completed)
@@ -213,7 +219,8 @@ public sealed partial class SourceActualNeutralProgram
         return new(new(a,b,random.State,pair.Frame+1),trace.sites,trace.reads,trace.writes,trace.draws,trace.transfers,trace.animWrites){Requests=trace.requests.AsReadOnly(),ContactWrites=trace.payments.AsReadOnly()};
     }
 
-    private static void CheckMixedLedger(SourceActualNeutralProgram first,SourceActualNeutralProgram second,SourceActualNeutralPair pair)
+    private static void CheckMixedLedger(SourceActualNeutralProgram first,SourceActualNeutralProgram second,
+        SourceActualNeutralPair pair,SourceNormalSequence? sequence=null)
     {
         var a=pair.P1;var b=pair.P2;var ledger=a.Session??[];
         CheckEpoch(first,second,pair);
@@ -230,6 +237,12 @@ public sealed partial class SourceActualNeutralProgram
         if(ContactCount(a)>first.MixedLimit||!ledger.SequenceEqual(b.Session??[])||(a.Session is null)!=(b.Session is null)||a.Session is {Count:0})
             throw new ArgumentException("Mixed shared ledger drift.");
         int end=a.PrecedingHelper?.ReturnFrame??-1;
+        // Only an identified startup across the preceding return may
+        // touch in that return slot. A payment must still be later.
+        SourceNormalChoice? overlapping=null;
+        bool TooEarly(int contact)=>contact<end || contact==end && overlapping==null;
+        bool Stale(SourceActualNeutralFrame f)=>f.Attack is {} attack && attack.EntryFrame<=end &&
+            (overlapping?.Frame!=attack.EntryFrame || overlapping.Attacker!=Seat(f));
         foreach(var h in ledger)
         {
             if(a.CompletedLaunch is {} archived && h.Boundary.Frame+1+h.Clock.ActiveTicks>=archived.Start &&
@@ -237,14 +250,23 @@ public sealed partial class SourceActualNeutralProgram
                    !(archived.Route.Reversal is {Entry:>=0} answer && h.Boundary.Defender==archived.Seat &&
                      answer.Entry+(archived.Seat==0?second:first)._standard!.FirstStrike().Tick==h.Boundary.Frame)))
                 throw new ArgumentException("Overlapping normal and directional payments.");
-            if(h.Boundary.Frame<=end||h.Boundary.Frame+1+h.Clock.ActiveTicks>=pair.Frame)throw new ArgumentException("Mixed ledger order drift.");
+            if(TooEarly(h.Boundary.Frame)||h.Boundary.Frame+1+h.Clock.ActiveTicks>=pair.Frame)throw new ArgumentException("Mixed ledger order drift.");
             ValidateMixedCompleted(first,second,pair,h,false);end=h.Boundary.Frame+1+h.Clock.ActiveTicks;
+            overlapping=null;
+            if(sequence is {CanRecoveryOverlap:true,Wall.PeerStop:not null})
+                for(var choice=sequence.Last;choice!=null;choice=choice.Earlier)
+                    if(choice.RecoveringFrom==h.Boundary.Frame)
+                    {
+                        if(overlapping!=null || choice.Attacker!=h.Boundary.Attacker || choice.Frame>end)
+                            throw new ArgumentException("Invalid overlapping recovery receipt.");
+                        overlapping=choice;
+                    }
         }
         if(first.HasContinuous)
         {
             end=Math.Max(end,CheckExchanges(first,second,pair));
             if(a.Block?.StartFrame<=end || b.Block?.StartFrame<=end ||
-               a.Attack?.EntryFrame<=end || b.Attack?.EntryFrame<=end)
+               Stale(a) || Stale(b))
                 throw new ArgumentException("Stale attack after return.");
             if(a.Hit?.Origin?.Mutual==true || b.Hit?.Origin?.Mutual==true)
             {
@@ -256,7 +278,7 @@ public sealed partial class SourceActualNeutralProgram
             }
         }
         var active=a.Hit??b.Hit;
-        if(active!=null&&(ContactCount(a)>=first.MixedLimit||active.Boundary.Frame<=end||active.Boundary.Frame>=pair.Frame))throw new ArgumentException("Mixed active contact order.");
+        if(active!=null&&(ContactCount(a)>=first.MixedLimit||TooEarly(active.Boundary.Frame)||active.Boundary.Frame>=pair.Frame))throw new ArgumentException("Mixed active contact order.");
         foreach(var f in new[]{a,b})
         {
             var seat=Seat(f);var program=seat==0?first:second;

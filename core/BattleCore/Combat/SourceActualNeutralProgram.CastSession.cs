@@ -127,6 +127,8 @@ public sealed partial class SourceActualNeutralProgram
         var incoming=liveAir && air!.Boundary.Defender==Seat(f) || f.Hit is {Clock.Reaction.TerminalRequested:false};
         int move=target && (f.State==self.AttackState || f.Hit is {Paid:false,Origin.Mutual:true}) && other.Hit is {} hit
             ?1+Math.Max(0,hit.Clock.ActiveTicks-hit.Origin!.InitialFreeze):0;
+        if(self.HasRecoveryOverlap && f.Attack is {} current && other.Hit is {} preceding &&
+           current.EntryFrame>preceding.Boundary.Frame)move=0;
         if(liveAir && target && f.State==(f.Pursuit!.Choice?.State??self.AttackState))
             move=1+Math.Max(0,f.Time-air!.Boundary.Frame+f.Pursuit!.Press-1);
         // Detection precedes the receiver's ChangeState on the contact tick.

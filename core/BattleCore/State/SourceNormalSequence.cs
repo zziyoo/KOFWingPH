@@ -15,6 +15,10 @@ public sealed record SourceNormalChoice(int Frame,int Attacker,int State,uint At
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceWalkRelease? Motion {get;init;}
+    // Prior impact still live when X was read. IdleAirTime is zero until
+    // the receiver really enters idle, even for a same-slot return.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public int? RecoveringFrom {get;init;}
 }
 
 /// <summary>Physical samples since a simultaneous Down and X from idle.</summary>
@@ -88,6 +92,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanPartialWall {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanLateWall {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanRecoveryOverlap {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceWallWalk? Wall {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -126,7 +132,8 @@ public sealed partial record SourceRecast
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
-        if(Sequence.CanLateWall && !Sequence.CanPartialWall || Sequence.CanPartialWall && !Sequence.CanWallWalk ||
+        if(Sequence.CanRecoveryOverlap && !Sequence.CanLateWall ||
+           Sequence.CanLateWall && !Sequence.CanPartialWall || Sequence.CanPartialWall && !Sequence.CanWallWalk ||
            Sequence.CanWallWalk && !Sequence.CanGroundSeparation ||
            Sequence.CanGroundSeparation && !Sequence.CanPushRecheck ||
            Sequence.CanPushRecheck && !Sequence.CanRunBrake ||
@@ -165,7 +172,10 @@ public sealed partial record SourceRecast
             if(++count>Sequence.ButtonLimit || (entry.Motion!=null)!=(Sequence.Release && entry.Earlier!=null && !reply) ||
                entry.Frame>=previous || entry.Frame<Ready || entry.Attacker is not (0 or 1) ||
                entry.State is not (200 or 205) || entry.State==205 && (entry.Attacker==seat)!=h.QuietSource ||
-               entry.IdleAirTime<1 || entry.Earlier==null && (entry.Frame!=Ready || entry.State!=Close.Selected ||
+               (entry.RecoveringFrom is int impact
+                    ? !Sequence.CanRecoveryOverlap || Sequence.Wall?.PeerStop==null || entry.IdleAirTime!=0 ||
+                      entry.Earlier?.Earlier==null || impact<=entry.Earlier.Frame || impact>=entry.Frame
+                    : entry.IdleAirTime<1) || entry.Earlier==null && (entry.Frame!=Ready || entry.State!=Close.Selected ||
                   (entry.Attacker==seat)!=h.QuietSource || entry.AttackerX!=Close.OwnerX || entry.DefenderX!=Close.PeerX))
                 throw new ArgumentException("Unverified normal order.");
             if(entry.Attacker==seat)

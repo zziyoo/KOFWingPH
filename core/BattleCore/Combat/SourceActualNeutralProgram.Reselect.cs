@@ -87,13 +87,17 @@ public sealed partial class SourceActualNeutralProgram
         if(pursuit && a.Pursuit is {Press:>=0})near=false;
         if(l || r)
         {
+            var target=l?b:a;
+            var actor=l?left:right;
+            bool overlap=sequence is {CanRecoveryOverlap:true,Wall.PeerStop:not null} &&
+                actor.AtDistance(F(b.PositionX)-F(a.PositionX),l?right:left,TouchingFronts(left,right,a,b))
+                    .CanOverlap(l?a:b,target);
             if((l?keys.Player2:keys.Player1)!=0 || count+(a.Pursuit is {Press:>=0}?1:0)+(a.Pursuit?.Hit?.Reply==null?0:1)>=sequence.ButtonLimit || ContactCount(a)>=left.MixedLimit ||
-               !ValidPressPose(a,l && left.HasRelease) || !ValidPressPose(b,r && right.HasRelease) ||
-               (a.Hit!=null || b.Hit!=null) && !(sequence is {CanLateWall:true,Wall.PeerStop:not null} &&
+               !overlap && (!ValidPressPose(a,l && left.HasRelease) || !ValidPressPose(b,r && right.HasRelease)) ||
+               !overlap && (a.Hit!=null || b.Hit!=null) && !(sequence is {CanLateWall:true,Wall.PeerStop:not null} &&
                     (l?b:a).Hit is {Paid:true,Clock.Reaction.TerminalRequested:true} && (l?a:b).Hit==null) ||
                a.Block!=null || b.Block!=null || a.Attack!=null || b.Attack!=null)
                 throw new ArgumentException("Normal requires two recovered standing roots.");
-            var actor=l?left:right;
             near=actor.AtDistance(F(b.PositionX)-F(a.PositionX),l?right:left,TouchingFronts(left,right,a,b)).HasQuietNear;
         }
         else if((keys.Player1!=0 || keys.Player2!=0) && (a.Hit!=null || b.Hit!=null))
@@ -129,13 +133,21 @@ public sealed partial class SourceActualNeutralProgram
             var f=l?a:b;
             var defender=l?b:a;
             var program=l?first:second;
-            if(l && r || defender.State!=0 || f.Time!=1 || f.State!=program.AttackState ||
+            int? recovering=null;
+            if(chain.Sequence is {CanRecoveryOverlap:true,Wall.PeerStop:not null})
+            {
+                var prior=defender.Hit??defender.Session?.LastOrDefault();
+                if(prior is {Paid:true} && prior.Boundary.Frame+1+prior.Clock.ActiveTicks>=tick)
+                    recovering=prior.Boundary.Frame;
+            }
+            if(l && r || defender.State!=0 && !(recovering!=null && defender.State==5001) || f.Time!=1 || f.State!=program.AttackState ||
                f.Attack!.HitDefSite!=program._hitSite || step.BodyPush!=null ||
                step.Requests.Count(q=>q.Kind=="start" && q.Seat==Seat(f) && q.State==f.State)!=1)
                 throw new ArgumentException("Missing authored normal transfer.");
             if(motion!=null && (f.PreviousState!=0 || f.VelocityX!=0 || !program.HasRelease))
                 throw new ArgumentException("Unproved release transfer.");
-            last=new(tick,Seat(f),f.State,f.PositionX,defender.PositionX,defender.AirTime,last){Motion=motion};
+            last=new(tick,Seat(f),f.State,f.PositionX,defender.PositionX,recovering==null?defender.AirTime:0,last)
+                {Motion=motion,RecoveringFrom=recovering};
         }
         else if(motion!=null)throw new ArgumentException("Unconsumed movement button.");
         var sequence=chain.Sequence with{Last=last,Push=step.BodyPush};
@@ -176,6 +188,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         if((a.Block??b.Block) is {} block)guards.Add((block,a.Block==null?a.PositionX:b.PositionX));
         int until=frame,count=0;
+        int? successorOrigin=null;
         for(SourceNormalChoice? entry=last;entry!=null;entry=entry.Earlier)
         {
             bool l=entry.Attacker==0;
@@ -219,6 +232,20 @@ public sealed partial class SourceActualNeutralProgram
                 var route=a.CompletedLaunch?.Route;
                 int idleStart=route?.Reversal?.Entry==start?route.End:start;
                 int clock=entry.IdleAirTime;
+                if(entry.RecoveringFrom is int previous)
+                {
+                    var prior=hits.Find(h=>h.Boundary.Frame==previous);
+                    if(!owner.HasRecoveryOverlap || wall?.PeerStop==null || clock!=0 ||
+                       prior is not {Paid:true} || prior.Boundary.Attacker!=entry.Attacker)
+                        throw new ArgumentException("Unknown overlapping choice origin.");
+                    // No idle AIR exists during 5001. Until return only
+                    // inactive attack elements are in this proof.
+                    idleStart=prior.Clock.Reaction.TerminalRequested
+                        ?previous+1+prior.Clock.ActiveTicks:frame;
+                    if(idleStart<start || idleStart>start+owner.FirstStrike().Tick)
+                        throw new ArgumentException("Invalid overlapping attack interval.");
+                    clock=1;
+                }
                 bool struck=false;
                 for(int i=0;i<Math.Min(duration,n);i++)
                 {
@@ -231,7 +258,8 @@ public sealed partial class SourceActualNeutralProgram
                     int index=hits.FindIndex(h=>h.Boundary==contact);
                     if(index<0 || hits[index].Origin is not {} origin || origin.AttackerX!=entry.AttackerX ||
                        origin.ReceiverX!=entry.DefenderX || origin.IdleAirTime!=clock ||
-                       count>0 && (!hits[index].Clock.Reaction.TerminalRequested ||
+                       count>0 && successorOrigin!=contact.Frame &&
+                          (!hits[index].Clock.Reaction.TerminalRequested ||
                            contact.Frame+1+hits[index].Clock.ActiveTicks>=until))
                         throw new ArgumentException("Hit and selection disagree.");
                     hits.RemoveAt(index);
@@ -242,6 +270,7 @@ public sealed partial class SourceActualNeutralProgram
                    striker.PositionX!=entry.AttackerX || to.PositionX!=entry.DefenderX))
                     throw new ArgumentException("Lost active normal.");
             }
+            successorOrigin=entry.RecoveringFrom;
             until=start;
             count++;
         }

@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasLateWall!=second.HasLateWall || first.HasPartialWall!=second.HasPartialWall || first.HasWallWalk!=second.HasWallWalk ||
+        if(first.HasRecoveryOverlap!=second.HasRecoveryOverlap || first.HasLateWall!=second.HasLateWall || first.HasPartialWall!=second.HasPartialWall || first.HasWallWalk!=second.HasWallWalk ||
            first.HasGroundSeparation!=second.HasGroundSeparation ||
            first.HasPushRecheck!=second.HasPushRecheck ||
            first.HasRunBrake!=second.HasRunBrake ||
@@ -203,7 +203,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanLateWall==true)!=source.HasLateWall ||
+        if((opening?.Cast?.Chain?.Sequence?.CanRecoveryOverlap==true)!=source.HasRecoveryOverlap ||
+           (opening?.Cast?.Chain?.Sequence?.CanLateWall==true)!=source.HasLateWall ||
            (opening?.Cast?.Chain?.Sequence?.CanPartialWall==true)!=source.HasPartialWall ||
            (opening?.Cast?.Chain?.Sequence?.CanWallWalk==true)!=source.HasWallWalk ||
            (opening?.Cast?.Chain?.Sequence?.CanGroundSeparation==true)!=source.HasGroundSeparation ||
@@ -324,7 +325,7 @@ public sealed partial class BattleSimulation
             :neutral is {End:-1}?SourceActualNeutralProgram.StepNeutralMotion(source,second,pair,p1.Commands,p2.Commands,ref cast,motion)
             :casting?source.StepCast(second,pair,input,ref cast):entering?source.OpenPair(second,pair,opening!,rightOpening!,out opening,out rightOpening):source.HasOwnedRoot||second.HasOwnedRoot
             ? SourceActualNeutralProgram.StepOwnedPair(source,second,pair,p1.Commands,p2.Commands,_stage,out certificate)
-            : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession,motion,opening?.Cast?.Chain?.Sequence?.Wall):source.Step(pair,p1.Commands,p2.Commands);
+            : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession,motion,opening?.Cast?.Chain?.Sequence):source.Step(pair,p1.Commands,p2.Commands);
         if(source.HasCastSession && !launching)
             stepped=SourceActualNeutralProgram.PublishSession(source,second,stepped,ref cast,motion);
         if(source.HasLowNormal)
