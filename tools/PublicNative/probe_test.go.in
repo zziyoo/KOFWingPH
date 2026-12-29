@@ -1,0 +1,339 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// Blank animation, one command, no external state file, sprites or sound.
+func writeProbeActor(t *testing.T, seat, scale int) string {
+	t.Helper()
+	dir := fmt.Sprintf("actor%d", seat)
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	write := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("probe.def", fmt.Sprintf(`[Info]
+name = "Probe%d"
+displayname = "Probe%d"
+mugenversion = 1.1
+localcoord = %d, %d
+[Files]
+cns = probe.cns
+st = probe.cns
+cmd = probe.cmd
+anim = probe.air
+`, seat, seat, 320*scale, 240*scale))
+	write("probe.air", "[Begin Action 0]\n-1, 0, 0, 0, -1\n")
+	write("probe.cmd", `[Command]
+name = "press"
+command = x
+time = 1
+buffer.time = 1
+
+[Statedef -1]
+[State -1, retreat]
+type = ChangeState
+triggerall = ctrl
+trigger1 = command = "press"
+value = 200
+`)
+	width := fmt.Sprintf(`
+[State 0, width]
+type = Width
+trigger1 = 1
+edge = %d, %d
+player = %d, %d
+`, 9*scale, 5*scale, 2*scale, scale)
+	// Sample after Width and before PosAdd on the same native action tick.
+	for i, expr := range []string{"Time", "Pos X", "FrontEdgeBodyDist", "BackEdgeBodyDist", "StageFrontEdgeDist", "StageBackEdgeDist"} {
+		width += fmt.Sprintf("\n[State 0, sample]\ntype = VarSet\ntrigger1 = 1\nvar(%d) = %s\n", i, expr)
+	}
+	write("probe.cns", fmt.Sprintf(`[Data]
+life = 1000
+power = 3000
+[Size]
+ground.front = %d
+ground.back = %d
+height = %d
+
+[Statedef 5900]
+type = S
+movetype = I
+physics = N
+anim = 0
+[State 5900, ready]
+type = ChangeState
+trigger1 = 1
+value = 0
+ctrl = 1
+
+[Statedef 0]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 1
+%s
+[Statedef 200]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+%s
+[State 200, retreat]
+type = PosAdd
+trigger1 = Time < 2
+x = %d
+[State 200, recover]
+type = ChangeState
+trigger1 = Time = 3
+value = 0
+ctrl = 1
+`, 11*scale, 7*scale, 60*scale, width, strings.ReplaceAll(width, "[State 0,", "[State 200,"), -64*scale))
+	return filepath.Join(dir, "probe.def")
+}
+
+// The full native update steps the HUD even with drawing disabled. Let the
+// engine initialize empty bar layouts. No art or callbacks are substituted.
+func setupActionScreen(t *testing.T) {
+	t.Helper()
+	const emptyLayout = `[Info]
+localcoord = 320,240
+[LifeBar]
+[PowerBar]
+[Face]
+[Name]
+[WinIcon]
+[Time]
+[Combo]
+[Round]
+`
+	if err := os.WriteFile("plain.def", []byte(emptyLayout), 0600); err != nil {
+		t.Fatal(err)
+	}
+	fs, err := loadFightScreen("plain.def")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sys.fightScreen = *fs
+	sys.fightScreen.teamOrder = [2][]int{{0}, {1}}
+	sys.allPalFX, sys.bgPalFX = newPalFX(), newPalFX()
+}
+
+// Use the Q74 headless phase order. Each run is a fresh process and working
+// directory. No stage art, external common moves, palette or texture backend.
+func setupProbe(t *testing.T, largeSeat, screenLimit, bound int, full bool) {
+	t.Helper()
+	cfg, err := loadConfig("probe.ini")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sys.cfg = *cfg
+	sys.cfg.Common.States = nil
+	sys.cfg.Common.Air = nil
+	sys.cfg.Common.Cmd = nil
+	sys.cfg.Common.Fx = nil
+	sys.cfg.Common.Shaders = nil
+	sys.cmdFlags = map[string]string{"-nosound": ""}
+	sys.setGameSize(320, 240)
+	screen := &sys.fightScreen
+	screen.localcoord = [2]int32{320, 240}
+	screen.sff, screen.snd = newSff(), newSnd()
+	screen.animTable = NewAnimationTable()
+	screen.fnt = map[int]*Fnt{}
+	screen.round = newFightScreenRound(newSnd())
+	for i := range screen.actions {
+		screen.actions[i] = newFightScreenAction()
+	}
+	screen.round.fadeIn, screen.round.fadeOut = newFade(), newFade()
+	if full {
+		setupActionScreen(t)
+	}
+	screen.round.ctrl_time = 2
+	screen.round.start_waittime = 2
+	sys.sel.gameParams = newGameParams()
+	sys.replayFile = &ReplayFile{}
+	sys.resetRemapInput()
+	sys.intro, sys.roundNo, sys.curRoundTime = 5, 1, -1
+	sys.finishType, sys.winTeam, sys.randseed = FT_NotYet, -1, 1
+	sys.xmin, sys.xmax = -float32(screenLimit), float32(screenLimit)
+	sys.stage = newStage("")
+	sys.stage.scale = [2]float32{1, 1}
+	sys.stage.leftbound, sys.stage.rightbound = -float32(bound), float32(bound)
+	sys.cam.Scale = 1
+	sys.cam.stageCamera = sys.stage.stageCamera
+	sys.cam.Init()
+	sys.charList.clear()
+	sys.numSimul = [2]int32{1, 1}
+	for i := 0; i < 2; i++ {
+		units := 1
+		if i == largeSeat {
+			units = 2
+		}
+		path := writeProbeActor(t, i, units)
+		sys.stage.p[i].facing = int32(1 - 2*i)
+		sys.stage.p[i].startx = int32(80*i - 40)
+		c, gi := newChar(i, 0), &sys.cgi[i]
+		c.teamside, c.stillLoading = i, true
+		if err = c.load(path, gi); err != nil {
+			t.Fatal(err)
+		}
+		if gi.states, err = newCharCompiler().Compile(c, path, gi); err != nil {
+			t.Fatal(err)
+		}
+		c.stillLoading = false
+		gi.palno = 1
+		c.resetModifyPlayer()
+		sys.chars[i] = []*Char{c}
+	}
+	sys.initPlayerID()
+	sys.SetupCharRoundStart()
+	for i := 0; i < 2; i++ {
+		c := sys.chars[i][0]
+		sys.charList.add(c)
+		c.posReset()
+		c.setCtrl(false)
+		c.clearState()
+		c.prepareNextRound()
+		for j := range c.cmd {
+			c.cmd[j].BufReset()
+		}
+	}
+	for i := 0; i < 2; i++ {
+		sys.chars[i][0].selfState(5900, 0, -1, 0, "")
+	}
+}
+
+func probeTick(n int, bits [2]InputBits, full bool) {
+	sys.replayFile.ibit[0], sys.replayFile.ibit[1] = bits[0], bits[1]
+	sys.oldTickCount, sys.tickCount, sys.tickCountF = n-1, n, float32(n)
+	sys.nextAddTime = 1
+	if sys.intro <= sys.fightScreen.round.ctrl_time {
+		sys.fightScreen.round.roundDisplayPhase, sys.fightScreen.round.fightDisplayPhase = 2, 2
+	}
+	if full {
+		sys.action()
+		return
+	}
+	// Q74 runs these phases directly without executing camera or HUD updates.
+	sys.stepRoundState()
+	sys.specialFlag = 0
+	sys.charList.action()
+	sys.charUpdate()
+	sys.globalCollision()
+	sys.globalTick()
+	sys.charList.xScreenBound()
+	sys.explodUpdate()
+}
+
+func probeSetting(t *testing.T, key string, allowed ...int) int {
+	t.Helper()
+	value, err := strconv.Atoi(os.Getenv(key))
+	for _, candidate := range allowed {
+		if err == nil && value == candidate {
+			return value
+		}
+	}
+	t.Fatalf("missing or invalid %s", key)
+	return 0
+}
+
+func TestPublicStageClock(t *testing.T) {
+	seat := probeSetting(t, "SUBJECT_SEAT", 0, 1)
+	large := probeSetting(t, "LARGE_SEAT", 0, 1)
+	screen := probeSetting(t, "SCREEN_LIMIT", 145, 160, 600)
+	bound := probeSetting(t, "STAGE_BOUND", 120, 1000)
+	source := os.Getenv("TICK_SOURCE")
+	if source != "fixed" && source != "action" {
+		t.Fatal("unknown tick source")
+	}
+	full := source == "action"
+	setupProbe(t, large, screen, bound, full)
+	// The full update derives the limits from the stationary camera and
+	// 15-unit stage margins. Only the oracle changes, never engine state.
+	if full {
+		screen = 145
+	}
+	a, d := sys.chars[seat][0], sys.chars[1-seat][0]
+	n := 0
+	for n < 90 && !(a.ctrl() && d.ctrl() && a.ss.no == 0 && d.ss.no == 0 && sys.roundState() == 2) {
+		probeTick(n, [2]InputBits{}, full)
+		n++
+	}
+	if n != 5 || sys.cam.XMin != -160 || sys.cam.XMax != 160 {
+		t.Fatalf("unexpected handoff %d or camera %g..%g", n, sys.cam.XMin, sys.cam.XMax)
+	}
+	// Q74 fixes the screen limits. The stage trigger still uses the camera
+	// corners minus 15, even if the actor can move past that point.
+	corner := min(145, bound)
+	stop := min(168, screen-5, bound)
+	retreat := [...]int{40, 104, stop, stop, stop, stop}
+	fwd := [2]InputBits{IB_PR, IB_PL}[seat]
+	for i, key := range []InputBits{0, IB_X | fwd, IB_X | fwd, 0, 0, 0} {
+		var bits [2]InputBits
+		bits[seat] = key
+		probeTick(n+i, bits, full)
+		if sys.xmin != -float32(screen) || sys.xmax != float32(screen) {
+			t.Fatalf("screen bounds at tick %d got %g..%g want ±%d", i, sys.xmin, sys.xmax, screen)
+		}
+		for _, c := range []*Char{a, d} {
+			unit := 1
+			if c.playerNo == large {
+				unit = 2
+			}
+			face := 1 - 2*c.playerNo
+			// Character-local units. Two 11-unit fronts, each extended by 2.
+			sizeGap := retreat[i] + 40 - 2*(11+2)
+			x, pre := 40, 40
+			state, clock := 0, n+i
+			count, previous := -(n + i + 1), -(n + i)
+			if c == a {
+				x, pre = retreat[i], retreat[max(0, i-1)]
+				state = [...]int{0, 200, 200, 200, 0, 0}[i]
+				clock = [...]int{5, 0, 1, 2, 0, 1}[i]
+				count = [...]int{-6, 1, 2, -1, -2, -3}[i]
+				previous = [...]int{-5, -6, 1, 2, -1, -2}[i]
+			}
+			b := c.cmd[0].Buffer
+			command := c.cmd[c.playerNo].GetState("press")
+			if int(b.xb) != count || int(b.xp) != previous || int(b.Fb) != count || command != (c == a && i == 1) {
+				t.Fatalf("input tick %d seat %d: x %d previous %d forward %d command %t", i, c.playerNo, b.xb, b.xp, b.Fb, command)
+			}
+			if int(c.ss.no) != state || int(c.ss.time) != clock+1 || c.ctrl() != (state == 0) {
+				t.Fatalf("clock tick %d seat %d: %d/%d ctrl=%t", i, c.playerNo, c.ss.no, c.ss.time, c.ctrl())
+			}
+			// CNS observed the pre-motion coordinate and executed each trigger.
+			samples := [...]int{clock, -face * pre * unit, (screen + pre - 9) * unit, (screen - pre - 5) * unit,
+				(corner + pre) * unit, (corner - pre) * unit}
+			for j, want := range samples {
+				value, ok := c.cnsvar[int32(j)]
+				if !ok || int(value) != want {
+					t.Fatalf("CNS tick %d seat %d sample %d got %d want %d", i, c.playerNo, j, value, want)
+				}
+			}
+			if c.localscl != 1/float32(unit) || c.facing != float32(face) {
+				t.Fatalf("local scale or facing changed for seat %d", c.playerNo)
+			}
+			// The end of tick includes movement, collision and xScreenBound.
+			got := [...]float32{c.pos[0], c.frontEdgeDist(), c.backEdgeDist(), c.frontEdgeBodyDist(), c.backEdgeBodyDist(),
+				c.stageFrontEdgeDist(), c.stageBackEdgeDist(), c.p2BodyDistX(c).ToF()}
+			want := [...]int{-face * x, screen + x, screen - x, screen + x - 9, screen - x - 5, corner + x, corner - x, sizeGap}
+			for j, v := range got {
+				if v != float32(want[j]*unit) {
+					t.Fatalf("end tick %d seat %d field %d got %g want %d", i, c.playerNo, j, v, want[j]*unit)
+				}
+			}
+		}
+	}
+	fmt.Println("PUBLIC_NATIVE_OK")
+}
