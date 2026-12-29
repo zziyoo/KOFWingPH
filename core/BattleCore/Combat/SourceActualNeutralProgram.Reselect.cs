@@ -232,16 +232,23 @@ public sealed partial class SourceActualNeutralProgram
                 var route=a.CompletedLaunch?.Route;
                 int idleStart=route?.Reversal?.Entry==start?route.End:start;
                 int clock=entry.IdleAirTime;
+                bool cut=false;
                 if(entry.RecoveringFrom is int previous)
                 {
                     var prior=hits.Find(h=>h.Boundary.Frame==previous);
                     if(!owner.HasRecoveryOverlap || wall?.PeerStop==null || clock!=0 ||
                        prior is not {Paid:true} || prior.Boundary.Attacker!=entry.Attacker)
                         throw new ArgumentException("Unknown overlapping choice origin.");
-                    // No idle AIR exists during 5001. Until return only
-                    // inactive attack elements are in this proof.
-                    idleStart=prior.Clock.Reaction.TerminalRequested
+                    // For a cut reaction the last executed hurt element owns
+                    // the collision slot. Only a real return starts idle AIR.
+                    cut=owner.HasInterruptReaction && !prior.Clock.Reaction.TerminalRequested && to.Hit!=prior;
+                    idleStart=cut?previous+prior.Clock.ActiveTicks:prior.Clock.Reaction.TerminalRequested
                         ?previous+1+prior.Clock.ActiveTicks:frame;
+                    if(cut)
+                    {
+                        if(idleStart!=start+owner.FirstStrike().Tick)throw new ArgumentException("Late re-hit.");
+                        defender=InterruptedPose(receiver,defender,previous,idleStart);
+                    }
                     if(idleStart<start || idleStart>start+owner.FirstStrike().Tick)
                         throw new ArgumentException("Invalid overlapping attack interval.");
                     clock=1;
@@ -252,12 +259,17 @@ public sealed partial class SourceActualNeutralProgram
                     if(start+i>idleStart)clock=1+(clock>=receiver.Duration(0)?receiver._walk.LoopStartTick(0)??0:clock);
                     if(i<owner._activationTick || start+i<idleStart)continue;
                     var s=attacker with{Time=i+1,AirTime=i+1};
-                    var d=defender with{AirTime=clock};
+                    var d=cut?defender:defender with{AirTime=clock};
                     var contact=l?FindMixedContact(owner,receiver,s,d,start+i):FindMixedContact(receiver,owner,d,s,start+i);
-                    if(contact==null)continue;
+                    if(contact==null)
+                    {
+                        if(cut)throw new ArgumentException("Lost direct re-hit.");
+                        continue;
+                    }
                     int index=hits.FindIndex(h=>h.Boundary==contact);
                     if(index<0 || hits[index].Origin is not {} origin || origin.AttackerX!=entry.AttackerX ||
-                       origin.ReceiverX!=entry.DefenderX || origin.IdleAirTime!=clock ||
+                       origin.ReceiverX!=entry.DefenderX || origin.IdleAirTime!=(cut?0:clock) ||
+                       origin.RehitFrom!=(cut?entry.RecoveringFrom:null) ||
                        count>0 && successorOrigin!=contact.Frame &&
                           (!hits[index].Clock.Reaction.TerminalRequested ||
                            contact.Frame+1+hits[index].Clock.ActiveTicks>=until))

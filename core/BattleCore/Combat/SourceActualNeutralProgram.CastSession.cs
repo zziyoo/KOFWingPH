@@ -143,6 +143,20 @@ public sealed partial class SourceActualNeutralProgram
         // block. The prior paid receipt remains in the chronological ledger.
         int fall=launched && !struck && !guarded?epoch.FallTime:0;
         int count=launched || struck?1:0;
+        // A fresh contact increments ghv.hitcount only while the receiver
+        // is still in unguarded MoveType H. Retain it after the actual exit.
+        if(self.HasInterruptReaction && latest?.Origin?.RehitFrom!=null)
+        {
+            int index=(f.Session?.Count??0)-(f.Hit==null?2:1);
+            for(var link=latest;link.Origin?.RehitFrom is int prior;index--)
+            {
+                if(index<0 || f.Session![index].Boundary.Frame!=prior ||
+                   f.Session[index].Clock.Reaction.TerminalRequested)
+                    throw new ArgumentException("Invalid hit-count predecessor.");
+                link=f.Session[index];
+                count++;
+            }
+        }
         if(f.CompletedLaunch is {} q && q.Seat!=Seat(f) && q.Latest is {} strike &&
            strike.Boundary.Frame>(latest?.Boundary.Frame??-1))
         {
@@ -211,8 +225,10 @@ public sealed partial class SourceActualNeutralProgram
         f.Time==1 && f.AirTime==1 && program._contactAir[200].Attack[0].Length==0;
 
     private static SourceActualNeutralFrame AtImpact(SourceActualNeutralProgram receiver,SourceActualNeutralFrame f,
-        SourceActualHitOrigin origin)
+        SourceActualHitOrigin origin,int frame)
     {
+        if(origin.RehitFrom is int id)
+            return InterruptedPose(receiver,f with{PositionX=origin.ReceiverX},id,frame);
         int state=origin.Interrupted?200:0;
         var result=f with{State=state,Time=origin.IdleAirTime,Animation=state,AirTime=origin.IdleAirTime,
             PositionX=origin.ReceiverX,Attack=null,Hit=null};

@@ -127,11 +127,13 @@ public sealed partial class SourceActualNeutralProgram
             if(session&&ContactCount(a)>=first.MixedLimit)throw new ArgumentException("Actual mixed contact session limit reached.");
             var attacker=boundary.Attacker==0?a:b;var defender=boundary.Attacker==0?b:a;
             var owner=boundary.Attacker==0?first:second;var receiver=boundary.Attacker==0?second:first;
-            if(!owner.ActualActivationAtContact(attacker,boundary)||defender.State!=0&&!Startup(receiver,defender)||PriorDamage(defender)+owner._damage>=receiver.SourceLife)
+            bool rehit=CanStrikeReaction(receiver,defender,boundary.Frame);
+            if(!owner.ActualActivationAtContact(attacker,boundary)||defender.State!=0&&!rehit&&!Startup(receiver,defender)||PriorDamage(defender)+owner._damage>=receiver.SourceLife)
                 throw new ArgumentException("Unproved mixed payment eligibility.");
             attacker=attacker with{ContactFreeze=owner._pause-1};
             defender=defender with{State=5000,PreviousState=defender.State,Time=0,Attack=null,Hit=new(boundary,owner.BindActualHit(defender.Facing,receiver).Enter(false),owner._damage,owner._attackPower,owner._receivePower)
-                {Origin=recovery?new(attacker.PositionX,defender.PositionX,defender.AirTime,owner._pause-1){Interrupted=defender.State==200}:null}};
+                {Origin=recovery?new(attacker.PositionX,defender.PositionX,rehit?0:defender.AirTime,owner._pause-1)
+                    {Interrupted=defender.State==200,RehitFrom=rehit?defender.Hit!.Boundary.Frame:null}:null}};
             ValidateMixedReceiver(owner,receiver,defender);
             if(first.HasContinuous)trace.payments.Add(new("touch",boundary.Attacker,1,boundary.Defender,owner._strikePriority));
             if(owner._publicEntry is {} entry)
@@ -183,7 +185,7 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Mixed recovery attacker clock drift.");
             contactA=attacker with{State=owner.AttackState,Animation=owner.AttackState,AirTime=contactTick+1,PositionX=origin.AttackerX,
                 Attack=new(c.Frame-contactTick,owner._juggle,owner._priority,owner._hitSite,true,c.Frame-contactTick+owner._activationTick)};
-            contactD=AtImpact(receiver,defender,origin);
+            contactD=AtImpact(receiver,defender,origin,c.Frame);
             if(!owner.ActualActivationAtContact(contactA,c))throw new ArgumentException("Mixed recovery activation drift.");
         }
         else
@@ -243,15 +245,27 @@ public sealed partial class SourceActualNeutralProgram
         bool TooEarly(int contact)=>contact<end || contact==end && overlapping==null;
         bool Stale(SourceActualNeutralFrame f)=>f.Attack is {} attack && attack.EntryFrame<=end &&
             (overlapping?.Frame!=attack.EntryFrame || overlapping.Attacker!=Seat(f));
-        foreach(var h in ledger)
+        for(int index=0;index<ledger.Count;index++)
         {
+            var h=ledger[index];
+            bool cut=!h.Clock.Reaction.TerminalRequested;
+            if(cut)
+            {
+                var successor=index+1<ledger.Count?ledger[index+1]:a.Hit??b.Hit;
+                if(!first.HasInterruptReaction || sequence is not {CanInterruptReaction:true,Wall.PeerStop:not null} ||
+                   successor?.Origin?.RehitFrom!=h.Boundary.Frame || successor.Boundary.Attacker!=h.Boundary.Attacker ||
+                   successor.Boundary.Frame!=h.Boundary.Frame+h.Clock.ActiveTicks)
+                    throw new ArgumentException("Interrupted reaction missing consecutive impact.");
+            }
             if(a.CompletedLaunch is {} archived && h.Boundary.Frame+1+h.Clock.ActiveTicks>=archived.Start &&
                (h.Boundary.Frame<archived.Route!.End || h.Boundary.Frame==archived.Route.End &&
                    !(archived.Route.Reversal is {Entry:>=0} answer && h.Boundary.Defender==archived.Seat &&
                      answer.Entry+(archived.Seat==0?second:first)._standard!.FirstStrike().Tick==h.Boundary.Frame)))
                 throw new ArgumentException("Overlapping normal and directional payments.");
-            if(TooEarly(h.Boundary.Frame)||h.Boundary.Frame+1+h.Clock.ActiveTicks>=pair.Frame)throw new ArgumentException("Mixed ledger order drift.");
-            ValidateMixedCompleted(first,second,pair,h,false);end=h.Boundary.Frame+1+h.Clock.ActiveTicks;
+            if(TooEarly(h.Boundary.Frame))throw new ArgumentException("Mixed ledger order drift.");
+            end=h.Boundary.Frame+h.Clock.ActiveTicks+(cut?0:1);
+            if(end>=pair.Frame)throw new ArgumentException("Future mixed ledger receipt.");
+            ValidateMixedCompleted(first,second,pair,h,false,cut);
             overlapping=null;
             if(sequence is {CanRecoveryOverlap:true,Wall.PeerStop:not null})
                 for(var choice=sequence.Last;choice!=null;choice=choice.Earlier)
@@ -261,6 +275,7 @@ public sealed partial class SourceActualNeutralProgram
                             throw new ArgumentException("Invalid overlapping recovery receipt.");
                         overlapping=choice;
                     }
+            if(cut && overlapping==null)throw new ArgumentException("Missing overlapping input.");
         }
         if(first.HasContinuous)
         {
@@ -301,28 +316,36 @@ public sealed partial class SourceActualNeutralProgram
         }
     }
 
-    private static void ValidateMixedCompleted(SourceActualNeutralProgram first,SourceActualNeutralProgram second,SourceActualNeutralPair pair,SourceActualHit hit,bool terminal=true)
+    private static void ValidateMixedCompleted(SourceActualNeutralProgram first,SourceActualNeutralProgram second,SourceActualNeutralPair pair,SourceActualHit hit,bool terminal=true,bool cut=false)
     {
         var c=hit.Boundary;
-        if(c.Attacker is <0 or >1||c.Defender!=1-c.Attacker||hit.Origin?.Mutual==true||!hit.Paid||!hit.Clock.Reaction.TerminalRequested||hit.Origin is not {} origin||hit.Clock.ActiveTicks is <1 or >600)
+        if(c.Attacker is <0 or >1||c.Defender!=1-c.Attacker||hit.Origin?.Mutual==true||!hit.Paid||cut==hit.Clock.Reaction.TerminalRequested||hit.Origin is not {} origin||hit.Clock.ActiveTicks is <1 or >600)
             throw new ArgumentException("Unproved mixed completed receipt.");
         if(first.HasReselect)SelectHistorical(ref first,ref second,c);
         var owner=c.Attacker==0?first:second;var receiver=c.Attacker==0?second:first;
         var a=c.Attacker==0?pair.P1:pair.P2;var d=c.Defender==0?pair.P1:pair.P2;
         if(c.SourceOwner!=owner.Owner||c.ReceiverOwner!=receiver.Owner||c.HitDefPayloadSha256!=owner._contactPayloadSha||
             hit.Damage!=owner._damage||hit.AttackPower!=owner._attackPower||hit.ReceivePower!=owner._receivePower||
-            origin.InitialFreeze!=owner._pause-1||origin.IdleAirTime<1||origin.IdleAirTime>receiver.Duration(0)||
+            origin.InitialFreeze!=owner._pause-1||!ValidImpactAir(receiver,origin)||
             c.AttackElement<1||c.AttackElement>owner._attackDurations.Length||!SourceFloat32.Finite(origin.AttackerX)||!SourceFloat32.Finite(origin.ReceiverX)||
             (receiver.HasQuietSession?hit.VoiceRoll is null or <0 or >30:hit.VoiceRoll!=null))
             throw new ArgumentException("Mixed completed owner receipt drift.");
         var bound=owner.BindActualHit(d.Facing,receiver);var expected=bound.Enter(false);
         for(int i=0;i<hit.Clock.ActiveTicks;i++){var step=bound.Step(expected,false);if(step.Reaction.ReturnState!=null)throw new ArgumentException("Mixed ledger crossed return.");expected=step.After;}
-        var last=bound.Step(expected,false);
-        if(last.Reaction.ReturnState!=0||last.After!=hit.Clock)throw new ArgumentException("Mixed ledger receiver clock drift.");
+        if(cut)
+        {
+            if(terminal || !owner.WallHit(hit) || expected!=hit.Clock || expected.Reaction.State!=5001)
+                throw new ArgumentException("Interrupted reaction clock drift.");
+        }
+        else
+        {
+            var last=bound.Step(expected,false);
+            if(last.Reaction.ReturnState!=0||last.After!=hit.Clock)throw new ArgumentException("Mixed ledger receiver clock drift.");
+        }
         int tick=owner._attackDurations.Take(c.AttackElement-1).Sum();
         var ca=a with{State=owner.AttackState,Animation=owner.AttackState,AirTime=tick+1,PositionX=origin.AttackerX,
             Attack=new(c.Frame-tick,owner._juggle,owner._priority,owner._hitSite,true,c.Frame-tick+owner._activationTick)};
-        var cd=AtImpact(receiver,d,origin);
+        var cd=AtImpact(receiver,d,origin,c.Frame);
         if(!owner.ActualActivationAtContact(ca,c)||FindMixedContact(first,second,c.Attacker==0?ca:cd,c.Attacker==0?cd:ca,c.Frame)!=c)
             throw new ArgumentException("Mixed ledger contact geometry drift.");
         if(terminal)
@@ -352,7 +375,7 @@ public sealed partial class SourceActualNeutralProgram
         SourceActualContactBoundary? Contact(SourceActualNeutralProgram owner,SourceActualNeutralProgram receiver,
             SourceActualNeutralFrame from,SourceActualNeutralFrame to,ContactAir fromAir,ContactAir toAir,int e,int h,int seat)
         {
-            if(to.State!=0&&!(onlyAttacker!=null && receiver.HasContinuous && to.Attack!=null)&&!Startup(receiver,to)&&!(receiver.HasCastSession && to.State is 120 or 130 && to.Block!=null)||from.Owner!=owner.Owner||to.Owner!=receiver.Owner)
+            if(to.State!=0&&!CanStrikeReaction(receiver,to,frame)&&!(onlyAttacker!=null && receiver.HasContinuous && to.Attack!=null)&&!Startup(receiver,to)&&!(receiver.HasCastSession && to.State is 120 or 130 && to.Block!=null)||from.Owner!=owner.Owner||to.Owner!=receiver.Owner)
                 throw new ArgumentException("Unproved mixed source receiver.");
             var attack=fromAir.Attack[e];var hurt=toAir.Hurt[h];
             for(int i=0;i<attack.Length;i++)for(int j=0;j<hurt.Length;j++)

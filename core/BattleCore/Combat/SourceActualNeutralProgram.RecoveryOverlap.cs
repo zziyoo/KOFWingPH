@@ -20,16 +20,18 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     // The source 5001 tests Hit < 0 before decrement, then runs 0 in
-    // that action slot. No active Clsn1 is admitted before that slot.
+    // that action slot. Earlier Clsn1 requires a separate reaction AIR proof.
     private bool CanOverlap(SourceActualNeutralFrame attacker,SourceActualNeutralFrame target)
     {
         if(!HasRecoveryOverlap || !HasQuietSource ||
            attacker is not {State:0,Attack:null,VelocityX:0,ContactFreeze:0,Hit:null} ||
-           target is not {State:5001,VelocityX:0,Hit:{Paid:true,Origin:{Interrupted:false,Mutual:false},
+           target is not {State:5001,Hit:{Paid:true,Origin:{Interrupted:false,Mutual:false},
                Clock:{Shake:0,Reaction.TerminalRequested:false}} hit} ||
            F(target.PositionX)!=Screen*attacker.Facing || hit.Boundary.Attacker!=Seat(attacker))
             return false;
-        return hit.Clock.Hit>=-1 && hit.Clock.Hit+1<=FirstStrike().Tick;
+        if(HasInterruptReaction && hit.Clock.Hit+1>FirstStrike().Tick)
+            return target.VelocityX==hit.Clock.Reaction.VelocityX && F(target.VelocityX)<0;
+        return target.VelocityX==0 && hit.Clock.Hit>=-1 && hit.Clock.Hit+1<=FirstStrike().Tick;
     }
 
     // Keep the committed reaction with its original HitDef owner. A new
@@ -52,7 +54,7 @@ public sealed partial class SourceActualNeutralProgram
         var origin=hit.Origin!;
         if(!actor.HasRecoveryOverlap || !sequence.CanRecoveryOverlap || sequence.Wall?.PeerStop==null ||
            !source.WallHit(hit) || hit.Boundary.Attacker!=seat || hit.Boundary.Defender!=Seat(d) ||
-           d.Hit!=hit || !hit.Paid || d.State!=5001 || d.VelocityX!=0 || a.Hit!=null ||
+           d.Hit!=hit || !hit.Paid || d.State!=5001 || (!actor.HasInterruptReaction && d.VelocityX!=0) || a.Hit!=null ||
            now!=hit.Boundary.Frame+1+hit.Clock.ActiveTicks || a.ContactFreeze!=0 || a.VelocityX!=0 ||
            (left?y:x).Count!=0 || RootPriority(a)<=RootPriority(d))
             throw new ArgumentException("Invalid overlapping root phases.");
@@ -90,6 +92,8 @@ public sealed partial class SourceActualNeutralProgram
         var updated=d.Hit!;
         if(!updated.Clock.Reaction.TerminalRequested)
         {
+            if(actor.HasInterruptReaction && sequence.CanInterruptReaction && a.Time==actor.FirstStrike().Tick+1)
+                return InterruptReaction(first,second,pair,a,d,random,trace);
             if(d.State!=5001 || a.Time>actor.FirstStrike().Tick)
                 throw new ArgumentException("Active box before verified return.");
             return new(new(left?a:d,left?d:a,random.State,now+1),trace.sites,trace.reads,trace.writes,

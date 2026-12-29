@@ -18,6 +18,9 @@ public sealed record SourceActualHitOrigin(uint AttackerX,uint ReceiverX,int Idl
     public bool Interrupted {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Mutual {get;init;}
+    // The paid predecessor remains in the session with its actual, nonterminal clock.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? RehitFrom {get;init;}
 }
 
 public sealed partial class SourceActualNeutralProgram
@@ -127,7 +130,7 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Actual reaction extent drift.");
         if(h.Origin is {} origin&&(!SourceFloat32.Finite(origin.ReceiverX)||!SourceFloat32.Finite(origin.AttackerX)||
             origin.Mutual && (!origin.Interrupted || !HasContinuous || receiver?.HasContinuous!=true) ||
-            origin.InitialFreeze!=(origin.Mutual?0:_pause-1)||origin.IdleAirTime<1||origin.IdleAirTime>(receiver??this).Duration(0)))throw new ArgumentException("Invalid actual origin.");
+            origin.InitialFreeze!=(origin.Mutual?0:_pause-1)||!ValidImpactAir(receiver??this,origin)))throw new ArgumentException("Invalid actual origin.");
         for(int i=0;i<n;i++)
         {
             var tick=bound.Step(expected,false);
@@ -147,15 +150,16 @@ public sealed partial class SourceActualNeutralProgram
         bool counter=h.Origin?.Interrupted==true;
         if(counter && h.Origin?.Mutual!=true && (receiver is not {HasCastSession:true,HasQuietSource:true} || h.Origin!.IdleAirTime!=1))
             throw new ArgumentException("Unverified interrupted attack.");
-        int previous=terminal?5001:rx.State==5001?5000:counter?200:0;
+        var prior=h.Origin?.RehitFrom is int id?InterruptedPose(receiver??this,f,id,h.Boundary.Frame):null;
+        int previous=terminal?5001:rx.State==5001?5000:prior!=null?5001:counter?200:0;
         int time=terminal?1:rx.Time;
-        int animation=terminal?0:h.Paid?rx.Animation:counter?200:0;
-        int? air=terminal?1:h.Paid?rx.ControlTick:h.Origin?.IdleAirTime;
+        int animation=terminal?0:h.Paid?rx.Animation:prior?.Animation??(counter?200:0);
+        int? air=terminal?1:h.Paid?rx.ControlTick:prior?.AirTime??h.Origin?.IdleAirTime;
         if(h.Boundary.SourceOwner!=_owner||h.Boundary.ReceiverOwner!=receiver?.Owner||h.Boundary.HitDefPayloadSha256!=_contactPayloadSha||
             h.Damage!=_damage||h.AttackPower!=_attackPower||h.ReceivePower!=_receivePower||h.Clock!=expected||
             f.State!=state||f.PreviousState!=previous||f.Time!=time||f.Power!=Math.Min(3000,PriorPower(f)+(h.Paid?_receivePower+(h.Origin?.Mutual==true?receiver!._attackPower:0):0))||
             f.Animation!=animation||air.HasValue&&f.AirTime!=air.Value||f.ContactFreeze!=0||f.Attack!=null||
-            f.VelocityX!=(terminal?0:rx.VelocityX)||pos.HasValue&&f.PositionX!=pos.Value)
+            f.VelocityX!=(terminal?0:!h.Paid && prior!=null?prior.VelocityX:rx.VelocityX)||pos.HasValue&&f.PositionX!=pos.Value)
             throw new ArgumentException("Actual hit receipt drift.");
     }
     private SourceActualHit? ValidateHitPair(SourceActualNeutralPair pair,HashSet<string> a,HashSet<string> b)

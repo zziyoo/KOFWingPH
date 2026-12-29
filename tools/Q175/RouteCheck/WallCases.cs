@@ -65,6 +65,18 @@ internal static class WallCases
         ["before"]=new(176,6,888,175,[909])
     };
 
+    private static readonly Dictionary<string,Route> InterruptCases=new()
+    {
+        ["first"]=OverlapCases["first"],["before"]=OverlapCases["before"],
+        ["wrap"]=new(176,6,888,175,[906]),["switch"]=new(176,6,888,175,[907]),
+        ["brake"]=new(176,6,888,175,[908]),["near"]=new(175,0,888,174,[905]),
+        ["near-end"]=new(175,0,888,174,[909]),["far"]=new(177,7,888,172,[905]),
+        ["gap"]=new(175,13,888,173,[905]),["gap-end"]=new(175,13,888,173,[909]),
+        ["chain"]=new(175,0,820,174,[837,854,871]),["mixed"]=new(174,6,840,173,[859,878]),
+        ["locked"]=OverlapCases["locked"],["unlock"]=OverlapCases["unlock"],
+        ["outside"]=new(176,6,820,175,[837,854,871])
+    };
+
     private static IEnumerable<string> Lines(string path)
     {
         if(File.Exists(path))return File.ReadLines(path);
@@ -76,12 +88,12 @@ internal static class WallCases
     internal static void Run(string folder,Func<int,bool,BattleSimulation> load,
         Func<string,int,int,FrameInput> opening,Dictionary<int,int[]>[] air,Func<int[],int,int> elem,
         Func<InputBits,int> code,Func<BattleState,Func<SourceActualNeutralFrame,SourceActualNeutralFrame>,
-        Func<SourcePublicCast,SourcePublicCast>?,BattleState> alter,bool partialWall,bool lateWall,bool overlap)
+        Func<SourcePublicCast,SourcePublicCast>?,BattleState> alter,bool partialWall,bool lateWall,bool overlap,bool interrupt)
     {
         int steps=0,negatives=0,pushes=0,hits=0,misses=0,paid=0;
         long draws=0;
         int shared=0,limited=0,pinned=0,excluded=0,prefix=0;
-        var matrix=overlap?OverlapCases:lateWall?LateCases:partialWall?SplitCases:Cases;
+        var matrix=interrupt?InterruptCases:overlap?OverlapCases:lateWall?LateCases:partialWall?SplitCases:Cases;
         foreach(var name in matrix.Keys)
         for(int seat=0;seat<2;seat++)
         {
@@ -90,7 +102,12 @@ internal static class WallCases
             var back=seat==0?InputBits.Left:InputBits.Right;
             int stop=602+route.Hold,leave=stop+8;
             int peerStop=602+(route.PeerHold??route.Hold);
-            int? refused=overlap?(name is "locked" or "unlock" or "first" or "before"?route.Later![0]:null):
+            int? refused=interrupt?name switch
+                {
+                    "locked" or "unlock"=>route.Later![0],
+                    "outside"=>route.Later![^1]+2,
+                    _=>(int?)null
+                }:overlap?(name is "locked" or "unlock" or "first" or "before"?route.Later![0]:null):
                 lateWall?(name is "locked" or "recovering"?route.Later![0]:null):
                 partialWall?name switch{"free"=>stop,"early"=>peerStop,_=>(int?)null}:null;
             FrameInput Keys(int t)
@@ -145,6 +162,27 @@ internal static class WallCases
                         void Invalid(SourceNormalSequence changed)=>Reject(()=>sim.Step(alter(s,f=>f,
                             c=>c with{Chain=c.Chain! with{Sequence=changed}}),keys));
                         FrameInput Input(InputBits k,InputBits p=0)=>new(t,seat==0?k:p,seat==0?p:k);
+                        if(interrupt)
+                        {
+                            var incoming=s.Fighter(1-seat).SourceActualNeutralHost!.Root.Hit;
+                            if(route.Later!.Contains(t))
+                            {
+                                Invalid(seq with{CanInterruptReaction=false});
+                                Reject(()=>sim.Step(alter(s,f=>f.Hit==null?f:f with{VelocityX=0},null),keys));
+                            }
+                            if(incoming is {Origin.RehitFrom:not null,Paid:false})
+                            {
+                                Reject(()=>sim.Step(alter(s,f=>f.Hit==null?f:f with{PreviousState=0},null),keys));
+                                Reject(()=>sim.Step(alter(s,f=>f.Hit==null?f:f with{VelocityX=f.VelocityX^1u},null),keys));
+                                Reject(()=>sim.Step(alter(s,f=>f.Hit==null?f:f with{Hit=f.Hit with{
+                                    Origin=f.Hit.Origin! with{RehitFrom=null}}},null),keys));
+                                Reject(()=>sim.Step(alter(s,f=>f.Hit==null?f:f with{Hit=f.Hit with{Paid=true}},null),keys));
+                                Reject(()=>sim.Step(alter(s,f=>f with{Session=f.Session!.SkipLast(1).ToArray()},null),keys));
+                                Reject(()=>sim.Step(alter(s,f=>f with{Session=f.Session!.Append(f.Session!.Last()).ToArray()},null),keys));
+                                Reject(()=>sim.Step(alter(s,f=>f with{Session=f.Session!.Select(h=>
+                                    h.Boundary.Frame==incoming.Origin.RehitFrom?h with{Paid=false}:h).ToArray()},null),keys));
+                            }
+                        }
                         if(overlap && route.Later!.Contains(t))
                         {
                             Invalid(seq with{CanRecoveryOverlap=false});
@@ -230,12 +268,12 @@ internal static class WallCases
                     if(lateWall && t==route.Button+3 && log[("AIR",t-1)].Any())
                     {
                         var text=System.Text.Encoding.UTF8.GetString(before);
-                        var schema=overlap?"Q225/C/RecoveryOverlap":"Q223/C/LateWall";
+                        var schema=interrupt?"Q227/C/InterruptReaction":overlap?"Q225/C/RecoveryOverlap":"Q223/C/LateWall";
                         Check(text.Contains(schema),"missing checkpoint schema");
                         try
                         {
                             BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(
-                                text.Replace(schema,overlap?"Q223/C/LateWall":"Q221/C/PartialWall")));
+                                text.Replace(schema,interrupt?"Q225/C/RecoveryOverlap":overlap?"Q223/C/LateWall":"Q221/C/PartialWall")));
                             throw new InvalidDataException("wrong checkpoint schema accepted");
                         }
                         catch(System.Text.Json.JsonException){negatives++;}
@@ -296,6 +334,19 @@ internal static class WallCases
                         var ledger=log[("LEDGER",t)].Single();
                         var first=ledger[2].Split('/');
                         var second=ledger[3].Split('/');
+                        if(interrupt)
+                        {
+                            var round=s.Fighter(seat).SourceActualNeutralHost!.PublicRound!;
+                            var sparks=row[8].Split(':')[2].Split(',').Where(x=>x.StartsWith("4000=-1/"))
+                                .Select(x=>int.Parse(x.Split('/')[1])).OrderDescending();
+                            Check(sparks.SequenceEqual(new[]{round.PriorSparkAge,round.SparkAge}.Where(age=>age>0)),
+                                "concurrent spark lifetimes");
+                            Check(defender.Signals!.ReceivedHits==int.Parse(second[11]),"native combo count");
+                            if(defender.Hit is {} h && !h.Clock.Reaction.TerminalRequested)
+                                Check(int.Parse(second[10])==(h.Paid?0:h.Damage) &&
+                                    int.Parse(second[12])==h.Clock.Shake && int.Parse(second[13])==h.Clock.Hit,
+                                    "pending damage and hit clocks");
+                        }
                         if(route.Press(t))
                         {
                             Check(targetBefore is {State:5001,Hit:{Paid:true,Clock.Reaction.TerminalRequested:false}} &&
@@ -310,6 +361,22 @@ internal static class WallCases
                             if(defender.State==5001)
                                 Check(defender.Hit?.Boundary==pending.Boundary && defender.Hit.Paid &&
                                     defender.Hit.Clock.ActiveTicks==pending.Clock.ActiveTicks+1,"old reaction lost");
+                            else if(interrupt)
+                            {
+                                var last=defender.Session!.Last();
+                                var pose=last.Clock.Reaction;
+                                var impact=defender.Hit!;
+                                Check(last.Paid && last.Boundary==pending.Boundary && !pose.TerminalRequested &&
+                                    last.Clock.ActiveTicks==pending.Clock.ActiveTicks+1 && pose.State==5001 &&
+                                    defender is {State:5000,PreviousState:5001,Time:0} && !impact.Paid &&
+                                    impact.Origin?.RehitFrom==last.Boundary.Frame && impact.Clock.ActiveTicks==0 &&
+                                    defender.VelocityX==pose.VelocityX && defender.Animation==pose.Animation &&
+                                    defender.AirTime==pose.ControlTick,"lost interrupted reaction");
+                                var box=log[("AIR",t)].Single()[2].Split('/');
+                                Check(box[2]==$"{BitConverter.SingleToUInt32Bits(impact.Boundary.OverlapX):x8}" &&
+                                    box[3]==$"{BitConverter.SingleToUInt32Bits(impact.Boundary.OverlapY):x8}" &&
+                                    impact.Boundary.HurtElement==int.Parse(row[9].Split(':')[0].Split('/')[12]),"hurt AIR");
+                            }
                             else Check(defender.Session!.Last() is {Paid:true,Clock.Reaction.TerminalRequested:true} done &&
                                 done.Boundary==pending.Boundary && done.Clock.ActiveTicks==pending.Clock.ActiveTicks,
                                 "missing actual return");
@@ -348,8 +415,25 @@ internal static class WallCases
                     var row=log[("STEP",tick)].Single();
                     Check(int.Parse(row[2])==code(seat==0?key.Player1:key.Player2) &&
                         int.Parse(row[3])==code(seat==0?key.Player2:key.Player1),"refused input");
-                    Reject(()=>sim.Step(s,key));
-                    Reject(()=>frozen.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),key));
+                    if(interrupt && name=="outside")
+                    {
+                        Check(!log[("AIR",tick)].Any() && row[9].StartsWith("5001/") &&
+                            s.Fighter(1-seat).SourceActualNeutralHost!.Root.Hit is {Paid:true},"negative re-hit");
+                        void Miss(BattleSimulation engine,BattleState state)
+                        {
+                            try{engine.Step(state,key);}
+                            catch(ArgumentException e) when(e.Message=="Unproved active miss during recovery.")
+                            {negatives++;return;}
+                            throw new InvalidDataException("Unexpected publication on unlinked miss.");
+                        }
+                        Miss(sim,s);
+                        Miss(frozen,BattleCheckpoint.Read(BattleCheckpoint.Write(s)));
+                    }
+                    else
+                    {
+                        Reject(()=>sim.Step(s,key));
+                        Reject(()=>frozen.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),key));
+                    }
                     prefix+=tick;
                     excluded++;
                     Console.WriteLine($"REFUSED {name} seat{seat} t{tick} prefix={Convert.ToHexString(digest.GetHashAndReset())}");
@@ -363,6 +447,14 @@ internal static class WallCases
                 Console.WriteLine($"{name} seat={seat} steps={s.Frame} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
             }
             catch(Exception e){throw new InvalidDataException($"{name} seat{seat} t{tick}",e);}
+        }
+        if(interrupt)
+        {
+            if(steps-prefix!=22560 || hits!=64 || misses!=0 || excluded!=6 || prefix!=5360 ||
+               limited!=0 || shared!=42 || pinned!=0 || pushes!=42 || paid!=124)
+                throw new InvalidDataException($"Coverage {steps-prefix}/{hits}/{misses}/{prefix}/{pushes}/{paid}");
+            Console.WriteLine($"Q227 steps={steps-prefix} excluded={excluded} prefix={prefix} restores={steps} hits={hits} misses={misses} paid={paid} pushes={pushes} draws={draws} negatives={negatives}");
+            return;
         }
         if(overlap)
         {

@@ -41,14 +41,26 @@ OVERLAP={'recovering':(176,175,6,(888,911)), 'same':(176,175,6,(888,912)),
 BOUNDARY={'locked':(176,175,6,(888,903)), 'unlock':(176,175,6,(888,904)),
           'first':(176,175,6,(888,905)), 'before':(176,175,6,(888,909))}
 
-def capture(build,out,partial=False,late=False,overlapping=False):
+INTERRUPT={
+    'first':(176,175,6,(888,905)), 'before':(176,175,6,(888,909)),
+    'wrap':(176,175,6,(888,906)), 'switch':(176,175,6,(888,907)),
+    'brake':(176,175,6,(888,908)), 'near':(175,174,0,(888,905)),
+    'near-end':(175,174,0,(888,909)), 'far':(177,172,7,(888,905)),
+    'gap':(175,173,13,(888,905)), 'gap-end':(175,173,13,(888,909)),
+    'chain':(175,174,0,(820,837,854,871)),
+    'mixed':(174,173,6,(840,859,878)),
+    'locked':(176,175,6,(888,903)), 'unlock':(176,175,6,(888,904)),
+    'outside':(176,175,6,(820,837,854,871))
+}
+
+def capture(build,out,partial=False,late=False,overlapping=False,interrupt=False):
     require(build.is_dir() and not out.exists(),'new private destination required')
     out.mkdir(mode=0o700)
     for item in ('Opening.test','chars','data','q74-headless.ini'):
         (out/item).symlink_to(build/item)
     defs=[str(next((out/'chars'/x).rglob('*.def'))) for x in ('subject','peer')]
-    matrix=OVERLAP|BOUNDARY if overlapping else LATE|EARLY if late else PARTIAL|EXCLUDED if partial else CASES
-    late=late or overlapping
+    matrix=INTERRUPT if interrupt else OVERLAP|BOUNDARY if overlapping else LATE|EARLY if late else PARTIAL|EXCLUDED if partial else CASES
+    late=late or overlapping or interrupt
     for name,plan in matrix.items():
         if late:
             length,other,away,buttons=plan
@@ -206,9 +218,151 @@ def check_late(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,thr
     return near,hits,misses
 
 
+def reaction_air(args,packages):
+    """Export geometry exclusively from the pinned peer archive, never from STEP."""
+    import json
+    archive,pin=PINS[1]
+    src,air,missing,_=archive_inputs(packages[archive],ikemen_root=args.engine,act_request='1')
+    peer=args.peer.read_bytes()
+    owner=json.loads(peer)
+    require(not missing and sha256(peer).hexdigest()==pin and owner['archiveSha256']==archive and
+            sha256(air.encode()).hexdigest()==owner['airSha256'],'wrong reaction AIR owner')
+    program=owner['normalAttack']['settlement']['groundHit']['program']
+    clocks={a['action']:a['durations'] for a in program['animations']}
+    body=tracks(build_ir(src,air),src,(5000,5005))
+    for track in body:
+        require(clocks[track['action']]==track['durations'] and all(track['hurt']) and
+                not any(track['attack']) and not track['missing'],'receiver body or sprite mismatch')
+    data=json.dumps(dict(owner=archive,air=owner['airSha256'],tracks=body),
+                    sort_keys=True,separators=(',',':')).encode()
+    require(sha256(data).hexdigest()=='5614782b63e7bb378ea5263fd79fff4af39ab4be4c10700e858894df1d9e3d88',
+            'different reaction product')
+    for folder in (args.out,args.repeat):
+        path=folder/'reaction.json'
+        if args.source:
+            with path.open('xb') as f:
+                f.write(data)
+        require(path.read_bytes()==data,'unverified private reaction product')
+    return {row['action']:row for row in body}
+
+
+def check_slots(rows,buttons,events,root):
+    # The receiver may change animation in its slot. Keep evidence that both
+    # slots precede collision and that the two power writes straddle the
+    # receiver's slot on the next tick. Inspect actual fired events only.
+    phases={}
+    for row in rows:
+        key,t,*_=row.split(' ',2)
+        if key in ('PRE','POST','ORDER','AIR','STEP'):
+            phases.setdefault(int(t),[]).append(key)
+    for t,order in phases.items():
+        if t<buttons[0] or 'AIR' not in order or root(t,1)[1]!='5001':
+            continue
+        require(order==['PRE','POST','PRE','POST','AIR','ORDER','STEP'] and
+                phases[t+1]==['PRE','POST','ORDER','PRE','POST','ORDER','ORDER','STEP'] and
+                root(t+1,1)[6]=='00000000' and events['LEDGER',t][0].split()[1].split('/')[5]=='false',
+                're-hit slot order or feedback')
+
+
+def direct_hits(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,threshold,profiles,friction):
+    owner,peer=56+seat,57-seat
+    expected=[]
+    near=hits=damage=power=received=0
+    misses=0
+    for t in range(buttons[0],940):
+        require(events['STEP',t][0].split()[:2]==['128' if t in buttons else '0','0'],'physical X')
+    for button in buttons:
+        if hits and name in ('locked','unlock'):
+            require(root(button-1,0)[0]=='205' and ('CHOICE',button) not in events,'locked input')
+            continue
+        prior=5001 if hits else 0
+        distance=int(f32(z-x)-sum(fronts))
+        state=205 if distance<threshold else 200
+        near+=int(state==205)
+        require((pos(button,0),pos(button,1))==(x,z) and root(button-1,0)[0:5:4]==['0','true'] and
+                root(button-1,1)[0]==str(prior) and f'{owner}/x' in events['READ',button] and
+                f'{owner}/x' in events['BUFFER',button] and
+                events['RANGE',button]==[f'{owner}/{prior}/1/{root(button,0)[5]}/{root(button,1)[5]}/{fronts[0]}/{fronts[1]}/{distance}'] and
+                events['CHOICE',button]==[f'{owner}/{state}/{16+power}'],'reaction selection')
+        attack=actions[0][state]
+        index=next(i for i,row in enumerate(attack['attack']) if row)
+        t=button+sum(attack['durations'][:index])
+        if hits:
+            for k in range(button,t):
+                a,b=events['LEDGER',k][0].split()
+                require(a.split('/')[:4]==['0']*4 and a.split('/')[6:8]==['1',str(peer)] and
+                        b.split('/')[8:10]==['1',str(owner)] and ('ORDER',k) not in events,'target transfer')
+            # Read the actual receiver after its actionRun, before the contact
+            # changes state. Verify that draw element against its source clock.
+            age=t-launch
+            anim=5000 if age<sum(actions[1][5000]['durations']) else 5005
+            tick=age if anim==5000 else age-sum(actions[1][5000]['durations'])
+            require(0<=age and t<ready and events['POST',t]==[
+                    f'{owner}/{state}/0/{t-button}/{state}/false',
+                    f'{peer}/5001/5000/{age}/{anim}/false'],'action priority or receiver exit')
+        else:
+            anim=0
+            tick=t-peer_end
+        target=actions[1][anim]
+        j=cell(target,tick) if anim==0 else 0 if tick<target['durations'][0] else 1
+        box=overlap(attack['attack'][index],target['hurt'][j],x,0,z)
+        if not box:
+            require(name=='outside' and button==buttons[-1] and
+                    all(('AIR',k) not in events for k in range(button,940)) and
+                    root(ready,1)[:3]==['0','5001','1'] and
+                    root(ready,0)[0]==str(state) and root(ready+1,0)[0]=='0','unproved miss')
+            ready+=1
+            misses+=1
+            continue
+        if hits:
+            require(root(t,1)[6]==bits(-velocity if velocity else 0),'impact velocity')
+        require(root(t,1)[:4]==['5000',str(prior),'0',str(anim)] and
+                root(t,1)[12]==str(j+1) and root(t,0)[12]==str(index+1) and
+                events['AIR',t]==[f'{owner}/{peer}/{bits(box[0])}/{bits(box[1])}'],'reaction collision')
+        profile=profiles[state]
+        pause,loss=profile['attackerPause'],profile['loss']
+        gain,taken=(int(f32(loss*f32(mul))) for mul in (.7,.6))
+        expected.extend([(t,f'touch/{owner}/{peer}/3/1'),(t+1,f'attack/{owner}/{gain}'),
+                         (t+1,f'damage/{peer}/{loss}'),(t+1,f'receive/{peer}/{taken}')])
+        hits+=1
+        launch=t+profile['shakeTime']+1
+        ready=launch+profile['authoredHit']+1
+        offset=f32(profile['guardVelocity']*f32(1.3))
+        velocity=0
+        for k in range(t,ready+1):
+            if k==t+1:
+                damage+=loss
+                power+=gain
+                received+=taken
+            if k>=t+pause and abs(offset)>=1:
+                if f32(z+velocity)>=600:
+                    x=f32(x+min(0,f32(offset+f32(600-z))))
+                offset=f32(offset*f32(.7))
+            if launch<=k<launch+profile['slideTime']:
+                if k==launch:
+                    velocity=-profile['guardVelocity']
+                z=min(600,f32(z+velocity))
+                velocity=f32(velocity*friction)
+            else:
+                velocity=0
+            require((pos(k,0),pos(k,1))==(x,z),'interrupt recoil')
+            if k>t and ('AIR',k) in events:
+                break
+            ledger=events['LEDGER',k][0].split()[1].split('/')
+            require(root(k,1)[0]==('5000' if k<launch else '5001' if k<ready else '0') and
+                    (k==t or root(k,1)[6]==bits(-velocity if velocity else 0)) and
+                    root(k,0)[7:10]==['1000',str(16+power),str(max(0,pause-1-(k-t)))] and
+                    root(k,1)[7:10]==[str(927-damage),str(163+received),'0'] and
+                    ledger[10:12]==[str(loss if t==k else 0),str(hits)],'re-hit clocks or credits')
+    require([(t,row) for t in range(590,940) for row in events.get(('ORDER',t),[])]==expected and
+            all(root(t,j)[0:5:4]==['0','true'] for j in (0,1) for t in range(ready,940)),
+            'interrupted payment order or control')
+    return near,hits,misses
+
+
 def verify(args):
     import json
-    args.late=args.late or args.overlap
+    args.late=args.late or args.overlap or args.interrupt
     from native_active_intercept import source_contract,command_contract,SYSTEM
     out,repeat=args.out,args.repeat
     require(out.resolve()!=repeat.resolve() and
@@ -246,8 +400,17 @@ def verify(args):
             fields=dict(site['entries'])
             require(site['type']=='hitdef' and site['line']==profile['attackerLine'] and
                     float(fields['ground.velocity'].split(',')[0])==profile['guardVelocity'],'wrong hit source')
+            if args.interrupt:
+                require(fields['attr'].replace(' ','').upper()=='S,NA' and
+                        fields['hitflag'].upper()=='MAF' and fields['trigger1'].replace(' ','').lower()=='time=0' and
+                        fields['ground.type'].lower()=='high' and fields['animtype'].lower()=='light' and
+                        int(fields['ground.slidetime'])==profile['slideTime'] and
+                        list(map(int,fields['pausetime'].split(',')))==[profile['attackerPause'],profile['shakeTime']],
+                        'different ground HitDef')
             profile.update(loss=int(fields['damage'].split(',')[0]),authoredHit=int(fields['ground.hittime']))
-    matrix=OVERLAP|BOUNDARY if args.overlap else LATE|EARLY if args.late else PARTIAL|EXCLUDED if args.partial else CASES
+    if args.interrupt:
+        actions[1].update(reaction_air(args,packages))
+    matrix=INTERRUPT if args.interrupt else OVERLAP|BOUNDARY if args.overlap else LATE|EARLY if args.late else PARTIAL|EXCLUDED if args.partial else CASES
     digest=sha256()
     for seat in (0,1):
         frozen=control_rows(*args.prior,'wall',seat)[0]
@@ -337,8 +500,12 @@ def verify(args):
                 require(shoves==list(range(778,end+1)) and z==600,'wrong push interval')
             pushes+=len(shoves)
             if args.late:
-                n,h,m=check_late(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,threshold,
-                                 profiles,friction,args.overlap)
+                inputs=(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,threshold,profiles,friction)
+                if args.interrupt:
+                    check_slots(rows,buttons,events,root)
+                    n,h,m=direct_hits(*inputs)
+                else:
+                    n,h,m=check_late(*inputs,args.overlap)
                 near+=n
                 hits+=h
                 misses+=m
@@ -389,6 +556,13 @@ def verify(args):
             require(ready==(None if name=='pin' else button+(24 if expect else 8)) and
                     root(939,0)[7:9]==['1000','32' if expect else '16'] and
                     root(939,1)[7:9]==(['904','176'] if expect else ['927','163']),'recovery')
+    if args.interrupt:
+        require((count,pushes,hits,misses,recovered)==(414528,42,64,2,30) and shared==pushes and
+                digest.hexdigest()=='dca09d849d8ba3d285d61fb4302a6387bd0424731faf9718c2c2480fcdf1f941',
+                'interruption evidence drift '+str((count,pushes,hits,misses,recovered)))
+        print('rows',count,'pushes',pushes,'near',near,'hits',hits,'misses',misses,
+              'recovered',recovered,'SHA256',digest.hexdigest())
+        return
     if args.overlap:
         require((count,pushes,hits,misses,recovered)==(442032,50,58,8,32) and shared==pushes and
                 digest.hexdigest()=='f91e6513968569fbca2e35ab0c28b23ea0e6c560255f65e370bd870a197e0c69',
@@ -425,6 +599,7 @@ if __name__=='__main__':
     parser.add_argument('--prior',type=Path,nargs=2,required=True,help='existing private Q215 observations')
     parser.add_argument('--source',type=Path,nargs=2,help='independent private Q193 builds')
     mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--interrupt',action='store_true',help='active Clsn1 during grounded hitstun')
     mode.add_argument('--overlap',action='store_true',help='startup across the prior recovery')
     mode.add_argument('--late',action='store_true',help='mid-hit wall and further standing X')
     mode.add_argument('--partial',action='store_true',help='early release, compressed private traces')
@@ -434,5 +609,5 @@ if __name__=='__main__':
             require(not any(out.resolve().is_relative_to(p.resolve()) for p in
                             (Path(__file__).resolve().parents[2],args.archives,args.engine)),
                     'private destination required')
-            capture(build.resolve(),out.resolve(),args.partial,args.late,args.overlap)
+            capture(build.resolve(),out.resolve(),args.partial,args.late,args.overlap,args.interrupt)
     verify(args)

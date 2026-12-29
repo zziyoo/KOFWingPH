@@ -423,7 +423,8 @@ public sealed partial class SourceActualNeutralProgram
             x=profile.RecoilX(hit,receiver,out y);
             receipt++;
             if(!later.TryPop(out var next))break;
-            int returned=hit.Boundary.Frame+1+hit.Clock.ActiveTicks;
+            bool cut=HasInterruptReaction && !hit.Clock.Reaction.TerminalRequested && receipt<=d.Session.Count;
+            int returned=hit.Boundary.Frame+(cut?0:1)+hit.Clock.ActiveTicks;
             if(!hit.Paid || next.Frame-selected.Frame<=1 || Math.Abs(F(y))!=Screen)
                 throw new ArgumentException("Unrecovered wall continuation.");
             if(next.RecoveringFrom is int priorImpact)
@@ -431,7 +432,8 @@ public sealed partial class SourceActualNeutralProgram
                 var nextProfile=AtDistance((F(y)-F(x))*f.Facing,peer);
                 if(!HasRecoveryOverlap || priorImpact!=hit.Boundary.Frame ||
                    next.Frame>returned || returned-next.Frame>nextProfile.FirstStrike().Tick ||
-                   !hit.Clock.Reaction.TerminalRequested && (returned!=now || d.Hit!=hit ||
+                   cut && returned!=next.Frame+nextProfile.FirstStrike().Tick ||
+                   !cut && !hit.Clock.Reaction.TerminalRequested && (returned!=now || d.Hit!=hit ||
                         f.Attack?.EntryFrame!=next.Frame || f.Time!=now-next.Frame))
                     throw new ArgumentException("Invalid pre-return wall startup.");
                 idleB=0;

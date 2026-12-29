@@ -20,6 +20,8 @@ public sealed record SourcePublicRound(int Countdown=5, bool Intro=false, bool H
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int SparkAge {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int PriorSparkAge {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int BlockSparkDuration {get;init;}
 
     internal static string Digest(SourceActualNeutralHostState left, SourceActualNeutralHostState right,
@@ -38,10 +40,27 @@ public sealed record SourcePublicRound(int Countdown=5, bool Intro=false, bool H
             (a.Birth==null ? a!=b : b.Birth==null || !left.MixedSession || !right.MixedSession || random.InitialSeed!=1) ||
             a.PairDigest!=Digest(left,right,random))
             throw new ArgumentException("Unproved opening pair or clock.");
+        if(a.Cast?.Chain?.Sequence is {CanInterruptReaction:true,Wall:not null})
+        {
+            var owner=left.QuietSource?left:right;
+            var other=left.QuietSource?right:left;
+            var display=owner.PublicRound!;
+            var impacts=(other.Root.Session??[]).AsEnumerable();
+            if(other.Root.Hit is {} current)impacts=impacts.Append(current);
+            var ages=impacts.Select(hit=>owner.Frame-hit.Boundary.Frame)
+                .Where(age=>age>0 && age<=display.Birth!.SparkDuration).Reverse().ToArray();
+            if(ages.Length>2 || display.SparkAge!=ages.ElementAtOrDefault(0) ||
+               display.PriorSparkAge!=ages.ElementAtOrDefault(1))
+                throw new ArgumentException("Unverified overlapping spark clocks.");
+        }
     }
 
     internal void Validate(SourceActualNeutralHostState host, FighterState fighter)
     {
+        if(PriorSparkAge!=0 && (Cast?.Chain?.Sequence is not {CanInterruptReaction:true,Wall:not null} ||
+           !host.QuietSource || Birth==null || SparkAge<=0 || PriorSparkAge<=SparkAge ||
+           PriorSparkAge>Birth.SparkDuration || BlockSparkDuration!=0))
+            throw new ArgumentException("Unexpected overlapping spark.");
         if(BlockSparkDuration!=0 && (Cast?.AfterRise!=true || BlockSparkDuration<1 || SparkAge<1 ||
             SparkAge>BlockSparkDuration))throw new ArgumentException("Unproved block effect.");
         var f=host.Root;
