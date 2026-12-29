@@ -1,0 +1,8 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)../../tests/CombatVisuals/Probe.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)../../tests/CombatBlend/Probe.targets" />
+  <ItemGroup Condition="'$(MSBuildProjectName)'=='NewKOF'">
+    <Compile Include="$(MSBuildProjectDirectory)/tests/GodotHudAcceptance/Task4*.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" />
+  </ItemGroup>
+</Project>
