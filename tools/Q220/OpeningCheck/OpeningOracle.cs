@@ -34,7 +34,7 @@ public sealed class OpeningOracle
     }
     static string Rects(SourceCrouchGeometryRect[]v)=>string.Join(';',v.Select(x=>L(new[]{x.Left,x.Top,x.Right,x.Bottom})));
     static string Rects(JsonElement v)=>string.Join(';',v.EnumerateArray().Select(x=>L(x.EnumerateArray().Select(y=>y.GetSingle()))));
-    public SourceCrouchOpeningCursor Run(string route,SourceCrouchOpeningMotionHost host,int seat)
+    public SourceCrouchOpeningCursor Run(string route,SourceCrouchOpeningMotionHost host,int seat,Action<SourceCrouchOpeningCursor>? beforeStep=null)
     {
         var ep=_cases[route];Eq(N(ep,"attackerSeat"),seat,route+" actual seat");var initial=ep.GetProperty("initial");
         var c=host.Begin(N(ep,"start"),Initial(initial[0]),Initial(initial[1]));
@@ -42,7 +42,7 @@ public sealed class OpeningOracle
             int tick=N(f,"tick");string id=$"{route}:{tick}";var a=f.GetProperty("actors");Eq(c.Tick,tick,id+" chronological tick");
             Snap(c.Seat0,a[0].GetProperty("command"),id+" seat0 command");Snap(c.Seat1,a[1].GetProperty("command"),id+" seat1 command");
             var input=new SourceCrouchOpeningFacts(Facts(a[0],c.Seat0.Facing),Facts(a[1],c.Seat1.Facing));
-            var step=host.Step(c,input);var restored=JsonSerializer.Deserialize<SourceCrouchOpeningCursor>(JsonSerializer.Serialize(c))!;Eq(JsonSerializer.Serialize(host.Step(restored,input)),JsonSerializer.Serialize(step),id+" whole opening restore");_restores++;
+            beforeStep?.Invoke(c);var step=host.Step(c,input);var restored=JsonSerializer.Deserialize<SourceCrouchOpeningCursor>(JsonSerializer.Serialize(c))!;Eq(JsonSerializer.Serialize(host.Step(restored,input)),JsonSerializer.Serialize(step),id+" whole opening restore");_restores++;
             var steps=new[]{step.Seat0,step.Seat1};var end=new[]{step.Next.Seat0,step.Next.Seat1};
             for(int seatIndex=0;seatIndex<2;seatIndex++){
                 var z=steps[seatIndex];var b=a[seatIndex].GetProperty("bodies");string why=id+$" seat{seatIndex}";
