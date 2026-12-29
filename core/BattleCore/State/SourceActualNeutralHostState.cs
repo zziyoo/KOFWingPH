@@ -51,13 +51,13 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
         Health=life-(QuietSource?(Launch??Root.CompletedLaunch)?.PaidDamage??0:0)-(PublicRound?.Cast?.Chain?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==id?earlier.Damage:0)
             -(Root.Exchanges?.Damage(id)??0)-(PublicRound?.Cast?.Contact is {Paid:true} paid && paid.Boundary.Defender==id?paid.Damage:0)-(Root.Session??[]).Where(h=>h.Boundary.Defender==id).Sum(h=>h.Damage)-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
         AuthoredAirMotion=Launch!=null && Root.State==203,
-        LogicState=Launch!=null && Root.State==203?FighterLogicState.Airborne:Root.Block?.Impact!=null || Launch!=null && Root.State is 150 or 151?FighterLogicState.Blockstun:Fall!=null?Root.State switch
+        LogicState=Launch!=null && Root.State==203?FighterLogicState.Airborne:Root.Block?.Impact!=null || Launch!=null && Root.State is 150 or 151 or 152 or 153?FighterLogicState.Blockstun:Fall!=null?Root.State switch
         {
             5035 when Launch!=null=>FighterLogicState.AirHitstun,
             5030 or 5050=>FighterLogicState.AirHitstun,5120=>FighterLogicState.Wakeup,
             _=>FighterLogicState.Knockdown
         }:Launch!=null && Root.State==5001 || Root.State==5000 && PublicRound?.Cast!=null || Root.Hit is {Clock.Reaction.TerminalRequested:false}?FighterLogicState.Hitstun:FighterLogicState.Standing,
-        StunRemainingFrames=Launch is {} active && Root.State is 5000 or 5001 or 150 or 151?2+active.Shake+Math.Max(0,active.Hit):Root.Block?.Impact is {} guard?2+guard.Shake+Math.Max(0,guard.Hit):Fall!=null && Root.State>=5100?Math.Max(1,Fall.DownTime):Root.Hit==null && Root.State==5000 && PublicRound?.Cast?.Contact is {} receipt?Math.Max(1,receipt.Shake-Root.Time):Root.Hit is {Clock.Reaction.TerminalRequested:false} hit?2+hit.Clock.Shake+Math.Max(0,hit.Clock.Hit):0
+        StunRemainingFrames=Launch is {} active && Root.State is 5000 or 5001 or 150 or 151 or 152 or 153?2+active.Shake+Math.Max(0,active.Hit):Root.Block?.Impact is {} guard?2+guard.Shake+Math.Max(0,guard.Hit):Fall!=null && Root.State>=5100?Math.Max(1,Fall.DownTime):Root.Hit==null && Root.State==5000 && PublicRound?.Cast?.Contact is {} receipt?Math.Max(1,receipt.Shake-Root.Time):Root.Hit is {Clock.Reaction.TerminalRequested:false} hit?2+hit.Clock.Shake+Math.Max(0,hit.Clock.Hit):0
     };
     internal void ValidateProjection(FighterState fighter)
     {

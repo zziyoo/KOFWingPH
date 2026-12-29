@@ -624,7 +624,9 @@ public sealed partial class SourceActualNeutralProgram
                         bool landingVoice=launch?.Data.Route!=null && HasQuietRecovery && state==-2 &&
                             lastSite==655 && f.State==5100 && f.Time==1 && effect.GetProperty("group").GetInt32()==5000 &&
                             effect.GetProperty("sample").GetInt32()==2 && effect.GetProperty("channel").GetInt32()==-1;
-                        if(!landingVoice && (!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1)))throw new ArgumentException("Unlinked source sound request.");
+                        bool lowVoice=launch?.Data.Crouched==true && !HasQuietSource && state==-3 &&
+                            f.State==400 && f.Time==1 && lastSite is 3109 or 3143;
+                        if(!lowVoice && !landingVoice && (!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1)))throw new ArgumentException("Unlinked source sound request.");
                         int sample=effect.GetProperty("sample").GetInt32();
                         if(HasQuietAttack&&effect.TryGetProperty("randomModulo",out _))throw new ArgumentException("Unproved quiet sound randomness.");
                         if(!landingVoice&&HasQuietAttack&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1&&effect.GetProperty("channel").GetInt32()==-1&&(effect.GetProperty("group").GetInt32()==5000&&sample is >=0 and <=3||effect.GetProperty("group").GetInt32()==0&&sample==99))&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");

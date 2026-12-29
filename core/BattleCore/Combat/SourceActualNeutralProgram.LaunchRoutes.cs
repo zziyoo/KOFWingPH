@@ -83,14 +83,29 @@ public sealed partial class SourceActualNeutralProgram
                     PrepareExit(ref d,input);
                     return;
                 }
-                if(!_back || !down || Data.Latest!=null)
+                if(Data.Crouched)
+                {
+                    if(_back!=down || _back && Route.Released>=0)
+                        throw new ArgumentException("Unsupported crouch chord.");
+                    if(Route.GuardStart>=0)
+                    {
+                        if(!_back && Route.Released<0)
+                        {
+                            if(Route.Guard==null)throw new ArgumentException("Premature guard lift.");
+                            Route=Route with{Released=frame,Raised=frame};
+                        }
+                        return;
+                    }
+                    if(!_back)return;
+                }
+                else if(!_back || !down || Data.Latest!=null)
                     throw new ArgumentException("Held guard must outlast the attack.");
             }
             bool lower=false,raise=false;
             if(_back && Route.GuardStart<0)
             {
                 if(d.State!=0 || d.VelocityX!=0 || !d.Signals!.InGuardDistance || Data.Latest!=null ||
-                   frame!=Data.Start+1)
+                   frame!=Data.Press+1)
                     throw new ArgumentException("Unproved late guard entry.");
                 Route=Route with{GuardStart=frame,Low=down};
                 _enter=true;
@@ -167,9 +182,12 @@ public sealed partial class SourceActualNeutralProgram
                 Data=Data with{Shake=step.After.Shake,Hit=step.After.Hit};
                 Route=Route with{Guard=step.After};
                 if(step.Reaction.ReturnState is not {} exit)return true;
-                if(_back)throw new ArgumentException("Unlinked held impact exit.");
-                Route=Route with{Guard=null};
-                return SetPose(ref f,pose.FromHitReturn(r,exit,_back,_down,threat),exit);
+                if(_back && (!Data.Crouched || !_down || threat || exit!=131))
+                    throw new ArgumentException("Unlinked held impact exit.");
+                Route=Route with{Guard=null,Exit=_back?new(frame):null};
+                var resumed=pose.FromHitReturn(r,exit,_back,_down,threat);
+                // A lifted 153 first returns to 131, then switches to 130 before 140.
+                return SetPose(ref f,resumed,resumed.SecondTransfer!=null?resumed.FirstTransfer!.Value:exit);
             }
             var next=pose.Step(Route.Pose!.Value,_back,_down,threat);
             if(target.HasCrouchExit && next.ReturnState==11)
@@ -288,7 +306,7 @@ public sealed partial class SourceActualNeutralProgram
             if(Data.Route==null)return Data;
             if(a.State!=0 || d.State!=0 || a.Variables[5]!=0 ||
                Data.Recovery is {ThrowImmune:>0} or {AllImmune:>0})return Data.Seal();
-            if(target.HasCrouchExit && Route.Exit==null || Data.Latest is {Paid:false} || Route.ActiveDamage!=0 || Route.Guard!=null || Route.Pose!=null ||
+            if(target.HasCrouchExit && !Data.Crouched && Route.Exit==null || Data.Latest is {Paid:false} || Route.ActiveDamage!=0 || Route.Guard!=null || Route.Pose!=null ||
                Route.GuardStart>=0 && Route.Released<0 || Data.Second is {Damage:>0} && Data.ReturnFrame<0)
                 throw new ArgumentException("Premature attack retirement.");
             Route=Route with{End=frame,Voice=d.Variables[4]};

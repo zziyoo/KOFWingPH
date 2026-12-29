@@ -41,6 +41,8 @@ public sealed partial class SourceActualNeutralProgram
             var exit=Route.Exit!;
             if(d.Signals!.InGuardDistance || _back && Route.Released>=0 || _down && Route.Raised>=0)
                 throw new ArgumentException("New chord during crouch recovery.");
+            if(Data.Crouched && (_back!=_down || d.State==140 && !_down))
+                throw new ArgumentException("Unlinked release before held crouch.");
             if(!_back && Route.Released<0)Route=Route with{Released=frame};
             if(!_down && Route.Raised<0)
             {
@@ -69,7 +71,8 @@ public sealed partial class SourceActualNeutralProgram
             trace.transfers++;
         }
 
-        private bool PostureBody(ref SourceActualNeutralFrame f,Func<JsonElement,object> eval)
+        private bool PostureBody(ref SourceActualNeutralFrame f,Func<JsonElement,object> eval,
+            Dictionary<int,JsonElement>? local=null)
         {
             int state=f.State;
             if(f.Time==0)
@@ -77,7 +80,7 @@ public sealed partial class SourceActualNeutralProgram
                 f=f with{Animation=state,AirTime=0};
                 trace.animWrites++;
             }
-            foreach(var c in lib.Routes!.Posture[state].EnumerateArray())
+            foreach(var c in (local??lib.Routes!.Posture)[state].EnumerateArray())
             {
                 trace.sites++;
                 if((float)eval(c.GetProperty("trigger"))==0)continue;
@@ -85,6 +88,9 @@ public sealed partial class SourceActualNeutralProgram
                 int Value()=>(int)(float)eval(effect.GetProperty("value"));
                 switch(c.GetProperty("kind").GetString())
                 {
+                    case "velmul" when local!=null && state==10:
+                        f=f with{VelocityX=Bits(F(f.VelocityX)*(float)eval(effect.GetProperty("x")))};
+                        break;
                     case "velset":
                         f=f with{VelocityX=Bits((float)eval(effect.GetProperty("x")))};
                         break;
@@ -157,7 +163,7 @@ public sealed partial class SourceActualNeutralProgram
 
         internal void ValidateExitHistory()
         {
-            if(!target.HasCrouchExit)return;
+            if(!target.HasCrouchExit || Data.Crouched)return;
             if(Route.Exit is not {} exit || Route.Raised<0 || Route.Released<0 ||
                Data.Latest!=null || !Route.Low || Route.End>=frame ||
                Route.End!=(exit.Walk>=0?Route.Released:Route.Raised+lib.Air[12].Durations.Sum()))

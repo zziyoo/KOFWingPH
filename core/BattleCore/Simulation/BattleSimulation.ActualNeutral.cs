@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -187,10 +187,18 @@ public sealed partial class BattleSimulation
             a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
-        if((opening?.Cast?.Chain?.Sequence?.CanExit==true)!=source.HasCrouchExit ||
+        if((opening?.Cast?.Chain?.Sequence?.CanLow==true)!=source.HasLowNormal ||
+           (opening?.Cast?.Chain?.Sequence?.CanExit==true)!=source.HasCrouchExit ||
            (opening?.Cast?.Chain?.Sequence?.CanRoute==true)!=source.HasRoutes ||
            (opening?.Cast?.Chain?.Sequence?.CanLaunch==true)!=source.HasLaunch)
             throw new ArgumentException("Directional session owner mismatch.");
+        // An isolated downward edge opens one pending command window.
+        // No attack is selected until a real X edge passes the owner's -1.
+        bool lower=source.HasLowNormal && ongoing==null && opening?.Cast?.AfterRise==true &&
+            (a.QuietSource?input.Player2:input.Player1)==InputBits.Down;
+        bool pressLow=ongoing is {Crouched:true} && input.Frame==ongoing.Press;
+        if(lower && ((a.QuietSource?input.Player1:input.Player2)!=0 || a.Root.CompletedLaunch!=null))
+            throw new ArgumentException("Unsupported low attack approach.");
         bool down=false;
         if(ongoing!=null)
         {
@@ -198,15 +206,16 @@ public sealed partial class BattleSimulation
             var defence=ongoing.Seat==0?input.Player2:input.Player1;
             var back=ongoing.Seat==0?InputBits.Right:InputBits.Left;
             down=defence==(back|InputBits.Down) || ongoing.Route?.Exit!=null && defence==InputBits.Down;
-            if(attack!=0 || (ongoing.Route==null
+            if((pressLow ? attack!=(InputBits.Down|InputBits.LightPunch) || defence!=0 : attack!=0) ||
+               (ongoing.Route==null
                 ? defence!=0 || input.Frame>=SourceLaunch.Limit
                 : defence!=0 && defence!=back && !down || input.Frame>=SourceLaunch.RouteLimit))
                 throw new ArgumentException("Outside verified directional recovery.");
         }
         // Down alone is owned only while leaving the held guard. Keep
         // the horizontal edge history and pass Down to the source guard.
-        var leftKey=down?input.Player1&~InputBits.Down:input.Player1;
-        var rightKey=down?input.Player2&~InputBits.Down:input.Player2;
+        var leftKey=down || lower || pressLow?input.Player1&~InputBits.Down:input.Player1;
+        var rightKey=down || lower || pressLow?input.Player2&~InputBits.Down:input.Player2;
         if(a.Root.CompletedLaunch!=null && (leftKey==InputBits.Left || rightKey==InputBits.Right))
             throw new ArgumentException("Unlinked retreat after directional recovery.");
         if((opening?.Cast?.Chain?.Sequence?.Release==true)!=source.HasRelease || (opening?.Cast?.Chain?.Sequence!=null)!=source.HasReselect || (opening?.Cast?.Chain?.Close!=null)!=source.HasClose || (opening?.Cast?.Chain!=null)!=source.HasRecast || (opening?.Cast?.Continuous==true)!=source.HasContinuous || (opening?.Cast?.ContinueSession==true)!=source.HasCastSession || opening?.Cast?.StartPower!=source.CastPower || (opening?.Cast?.Recovery!=null)!=source.HasCastRecovery)throw new ArgumentException("Foreign parent cast.");
@@ -236,18 +245,27 @@ public sealed partial class BattleSimulation
         var leftMotion=source.ReleaseEdge(a,input.Player1);
         var rightMotion=second.ReleaseEdge(b,input.Player2);
         var motion=leftMotion??rightMotion;
+        if(lower)
+        {
+            var owner=a.QuietSource?b:a;
+            if(owner.Punch is not {Held:false} || owner.LastDirection!=0)
+                throw new ArgumentException("Non-neutral low attack entry.");
+            motion=new(owner.LastForwardFrame,owner.LastBackFrame,owner.Root.Time,owner.Root.VelocityX,null);
+        }
         var p1=ActualHorizontal(source,a,casting?0:leftKey,state.Frame,leftMotion);
         var p2=ActualHorizontal(second,b,casting?0:rightKey,state.Frame,rightMotion);
         var pair=new SourceActualNeutralPair(a.Root,b.Root,state.SourceRandom!.Value,state.Frame);
         IReadOnlyList<SourceOwnedSchedule>? certificate=null;
         var cast=opening?.Cast;
-        bool launching=ongoing!=null || source.HasLaunch && motion?.Command=="fwd_x";
+        bool launching=ongoing!=null || lower || source.HasLaunch && motion?.Command=="fwd_x";
         var stepped=launching?SourceActualNeutralProgram.StepLaunch(source,second,pair,p1.Commands,p2.Commands,ref cast,motion,down)
             :casting?source.StepCast(second,pair,input,ref cast):entering?source.OpenPair(second,pair,opening!,rightOpening!,out opening,out rightOpening):source.HasOwnedRoot||second.HasOwnedRoot
             ? SourceActualNeutralProgram.StepOwnedPair(source,second,pair,p1.Commands,p2.Commands,_stage,out certificate)
             : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession,motion):source.Step(pair,p1.Commands,p2.Commands);
         if(source.HasCastSession && !launching)
             stepped=SourceActualNeutralProgram.PublishSession(source,second,stepped,ref cast,motion);
+        if(source.HasLowNormal)
+            stepped=source.PublishMissingSpark(stepped,a.QuietSource?b:a);
         RequireActualGeometry(stepped.After.P1,stepped.After.P2,cast);
         var nextA=p1.History with{Root=stepped.After.P1};var nextB=p2.History with{Root=stepped.After.P2};
         if(cast?.Chain is {Attempt:not null} retry && retry.Ready==state.Frame)

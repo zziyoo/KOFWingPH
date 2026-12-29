@@ -32,6 +32,9 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
     internal const int Limit=760,RouteLimit=940;
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceLaunchRoute? Route {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Crouched {get;init;}
+    internal int Press=>Crouched?Start+1:Start;
     internal int Contacts=>(First==null?0:1)+(Second==null?0:1);
     internal int DamageHits=>(First is {Damage:>0}?1:0)+(Second is {Damage:>0}?1:0);
     internal int PowerFor(int seat)=>seat==Seat?EntryGain+Paid(First,h=>h.AttackPower)+Paid(Second,h=>h.AttackPower)
@@ -68,27 +71,29 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
         int elapsed=Latest?.Boundary==null?0:frame-1-Latest.Boundary.Frame;
         int Gain(SourceLaunchStrike h)=>attacker?h.AttackPower:h.ReceivePower;
         if(Route!=null)CheckSeal();
-        if(Route?.Exit!=null && !sequence.CanExit ||
+        if(Crouched!=sequence.CanLow || Route?.Exit!=null && !sequence.CanExit ||
            sequence.CanExit && !attacker && Route is {GuardStart:>=0} low &&
               (host.LastBackFrame!=(low.Released<0?frame-1:low.Released-1) || !low.Low) ||
            sequence.CanRoute!=(Route!=null) || Route is {End:>=0} || f.CompletedLaunch!=null ||
            !sequence.CanLaunch || sequence.Last is not {State:205,Earlier:null} last ||
            Seat!=1-last.Attacker || Start<=last.Frame || Start>=frame || Start>=SourceRecast.FrameLimit(1000) ||
-           Motion is not {Command:"fwd_x"} || Motion.Forward!=Start-1 || Motion.Time is not (3 or 5) ||
+           (Crouched ? Motion is not {Command:null,VelocityX:0,Time:>0} || Second!=null || EntryGain!=0 ||
+               Y!=0 || Vy!=0 || Width!=0 || Route?.Push!=null || ReturnFrame!=-1
+               : Motion is not {Command:"fwd_x"} || Motion.Forward!=Start-1 || Motion.Time is not (3 or 5)) ||
            attacker!=(Seat==fighter.Id) || host.LastDirection!=(!attacker && Route is {GuardStart:>=0,Released:<0}?-1:0) || host.Punch is not {LastProfile:0} ||
            f.Variables is not {Count:60} || f.Signals==null || f.Time<0 || f.AirTime<0 ||
            f.Owned!=null || f.Session is not [{Paid:true}] || f.Attack!=null || f.Hit!=null ||
            f.Exchanges!=null || f.Block!=null || f.Time>frame ||
-           (First is {Damage:>0})!=(Ground!=null) || First!=null && Invalid(First,202,Start) ||
+           (First is {Damage:>0})!=(Ground!=null) || First!=null && Invalid(First,Crouched?400:202,Press) ||
            Second!=null && (First==null && Route==null || First is {Paid:false} || Invalid(Second,203,(First?.Boundary.Frame??Start)+1)) ||
            f.ContactFreeze!=(attacker && Latest!=null?Math.Max(0,Latest.Freeze-elapsed):0) ||
            Shake!=(Latest==null?0:Math.Max(0,Latest.InitialShake-elapsed)) ||
            Hit!=(Latest==null?-1:Math.Max(-1,Latest.InitialHit-Math.Max(0,elapsed-Latest.InitialShake+1))) ||
            Ground is {} g && g.ActiveTicks!=(Second?.Boundary.Frame??frame-1)-First!.Boundary.Frame ||
            f.Power!=(attacker?AttackerPower+EntryGain:ReceiverPower)+Paid(First,Gain)+Paid(Second,Gain) ||
-           (attacker?f.State is not (202 or 203 or 204 or 0):
+           (attacker?(Crouched?f.State is not (10 or 400 or 11 or 12 or 0):f.State is not (202 or 203 or 204 or 0)):
              !(Route?.Exit!=null && f.State is 11 or 12 or 20) &&
-             !(Route!=null && f.State is 120 or 130 or 131 or 140 or 150 or 151) && f.State is not (0 or 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5120)) ||
+             !(Crouched && f.State is 152 or 153) && !(Route!=null && f.State is 120 or 130 or 131 or 140 or 150 or 151) && f.State is not (0 or 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5120)) ||
            (Recovery!=null)!=(Second is {Damage:>0} && elapsed>Second.InitialShake) ||
            Second==null && FallTime!=0 || Recovery is {} r && (r.ActiveTicks!=(ReturnFrame<0?frame-1:ReturnFrame)-
                Second!.Boundary.Frame-Second.InitialShake || FallTime<1 || FallTime>elapsed) ||

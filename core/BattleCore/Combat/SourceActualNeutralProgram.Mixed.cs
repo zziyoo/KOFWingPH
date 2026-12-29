@@ -182,9 +182,9 @@ public sealed partial class SourceActualNeutralProgram
         {
             var striker=done.Seat==0?first:second;
             var receiver=done.Seat==0?second:first;
-            if(!striker.HasRoutes || !receiver.HasRoutes || done.EntryGain!=striker._launch!.Gain)
+            if(!striker.HasRoutes || !receiver.HasRoutes || done.Crouched!=striker.HasLowNormal || done.EntryGain!=(done.Crouched?0:striker._launch!.Gain))
                 throw new ArgumentException("Directional ledger owner drift.");
-            var pass=new LaunchPass(striker._launch,striker,receiver,done,pair.Frame,new ActualRunTrace());
+            var pass=new LaunchPass(striker._launch!,striker,receiver,done,pair.Frame,new ActualRunTrace());
             pass.ValidateExitHistory();
             pass.ValidateReceipts(done.Seat==0?pair.P1:pair.P2,done.Seat==0?pair.P2:pair.P1);
         }
