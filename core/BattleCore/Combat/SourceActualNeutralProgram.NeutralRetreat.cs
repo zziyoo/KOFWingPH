@@ -171,8 +171,9 @@ public sealed partial class SourceActualNeutralProgram
                 {
                     if(expected==null || back || bb)throw new ArgumentException("Competing intercept prefix.");
                     bool forward=t==history.First || history.Second>=0 && t>=history.Second &&
-                        (proof?.Impact==null && t!=history.Back);
-                    proof=intercept!.Sample(proof,chase! with{Hit=expected},t,forward,t==history.Back);
+                        proof?.Impact==null && (history.Release is {} e?t<e.Frame:t!=history.Back);
+                    bool holdingBack=history.Release is {BackFrom:>=0} edge?t>=edge.BackFrom && t<=history.Back:t==history.Back;
+                    proof=intercept!.Sample(proof,chase! with{Hit=expected},t,forward,holdingBack);
                     if(proof.Running)
                         proof=intercept.Move(proof,t,a.Facing,startX,expected.Pose.State==600,null);
                 }

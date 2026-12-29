@@ -67,7 +67,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             var p=run.Body!;
             float x=F(hit.Pose.X),y=F(hit.Pose.Y),z=F(p.X);
-            if((x-z)*facing<=Math.Max(airFront,groundFront) || p.State is not (100 or 120))
+            if((x-z)*facing<=Math.Max(airFront,groundFront) || p.State is not (100 or 101 or 120))
                 throw new ArgumentException("Unproved body order.");
             // With ordered centres outside each other's fronts, these are
             // exactly the two inner X edges. Preserve each float32 rounding.

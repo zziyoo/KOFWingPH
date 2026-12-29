@@ -30,11 +30,13 @@ public sealed record SourceReplyRun(int First,int Second=-1,int Back=-1,SourceRu
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceAirPush? Push {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceRunRelease? Release {get;init;}
     internal bool Running=>Second>=0 && Impact is not {Returned:>=0};
     internal bool ValidHistory(SourceActualNeutralHostState h)
     {
         if(First<0 || First>=h.Frame || Second>=h.Frame || Back>=h.Frame)return false;
-        int last=Second<0?First:Impact==null?h.Frame-1:Impact.Boundary.Frame-(Back>=0?1:0);
+        int last=Release!=null?Release.Frame-1:Second<0?First:Impact==null?h.Frame-1:Impact.Boundary.Frame-(Back>=0?1:0);
         return h.LastForwardFrame==last && h.LastBackFrame==(Back>=0?Back:h.Root.Pursuit!.Edge!.Back) &&
             h.LastDirection==(Back==h.Frame-1?-1:last==h.Frame-1?1:0);
     }
@@ -63,6 +65,7 @@ public sealed partial class SourceActualNeutralProgram
     private sealed class InterceptLibrary
     {
         internal AirGroundBodies? Bodies;
+        internal RunBrake? Brake;
         internal readonly int Site,Window,Release;
         private readonly int _site,_priority,_damage,_pause,_shake,_slide,_time,_gain,_give;
         private readonly uint _speed;
@@ -149,6 +152,8 @@ public sealed partial class SourceActualNeutralProgram
                 return before;
             }
             int time=frame-before.Second;
+            if(Brake!=null && time<_air[100].Durations.Sum())
+                return Brake.Sample(before,frame,Release,forward,back);
             if(!forward && (!back || time!=Release) || time>=_air[100].Durations.Sum())
                 throw new ArgumentException("Unverified run exit.");
             return back?before with{Back=frame}:before;
@@ -171,7 +176,7 @@ public sealed partial class SourceActualNeutralProgram
             if(run.Impact!=null)return Recover(run,seat,facing,frame,trace);
             var p=run.Body??new SourceRunPose(100,20,0,100,0,startX,0);
             if(p.State!=100 || p.Time!=frame-run.Second)throw new ArgumentException("Wrong run clock.");
-            bool brake=p.Time>=Release && run.Back==frame;
+            bool brake=p.Time>=Release && (run.Release!=null || run.Back==frame);
             bool noWalk=false;
             foreach(var op in _ops.EnumerateArray())
             {
@@ -202,11 +207,16 @@ public sealed partial class SourceActualNeutralProgram
                         if(!threat || !noWalk)throw new ArgumentException("Unlinked brake without threat.");
                         // 101 resets X velocity, regains control and has a finite
                         // AIR. The held Back enters 120 before collision.
+                        if(Brake!=null)
+                        {
+                            p=Brake.Enter(p,_air[101].Durations.Sum(),trace);
+                            if(run.Back!=frame)return run with{Body=p};
+                        }
                         var guard=_runner._standingGuard!.Pose;
                         var pose=guard.Step(guard.Enter(false,true),true,false,threat).After;
                         if(pose.State!=120 || pose.Time!=1 || _air[101].Durations.Sum()<=0)
                             throw new ArgumentException("Unproved guard transfer.");
-                        if(trace!=null){trace.transfers+=2;trace.animWrites+=2;}
+                        if(trace!=null){int count=Brake==null?2:1;trace.transfers+=count;trace.animWrites+=count;}
                         return run with{Body=new(120,101,pose.Time,pose.Animation,pose.ControlTick,p.X,0)};
                     default:throw new ArgumentException("Unbound run operation.");
                 }
@@ -246,6 +256,8 @@ public sealed partial class SourceActualNeutralProgram
                          Math.Max(x+(facing<0?a.L:-a.R),z+(facing<0?-b.R:b.L));
                 float dy=Math.Min(a.B+F(r.Y),b.B)-Math.Max(a.T+F(r.Y),b.T);
                 if(dx<0 || dy<0)continue;
+                if(run.Release!=null && p.State==100)
+                    throw new ArgumentException("Unproved pre-brake interruption.");
                 if(guarded && (!_strike.GetProperty("guardflag").GetString()!.Contains('H') || run.Back!=frame))
                     throw new ArgumentException("Unlinked guard direction.");
                 var boundary=new SourceActualContactBoundary(frame,seat,1-seat,_site,ai+1,hi+1,i,j,dx,dy,
@@ -266,7 +278,7 @@ public sealed partial class SourceActualNeutralProgram
                 }
                 return run with{Impact=strike,Body=p with{Previous=p.State,State=guarded?150:5000,Time=0}};
             }
-            if(guarded)throw new ArgumentException("Unlinked unstruck brake.");
+            if(guarded || p.State==101)throw new ArgumentException("Unlinked unstruck brake.");
             return run;
         }
 

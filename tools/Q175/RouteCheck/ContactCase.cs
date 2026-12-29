@@ -125,6 +125,29 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
     internal bool Brake {get;init;}
     internal static ContactCase Catch(int n,int press,int run,int end,bool guard=false)=>
         Chase(n,0,1) with{AirButton=press,Plan=(735,7,800,-1),RunAt=run,RunUntil=end,Brake=guard};
+    internal int BackFrom {get;init;}
+    internal int BackLength {get;init;}
+    private static ContactCase ReleaseRun(int n,int press,int run,int length,int from,int count)=>
+        Catch(n,press,run,run+length,from+count>10) with{BackFrom=run+from,BackLength=count};
+    internal static readonly Dictionary<string,ContactCase> AirBrake=new()
+    {
+        ["early"]=ReleaseRun(12,684,685,9,9,1),
+        ["stop"]=ReleaseRun(12,684,685,9,9,0),
+        ["far"]=ReleaseRun(9,684,685,9,9,0),
+        ["left"]=ReleaseRun(10,684,685,8,8,0),
+        ["tap"]=ReleaseRun(11,684,685,8,8,1),
+        ["hold"]=ReleaseRun(12,684,685,9,9,2),
+        ["holdfar"]=ReleaseRun(9,684,685,8,8,3),
+        ["resume"]=ReleaseRun(11,684,685,9,10,1),
+        ["head"]=ReleaseRun(9,684,684,9,9,0),
+        ["headclose"]=ReleaseRun(12,684,684,9,9,0),
+        ["firstguard"]=ReleaseRun(10,684,684,9,9,2),
+        ["next"]=ReleaseRun(9,685,685,9,9,0),
+        ["third"]=ReleaseRun(9,686,686,9,9,0),
+        ["nextguard"]=ReleaseRun(10,685,685,9,9,2),
+        ["slide"]=ReleaseRun(11,685,686,9,9,1),
+        ["brake"]=ReleaseRun(12,686,686,9,9,2),
+    };
     internal static readonly Dictionary<string,ContactCase> AirPush=new()
     {
         ["nearer"]=Catch(10,684,685,696),["push"]=Catch(12,684,684,696),
@@ -191,7 +214,7 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
                 t>=616 && t<616+Approach?(seat==0?InputBits.Left:InputBits.Right):0;
             if(RunUntil>0 && (RunAt!=0 && t==682 || t>=(RunAt==0?684:RunAt) && t<RunUntil))
                 other=seat==0?InputBits.Left:InputBits.Right;
-            if(Brake && t==RunUntil)other=direction;
+            if(BackFrom==0?Brake && t==RunUntil:t>=BackFrom && t<BackFrom+BackLength)other=direction;
             return new(t,seat==0?k:other,seat==0?other:k);
         }
         if(Double!=0 && t>=645)

@@ -166,9 +166,14 @@ public sealed partial class SourceActualNeutralProgram
                 {
                     int ticks=1+Math.Max(0,contact.Age-contact.Pause);
                     if(contact.Blocked)blocked=ticks;
-                    else move=counter=ticks;
+                    else
+                    {
+                        move=ticks;
+                        // 100 is attacking. Its controlled successor 101 is idle.
+                        if(f.Pursuit.Run.Release==null)counter=ticks;
+                    }
                 }
-                if(contact.Age==0 && !contact.Blocked)threat=true;
+                if(contact.Age==0 && !contact.Blocked && f.Pursuit.Run.Release==null)threat=true;
             }
             else
             {
