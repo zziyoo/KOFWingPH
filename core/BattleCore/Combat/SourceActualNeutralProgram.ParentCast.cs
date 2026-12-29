@@ -441,6 +441,7 @@ public sealed partial class SourceActualNeutralProgram
             if(queued)ObjectSlot();
             if(!peerFirst && pass.Data.Pause==0)Peer();
             if(!queued)ObjectSlot();
+            owner.PushBeforeStrike(peer,ref a,ref b,ref pass.Data);
             pass.Collide(peer,a,ref b);
             if(data.Chain!=null)pass.Complete(a,b);
             if((a.Attack is {HitDefActive:true} || b.Attack is {HitDefActive:true}) && FindMixedContact(this,second,seat==0?a:b,seat==0?b:a,tick)!=null)

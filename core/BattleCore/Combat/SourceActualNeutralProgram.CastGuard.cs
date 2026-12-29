@@ -37,7 +37,7 @@ public sealed partial class SourceActualNeutralProgram
         var receipt=to.Block;
         if(receipt==null)
         {
-            if(!back || to.Signals?.InGuardDistance!=true || striker.State!=200 || striker.Time!=1 ||
+            if(!back || to.Signals?.InGuardDistance!=true || striker.State!=attacker.AttackState || striker.Time!=1 ||
                to.State!=0 || to.VelocityX!=0 || to.PrecedingHelper!.ReturnFrame>=frame)
                 throw new ArgumentException("Unproved standing guard entry.");
             receipt=new(frame,to.PositionX,defender._standingGuard!.Pose.Enter(false,true));
@@ -74,8 +74,8 @@ public sealed partial class SourceActualNeutralProgram
             to=to with{State=150,PreviousState=to.State,Time=0,
                 Block=to.Block! with{Contact=boundary,Pose=null,Impact=impact}};
             if(first.HasContinuous)trace.payments.Add(new("touch",a,2,d,attacker._strikePriority));
-            trace.requests.Add(new(a,200,boundary.SourceSite,"sound",effect.Group,effect.Sample,-1));
-            trace.requests.Add(new(a,200,boundary.SourceSite,"aux"){
+            trace.requests.Add(new(a,attacker.AttackState,boundary.SourceSite,"sound",effect.Group,effect.Sample,-1));
+            trace.requests.Add(new(a,attacker.AttackState,boundary.SourceSite,"aux"){
                 Aux=new("guard-spark",boundary.SourceSite,effect.Spark,effect.X,effect.Y,effect.Duration)});
         }
         else if(receipt.Contact is {} c && receipt.PaidFrame<0)
@@ -121,8 +121,8 @@ public sealed partial class SourceActualNeutralProgram
             int length=owner.Duration(owner.AttackState);
             if(entry<=f.PrecedingHelper.ReturnFrame || !SourceFloat32.Finite(g.OriginX) ||
                attacker.ContactFreeze!=remaining || attacker.VelocityX!=0 ||
-               (body<=length ? attacker.State!=200 || attacker.Time!=body || attacker.Attack!=a.Attack :
-                   attacker.State!=0 || attacker.Time!=body-length || attacker.PreviousState!=200) ||
+               (body<=length ? attacker.State!=owner.AttackState || attacker.Time!=body || attacker.Attack!=a.Attack :
+                   attacker.State!=0 || attacker.Time!=body-length || attacker.PreviousState!=owner.AttackState) ||
                !owner.ActualActivationAtContact(a,saved) ||
                (Seat(a)==0?FindMixedContact(owner,this,a,d,saved.Frame):
                    FindMixedContact(this,owner,d,a,saved.Frame))!=saved)

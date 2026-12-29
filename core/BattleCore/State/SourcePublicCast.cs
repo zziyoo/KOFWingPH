@@ -56,7 +56,7 @@ public sealed record SourcePublicCast(int StartPower,int FirstForward=-1,int Tur
               hit.Boundary.SourceOwner!=SourceMixedOpening.FirstRoot || hit.Boundary.ReceiverOwner!=SourceMixedOpening.SecondRoot ||
               hit.Boundary.SourceSite!=(Helper?.HitSite??257) || hit.Boundary.OverlapX<0 || hit.Boundary.OverlapY<0 ||
               hit.Paid!=(h.Frame>hit.Boundary.Frame+1)) ||
-           h.PublicRound.Countdown>0 && this!=new SourcePublicCast(StartPower){Recovery=Recovery==null?null:new(),ContinueSession=ContinueSession,Continuous=Continuous,Chain=Chain==null?null:new()})
+           h.PublicRound.Countdown>0 && this!=new SourcePublicCast(StartPower){Recovery=Recovery==null?null:new(),ContinueSession=ContinueSession,Continuous=Continuous,Chain=Chain==null?null:new(){Close=Chain.Close==null?null:new()}})
             throw new ArgumentException("Invalid parent command, helper or target clock.");
         if(h.PublicRound.Countdown>0)return;
         if(Chain!=null){Chain.Validate(this,h,fighter);return;}

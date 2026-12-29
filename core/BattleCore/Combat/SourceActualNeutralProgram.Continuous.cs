@@ -23,10 +23,10 @@ public sealed record SourceExchange(int Frame,int End,SourceExchange? Previous,
 public sealed partial class SourceActualNeutralProgram
 {
     internal bool HasContinuous {get;private set;}
-    // Smallest independently observed post-guard gap. No relaxed geometry
-    // before a complete exchange. Body-front and wall checks still apply.
+    // The opt-in body solver may reach equal fronts after the paid Helper.
+    // Other hosts keep their observed separation and post-guard bounds.
     internal float MixedGap(SourceActualNeutralFrame root)=>
-        HasContinuous && root.Exchanges!=null?67.230667f:69f;
+        HasClose && root.PrecedingHelper!=null?_frontSum:HasContinuous && root.Exchanges!=null?67.230667f:69f;
     private int _strikePriority;
     private (bool Forward,bool Back,int Ticks)[] _horizontalX=[];
 

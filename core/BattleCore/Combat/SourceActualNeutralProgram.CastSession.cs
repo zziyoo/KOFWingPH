@@ -122,10 +122,10 @@ public sealed partial class SourceActualNeutralProgram
     {
         var target=other.Hit is {Clock.Reaction.TerminalRequested:false};
         var incoming=f.Hit is {Clock.Reaction.TerminalRequested:false};
-        int move=target && (f.State==200 || f.Hit is {Paid:false,Origin.Mutual:true}) && other.Hit is {} hit
+        int move=target && (f.State==self.AttackState || f.Hit is {Paid:false,Origin.Mutual:true}) && other.Hit is {} hit
             ?1+Math.Max(0,hit.Clock.ActiveTicks-hit.Origin!.InitialFreeze):0;
         // Detection precedes the receiver's ChangeState on the contact tick.
-        bool threat=(other.State==200 || other.Hit is {Paid:false,Origin.Interrupted:true}) &&
+        bool threat=(other.State==opponent.AttackState || other.Hit is {Paid:false,Origin.Interrupted:true}) &&
                     Math.Abs(F(f.PositionX)-F(other.PositionX))<opponent._attackDistance;
         var epoch=f.PrecedingHelper!;
         bool launched=epoch.Payment.Boundary.Defender==Seat(f);
@@ -135,7 +135,7 @@ public sealed partial class SourceActualNeutralProgram
         // A new contact replaces the live fall clock, including a zero-chip
         // block. The prior paid receipt remains in the chronological ledger.
         int fall=launched && !struck && !guarded?epoch.FallTime:0;
-        int blocked=other.Block?.Impact is {} guard && f.State==200
+        int blocked=other.Block?.Impact is {} guard && f.State==self.AttackState
             ?1+Math.Max(0,guard.ActiveTicks-(self._pause-1)):0;
         return new(move,other.Hit?.Origin?.Interrupted==true?move:0,threat,
             target || other.Block?.Impact!=null?Seat(other):-1,

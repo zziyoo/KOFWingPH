@@ -122,6 +122,8 @@ public static partial class BattleCheckpoint
         if (ownedDuel) return "Q69/C/ActualMixedOwnedBattle";
         if (ownedBattle) return "Q69/C/ActualOwnedBattle";
         if (ownedRoot) return actualMixedNeutral?"Q66/C/ActualOwnedMixed":"Q66/C/ActualOwnedRoot";
+        if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Close!=null))
+            return "Q171/C/Close";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast is {Chain:not null,StartPower:<2000}))
             return "Q170/C/Retry";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain!=null))return "Q169/C/Recast";

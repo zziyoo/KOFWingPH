@@ -6,7 +6,7 @@ public sealed partial class SourceActualNeutralProgram
 {
     internal static void RequireMixedNeutralOwners(SourceActualNeutralProgram first,SourceActualNeutralProgram second,bool whiff=false,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
-        if(session&&!recovery||recovery&&!payment||payment&&!contact||contact&&!whiff||first.Owner==second.Owner||first._archiveSha256==second._archiveSha256||new[]{first,second}.Any(p=>p.HasNormalAttack!=whiff||whiff&&p.AttackState!=200||p.HasContactGeometry!=contact||p.HasContactSettlement!=payment||p.HasContactRecovery!=recovery||p.HasContactSession!=session||p.HasNormalSet||
+        if(session&&!recovery||recovery&&!payment||payment&&!contact||contact&&!whiff||first.Owner==second.Owner||first._archiveSha256==second._archiveSha256||new[]{first,second}.Any(p=>p.HasNormalAttack!=whiff||whiff&&p.AttackState!=200&&!(p.HasClose&&p.HasQuietSource&&p.AttackState==205)||p.HasContactGeometry!=contact||p.HasContactSettlement!=payment||p.HasContactRecovery!=recovery||p.HasContactSession!=session||p.HasNormalSet||
             !p.HasHorizontalInputProof&&!p.HasQuietWalk||p.HasQuietSource&&!p.HasQuietWalk))
             throw new ArgumentException("Mixed neutral requires distinct source-certified walk owners.");
     }
@@ -243,10 +243,11 @@ public sealed partial class SourceActualNeutralProgram
     {
         int ai=first.ContactElement(a),bi=second.ContactElement(b);
         var aa=first._contactAir[a.Animation];var bb=second._contactAir[b.Animation];
-        // The original size fronts are strictly disjoint at this gap.
+        // Only a push-aware pair admits the exact front-to-front boundary.
         // Additionally refuse overlapping AIR hurt boxes unless both programs
         // supply the explicit fallback size proof.
-        if(F(b.PositionX)-F(a.PositionX)<=first.SourceFront+second.SourceFront||
+        if(F(b.PositionX)-F(a.PositionX)<first.SourceFront+second.SourceFront ||
+            !first.HasClose && F(b.PositionX)-F(a.PositionX)==first.SourceFront+second.SourceFront||
             (!first._sizeDisjoint||!second._sizeDisjoint)&&aa.Hurt[ai].Any(x=>bb.Hurt[bi].Any(y=>{var o=Overlap(x,a,y,b);return o.X>=0&&o.Y>=0;})))
             throw new ArgumentException("Unproved mixed player push scope.");
         if(onlyAttacker!=1 && a.Attack?.HitDefActive==true && !Startup(first,a))return Contact(first,second,a,b,aa,bb,ai,bi,0);

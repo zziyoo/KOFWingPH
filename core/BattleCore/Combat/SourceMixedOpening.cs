@@ -30,7 +30,7 @@ internal sealed class SourceMixedOpening
     private readonly HashSet<(int,int)> _absent=new();
 
     internal SourceMixedOpening(JsonElement document, bool delayed=false, string? opponent=null,
-        int slot=1, string? owner=null)
+        int slot=1, string? owner=null, JsonElement? normalCue=null)
     {
         bool paired=owner!=null;
         if(paired)
@@ -64,6 +64,12 @@ internal sealed class SourceMixedOpening
         {
             foreach(var cue in document.GetProperty("contacts").EnumerateArray())
                 _contactCues.Add((Int(cue,"state"),Int(cue,"line")),cue.Clone());
+            if(normalCue is {} contact)
+            {
+                _contactCues.Add((Int(contact,"state"),Int(contact,"line")),contact.Clone());
+                _sparkX=Int(contact,"x");
+                _sparkY=Int(contact,"y");
+            }
             NoBarSite=Int(document,"noBarSite");
             _overlayDuration=document.GetProperty("overlay").EnumerateArray().Sum(x=>x.GetInt32());
             _meterDuration=document.GetProperty("meter").EnumerateArray().Sum(x=>x.GetInt32());

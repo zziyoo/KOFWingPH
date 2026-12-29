@@ -4,8 +4,14 @@ namespace NewKOF.BattleCore.State;
 /// button edge. The charge at recognition remains fixed after later hits.</summary>
 public sealed record SourceCommandRetry(int Meter,int Turn=-1,int Press=-1);
 
+public sealed record SourceBodyPush(uint Left,uint Right,uint Overlap);
+public sealed record SourceCloseSelection(int Selected=0,uint OwnerX=0,uint PeerX=0,SourceBodyPush? Push=null);
+
 public sealed partial record SourceRecast
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceCloseSelection? Close {get;init;}
+
     internal SourceActualNeutralHostState PublishInput(SourceActualNeutralHostState host)=>
         host.QuietSource
             ?host with{Punch=new(true,Ready),LastForwardFrame=Attempt!.Turn,LastBackFrame=Attempt.Turn-1}
@@ -13,6 +19,13 @@ public sealed partial record SourceRecast
 
     private void ValidateRetry(SourcePublicCast cast,SourceActualNeutralHostState h)
     {
+        if(Close is {} c && (h.Frame>600 || cast.StartPower>=2000 ||
+            (Ready<0 ? c.Selected!=0 || c.OwnerX!=0 || c.PeerX!=0 :
+                c.Selected is not (200 or 205) || c.Push!=null ||
+                !float.IsFinite(BitConverter.UInt32BitsToSingle(c.OwnerX)) ||
+                !float.IsFinite(BitConverter.UInt32BitsToSingle(c.PeerX))) ||
+            c.Push!=null && cast.Recovery!.ReturnFrame<0))
+            throw new ArgumentException("Invalid close command cursor.");
         if(cast.StartPower==2000)
         {
             if(Attempt!=null)throw new ArgumentException("Unowned command attempt.");
@@ -48,7 +61,7 @@ public sealed partial record SourceRecast
             if(h.Punch is not {} punch || punch.LastPressFrame<Ready ||
                h.LastForwardFrame<input.Turn || h.LastBackFrame<input.Turn-1 ||
                punch.LastPressFrame==Ready && punch.Held!=(age==14) ||
-               age==14 && (f.State!=200 || f.Time!=1 || f.PreviousState!=0 ||
+               age==14 && (f.State!=(Close?.Selected??200) || f.Time!=1 || f.PreviousState!=0 ||
                    f.Attack?.EntryFrame!=Ready || f.Attack.ActivatedFrame!=Ready || !f.Attack.HitDefActive ||
                    f.Power!=input.Meter || h.LastForwardFrame!=input.Turn || h.LastBackFrame!=input.Turn-1))
                 throw new ArgumentException("Missing physical button receipt.");

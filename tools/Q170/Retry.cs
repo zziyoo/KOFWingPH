@@ -34,7 +34,7 @@ static partial class Retry
         check(starts.Select(r=>$"{56+r.Seat}/{r.State}/{before.Fighter(r.Seat).Power}").SequenceEqual(native),
             "source ChangeState selection or available charge");
         foreach(var r in starts.Where(r=>r.Seat==seat))
-            check(r.Site==(r.State==2000?511:1101),"owner command site "+r.Site);
+            check(r.Site==(r.State==2000?511:r.State==205?1090:1101),"owner command site "+r.Site);
     }
 }
 

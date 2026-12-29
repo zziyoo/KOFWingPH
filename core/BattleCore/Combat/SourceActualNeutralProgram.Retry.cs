@@ -59,11 +59,12 @@ public sealed partial class SourceActualNeutralProgram
             // synthesize a start request, a selected state or an attack.
             if(retry.Press!=tick || owner.Power!=retry.Meter || peer.State!=0 ||
                owner.Attack is not {HitDefActive:true} attack || attack.EntryFrame!=tick || attack.ActivatedFrame!=tick ||
-               owner.State!=200 || owner.Time!=1 || owner.PreviousState!=0 ||
+               owner.State!=200 && !(chain.Close!=null && owner.State==205) || owner.Time!=1 || owner.PreviousState!=0 ||
                trace.requests.Count(r=>r.Seat==seat && r.Kind=="start" && r.State==owner.State)!=1 ||
                Data.Helper!=null || Data.Pause!=0 || Data.Effects!=null)
                 throw new ArgumentException("Unproved result of the second source command.");
-            Data=Data with{Chain=chain with{Ready=tick}};
+            Data=Data with{Chain=chain with{Ready=tick,
+                Close=chain.Close==null?null:new(owner.State,owner.PositionX,peer.PositionX)}};
         }
     }
 }

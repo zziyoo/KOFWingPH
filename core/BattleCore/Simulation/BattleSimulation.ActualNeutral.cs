@@ -36,6 +36,9 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
+        if(first.HasClose!=second.HasClose || first.HasClose &&
+           stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
+            throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
         if((first.HasPublicEntry || second.HasPublicEntry) &&
             (!session || first.PublicBirth==null || second.PublicBirth==null ||
@@ -91,7 +94,7 @@ public sealed partial class BattleSimulation
         state.ValidateActualNeutralHost();RequireActualGeometry(a.Root,b.Root);return state;
     }
 
-    private void RequireActualGeometry(SourceActualNeutralFrame a,SourceActualNeutralFrame b)
+    private void RequireActualGeometry(SourceActualNeutralFrame a,SourceActualNeutralFrame b,SourcePublicCast? cast=null)
     {
         if(_actualNeutral is not {} source||a.Facing!=1||b.Facing!=-1)throw new ArgumentException("Unproved actual neutral facing.");
         float x=BitConverter.UInt32BitsToSingle(a.PositionX),y=BitConverter.UInt32BitsToSingle(b.PositionX);
@@ -102,13 +105,19 @@ public sealed partial class BattleSimulation
         {
             margin=Math.Max(11,margin);margin2=Math.Max(11,margin2);
         }
-        // Conservative source-body margin; actual stage/camera/pushing are
-        // not yet linked. Reject rather than clamp either native position.
+        // Retain native coordinates. Wall and camera responses remain unlinked.
         float minimum=_actualNeutralSecond!=null?(_mixedContact?source.MixedGap(a):240):source.MinimumActualGap;
         // Minimum observed only during the parent's remaining slide against
         // a shaking target. Never relax standing attack or walk geometry.
         if(source.HasRecast && (a.State==2010 && b.State is 5000 or 150 || b.State==2010 && a.State is 5000 or 150))
             minimum=Math.Max(68.209915f,source.SourceFront+second.SourceFront+1);
+        if(source.HasClose && cast?.Recovery is {ReturnFrame:>=0})
+        {
+            minimum=source.SourceFront+second.SourceFront;
+            // Two independently rounded translations can leave a two-ULP
+            // residual. Only admit it with a replayable same-tick push.
+            if(cast.Chain!.Close!.Push!=null)minimum=MathF.BitDecrement(MathF.BitDecrement(minimum));
+        }
         if(x<min+margin||y>max-margin2||y-x<minimum)throw new ArgumentException("Actual neutral outside no-contact/no-wall domain.");
     }
     private static (string[] Commands,SourceActualNeutralHostState History) ActualHorizontal(SourceActualNeutralProgram source,
@@ -169,9 +178,10 @@ public sealed partial class BattleSimulation
         if(opening!=null && (opening.Birth!=source.PublicBirth || rightOpening?.Birth!=second.PublicBirth ||
             a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
             throw new ArgumentException("Opening slot or seat drift.");
-        if((opening?.Cast?.Chain!=null)!=source.HasRecast || (opening?.Cast?.Continuous==true)!=source.HasContinuous || (opening?.Cast?.ContinueSession==true)!=source.HasCastSession || opening?.Cast?.StartPower!=source.CastPower || (opening?.Cast?.Recovery!=null)!=source.HasCastRecovery)throw new ArgumentException("Foreign parent cast.");
+        if((opening?.Cast?.Chain?.Close!=null)!=source.HasClose || (opening?.Cast?.Chain!=null)!=source.HasRecast || (opening?.Cast?.Continuous==true)!=source.HasContinuous || (opening?.Cast?.ContinueSession==true)!=source.HasCastSession || opening?.Cast?.StartPower!=source.CastPower || (opening?.Cast?.Recovery!=null)!=source.HasCastRecovery)throw new ArgumentException("Foreign parent cast.");
         if(opening?.Cast is {Chain:not null} repeated)
             source.ValidateRecast(second,repeated,a.Root,b.Root);
+        if(source.HasClose)SourceActualNeutralProgram.SelectClose(ref source,ref second,opening!.Cast!,a.Root,b.Root,input);
         bool entering=opening is {Countdown:>0};
         if(entering && (input.Player1!=0||input.Player2!=0))throw new ArgumentException("Unproved pre-control input.");
         bool casting=!entering && opening?.Cast is {AfterRise:false};
@@ -191,7 +201,7 @@ public sealed partial class BattleSimulation
             if(!_mixedPayment||a.Root.Hit==null && a.Root.Block==null)source.Validate(a.Root);
             if(!_mixedPayment||b.Root.Hit==null && b.Root.Block==null)second.Validate(b.Root);
         }
-        RequireActualGeometry(a.Root,b.Root);
+        RequireActualGeometry(a.Root,b.Root,opening?.Cast);
         var p1=ActualHorizontal(source,a,casting?0:input.Player1,state.Frame);
         var p2=ActualHorizontal(second,b,casting?0:input.Player2,state.Frame);
         var pair=new SourceActualNeutralPair(a.Root,b.Root,state.SourceRandom!.Value,state.Frame);
@@ -202,7 +212,7 @@ public sealed partial class BattleSimulation
             : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession):source.Step(pair,p1.Commands,p2.Commands);
         if(source.HasCastSession)
             stepped=SourceActualNeutralProgram.PublishSession(source,second,stepped,ref cast);
-        RequireActualGeometry(stepped.After.P1,stepped.After.P2);
+        RequireActualGeometry(stepped.After.P1,stepped.After.P2,cast);
         var nextA=p1.History with{Root=stepped.After.P1};var nextB=p2.History with{Root=stepped.After.P2};
         if(cast?.Chain is {Attempt:not null} retry && retry.Ready==state.Frame)
         {
@@ -248,7 +258,7 @@ public sealed partial class BattleSimulation
                 settled.Guarded?BattleEventType.Blocked:BattleEventType.Hit,settled.Boundary.Attacker,settled.Boundary.Defender,"source-state-"+cast.Helper!.State,settled.Damage));
         if(!casting && (nextA.Root.Block??nextB.Root.Block)?.Contact is {} guard && guard.Frame==state.Frame)
             events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
-                BattleEventType.Blocked,guard.Attacker,guard.Defender,"source-state-200",0));
+                BattleEventType.Blocked,guard.Attacker,guard.Defender,"source-state-"+(guard.Attacker==0?source:second).AttackStateForSite(guard.SourceSite),0));
         if(events.Count>BattleEvent.MaxEventsPerFrame)throw new ArgumentException("Actual source event capacity.");
         return new(state.Frame,next.Frame,input,next,events:events){OwnedSchedule=certificate,
             SourceContactWrites=source.HasContinuous?stepped.ContactWrites:null,PublicOpeningRequests=opening!=null?stepped.Requests:null};
