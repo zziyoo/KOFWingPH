@@ -116,7 +116,9 @@ public sealed partial class SourceActualNeutralProgram
         private SourceActualNeutralFrame CheckApproach(SourceActualNeutralFrame d,SourceActualNeutralFrame to,
             int strike,int last,bool done)
         {
-            if(Route.Low || Route.Raised!=-1 || Route.Exit!=null || Route.DownGap!=null ||
+            if(Route.Low || Route.Raised!=-1 || Route.DownGap!=null ||
+               Route.Exit!=null && !(target.HasGuardWalk && Route.BackClock!=null && Route.Exit.Walk>=0 &&
+                   Route.Reversal is {Press:-1,Return:>=0} ret && ret.Return<last) ||
                Route.BackStep && (last<Data.Press || Route.GuardStart>=0 || Route.Released!=-1 || Route.BackGap!=null) ||
                Route.GuardStart< -1 || !Route.BackStep && !target.HasGuardStart && (Route.GuardStart>=0)!=(last>Data.Press) ||
                Route.BackAfterHit && (!target.HasGuardStart || Route.BackStep || Route.GuardStart>=0 ||

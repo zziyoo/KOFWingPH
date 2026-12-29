@@ -40,14 +40,19 @@ public sealed partial class SourceActualNeutralProgram
             if(!target.HasGuardRetake || _down || clock.Window!=target.BackTapWindow)
                 throw new ArgumentException("Unbound guard tap.");
             var next=clock.Advance(frame,_back,button || Route.Reversal?.Press==frame-1,out bool doubleBack);
-            if(doubleBack)throw new ArgumentException("Guard double Back is not linked.");
+            if(doubleBack)
+            {
+                if(!target.HasGuardWalk || !ReturnDecision(Route,frame) || Route.BackGap==null)
+                    throw new ArgumentException("Guard double Back is not linked.");
+                _doubleBack=true;
+            }
             Route=Route with{BackClock=next};
         }
 
         // Only the still-live shake/slide can admit one new prefix. The
         // receiver's ordinary direction history remains the last held tick.
         private bool FreshGuardTap()=>target.HasGuardRetake && Route.GuardSample is {State:120} &&
-            Route.Guard is {Hit:>0} && Route.BackClock is {Held:true} clock &&
+            (Route.Guard is {Hit:>0} || target.HasGuardWalk && Route.Guard!=null) && Route.BackClock is {Held:true} clock &&
             clock.Pending==frame && Route.Released>Route.GuardStart;
 
         // Rebuild independently from the stored input edges, including the
@@ -58,9 +63,12 @@ public sealed partial class SourceActualNeutralProgram
                 Route.GuardSample is {State:120} && Data.First is {Damage:0};
             if(!expected)
             {
-                if(Route.BackClock!=null)throw new ArgumentException("Unexpected guard clock.");
+                if(Route.BackClock!=null || Route.Dash!=null)throw new ArgumentException("Unexpected guard clock.");
                 return false;
             }
+            if(Route.Dash is {} dash && (!target.HasGuardWalk || Route.BackGap==null ||
+                Route.Reversal is not {Return:>=0,Press:-1} || dash.Press>last || Route.Guard!=null))
+                throw new ArgumentException("Unbound dash history.");
             if(last<strike || last>=SourceLaunch.RouteLimit || !Route.BackAt(strike))
                 throw new ArgumentException("Invalid guard sampling interval.");
             var clock=SourceDoubleTapClock.Begin(target.BackTapWindow,strike);
@@ -68,7 +76,7 @@ public sealed partial class SourceActualNeutralProgram
             {
                 bool button=Route.Reversal?.Press==tick || Route.Reversal?.Press==tick-1;
                 clock=clock.Advance(tick,Route.BackAt(tick),button,out bool complete);
-                if(complete)throw new ArgumentException("Unlinked BB in guard history.");
+                if(complete!=(Route.Dash?.Press==tick))throw new ArgumentException("Unlinked BB in guard history.");
             }
             if(Route.BackClock!=clock)throw new ArgumentException("Guard tap clock drift.");
             return true;

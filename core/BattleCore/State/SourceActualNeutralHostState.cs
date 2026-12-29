@@ -42,16 +42,21 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourcePublicRound? PublicRound {get;init;}
     private SourceLaunch? Launch=>PublicRound?.Cast?.Chain?.Sequence?.Launch;
+    private SourceGuardDash? Dash=>QuietSource?Launch?.Route?.Dash:null;
+    // Public projection validates the source position/velocity on both seats.
+    // An airborne StateDef can begin on the floor or cross it before its next body.
+    internal bool HasRetreatAir=>Dash is {Land:-1} && Root.State==105 &&
+        PublicRound?.Cast?.Chain?.Sequence?.CanGuardWalk==true;
     private SourceLiveRecoveryFrame? Fall=>QuietSource && Launch is {ReturnFrame:<0} q?q.Recovery:!QuietSource && PublicRound?.Cast?.Recovery is {ReturnFrame:<0} c?c.Cursor:null;
     internal FighterState Project(int id,int life)=>OwnedRound is {} r?r.Project(this,id,life):FighterState.Create(id,life,0,Root.Facing==1?Facing.Right:Facing.Left) with
     {
-        PositionY=!QuietSource && Launch!=null?SourceFloat32.Project(SourceFloat32.Negate(Launch.Y)):Fall is {} fall?SourceFloat32.Project(SourceFloat32.Negate(fall.PositionY)):FixedPoint.Zero,
-        VelocityY=!QuietSource && Launch!=null?SourceFloat32.Project(SourceFloat32.Negate(Launch.Vy)):Fall is {} motion?SourceFloat32.Project(SourceFloat32.Negate(motion.VelocityY)):FixedPoint.Zero,
+        PositionY=Dash is {} jump?SourceFloat32.Project(SourceFloat32.Negate(jump.Y)):!QuietSource && Launch!=null?SourceFloat32.Project(SourceFloat32.Negate(Launch.Y)):Fall is {} fall?SourceFloat32.Project(SourceFloat32.Negate(fall.PositionY)):FixedPoint.Zero,
+        VelocityY=Dash is {} air?SourceFloat32.Project(SourceFloat32.Negate(air.Vy)):!QuietSource && Launch!=null?SourceFloat32.Project(SourceFloat32.Negate(Launch.Vy)):Fall is {} motion?SourceFloat32.Project(SourceFloat32.Negate(motion.VelocityY)):FixedPoint.Zero,
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this,
         Health=life-(QuietSource?(Launch??Root.CompletedLaunch)?.PaidDamage??0:0)-(PublicRound?.Cast?.Chain?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==id?earlier.Damage:0)
             -(Root.Exchanges?.Damage(id)??0)-(PublicRound?.Cast?.Contact is {Paid:true} paid && paid.Boundary.Defender==id?paid.Damage:0)-(Root.Session??[]).Where(h=>h.Boundary.Defender==id).Sum(h=>h.Damage)-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
-        AuthoredAirMotion=Launch!=null && Root.State==203,
-        LogicState=Launch!=null && Root.State==203?FighterLogicState.Airborne:Root.Block?.Impact!=null || Launch!=null && Root.State is 150 or 151 or 152 or 153?FighterLogicState.Blockstun:Fall!=null?Root.State switch
+        AuthoredAirMotion=Dash!=null && Root.State==105 || Launch!=null && Root.State==203,
+        LogicState=Dash!=null && Root.State==105 || Launch!=null && Root.State==203?FighterLogicState.Airborne:Root.Block?.Impact!=null || Launch!=null && Root.State is 150 or 151 or 152 or 153?FighterLogicState.Blockstun:Fall!=null?Root.State switch
         {
             5035 when Launch!=null=>FighterLogicState.AirHitstun,
             5030 or 5050=>FighterLogicState.AirHitstun,5120=>FighterLogicState.Wakeup,

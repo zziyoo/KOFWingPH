@@ -76,7 +76,11 @@ public sealed partial class SourceActualNeutralProgram
             if(Data.Route==null || frame==Data.Start)return;
             _back=input.Contains("holdback");
             _down=down;
-            if(Route.BackClock!=null)SampleGuardTap(input.Contains(target.AttackEdge));
+            if(Route.BackClock!=null)
+            {
+                SampleGuardTap(input.Contains(target.AttackEdge));
+                if(target.HasGuardWalk && PrepareRetreat(ref d,input))return;
+            }
             if(target.HasContactRelease && ContactInput(ref d,input))return;
             if(target.HasReversal)
             {

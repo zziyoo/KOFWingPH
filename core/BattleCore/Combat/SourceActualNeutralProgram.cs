@@ -658,7 +658,12 @@ public sealed partial class SourceActualNeutralProgram
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-3);
         Run(-2);
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-1);
-        if(launch!=null && launch.Advance(ref f,Eval,bank) && !launch.Reenter(ref f,Run))return f;
+        if(launch!=null && launch.Advance(ref f,Eval,bank))
+        {
+            if(!launch.Reenter(ref f,Run))return f;
+            // A nested -1 selected this body after the guard body already ran.
+            if(f.State==105 && launch.DashBody(ref f,Eval))return f;
+        }
         if(cast!=null && (f.State is 2000 or 2010 or 5000 || cast.IsFalling(f)))
         {
             cast.Execute(this,ref f,seat,Eval,All);
@@ -770,7 +775,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         void ApplyQuietStand()
         {
-            int animTime=launch!=null && f.Animation is 5120 or 140 or 12?launch.AnimTime(f):cast!=null && f.Animation==2010 ? f.AirTime-cast.Duration(f.Animation)
+            int animTime=launch!=null && f.Animation is 5120 or 140 or 12 or 106?launch.AnimTime(f):cast!=null && f.Animation==2010 ? f.AirTime-cast.Duration(f.Animation)
                 : entry!=null && f.Time==0 && f.PreviousState!=0
                 ? f.AirTime-entry.Body.Duration(f.PreviousState)
                 : HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-body.Duration(f.Animation);

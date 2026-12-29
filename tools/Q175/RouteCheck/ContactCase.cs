@@ -49,6 +49,28 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         ["outside"]=new(-9,593,0,0,0,592)
     };
 
+    internal static Dictionary<string,ContactCase> Walks {get;}=new()
+    {
+        ["nested"]=new(10,593,0,603,605,592){Double=610},
+        ["direct"]=new(10,593,0,603,605,592){Double=611},
+        ["hold"]=new(10,615,Start:592),
+        ["rest"]=new(10,593,Start:592),
+        ["locked"]=new(10,593,0,609,611,592),
+        ["turn"]=new(10,593,0,610,611,592),
+        ["one"]=new(10,593,0,611,612,592),
+        ["late"]=new(10,593,0,611,619,592),
+        ["carry"]=new(10,593,0,609,614,592),
+        ["renew"]=new(10,609,0,610,616,592),
+        ["brief"]=new(10,610,0,611,613,592),
+        ["counter"]=new(10,593,610,609,610,592),
+        ["reply"]=new(10,593,611,610,611,592),
+        ["far"]=new(9,593,611,610,611,592),
+    };
+
+    internal int Double {get;init;}
+    internal bool Held(int t)=>t>=Start && t<Up || t>=Retake && t<FinalUp || Double!=0 && t>=Double && t<612;
+    internal int LastUp=>Double!=0?612:FinalUp>0?FinalUp:Up;
+
     internal bool Before=>Up==591;
     internal bool Hit=>Before || Start is 0 or 593;
     internal int ParentBoundary=>Start!=591?591:Retake==602?602:-1;
@@ -59,9 +81,15 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
     internal FrameInput Keys(int t,int seat)
     {
         var input=new LowCase(0,Math.Max(0,-Steps)).Keys(t,seat);
+        if(Double!=0 && t>=645)
+        {
+            var step=t<691?(seat==0?InputBits.Right:InputBits.Left):t==712?InputBits.LightPunch:0;
+            var peer=t==767?InputBits.LightPunch:0;
+            return new(t,seat==0?step:peer,seat==0?peer:step);
+        }
         var extra=t>=535 && t<535+Steps?(seat==0?InputBits.Right:InputBits.Left):
             t==X && X>0?InputBits.LightPunch:
-            t>=(Before?590:Start) && t<Up || t>=Retake && t<FinalUp?
+            t>=(Before?590:Start) && t<Up || t>=Retake && t<FinalUp || Double!=0 && t>=Double && t<612?
                 (seat==0?InputBits.Left:InputBits.Right):0;
         return new(t,input.Player1|(seat==0?extra:0),input.Player2|(seat==1?extra:0));
     }

@@ -144,7 +144,7 @@ public sealed partial class SourceActualNeutralProgram
             // RunState queues ChangeState under minus=-4. The +1 maps
             // still see the outgoing idle control before stateChange2.
             Route=Route with{Reversal=Route.Reversal! with{Return=frame,PreviousControl=true,GotHit=false}};
-            if(f.Attack!=null)return true;
+            if(f.Attack!=null || Route.Dash!=null)return true;
             if(w.Press==frame)throw new ArgumentException("Source declined reversal.");
             f=next;
             return false;
@@ -152,6 +152,13 @@ public sealed partial class SourceActualNeutralProgram
 
         internal void TrackReply(SourceActualNeutralFrame d)
         {
+            if(_doubleBack && Route.Dash==null)throw new ArgumentException("Source declined BB.");
+            if(Route.Dash!=null)
+            {
+                var flags=Route.Reversal!;
+                Route=Route with{Reversal=flags with{PreviousControl=flags.Return==frame || d.State==0}};
+                return;
+            }
             if(Route.Reversal is not {} w || d.Attack==null)return;
             int start=d.Attack.EntryFrame;
             if(w.BodyDistance==null || w.Press!=start || start<w.Return || start>w.Return+1 || d.PreviousState!=140 ||
@@ -187,6 +194,12 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(!target.HasReversal)return false;
             var w=Route.Reversal??throw new ArgumentException("Missing reversal flags.");
+            if(target.HasGuardWalk && Route.BackClock!=null && w.Press==-1 && last>leave ||
+               Route.Dash!=null)
+            {
+                ValidateGuardExit(w,leave,last);
+                return false;
+            }
             bool waiting=w.Press==-1 && last==leave;
             bool early=w.Press==leave-1;
             bool nested=w.Press==leave;

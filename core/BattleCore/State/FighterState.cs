@@ -394,7 +394,8 @@ public readonly record struct FighterState(
         // 下一个 tick 才由脚本转换到落地动作；负高度仍然非法。
         if (AuthoredAirMotion && !(IsInMove || LogicState is FighterLogicState.Airborne or FighterLogicState.AirBlockstun))
             throw new InvalidOperationException($"角色 {Id} 的脚本空中运动标记与当前状态不匹配。");
-        if (AuthoredAirMotion && PositionY < FixedPoint.Zero)
+        bool sourceRetreat=AuthoredAirMotion && SourceActualNeutralHost?.HasRetreatAir==true;
+        if (AuthoredAirMotion && !sourceRetreat && PositionY < FixedPoint.Zero)
             throw new InvalidOperationException($"角色 {Id} 的脚本空中运动高度为负：{PositionY}。");
         // The validated source receiver retains its own ground-crossing and
         // bounce clock. A launch can begin stationary and cross the floor
@@ -408,7 +409,7 @@ public readonly record struct FighterState(
             if (LogicState is FighterLogicState.Airborne or FighterLogicState.AirBlockstun
                 or FighterLogicState.AirAttack)
             {
-                if (PositionY <= FixedPoint.Zero)
+                if (!sourceRetreat && PositionY <= FixedPoint.Zero)
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于空中但高度为 {PositionY}（空中状态必须 Y > 0；触地在同一帧内完成修正）。");
                 if (JumpKind == Combat.JumpKind.None && !AuthoredAirMotion)

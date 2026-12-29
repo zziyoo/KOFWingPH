@@ -5,9 +5,10 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-bool retake=args.Length==17 && args[14]=="--guard-retake";
+bool walks=args.Length==18 && args[14]=="--guard-walk";
+bool retake=walks || args.Length==17 && args[14]=="--guard-retake";
 bool guardStart=retake || args.Length==17 && args[14]=="--guard-start";
-var contacts=retake?ContactCase.Retakes:guardStart?ContactCase.Starts:ContactCase.All;
+var contacts=walks?ContactCase.Walks:retake?ContactCase.Retakes:guardStart?ContactCase.Starts:ContactCase.All;
 bool contactRelease=guardStart || args.Length==17 && args[14]=="--contact-release";
 bool standing=contactRelease || args.Length==17 && args[14]=="--standing";
 var replies=standing?ReversalCase.Standing:ReversalCase.All;
@@ -15,12 +16,15 @@ bool reversals=standing || args.Length==17 && args[14]=="--reversal";
 bool changes=reversals || args.Length==16 && args[14]=="--edges";
 bool lows=changes || args.Length==15;
 bool exits=args.Length==14 || lows;
-if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM]]] NATIVE");
-var system=reversals?File.ReadAllBytes(args[15]):[];
-var p=args.SkipLast(reversals?3:changes?2:1).Select(File.ReadAllBytes).ToArray();
+if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM | --guard-walk RETREAT SYSTEM]]] NATIVE");
+var system=reversals?File.ReadAllBytes(args[^2]):[];
+var retreat=walks?File.ReadAllBytes(args[15]):[];
+var p=args.SkipLast(walks?4:reversals?3:changes?2:1).Select(File.ReadAllBytes).ToArray();
 BattleSimulation Load(int seat,bool routes)
 {
-    var (a,b)=retake && routes?SourceActualNeutralProgram.ParseGuardRetakeSession(
+    var (a,b)=walks && routes?SourceActualNeutralProgram.ParseGuardWalkSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat)
+        :walks || retake && routes?SourceActualNeutralProgram.ParseGuardRetakeSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system)
         :retake || guardStart && routes?SourceActualNeutralProgram.ParseGuardStartSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system)
@@ -144,6 +148,11 @@ for(int i=0;i<2;i++)
     Track(200,normal);
     if(i==0)
     {
+        if(walks)
+        {
+            using var retreatDoc=JsonDocument.Parse(retreat);
+            Tracks(retreatDoc.RootElement.GetProperty("animations"));
+        }
         if(exits)
         {
             using var routes=JsonDocument.Parse(p[11]);
@@ -240,7 +249,18 @@ if(reversals)
     }
 }
 int blocks=0,pushes=0,phaseChecks=0,keyChecks=0,tapChecks=0;
-if(retake)TapChecks.Exercise(args[^1],Check,Reject);
+if(walks)
+{
+    retreat[^2]^=1;
+    Reject(()=>Load(0,true));
+    retreat[^2]^=1;
+    var (owner,_)=SourceActualNeutralProgram.ParseGuardWalkSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat);
+    var (_,priorPeer)=SourceActualNeutralProgram.ParseGuardRetakeSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system);
+    Reject(()=>BattleSimulation.ForActualMixedSession(owner,priorPeer,new(-600,600,0,34)));
+}
+else if(retake)TapChecks.Exercise(args[^1],Check,Reject);
 const int press=590;
 foreach(var name in cases)
 for(int seat=0;seat<2;seat++)
@@ -250,7 +270,7 @@ try
     var s=prior.CreatePublicOpeningStart(-60,60,1);
     ContactCase? contactCase=contactRelease?contacts[name]:null;
     ReversalCase? reply=contactCase!=null?contactCase.Reply:reversals?replies[name]:null;
-    int red=retake?(contactCase!.Retake>0?contactCase.Retake:-1):guardStart?contactCase!.ParentBoundary:contactCase!=null?contactCase.OldBoundary:reply!=null?reply.PriorRejection:changes?EdgeCase.All[name].FirstRejected:lows?589:exits?Math.Min(641,CrouchCase.Cases[name].Release):name switch{"stand" or "near" or "raise"=>591,"both"=>760,_=>590};
+    int red=walks?(contactCase!.Double>0?contactCase.Double:contactCase.Retake>0?contactCase.Retake:611):retake?(contactCase!.Retake>0?contactCase.Retake:-1):guardStart?contactCase!.ParentBoundary:contactCase!=null?contactCase.OldBoundary:reply!=null?reply.PriorRejection:changes?EdgeCase.All[name].FirstRejected:lows?589:exits?Math.Min(641,CrouchCase.Cases[name].Release):name switch{"stand" or "near" or "raise"=>591,"both"=>760,_=>590};
     if(red>=0)
     {
         for(int t=0;t<red;t++)s=prior.Step(s,Keys(name,t,seat)).State;
@@ -286,6 +306,7 @@ try
     var eligible=Events("ELIGIBLE");
     var observedKeys=Events("KEYS");
     var taps=Events("TAP");
+    var dust=Events("DUST");
     var exitMotion=Events("EXIT");
     var pre=Events("PRE");
     var body=Events("RUN");
@@ -317,7 +338,7 @@ try
             {
                 var raw=i==0?input.Player1:input.Player2;
                 var back=i==0?InputBits.Left:InputBits.Right;
-                var keys=$"{56+i}/{Bool((raw&back)!=0)}/{Bool((raw&InputBits.Down)!=0)}/false/{Bool((raw&InputBits.LightPunch)!=0)}";
+                var keys=$"{56+i}/{Bool((raw&back)!=0)}/{Bool((raw&InputBits.Down)!=0)}/{Bool(walks && i==seat && contactCase!.Double==t)}/{Bool((raw&InputBits.LightPunch)!=0)}";
                 Check(observedKeys[t].Contains(keys),"native command sample "+keys);
                 keyChecks++;
             }
@@ -377,12 +398,30 @@ try
                 if(!guardStart && t==591 && !contactCase.Before)Reject(()=>sim.Step(s,LowInput()));
                 if(t==591 && contactCase.Before)Reject(()=>sim.Step(s,LowInput(back)));
                 if(t==592)Reject(()=>sim.Step(s,LowInput(back|InputBits.Down)));
-                if(t is 601 or 602 && name=="renew")Reject(()=>sim.Step(s,LowInput(back)));
+                if(!walks && t is 601 or 602 && name=="renew")Reject(()=>sim.Step(s,LowInput(back)));
                 if(t==605 && name=="after")Reject(()=>sim.Step(s,LowInput(back)));
                 if(t==605 && contactCase.Before)Reject(()=>sim.Step(s,LowInput(InputBits.LightPunch)));
             }
             if(!contactRelease && t==592 && (changes || LowCase.All[name].Hold>0))Reject(()=>sim.Step(s,LowInput()));
             if(t==605 && name=="shake")Reject(()=>sim.Step(s,LowInput(back|InputBits.Down)));
+        }
+        if(walks && t is >=602 and <=619)
+        {
+            var back=seat==0?InputBits.Left:InputBits.Right;
+            FrameInput Change(InputBits key)=>new(t,seat==0?key:0,seat==0?0:key);
+            if(name=="nested" && t==609 || name=="late" && t==619 || name=="reply" && t==602)
+                Reject(()=>sim.Step(s,Change(back)));
+            if(name=="direct" && t==611)
+            {
+                var wait=sim.Step(s,Change(InputBits.None)).State;
+                Reject(()=>sim.Step(wait,Change(back) with{Frame=t+1}));
+            }
+            if(t is >=609 and <=611)
+            {
+                Reject(()=>sim.Step(s,Change(back|InputBits.LightPunch)));
+                Reject(()=>sim.Step(s,Change(back|InputBits.Down)));
+                Reject(()=>sim.Step(s,Change(InputBits.LightKick)));
+            }
         }
         if(reply!=null && t is >=608 and <=612)
         {
@@ -434,8 +473,8 @@ try
         }
         // A whiff retires before the post-shake sample. Mutate the last
         // live cursor on that route, and the first slide cursor otherwise.
-        if(contactCase?.Miss==true ? t is 593 or 597 or 603 :
-           lows ? reversals && t is 611 or 612 || changes && t==610 || t==593 || t==(name=="outside"?603:604) : t==press+18 || t==press+31)
+        if(walks && contactCase!.Double>0 && t is 616 or 631 || (contactCase?.Miss==true ? t is 593 or 597 or 603 :
+           lows ? reversals && t is 611 or 612 || changes && t==610 || t==593 || t==(name=="outside"?603:604) : t==press+18 || t==press+31))
         {
             void Corrupt(Func<SourceLaunch,SourceLaunch> edit)
             {
@@ -492,6 +531,20 @@ try
                         }
                         else Replace(SourceDoubleTapClock.Begin(10,592));
                     }
+                    if(walks && sample.Route.Dash is {} dash)
+                    {
+                        void BadDash(SourceGuardDash? edited)=>Corrupt(q=>Reseal(q with{
+                            Route=q.Route! with{Dash=edited}}));
+                        BadDash(null);
+                        BadDash(dash with{Y=dash.Y^1});
+                        BadDash(dash with{Vy=dash.Vy^1});
+                        // At floor height an invented landing also violates
+                        // FighterState's generic airborne invariant. Check the
+                        // source landing clock in flight and after touchdown.
+                        if(t>=616)BadDash(dash with{Land=dash.Land+1});
+                        BadDash(dash with{Lift=dash.Press});
+                        BadDash(dash with{Press=dash.Press+1});
+                    }
                     if(sample.Route.BackGap is {} gap)
                         Corrupt(q=>Reseal(q with{Route=q.Route! with{BackGap=gap with{
                             Press=retake?q.Route.GuardStart+10:gap.Lift+9}}}));
@@ -525,7 +578,7 @@ try
                         Corrupt(q=>Reseal(q with{Route=q.Route! with{DownGap=new(600,611)}}));
                         if(sample.Route.DownGap is {Lift:<=603,Press:>603})
                             Corrupt(q=>Reseal(q with{Route=q.Route! with{DownGap=null}}));
-                        if(name=="renew")
+                        if(!walks && name=="renew")
                             Corrupt(q=>Reseal(q with{Route=q.Route! with{BackGap=new(605,607)}}));
                     }
                 }
@@ -574,6 +627,8 @@ try
         {
             Reject(()=>sim.Step(Alter(s,f=>f,c=>c with{Chain=c.Chain! with{
                 Sequence=c.Chain!.Sequence! with{CanReverse=false}}}),input));
+            if(walks)Reject(()=>sim.Step(Alter(s,f=>f,c=>c with{Chain=c.Chain! with{
+                Sequence=c.Chain!.Sequence! with{CanGuardWalk=false}}}),input));
             if(retake)Reject(()=>sim.Step(Alter(s,f=>f,c=>c with{Chain=c.Chain! with{
                 Sequence=c.Chain!.Sequence! with{CanGuardRetake=false}}}),input));
             if(guardStart)Reject(()=>sim.Step(Alter(s,f=>f,c=>c with{Chain=c.Chain! with{
@@ -631,8 +686,8 @@ try
         if(guardStart && t is >=590 and <=614 && contactCase is {} physical)
         {
             var host=s.Fighter(seat).SourceActualNeutralHost!;
-            bool held=t>=physical.Start && t<physical.Up || t>=physical.Retake && t<physical.FinalUp;
-            int expectedBack=held?t:t>=physical.FinalUp && physical.FinalUp>0?physical.FinalUp-1:t>=physical.Up && physical.Up>0?physical.Up-1:-1;
+            bool held=physical.Held(t);
+            int expectedBack=held?t:physical.Double>0 && t>=612?611:t>=physical.FinalUp && physical.FinalUp>0?physical.FinalUp-1:t>=physical.Up && physical.Up>0?physical.Up-1:-1;
             Check(host.LastDirection==(held?-1:0) && (expectedBack<0?host.LastBackFrame<590:host.LastBackFrame==expectedBack),
                 "physical Back history");
             if(retake && t is >=592 and <=611)
@@ -641,7 +696,7 @@ try
                 if(physical.Miss)Check(cursor==null,"miss started a contact clock");
                 else
                 {
-                    TapChecks.Compare(cursor!.Value,t,seat,taps[t],false,Check);
+                    TapChecks.Compare(cursor!.Value,t,seat,taps[t],t==physical.Double,Check);
                     tapChecks++;
                 }
             }
@@ -653,8 +708,51 @@ try
             var k=s.Fighter(seat);var other=s.Fighter(1-seat);
             Check(s.Fighters.All(f=>f.SourceActualNeutralHost!.Root.State==0) &&
                 k.Health==(contactCase.Hit?975:1000),"return after contact");
-            if(reply==null)Check(k.SourceActualNeutralHost!.Root.Power==(contactCase.Hit?31:16) &&
+            if(walks && reply==null)Check(k.Power==23 && other.Power==171 && other.Health==927,"block paid once");
+            else if(reply==null)Check(k.SourceActualNeutralHost!.Root.Power==(contactCase.Hit?31:16) &&
                 other.SourceActualNeutralHost!.Root.Power==(contactCase.Hit?180:163),"unguarded settlement");
+        }
+        if(walks && reply==null && t is >=610 and <=635)
+        {
+            var r=q!.Route!;
+            var root=s.Fighter(seat).SourceActualNeutralHost!.Root;
+            var jump=contactCase!.Double;
+            if(t<=612)
+            {
+                var tag=$"{56+seat}/";
+                var w=r.Reversal!;
+                Check(w.Return==610 && nest[t].Count(x=>x.StartsWith(tag))==(t==w.Return?1:0) &&
+                    maps[t].Single(x=>x.StartsWith(tag)).EndsWith($"/{(w.PreviousControl?1:0)}/0/true/{Bool(jump==610 && t==610)}"),
+                    "recovery maps");
+            }
+            if(t==jump)
+            {
+                Check(chosen[t].SequenceEqual([$"{56+seat}/105/23"]) && root.State==105 &&
+                    root.PreviousState==(t==610?140:20) && requests.Count(x=>x.Kind=="start" && x.Seat==seat && x.State==105 && x.Site==1080)==1,
+                    "actual BB selection");
+            }
+            if(current!=null || r.End==t)
+            {
+                if(t>=612)
+                {
+                    TapChecks.Compare(r.BackClock!.Value,t,seat,taps[t],false,Check);
+                    tapChecks++;
+                }
+                if(t>610 && jump==0 && r.Exit==null && root.State==140)
+                    Check(root.PreviousState==130 && root.Time==t-609,"idle guard release");
+                if(root.State is 105 or 106)
+                {
+                    Check(s.Fighter(seat).AuthoredAirMotion==(root.State==105),"air projection");
+                    int physics=root.State==105?4:1;
+                    int time=root.State==105?root.Time:root.Time-1-air[0][106].Sum();
+                    Check(exitMotion[t].Contains($"{56+seat}/{root.State}/{root.PreviousState}/{root.Time-1}/{root.Animation}/{time}/{physics}/{physics}/false/false"),
+                        "retreat AIR and physics");
+                }
+                var makedust=requests.Where(x=>x.Aux?.Kind=="makedust")
+                    .Select(x=>$"{56+x.Seat}/{x.Aux!.Value.A}/{x.Aux.Value.B}/0/{x.Aux.Value.C}");
+                Check(makedust.SequenceEqual(dust[t]),"source landing dust");
+            }
+            phaseChecks++;
         }
         if(reply!=null && t is >=592 and <=612)
         {
@@ -812,7 +910,7 @@ try
             if(q==null)continue;
             var c=q.Recovery;
             bool receiver=role==0;
-            string vertical=receiver?$"{c?.PositionY??0:x8}/{c?.VelocityY??0:x8}":$"{q.Y:x8}/{q.Vy:x8}/3eb33333/c0900000";
+            string vertical=receiver?$"{q.Route?.Dash?.Y??c?.PositionY??0:x8}/{q.Route?.Dash?.Vy??c?.VelocityY??0:x8}":$"{q.Y:x8}/{q.Vy:x8}/3eb33333/c0900000";
             Check(motion[t][role+2]==vertical,$"role {role} motion {vertical} expected {motion[t][role+2]}");
             string Target(int target)=>target<0?"0/-1":$"1/{56+target}";
             var sig=root.Signals!;
@@ -820,7 +918,7 @@ try
             int posture=root.State switch
             {
                 120 when root.Animation==121=>2,140 when root.Animation==141=>2,10 or 11 or 131 or 400=>2,
-                151 or 152 or 153 when lows=>current!.Route!.Guard!.Value.Reaction.Posture=="C"?2:1,203 or 5030 or 5035 or 5050=>4,>=5100=>8,
+                151 or 152 or 153 when lows=>current!.Route!.Guard!.Value.Reaction.Posture=="C"?2:1,105 or 203 or 5030 or 5035 or 5050=>4,>=5100=>8,
                 5000 when current?.Second!=null && root.Time>0=>4,_=>1
             };
             var last=q.Second??q.First;
@@ -917,7 +1015,16 @@ try
             route.BackGap==(contactCase.Retake==0?null:new SourceGuardGap(contactCase.Up,contactCase.Retake)) &&
             s.Fighters.All(f=>f.SourceActualNeutralHost!.Root.State==0),"final guard history");
     }
-    if(contactCase!=null && reply==null)
+    if(walks && reply==null)
+    {
+        var r=final.Route!;
+        Check(paid==4 && blocked==1 && final.First is {Paid:true,Damage:0} && r.End<645 &&
+            r.Reversal is {Press:-1,Entry:-1,Return:610} && r.Released==contactCase!.LastUp &&
+            (contactCase.Double==0?r.Dash==null && r.End==Math.Max(contactCase.LastUp,contactCase.LastUp>611?612:615):
+             r.Dash is {Lift:605,Y:0,Vy:0} dash && dash.Press==contactCase.Double &&
+             dash.Land==dash.Press+18 && r.End==dash.Land+4),"walk or retreat receipt");
+    }
+    else if(contactCase!=null && reply==null)
         Check(paid==(contactCase.Hit?5:4) && blocked==0 && final.Route!.Reversal==null &&
             (contactCase.Hit?final.First is {Damage:25,Paid:true}:final.First==null),"direct hit or whiff");
     else if(reply!=null)
@@ -954,6 +1061,12 @@ try
     Console.WriteLine($"{name} seat={seat} steps={s.Frame} hits={paid} blocks={blocked} touches={final.First?.Boundary.Frame},{final.Second?.Boundary.Frame} exit={final.Route!.End} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
 }
 catch(Exception e){throw new InvalidDataException(label,e);}
+if(walks)
+{
+    Check(steps==26320 && hits==116 && blocks==28 && keyChecks==2800,"walk totals");
+    Console.WriteLine($"Q185 steps={steps} restores={steps} payments={hits} blocks={blocks} pushes={pushes} missing={missing} draws={draws} negatives={refusals} phases={phaseChecks} keys={keyChecks} taps={tapChecks}");
+    return;
+}
 if(retake)
 {
     Check(steps==24440 && hits==122 && blocks==24 && tapChecks==480 && keyChecks==2600,"retake counts");

@@ -32,6 +32,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         internal RouteLibrary? Routes;
         internal LowLibrary? Low;
+        internal RetreatLibrary? Retreat;
         internal readonly JsonElement Owner,Victim;
         internal readonly SourceOwnedKnockout Fall;
         internal readonly Dictionary<int,ContactAir> Air=[];
@@ -183,7 +184,7 @@ public sealed partial class SourceActualNeutralProgram
         private string Posture(SourceActualNeutralFrame f)=>f.State switch
         {
             151 or 152 or 153 when Data.Crouched=>Route.Guard!.Value.Reaction.Posture,400=>"C",
-            120 when f.Animation==121=>"C",140 when f.Animation==141=>"C",10 or 11 or 131=>"C",203 or 5030 or 5035 or 5050=>"A",>=5100=>"L",
+            120 when f.Animation==121=>"C",140 when f.Animation==141=>"C",10 or 11 or 131=>"C",105 or 203 or 5030 or 5035 or 5050=>"A",>=5100=>"L",
             5000 when Data.Second!=null && f.Time>0=>"A",_=>"S"
         };
         internal int AnimTime(SourceActualNeutralFrame f)
@@ -195,7 +196,7 @@ public sealed partial class SourceActualNeutralProgram
             var times=lib.Air[f.Animation].Durations;
             return times[^1]<0?-1:f.AirTime-times.Sum();
         }
-        private float Y(SourceActualNeutralFrame f)=>F(Seat(f)==Attacker?Data.Y:Data.Recovery?.PositionY??0);
+        private float Y(SourceActualNeutralFrame f)=>F(Seat(f)==Attacker?Data.Y:Data.Route?.Dash?.Y??Data.Recovery?.PositionY??0);
         internal object? Resolve(string kind,string key,JsonElement args,Func<JsonElement,object> eval,
             SourceActualNeutralFrame f,SourceActualNeutralFrame enemy)
         {
@@ -204,12 +205,17 @@ public sealed partial class SourceActualNeutralProgram
                 "p2bodydist x" when target.HasReversal && (CanAnswer(f) || LockedRead(f))=>(float)Distance(f,enemy),
                 "movetype"=>Move(f),"p2movetype"=>Move(enemy),"ctrl"=>f.State is 0 or 10 or 11 or 12 or 20 or 120 or 130 or 131 or 140?1f:0f,
                 "statetype"=>Posture(f),"p2statetype"=>Posture(enemy),
-                "animtime" when f.Animation is 10 or 11 or 12 or >=120 and <=151 or >=202 and <=204 or 400 or >=5000=>(float)AnimTime(f),
-                "vel y"=>F(Seat(f)==Attacker?Data.Vy:Data.Recovery?.VelocityY??0),
+                "animtime" when f.Animation is 10 or 11 or 12 or 105 or 106 or >=120 and <=151 or >=202 and <=204 or 400 or >=5000=>(float)AnimTime(f),
+                "vel y"=>F(Seat(f)==Attacker?Data.Vy:Data.Route?.Dash?.Vy??Data.Recovery?.VelocityY??0),
                 "pos y"=>Y(f),"p2bodydist y"=>Y(enemy)-Y(f),
                 "life" when Seat(f)==Defender=>(float)(target.SourceLife-PriorDamage(f)-Data.PaidDamage),
                 _=>null
             };
+            if(kind=="call" && key=="const" && f.State==105 && lib.Retreat is {} motion)
+                return args[0].GetProperty("value").GetString() switch
+                {
+                    "velocity.run.back.x"=>motion.Vx,"velocity.run.back.y"=>motion.Vy,_=>null
+                };
             if(f.Attack!=null)return null;
             if(kind=="legacy-animelem" || kind=="call" && key=="animelemtime")
             {
@@ -226,6 +232,7 @@ public sealed partial class SourceActualNeutralProgram
 
         internal bool Begin(int site,JsonElement effect,ref SourceActualNeutralFrame f)
         {
+            if(_doubleBack && Seat(f)==Defender)return BeginDash(site,effect,ref f);
             if(Data.Crouched)
             {
                 if(site!=lib.Low!.Site || Seat(f)!=Attacker || f.State!=10 || frame!=Data.Press ||
@@ -266,6 +273,7 @@ public sealed partial class SourceActualNeutralProgram
 
         internal bool Advance(ref SourceActualNeutralFrame f,Func<JsonElement,object> eval,int[] bank)
         {
+            if(Seat(f)==Defender && Data.Route?.Dash!=null)return DashBody(ref f,eval);
             if(Seat(f)==Defender && f.Attack!=null)return false;
             if(Seat(f)==Defender)return Data.Route?.GuardStart>=0?ReceiveGuard(ref f,eval):Receive(ref f);
             if(Data.Crouched && f.State is 10 or 11 or 12)return LowPosture(ref f,eval);

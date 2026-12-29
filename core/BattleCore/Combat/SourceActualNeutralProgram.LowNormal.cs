@@ -230,7 +230,7 @@ public sealed partial class SourceActualNeutralProgram
                     {
                         // Regular -1 sees the position before this action's
                         // guard slide. The nested -1 sees the return pose.
-                        if(Route.BackClock!=null && Route.BackGap?.Press==i && hit.Hit<=0)
+                        if(Route.BackClock!=null && Route.BackGap?.Press==i && hit.Hit<=0 && !target.HasGuardWalk)
                             throw new ArgumentException("Re-press outside active guard stun.");
                         if(target.HasStandingReversal && Route.Reversal?.Press==i && hit.Reaction.State==151)
                             CheckLockedDistance(x,d.Facing);
@@ -240,7 +240,7 @@ public sealed partial class SourceActualNeutralProgram
                         if(step.Reaction.ReturnState!=null){leave=i;break;}
                     }
                     var r=hit.Reaction;
-                    if(Data.Ground!=null || !done && d.PositionX!=x && Route.Exit?.Walk is not >=0)
+                    if(Data.Ground!=null || !done && d.PositionX!=x && Route.Exit?.Walk is not >=0 && Route.Dash==null)
                         throw new ArgumentException("Guard travel drift.");
                     if(leave<0)
                     {
@@ -253,7 +253,7 @@ public sealed partial class SourceActualNeutralProgram
                     else
                     {
                         if(Route.Guard!=null)throw new ArgumentException("Unretired guard.");
-                        if(Route.BackGap?.Press>leave || Route.DownGap?.Press>leave)
+                        if(Route.BackGap?.Press>leave+(target.HasGuardWalk && Route.BackClock!=null?1:0) || Route.DownGap?.Press>leave)
                             throw new ArgumentException("Re-press after guard impact.");
                         if(target.HasStandingReversal && r.State!=151)throw new ArgumentException("Standing impact required.");
                         if(Route.DownAt(leave))
@@ -270,7 +270,8 @@ public sealed partial class SourceActualNeutralProgram
                                d.Time!=frame-since || d.Animation!=(state==140?141:state) || d.AirTime!=d.Time))
                                 throw new ArgumentException("Wrong held return.");
                         }
-                        else if(!ValidateReversal(d,leave,last,x,retired))retired=ValidateStandReturn(d,leave,last,x);
+                        else if(!ValidateReversal(d,leave,last,x,retired))
+                            retired=Route.Dash is {} dash?ValidateDash(d,dash,leave,last,x):ValidateStandReturn(d,leave,last,x);
                     }
                 }
             }

@@ -13,6 +13,9 @@ public sealed record SourceGuardExit(int Start,int Held=-1,int Walk=-1);
 // Released and Raised retain the final up edges, if any.
 public sealed record SourceGuardGap(int Lift,int Press);
 
+// Final strict Back pair, and the still-live physical cursor of the owned retreat.
+public sealed record SourceGuardDash(int Lift,int Press,uint Y=0,uint Vy=0,int Land=-1);
+
 // Map flags reflect +1 before any deferred ChangeState runs its new body.
 // The counts distinguish the initial and nested evaluations of the same edge.
 public sealed record SourceGuardReversal(bool PreviousControl=true,bool GotHit=false,
@@ -45,6 +48,8 @@ public sealed record SourceLaunchRoute(int ActiveDamage=0,int GuardStart=-1,bool
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Input.SourceDoubleTapClock? BackClock {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceGuardDash? Dash {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceGuardGap? DownGap {get;init;}
 
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -53,7 +58,8 @@ public sealed record SourceLaunchRoute(int ActiveDamage=0,int GuardStart=-1,bool
     internal bool DownAt(int frame)=>Low && (Raised<0 || frame<Raised) &&
         (DownGap is not {} gap || frame<gap.Lift || frame>=gap.Press);
     internal bool BackAt(int frame)=>(Released<0 || frame<Released) &&
-        (BackGap is not {} gap || frame<gap.Lift || frame>=gap.Press);
+        (BackGap is not {} gap || frame<gap.Lift || frame>=gap.Press) &&
+        (Dash is not {} dash || frame<dash.Lift || frame>=dash.Press);
 }
 
 // The second hit interrupts a live reaction. Keep the first receipt and
@@ -143,6 +149,7 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
            f.Power!=(attacker?AttackerPower+EntryGain:ReceiverPower)+Paid(First,Gain)+Paid(Second,Gain) ||
            (attacker?(Crouched?f.State is not (10 or 400 or 11 or 12 or 0):f.State is not (202 or 203 or 204 or 0)):
              !(stepping && frame==Press+1 && f.State==20) && !(Route?.Exit!=null && f.State is 11 or 12 or 20) &&
+             !(sequence.CanGuardWalk && Route?.Dash!=null && f.State is 105 or 106) &&
              !answering && !(Crouched && f.State is 152 or 153) && !(Route!=null && f.State is 120 or 130 or 131 or 140 or 150 or 151) && f.State is not (0 or 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5120)) ||
            (Recovery!=null)!=(Second is {Damage:>0} && elapsed>Second.InitialShake) ||
            Second==null && FallTime!=0 || Recovery is {} r && (r.ActiveTicks!=(ReturnFrame<0?frame-1:ReturnFrame)-
