@@ -8,7 +8,13 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceGroundNormalInput(int State,int Time,int Anim,int Air,string Move,int Facing,
     int Seed,SourceOpeningBank Bank,int Config0,int RoundState,string PeerMove,bool Hitpause,
     int Contact,int Hit,int Guarded,int Reversed,int[] Once);
-public sealed record SourceGroundNormalHit(int Site,SourceOpeningNormalHitDef Definition);
+public sealed record SourceGroundNormalHit(int Site,SourceOpeningNormalHitDef Definition)
+{
+    // Body-only observations. The historical standing receipt wire is unchanged.
+    [System.Text.Json.Serialization.JsonIgnore] public bool ClearsPriorHitDef => Definition.Attr==0;
+    [System.Text.Json.Serialization.JsonIgnore] public int[] AttrStages => [0,Definition.Attr,Definition.Attr];
+    [System.Text.Json.Serialization.JsonIgnore] public bool Fall {get;init;}
+}
 public sealed record SourceGroundNormalResult(int State,int Anim,int Air,string Move,bool ReturnRequested,int Seed,
     SourceOpeningBank Bank,int Contact,int Hit,int Guarded,int Reversed,int[] Once,int[] Fired,
     float PositionDelta,SourceOpeningNormalSound[] Sounds,SourceGroundNormalHit[] Hits)
@@ -19,7 +25,8 @@ public sealed record SourceGroundNormalResult(int State,int Anim,int Air,string 
     public SourceOpeningRootDraw[] RngDraws {get;init;}=[];
 }
 
-/// <summary>Opt-in isolated ordered body engine for the reviewed standing normals.
+/// <summary>Opt-in isolated ordered body engine for separately authenticated standing
+/// and authored crouching normal products.
 /// The scheduler supplies the current body clock, owned banks, peer movement and
 /// contact facts. No receiver, collision, payment, selection or scheduler is
 /// implicitly installed; unsupported body states and unreviewed products refuse.
@@ -30,7 +37,9 @@ public sealed class SourceGroundNormalBodyProgram
     private sealed record Body(JsonElement[] Rows,Dictionary<int,JsonElement> HitDefs);
     private readonly Dictionary<int,Body> _bodies;
     private readonly Dictionary<int,int[]> _air;
-    private SourceGroundNormalBodyProgram(Dictionary<int,Body> bodies,Dictionary<int,int[]> air){_bodies=bodies;_air=air;}
+    private readonly bool _crouch;
+    public const string CrouchFingerprint="96d84c8e0a45488b7dd5175edac0d20b4a444b88179193f9d0f0faf0800ca002";
+    private SourceGroundNormalBodyProgram(Dictionary<int,Body> bodies,Dictionary<int,int[]> air,bool crouch=false){_bodies=bodies;_air=air;_crouch=crouch;}
     private static void Require(bool b,string why)=>SourceOrderedActorQueue.Require(b,why);
     private static string S(JsonElement e,string k)=>e.GetProperty(k).GetString()!;
     private static int N(JsonElement e,string k)=>e.GetProperty(k).GetInt32();
@@ -58,11 +67,32 @@ public sealed class SourceGroundNormalBodyProgram
         }
         Require(bodies.Count==8,"Missing standing normal definitions.");return new(bodies,air);
     }
+    public static SourceGroundNormalBodyProgram ParseCrouch(byte[] data,string pin)
+    {
+        Require(pin==CrouchFingerprint&&Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant()==pin,"Unreviewed crouch normal product.");
+        using var doc=JsonDocument.Parse(data);var d=doc.RootElement;
+        Require(N(d,"format")==1&&d.GetProperty("sourceOnly").GetBoolean()&&!d.GetProperty("dependencyClosed").GetBoolean()&&!d.GetProperty("finalLinked").GetBoolean()&&S(d,"posture")=="C","Foreign crouch normal product.");
+        int[] states=[400,410,430,440];
+        var air=d.GetProperty("actions").EnumerateObject().ToDictionary(x=>int.Parse(x.Name,CultureInfo.InvariantCulture),x=>x.Value.GetProperty("times").EnumerateArray().Select(t=>t.GetInt32()).ToArray());
+        Require(air.Keys.Order().SequenceEqual(states)&&air.Values.All(t=>t.Length>0&&t.All(n=>n>0)),"Unsupported crouch AIR duration.");
+        var bodies=new Dictionary<int,Body>();
+        foreach(var b in d.GetProperty("states").EnumerateArray())
+        {
+            int id=N(b,"state");var h=b.GetProperty("header");
+            Require(states.Contains(id)&&S(h,"type")=="C"&&S(h,"movetype")=="A"&&S(h,"physics")=="N"&&S(h,"anim")==id.ToString(CultureInfo.InvariantCulture)&&S(h,"ctrl")=="0"&&S(h,"velset")=="0,0"&&S(h,"poweradd")=="0"&&S(h,"facep2")=="1","Unsupported crouch normal header.");
+            var rows=b.GetProperty("rows").EnumerateArray().Select(x=>x.Clone()).ToArray();
+            Require(rows.Select(x=>N(x,"site")).SequenceEqual(Enumerable.Range(0,8))&&rows.Select(r=>S(r,"kind")).SequenceEqual(new[]{"playsnd","playsnd","hitdef","hitdef","varadd","varadd","statetypeset","changestate"}),"Unreviewed ordered crouch normal rows.");
+            var defs=b.GetProperty("hitdefs").EnumerateArray().ToDictionary(x=>N(x,"site"),x=>x.GetProperty("payload").Clone());
+            Require(defs.Keys.Order().SequenceEqual(new[]{2,3})&&defs[3].EnumerateObject().Count()==0,"Unreviewed crouch HitDef reset.");
+            bodies.Add(id,new(rows,defs));
+        }
+        Require(bodies.Keys.Order().SequenceEqual(states),"Missing scoped crouch bodies.");return new(bodies,air,true);
+    }
     public int AnimTime(int anim,int air){Require(_air.TryGetValue(anim,out var a)&&air>=0&&air<=a.Sum(),"Unlinked normal animation clock.");return air-a!.Sum();}
     public int ElemTime(int anim,int air,int elem){_=AnimTime(anim,air);var a=_air[anim];Require(elem>=1&&elem<=a.Length,"Unlinked normal animation element.");return air-a.Take(elem-1).Sum();}
     public SourceGroundNormalResult Run(SourceGroundNormalInput f)
     {
-        Require(_bodies.TryGetValue(f.State,out var body)&&f.Time>=0&&f.Move is "A" or "I"&&f.Facing is -1 or 1&&f.RoundState==2&&f.PeerMove is "I" or "H"&&f.Seed>0&&f.Seed<int.MaxValue&&f.Bank.Vars.Length==60&&f.Bank.Floats.Length==40&&f.Bank.Floats.All(float.IsFinite)&&f.Contact>=0&&f.Hit>=0&&f.Guarded==0&&f.Reversed==0&&f.Contact==f.Hit,"Unproved normal body domain.");
+        Require(_bodies.TryGetValue(f.State,out var body)&&f.Time>=0&&f.Move is "A" or "I"&&f.Facing is -1 or 1&&f.RoundState==2&&f.PeerMove is "I" or "H"&&f.Seed>0&&f.Seed<int.MaxValue&&f.Bank.Vars.Length==60&&f.Bank.Floats.Length==40&&f.Bank.Floats.All(float.IsFinite)&&f.Contact>=0&&f.Hit>=0&&f.Reversed==0&&(_crouch?f.Guarded>=0&&(long)f.Contact==(long)f.Hit+f.Guarded:f.Guarded==0&&f.Contact==f.Hit),"Unproved normal body domain.");
         // Only the authored animation or its own declared ChangeAnim is permitted.
         Require(f.Anim==f.State||body!.Rows.Any(r=>S(r,"kind")=="changeanim"&&r.GetProperty("params").EnumerateArray().Any(p=>p[0].GetString()=="value"&&p[1].GetString()==f.Anim.ToString(CultureInfo.InvariantCulture))),"Foreign animation.");
         _=AnimTime(f.Anim,f.Air);
@@ -109,12 +139,25 @@ public sealed class SourceGroundNormalBodyProgram
                 case "posadd":dx+=f.Facing*F(Eval(ops.GetProperty("x")));break;
                 case "movehitreset":contact=hit=guard=reverse=0;break;
                 case "statetypeset":Require(p["movetype"]=="I","Unlinked move type.");move="I";break;
-                case "changestate":state=I(Eval(ops.GetProperty("value")));Require(state==0&&p["ctrl"]=="1","Unlinked return state.");returned=true;break;
+                case "changestate":state=I(Eval(ops.GetProperty("value")));Require(state==(_crouch?11:0)&&p["ctrl"]=="1","Unlinked return state.");returned=true;break;
                 case "hitdef":
-                    Require(p["attr"]=="S, NA"&&p["hitflag"]=="MAF"&&p["guardflag"]=="M"&&p["ground.type"] is "High" or "Low","Unsupported HitDef.");
+                    if(_crouch&&p["attr"]=="")
+                    {
+                        // Native empty-attr HitDef executes reset, attr, parse and final
+                        // lanes. It explicitly clears the previous definition, not a hit
+                        // with an omitted payload, and is never silently skipped.
+                        Require(site==3&&p.Count==1,"Unproved empty crouch HitDef.");
+                        hits.Add(new(site,new(0,23,0,0,0,0,0,[0,0],[0,0],1,0,0,[0,0,0],[0,0,0],0)));
+                        break;
+                    }
+                    Require(_crouch?site==2&&p["attr"]=="C, NA"&&p["hitflag"] is "MA" or "MAF"&&p["guardflag"] is "M" or "L"&&p["ground.type"] is "High" or "Low" or "Trip":p["attr"]=="S, NA"&&p["hitflag"]=="MAF"&&p["guardflag"]=="M"&&p["ground.type"] is "High" or "Low","Unsupported HitDef.");
                     var payload=body.HitDefs[site];int[] Num(string name)=>payload.GetProperty(name).EnumerateArray().Select(e=>I(Eval(e))).ToArray();
                     float[] Vel(string name){var a=payload.GetProperty(name).EnumerateArray().Select(e=>F(Eval(e))).ToList();while(a.Count<3)a.Add(0);return a.ToArray();}
-                    var d=Num("damage");hits.Add(new(site,new(65,23,3,d[0],d[1],Num("getpower")[0],Num("givepower")[0],Num("pausetime"),Num("guard.pausetime"),p["ground.type"]=="High"?1:2,Num("ground.slidetime")[0],Num("ground.hittime")[0],Vel("ground.velocity"),Vel("air.velocity"),Num("id")[0])));break;
+                    var d=Num("damage");var gp=Num("getpower");var pp=Num("givepower");
+                    if(_crouch)Require(gp.Length==2&&gp[0]==gp[1]&&pp.Length==2&&pp[0]==pp[1],"Unproved distinct crouch guard power.");
+                    int attr=_crouch?66:65,hitFlag=p["hitflag"]=="MA"?7:23,guardFlag=p["guardflag"]=="L"?2:3;
+                    int groundType=p["ground.type"] switch{"High"=>1,"Low"=>2,"Trip"=>3,_=>throw new ArgumentException("Unlinked ground reaction.")};
+                    hits.Add(new SourceGroundNormalHit(site,new(attr,hitFlag,guardFlag,d[0],d[1],gp[0],pp[0],Num("pausetime"),Num("guard.pausetime"),groundType,Num("ground.slidetime")[0],Num("ground.hittime")[0],Vel("ground.velocity"),Vel("air.velocity"),Num("id")[0])){Fall=_crouch&&payload.TryGetProperty("fall",out _)&&Num("fall")[0]!=0});break;
             }
             if(returned)break;
         }
