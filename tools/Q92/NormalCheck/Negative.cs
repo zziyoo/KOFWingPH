@@ -9,7 +9,7 @@ internal static class Negative
     // As in Q74 SessionCheck, construct a consistent pair checksum so the
     // mutants exercise the actual snapshot and host invariants. Keep the
     // projected freeze clock in sync with the root for the pause test.
-    private static BattleState Fixture(BattleState state,int seat,SourceActualNeutralHostState changed)
+    internal static BattleState Fixture(BattleState state,int seat,SourceActualNeutralHostState changed)
     {
         SourceActualNeutralHostState Bare(int i)
         {

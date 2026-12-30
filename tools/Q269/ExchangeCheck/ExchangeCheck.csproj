@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Bundle.cs" />
+    <ProjectReference Include="../../../core/BattleCore/BattleCore.csproj" />
+    <Compile Include="../../Q92/NormalCheck/Native.cs" Link="Native.cs" />
+    <Compile Include="../../Q92/NormalCheck/Negative.cs" Link="Negative.cs" />
+  </ItemGroup>
+</Project>

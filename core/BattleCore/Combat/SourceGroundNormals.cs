@@ -12,16 +12,20 @@ internal sealed record SourceGroundHit(SourceOwnedHitDef Payment,float AirX,floa
     int EnvShakeTime,int EnvShakeFreq,int EnvShakeAmpl)
 {
     internal float CornerPush {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int ControllerLine {get;init;}
 }
 
-/// <summary>Single-HitDef, stationary actions from the two pinned libraries.
+/// <summary>Stationary ground actions from the two pinned libraries.
 /// The host selects the command, runs globals, consumes authorized contact,
 /// skips paused actions and executes the return destination in the same tick.</summary>
-internal sealed class SourceGroundNormals
+internal sealed partial class SourceGroundNormals
 {
     internal const string Digest="0E96FC4AC9B730F6C6B04B4D9A5FDDD7D11A202C356C98781B5D874B489756E2";
     internal const string MultiDigest="07BB40F39756D9DF92EDC55C4C81B1B31B3A01D05C6FF2978B6398903950AFA7";
-    internal string Identity {get;}
+    internal string Identity {get;private set;}
+    private readonly float _attackMul,_receiveMul;
+    private readonly int _peerDistance;
     private static int Int(JsonElement o,string key)=>o.GetProperty(key).GetInt32();
     private static string Text(JsonElement o,string key)=>o.GetProperty(key).GetString()!;
     private static float Float(uint bits)=>BitConverter.UInt32BitsToSingle(bits);
@@ -47,12 +51,12 @@ internal sealed class SourceGroundNormals
         private readonly Box[][] _attack,_hurt;
         internal readonly int[] Start;
         internal readonly int Duration;
-        internal Track(JsonElement row)
+        internal Track(JsonElement row,bool reaction=false)
         {
             Box[][] Boxes(string key)=>row.GetProperty(key).EnumerateArray()
                 .Select(frame=>frame.EnumerateArray().Select(Box.Read).ToArray()).ToArray();
-            _attack=Boxes("attack");
-            _hurt=Boxes("hurt");
+            _hurt=Boxes(reaction?"boxes":"hurt");
+            _attack=reaction?_hurt.Select(_=>Array.Empty<Box>()).ToArray():Boxes("attack");
             int[] ticks=row.GetProperty("durations").Deserialize<int[]>()!;
             Start=new int[ticks.Length];
             for(int i=1;i<Start.Length;i++)Start[i]=Start[i-1]+ticks[i-1];
@@ -75,6 +79,7 @@ internal sealed class SourceGroundNormals
         using var doc=JsonDocument.Parse(wire);
         var d=doc.RootElement;
         float attack=d.GetProperty("attackPowerMul").GetSingle(),receive=d.GetProperty("receivePowerMul").GetSingle();
+        _attackMul=attack;_receiveMul=receive;_peerDistance=Int(d.GetProperty("peer"),"attackDistance");
         int gap=1;
         foreach(bool zero in new[]{true,false})
         {
@@ -150,8 +155,17 @@ internal sealed class SourceGroundNormals
     internal SourceGroundHit Hit(bool zero,int state,int site=0)
     {
         var m=Body(zero,state);
+        if(m.Ordered)return m.Sites.TryGetValue(site,out var payload)?payload:
+            throw new ArgumentException("Unlinked ordered HitDef site.");
         if(site!=0&&(site!=m.Site||m.MultiGap>0))throw new ArgumentException("Foreign or noncontact ground HitDef site.");
         return m.Hit;
+    }
+
+    internal SourceGroundHit Receipt(bool zero,SourceNormalContact item)
+    {
+        if(Ordered(zero,item.State)!=item.Site.HasValue)
+            throw new ArgumentException("Ground receipt authority mismatch.");
+        return Hit(zero,item.State,item.Site?.Line??0);
     }
     internal int SparkDuration(bool zero,int action)=>_sparks.TryGetValue((zero,action),out var fx)?fx.Duration:
         throw new ArgumentException("Unlinked ground spark.");
@@ -159,7 +173,9 @@ internal sealed class SourceGroundNormals
 
     private sealed class Move
     {
-        internal readonly int Entry,Action,Site,Activation,Juggle,Priority,Return,MultiGap;
+        internal readonly int State,Entry,Action,Site,Activation,Juggle,Priority,Return,MultiGap;
+        internal readonly bool Ordered;
+        internal readonly Dictionary<int,SourceGroundHit> Sites=new();
         internal readonly (int Site,int Tick)[] Activations;
         internal readonly string Type;
         internal readonly Track Air;
@@ -168,8 +184,11 @@ internal sealed class SourceGroundNormals
         internal readonly bool[] Control;
         internal readonly JsonElement Rows;
 
-        internal Move(bool zero,JsonElement body,int action,Track air,int distance,float attack,float receive,int multiGap=0)
+        internal Move(bool zero,JsonElement body,int action,Track air,int distance,float attack,float receive,
+            int multiGap=0,bool ordered=false)
         {
+            State=Int(body,"state");
+            Ordered=ordered;
             var header=body.GetProperty("header");
             int Header(string key)=>header.TryGetProperty(key,out var value)
                 ?int.Parse(value.GetString()!,CultureInfo.InvariantCulture):0;
@@ -182,13 +201,17 @@ internal sealed class SourceGroundNormals
             Rows=body.GetProperty("controllers").Clone();
             MultiGap=multiGap;
             var hitRows=Rows.EnumerateArray().Where(c=>Text(c,"kind")=="hitdef").ToArray();
-            if(MultiGap==0&&hitRows.Length!=1||MultiGap>0&&(zero||hitRows.Length<2))
+            if(!ordered&&MultiGap==0&&hitRows.Length!=1||(ordered||MultiGap>0)&&(zero||hitRows.Length<2))
                 throw new ArgumentException("Unproved ground activations.");
             var hit=hitRows[0];
             Site=Int(hit,"line");
             Hit=Payload(zero,hit.GetProperty("effect"),attack,receive);
-            // For the extra product the only admitted path is a stationary
-            // untouched S target; its actual predicates are evaluated below.
+            if(ordered)
+                foreach(var row in hitRows)
+                    Sites.Add(Int(row,"line"),Payload(zero,row.GetProperty("effect"),attack,receive)
+                        with{ControllerLine=Int(row,"line")});
+            // Identify candidate animation sites with neutral observations.
+            // Real activation still evaluates every predicate at execution.
             Activations=hitRows.Select(row=>(Site:Int(row,"line"),
                 Tick:Enumerable.Range(0,air.Duration).Single(t=>Enabled(row,t,0,1,null)))).ToArray();
             Activation=Activations[0].Tick;
@@ -218,17 +241,19 @@ internal sealed class SourceGroundNormals
         internal int Clock(int tick)=>tick>=0&&tick<=Air.Duration?tick:
             throw new ArgumentException("Invalid ground animation clock.");
 
-        internal bool Enabled(JsonElement row,int tick,int previous,float distance,SourceRandomFrame? random)
+        internal bool Enabled(JsonElement row,int tick,int previous,float distance,SourceRandomFrame? random,
+            int contact=0,bool guarded=false,string posture="S")
         {
-            bool Pass(JsonElement e)=>Eval(e,tick,previous,distance,random)!=0;
+            bool Pass(JsonElement e)=>Eval(e,tick,previous,distance,random,contact,guarded,posture)!=0;
             return row.GetProperty("all").EnumerateArray().All(Pass)&&row.GetProperty("group").EnumerateArray().All(Pass);
         }
 
         // Source variables are specialized only after CheckBank proves them.
-        internal float Eval(JsonElement e,int tick,int previous,float distance,SourceRandomFrame? random)
+        internal float Eval(JsonElement e,int tick,int previous,float distance,SourceRandomFrame? random,
+            int contact=0,bool guarded=false,string posture="S")
         {
             var args=e.GetProperty("args");
-            float Arg(int i)=>Eval(args[i],tick,previous,distance,random);
+            float Arg(int i)=>Eval(args[i],tick,previous,distance,random,contact,guarded,posture);
             string op=Text(e,"value");
             static float Flag(bool value)=>value?1:0;
             switch(Text(e,"kind"))
@@ -238,11 +263,17 @@ internal sealed class SourceGroundNormals
                 {
                     "time"=>tick,"animtime"=>tick-Air.Duration,"prevstateno"=>previous,"p2dist x"=>distance,
                     "win"=>0,"random" when random!=null=>random.Next(),
+                    "stateno" when Ordered=>State,
+                    "movehit" when Ordered=>guarded?0:contact,
+                    "movecontact" when Ordered=>contact,
+                    "p2statetype" when Ordered=>posture switch{"S"=>0,"C"=>2,"A"=>1,
+                        _=>throw new ArgumentException("Unlinked target posture.")},
                     "movecontact" when MultiGap>0=>0,
                     "p2statetype" when MultiGap>0=>0, // stationary S only, validated by host
                     _=>throw new ArgumentException("Unknown ground trigger.")
                 };
-                case "string" when MultiGap>0&&op=="A":return 1;
+                case "string" when (Ordered||MultiGap>0)&&op=="A":return 1;
+                case "call" when Ordered&&op=="animelemtime":return tick-Air.Start[checked((int)Arg(0))-1];
                 case "call" when op=="ceil":return MathF.Ceiling(Arg(0));
                 case "call" when op=="var"&&Arg(0) is 5 or 9 or 12 or 13:return 0;
                 case "call" when op=="fvar"&&Arg(0)==1:return 1;
@@ -260,7 +291,8 @@ internal sealed class SourceGroundNormals
                     return op switch
                     {
                         "="=>Flag(a==b),"<"=>Flag(a<b),"||"=>Flag(a!=0||b!=0),
-                        "!=" when MultiGap>0=>Flag(a!=b),"&&" when MultiGap>0=>Flag(a!=0&&b!=0),
+                        "!=" when Ordered||MultiGap>0=>Flag(a!=b),"&&" when Ordered||MultiGap>0=>Flag(a!=0&&b!=0),
+                        ">=" when Ordered=>Flag(a>=b),
                         "%"=>a%b,"+"=>a+b,"-"=>a-b,"*"=>a*b,"/"=>a/b,
                         _=>throw new ArgumentException("Unknown ground operator.")
                     };
@@ -312,6 +344,16 @@ internal sealed class SourceGroundNormals
 
     private static void Cursor(Move m,SourceActualNeutralFrame f)
     {
+        if(m.Ordered)
+        {
+            // Chronology and prior activations are verified against the
+            // directed ledger before either actor's action slot starts.
+            if(f.Attack is not {} cursor||f.Time<1||f.Time>m.Air.Duration||f.Animation!=m.Action||
+               f.AirTime!=f.Time||cursor.EntryFrame<0||cursor.Juggle!=m.Juggle||
+               cursor.SpritePriority!=m.Priority||!m.Sites.ContainsKey(cursor.HitDefSite))
+                throw new ArgumentException("Invalid ordered attack cursor.");
+            return;
+        }
         if(m.MultiGap>0)
         {
             var latest=m.Activations.Where(x=>x.Tick<f.Time).ToArray();
@@ -339,6 +381,12 @@ internal sealed class SourceGroundNormals
         CheckBank(zero,f,buffered);
         Cursor(m,f);
         var a=f.Attack!;
+        if(m.Ordered)
+        {
+            if(frozenTicks<0||(long)a.EntryFrame+f.Time+frozenTicks!=frame)
+                throw new ArgumentException("Ordered action clock drift.");
+            return;
+        }
         // The hit frame itself consumes the first WinMUGEN pause tick.
         // Until contact, and for a whiff, this action has no pause budget.
         var h=m.Hit.Payment;
@@ -353,7 +401,8 @@ internal sealed class SourceGroundNormals
     }
 
     internal bool Step(bool zero,ref SourceActualNeutralFrame f,int frame,int seat,float distance,
-        SourceRandomFrame random,List<SourceActualRequest> requests,int moveContact=0,bool guarded=false,bool buffered=false)
+        SourceRandomFrame random,List<SourceActualRequest> requests,int moveContact=0,bool guarded=false,bool buffered=false,
+        string posture="S",Action<int,string,int,int>? effect=null)
     {
         ArgumentNullException.ThrowIfNull(random);
         ArgumentNullException.ThrowIfNull(requests);
@@ -361,7 +410,8 @@ internal sealed class SourceGroundNormals
         CheckBank(zero,f,buffered);
         if(seat is not (0 or 1)||frame<0||!float.IsFinite(distance)||distance<=0||
            f.ContactFreeze!=0||moveContact<0||guarded&&moveContact==0||
-           m.MultiGap>0&&(moveContact!=0||guarded||buffered||distance<m.MultiGap))
+           m.MultiGap>0&&(moveContact!=0||guarded||buffered||distance<m.MultiGap)||
+           m.Ordered&&(buffered||posture is not("S" or "C")||effect==null))
             throw new ArgumentException("Unproved ground normal execution.");
         if(f.Time==0)
         {
@@ -375,12 +425,20 @@ internal sealed class SourceGroundNormals
         // return tick. Random in TriggerAll precedes the AnimElem test.
         foreach(var row in m.Rows.EnumerateArray())
         {
-            if(!m.Enabled(row,tick,previous,distance,random))continue;
+            if(!m.Enabled(row,tick,previous,distance,random,moveContact,guarded,posture))continue;
             int line=Int(row,"line");
             var p=row.GetProperty("effect");
             float Read(string key)=>m.Eval(p.GetProperty(key),tick,previous,distance,random);
             switch(Text(row,"kind"))
             {
+                case "width" when m.Ordered:
+                    effect!(line,"width",p.GetProperty("value")[0].GetInt32(),p.GetProperty("value")[1].GetInt32());
+                    break;
+                case "hitby" when m.Ordered:
+                    if(Text(p,"value")!="SCA"||Int(p,"time")!=1)
+                        throw new ArgumentException("Unlinked HitBy filter.");
+                    effect!(line,"hitby",7,Int(p,"time"));
+                    break;
                 case "velset":
                     if(Read(p.TryGetProperty("x",out _)?"x":"y")!=0)
                         throw new ArgumentException("Moving attack outside ground scope.");
@@ -399,7 +457,7 @@ internal sealed class SourceGroundNormals
                     requests.Add(new(seat,f.State,line,"sound",sample[0].GetInt32(),sample[1].GetInt32(),-1));
                     break;
                 case "hitdef":
-                    if(m.MultiGap>0)
+                    if(m.MultiGap>0||m.Ordered)
                     {
                         if(!m.Activations.Contains((line,tick)))
                             throw new ArgumentException("Unproved second ground activation.");
@@ -441,6 +499,8 @@ internal sealed class SourceGroundNormals
             120=>target.Animation is 120 or 121,
             130 or 131=>target.Animation is 130 or 131 or 150 or 151,
             140=>target.Animation is 140 or 141,
+            5001 when m.Ordered=>target.Animation is >=5000 and <=5017,
+            151 or 153 when m.Ordered=>target.Animation is 150 or 151,
             _=>false
         };
         if(!pose||target.Attack!=null||!Owner(!zero,target)||target.Facing!=-attacker.Facing||
@@ -453,18 +513,8 @@ internal sealed class SourceGroundNormals
             throw new ArgumentException("Unproved multi-HitDef whiff geometry.");
         var attack=m.Air.At(attacker.AirTime,true);
         var hurt=other.At(target.AirTime,false);
-        foreach(var a in attack)
-        foreach(var b in hurt)
-        {
-            if(a.Bottom<b.Top||b.Bottom<a.Top)continue;
-            var x=a.World(attacker);
-            var y=b.World(target);
-            if(x.Right>=y.Left&&y.Right>=x.Left)
-            {
-                if(m.MultiGap>0)throw new ArgumentException("Unproved multi-HitDef contact.");
-                return true;
-            }
-        }
-        return false;
+        if(!Overlap(attacker,target,attack,hurt))return false;
+        if(m.MultiGap>0)throw new ArgumentException("Unproved multi-HitDef contact.");
+        return true;
     }
 }

@@ -101,6 +101,8 @@ public sealed partial class SourceActualNeutralProgram
                 bool latestNormal=false;
                 if(Ground!=null)
                 {
+                    if(Ground.Moves.Identity==SourceGroundNormals.ExchangeDigest)
+                        Ground.Moves.ValidateSites(actor,target);
                     // Replace the legacy near/far terms exactly once per
                     // extended receipt. The just-queued hit has not paid yet.
                     if(Ground.Moves.MultiGap(x.Foreign,x.Duel!.OriginState)>0||
@@ -110,7 +112,7 @@ public sealed partial class SourceActualNeutralProgram
                     int prior=x.Match!.Clock.StartFrame-1,hits=0,blocks=0;
                     foreach(var item in x.Match.Normals!.Contacts)
                     {
-                        var h=Ground.Moves.Hit(!x.Foreign,item.State).Payment;
+                        var h=Ground.Moves.Receipt(!x.Foreign,item).Payment;
                         bool guard=item.Guarded;
                         if(guard)blocks++;else hits++;
                         if(item.Frame<=prior||item.Frame>x.LastContact||hits>x.Hits||blocks>x.Blocks||
@@ -125,7 +127,7 @@ public sealed partial class SourceActualNeutralProgram
                     }
                     foreach(var item in y.Match!.Normals!.Contacts)
                     {
-                        var h=Ground.Moves.Hit(x.Foreign,item.State).Payment;
+                        var h=Ground.Moves.Receipt(x.Foreign,item).Payment;
                         if(item.Frame==y.LastContact)latestNormal=true;
                         if(actor.Frame<=item.Frame+1)continue;
                         power+=item.Guarded?h.GuardReceivePower-other.GuardReceivePower:h.ReceivePower-other.ReceivePower;
@@ -156,7 +158,7 @@ public sealed partial class SourceActualNeutralProgram
             var d=defender.Duel!;
             if(SpecialGuard(defender) is {} guard)return guard.Payment;
             if(defender.Foreign&&d.OriginState==600&&Air!=null)return Air.AirHit;
-            if(Ground?.Incoming(defender.Foreign,d.OriginState) is {} hit)return hit.Payment;
+            if(Ground?.Incoming(defender.Foreign,d) is {} hit)return hit.Payment;
             return Contact.Hit(defender.Foreign,d.OriginPrevious,d.OriginState);
         }
     }
@@ -224,11 +226,12 @@ public sealed partial class SourceActualNeutralProgram
         {
             var cursor=d.Duel!;
             bool touched=d.LastContact>=attack.EntryFrame;
+            bool ordered=normal&&s.Ground!.Moves.Ordered(!d.Foreign,f.State);
             int contact=touched?host.Frame-d.LastContact-cursor.AttackPauseTicks:0;
             if(attack.EntryFrame<0||attack.EntryFrame>host.Punch!.LastPressFrame||
                 d.Control!=(normal?s.Ground!.Moves.Control(!d.Foreign,f.State,f.Time):!d.Foreign&&d.Match?.Clock.Phase is not(3 or 4)&&s.Contact.Owned(f.State).Control(f.Time))||
-                d.MoveContact!=contact||touched&&contact<=0||!touched&&d.Guarded||
-                attack.HitDefActive!=(attack.ActivatedFrame.HasValue&&!touched))
+                !ordered&&(d.MoveContact!=contact||touched&&contact<=0||!touched&&d.Guarded||
+                attack.HitDefActive!=(attack.ActivatedFrame.HasValue&&!touched)))
                 throw new ArgumentException("Invalid contact, cancellation or control window.");
             if(normal)s.Ground!.Moves.Validate(!d.Foreign,f,host.Frame,cursor.AttackPauseTicks,d.Guarded,BufferedNormal(f,d,attack.EntryFrame));
             else if(!d.Foreign)s.Contact.Owned(f.State).Validate(f,host.Frame);
@@ -255,10 +258,10 @@ public sealed partial class SourceActualNeutralProgram
         // A collision queues 5000, but its header clears the previous
         // velocity at the following action, not during collision itself.
         if(d.Reaction is {ActiveTicks:0} && (f.VelocityX!=d.Duel!.StruckVelocityX||
-            d.Duel.StruckState is not(0 or 5001)&&!(s.Ground?.Incoming(d.Foreign,d.Duel.OriginState)!=null&&
+            d.Duel.StruckState is not(0 or 5001)&&!(s.Ground?.Incoming(d.Foreign,d.Duel)!=null&&
                 d.Duel.StruckState is 120 or 130 or 131)||d.Duel.StruckState==0&&f.VelocityX!=0))
             throw new ArgumentException("Receiver entry velocity or prior state drift.");
-        var extended=s.SpecialGuard(d)??s.Ground?.Incoming(d.Foreign,d.Duel!.OriginState);
+        var extended=s.SpecialGuard(d)??s.Ground?.Incoming(d.Foreign,d.Duel!);
         if(d.Reaction is {} receipt&&extended!=null)s.Ground!.Receiver.Validate(d.Foreign,receipt,extended);
         else if(d.Reaction is {} rx&&!d.Foreign)
         {
@@ -329,7 +332,7 @@ public sealed partial class SourceActualNeutralProgram
         int dir=horizontal==InputBits.Right?f.Facing:horizontal==InputBits.Left?-f.Facing:0;
         bool posture=data.Guard!=null||data.GuardHit!=null;
         bool struckBack=data.Reaction!=null&&dir==-1&&!down&&host.LastDirection==-1&&
-            _session.Ground?.Incoming(data.Foreign,s.OriginState)?.GuardFlag=="l"&&s.StruckState is 120 or 130;
+            _session.Ground?.Incoming(data.Foreign,s)?.GuardFlag=="l"&&s.StruckState is 120 or 130;
         if(raw!=0&&!struckBack && (phase!=2||data.Match?.Lethal!=null||opponent.OwnedRound?.Match?.Lethal!=null||data.Reaction!=null||f.ContactFreeze>0||
             !punch&&dir==0||down&&dir!=-1||posture&&dir!=-1||
             !posture&&dir!=0&&(!data.Control&&data.Countdown==0||f.State is not (0 or 20))||
@@ -361,7 +364,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         // Standing walk or crouch release can preempt the remainder of
         // guard recovery once ctrl is on. Keep outgoing AIR through -1.
-        if(posture&&data.Control&&_session.Ground?.Incoming(data.Foreign,s.OriginState)!=null)
+        if(posture&&data.Control&&_session.Ground?.Incoming(data.Foreign,s)!=null)
         {
             bool leave=Posture(data)=="C"&&!down;
             bool walk=Posture(data)=="S"&&!down&&!data.InGuardDistance&&dir==-1;

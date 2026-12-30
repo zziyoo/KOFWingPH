@@ -91,8 +91,8 @@ public sealed partial class SourceActualNeutralProgram
             if(down&&map.TryGetValue("/$D,"+key,out var chord))output.Add(chord);
         }
 
-        internal SourceGroundHit? Incoming(bool foreign,int origin)=>
-            Moves.Supports(foreign,origin)?Moves.Hit(foreign,origin):null;
+        internal SourceGroundHit? Incoming(bool foreign,SourceDuelSeat origin)=>
+            Moves.Supports(foreign,origin.OriginState)?Moves.Hit(foreign,origin.OriginState,origin.OriginSite):null;
     }
 
     private SourceActualNeutralHostState? PrepareGround(SourceActualNeutralHostState h,
@@ -139,7 +139,8 @@ public sealed partial class SourceActualNeutralProgram
     private sealed partial class RoundPass
     {
         internal bool IsNormal(int state)=>Session?.Ground?.Moves.Supports(!Data.Foreign,state)==true;
-        private SourceGroundHit? GroundIncoming=>Session?.SpecialGuard(Data)??Session?.Ground?.Incoming(Data.Foreign,Data.Duel!.OriginState);
+        private SourceGroundHit? GroundIncoming=>Session?.SpecialGuard(Data)??Session?.Ground?.Incoming(Data.Foreign,Data.Duel!);
+        internal int ExtraFront {get;private set;}
         internal bool BeginGround(int line,ref SourceActualNeutralFrame f,List<SourceActualRequest> output)
         {
             if(Session?.Ground is not {} g||!g.Targets.TryGetValue((!Data.Foreign,line),out int target)||
@@ -186,7 +187,24 @@ public sealed partial class SourceActualNeutralProgram
                 if(g.Moves.MultiGap(own,f.State)>0&&(enemy.State!=0||enemy.Animation!=0||enemy.VelocityX!=0||
                    gap<g.Moves.MultiGap(own,f.State)||enemy.Attack!=null))
                     throw new ArgumentException("Unproved multihit stationary whiff peer.");
-                if(!g.Moves.Step(own,ref f,frame,seat,gap,random,output,Data.MoveContact,Data.Guarded,BufferedNormal(f,Data,f.Attack?.EntryFrame??frame)))
+                int state=f.State;
+                int firedEntry=f.Attack?.EntryFrame??frame;
+                void Apply(int line,string kind,int first,int second)
+                {
+                    if(kind=="width"&&first>0&&second==0)ExtraFront=first;
+                    else if(kind=="hitby"&&first==7&&second==1)
+                        m=m with{Normals=m.Normals! with{Filter=new(firedEntry,line,frame,first,second)}};
+                    else throw new ArgumentException("Unknown ground action effect.");
+                    // Foreign roots batch their requests. Use the same body
+                    // queue as HitDef, including when both fire in one slot.
+                    output.Add(new(seat,state,line,"aux"){Aux=new(kind,line,first,second,0,0)});
+                }
+                if(g.Moves.Ordered(own,state)&&(enemy.Attack!=null||peer().Match!.Jump!=null||
+                   peer().Match!.Special!.AllImmune!=0||peer().Match!.Special!.Recovery!=null||
+                   enemy.State is not (0 or 20 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153 or 5000 or 5001)))
+                    throw new ArgumentException("Unproved exchange opponent.");
+                if(!g.Moves.Step(own,ref f,frame,seat,gap,random,output,Data.MoveContact,Data.Guarded,
+                    BufferedNormal(f,Data,f.Attack?.EntryFrame??frame),Posture(peer()),Apply))
                 {
                     Data=Data with{Control=g.Moves.Control(own,f.State,f.Time),
                         MoveContact=Data.MoveContact>0?Data.MoveContact+1:0,

@@ -24,6 +24,25 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
+    // A miss has no throw release and cannot manufacture a get-up. Require a
+    // spent, returned cancel, the actual earlier paid exchange, a recovered
+    // receiver and no target. Direct misses and guard chains stay unlinked.
+    private static bool HasRecoveredMiss(SourceSpecialBody body,SourceActualNeutralHostState actor,
+        SourceActualNeutralHostState target)
+    {
+        var d=actor.OwnedRound!;
+        if(!d.Foreign||d.Cancels==0||d.Match?.Normals is not {Moves:SourceGroundNormals.ExchangeDigest} bank||
+           d.Match.Special is not {Relation:null,Bound:false,Attack:{
+               Contacts.Count:0,Available:false,Released:-1,Activated:>=0} miss}||
+           actor.Frame-miss.Entry<=body.Duration||actor.Root.State is not(0 or 20 or 200)||
+           target.Root is not {State:0,PreviousState:5001,VelocityX:0}||
+           target.OwnedRound is not {Control:true,Reaction:null,GuardHit:null,Duel.OriginSite:0} victim||
+           victim.Duel.OriginState!=miss.Origin)return false;
+        return bank.Contacts.LastOrDefault() is {Guarded:false,Site:null} last&&
+            last.State==miss.Origin&&last.Frame==d.LastContact&&last.Frame<miss.Entry&&
+            bank.Contacts.Any(c=>c.Site!=null&&!c.Guarded&&c.Frame<last.Frame);
+    }
+
     // A proved subset of the WinMUGEN matcher. Preserve the raw sequence
     // even when no direction can move the body (notably during hitpause).
     private SourceActualNeutralHostState PrepareSpecial(SourceActualNeutralHostState h,
@@ -80,8 +99,9 @@ public sealed partial class SourceActualNeutralProgram
             if(bank.Attack is {} prior)
             {
                 var forward=f.Facing==1?InputBits.Right:InputBits.Left;
-                if(prior.Released<0||!d.Control||!victim.Control||other.Root.State!=0||
-                    other.Root.PreviousState!=5120||raw!=forward&&raw!=InputBits.LightPunch)
+                bool released=prior.Released>=0&&other.Root.PreviousState==5120;
+                if(!d.Control||!victim.Control||other.Root.State!=0||raw!=forward&&raw!=InputBits.LightPunch||
+                   !released&&!HasRecoveredMiss(body,h,other))
                     throw new ArgumentException("Unlinked post-special input.");
             }
         }

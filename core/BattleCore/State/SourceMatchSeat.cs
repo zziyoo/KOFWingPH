@@ -24,11 +24,30 @@ public sealed record SourceMatchDefense(uint Final=0x3f800000,uint Fall=0x3f8000
 // Separate receipts permit overlapping sparks on a cancel.
 public readonly record struct SourceMatchSpark(int Action,int Birth,int Duration);
 
-public readonly record struct SourceNormalContact(int State,int Frame,bool Guarded);
+// An authored attack can replace its HitDef without re-entering the state.
+// Each contact belongs to one use of one site, even after the body retires.
+public readonly record struct SourceNormalSite(int Entry,int Line,int Activation);
+public readonly record struct SourceNormalFilter(int Entry,int Line,int Issued,int Mask,int Time);
+public readonly record struct SourceNormalContact(int State,int Frame,bool Guarded)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceNormalSite? Site {get;init;}
+}
 public sealed record SourceNormalBank(string Commands,string Moves,string Crouch,string? Button,
     string Posture,IReadOnlyList<SourceNormalContact> Contacts)
 {
     public IReadOnlyList<SourceNormalContact> Contacts {get;init;}=Array.AsReadOnly(Contacts.ToArray());
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceNormalFilter? Filter {get;init;}
+
+    // Target identity survives successive contacts while the defender
+    // remains in MoveType H. Each new physical entry starts a new epoch.
+    internal int Acquisition(int frame)
+    {
+        if(Moves!=SourceGroundNormals.ExchangeDigest||Contacts.LastOrDefault() is not {Site:{} last} hit||
+            hit.Frame!=frame)return frame;
+        return Contacts.First(c=>c.Site?.Entry==last.Entry).Frame;
+    }
 }
 
 public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint StartX,int StartFacing,

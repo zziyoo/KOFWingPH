@@ -4,9 +4,10 @@ using NewKOF.BattleCore.State;
 
 // Read native observations only after BattleSimulation has committed a step.
 // A and D in the Q80 wire are library identities, independent of attacker and seat.
-internal sealed class Native(string path, int z, bool zeroAttack, string key, int gap, string guard)
+internal sealed class Native(string path, int z, bool zeroAttack, string key, int gap, string guard,
+    string[]? observations = null, Func<int,int,int>? orderedSite = null, string? sequence = null)
 {
-    private readonly string[] _rows = File.ReadLines(Directory.Exists(path)
+    private readonly string[] _rows = observations ?? File.ReadLines(Directory.Exists(path)
         ? Path.Combine(path, $"{(zeroAttack ? "zero" : "kriz")}-{z}-{key}-{gap}-{guard}.log") : path)
         .Where(s => s.StartsWith("Q80 ", StringComparison.Ordinal)).ToArray();
     private readonly string _label = $"{(zeroAttack ? "zero" : "kriz")}-{z}-{key}-{gap}-{guard}";
@@ -14,6 +15,7 @@ internal sealed class Native(string path, int z, bool zeroAttack, string key, in
     private readonly List<SourceNormalContact>[] _receipts = [[], []];
     private readonly int[] _life = [1500,1200];
     private int _tick, _action, _activation = -1, _entry = -1, _contact = -1;
+    private int _site, _lastBodyTime;
     private long _draws;
     private bool _blocked;
     internal int Hits => _receipts.Sum(x => x.Count(r => !r.Guarded));
@@ -39,7 +41,19 @@ internal sealed class Native(string path, int z, bool zeroAttack, string key, in
         if (_tick >= _rows.Length)
             throw new InvalidDataException($"Q92 {_label} frame {_tick} native=EOF core={state.Frame}");
         bool owns = zeroAttack;
-        if (key == "series")
+        if (sequence != null)
+        {
+            int turn = _tick < 209 ? 0 : (_tick - 209) / 80;
+            owns = char.IsUpper(sequence[turn]);
+            if (_tick == 209 + turn * 80)
+            {
+                _source = owns ? z : 1 - z;
+                _activation = _entry = _contact = -1;
+                _blocked = false;
+                _lastBodyTime = _site = 0;
+            }
+        }
+        else if (key == "series")
         {
             int turn = _tick < 209 ? 0 : (_tick - 209) / 72;
             owns = turn % 2 == 0;
@@ -143,14 +157,22 @@ internal sealed class Native(string path, int z, bool zeroAttack, string key, in
             _action = I(src);
         }
         bool active = attacking && I("hitdef", 1) != 0 && I("hitdef", 2) != 0;
-        bool fire = active && _activation < 0;
-        if (fire) _activation = _tick;
+        int time = I(src, 1);
+        int next = !owns && attacking && orderedSite != null ? orderedSite(_action, time) : 0;
+        bool fire = next > 0 ? time != _lastBodyTime : active && _activation < 0;
+        _lastBodyTime = time;
+        if (fire)
+        {
+            _activation = _tick;
+            _site = next;
+        }
         bool contact = I(dst, 1) == 0 && I(dst) is 5000 or 5010 or 150 or 152;
         if (contact)
         {
             _contact = _tick;
             _blocked = I(dst) is 150 or 152;
-            _receipts[_source].Add(new(_action, _contact, _blocked));
+            _receipts[_source].Add(new(_action, _contact, _blocked)
+                { Site = _site == 0 ? null : new SourceNormalSite(_entry, _site, _activation) });
         }
         var source = state.Fighter(_source).SourceActualNeutralHost!.OwnedRound!;
         var contacts = source.Match!.Normals!.Contacts;
@@ -163,7 +185,8 @@ internal sealed class Native(string path, int z, bool zeroAttack, string key, in
             Check("attack entry", _entry, rootAttack.EntryFrame);
             Check("activation", _activation, rootAttack.ActivatedFrame ?? -1);
             // The native HitDef is still visible after the target was struck.
-            Check("available HitDef", active && _contact < 0, rootAttack.HitDefActive);
+            if (_site != 0) Check("authored HitDef line", _site, rootAttack.HitDefSite);
+            Check("available HitDef", active && (_contact < 0 || _site > 0 && _contact < _activation), rootAttack.HitDefActive);
         }
         int victimLife = I("life", owns ? 1 : 0);
         bool payment = _contact == _tick - 1 && _contact >= 0;
@@ -207,6 +230,6 @@ internal sealed class Native(string path, int z, bool zeroAttack, string key, in
     internal void Done()
     {
         Check("consumed rows", _rows.Length, _tick);
-        Check("probe duration", key == "series" ? 497 : 320, _tick);
+        Check("probe duration", sequence!=null?209+sequence.Length*80:key == "series" ? 497 : 320, _tick);
     }
 }

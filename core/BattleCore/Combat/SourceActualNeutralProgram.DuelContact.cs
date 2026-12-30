@@ -59,7 +59,9 @@ public sealed partial class SourceActualNeutralProgram
         if(src.State==600&&(!owned||air==null||gap<_match!.Jump.MinimumGap||target.Facing!=-src.Facing||
             !jump!.Connected&&(!air.HitDefActive||target.State!=0||target.Animation!=0||target.VelocityX!=0)))
             throw new ArgumentException("Unproved airborne collision.");
-        var normal=lib.Ground?.Incoming(owned,src.State);
+        bool ordered=lib.Ground?.Moves.Ordered(owned,src.State)==true;
+        var normal=lib.Ground?.Moves.Supports(owned,src.State)==true?
+            lib.Ground.Moves.Hit(owned,src.State,ordered?src.Attack!.HitDefSite:0):null;
         bool threat=src.State==600?gap<air!.GuardDistance:
             normal!=null?gap<lib.Ground!.Moves.GuardDistance(owned,src.State,src.Time):
             src.Attack!=null&&gap<geometry.GuardDistance(owned,src.Time,src.State);
@@ -91,20 +93,30 @@ public sealed partial class SourceActualNeutralProgram
             else
             {
                 if(!geometry.Contact(owned,src,target))return;
+                if(pass[i].Data.Match is {Normals.Moves:SourceGroundNormals.ExchangeDigest,
+                    Special.Attack:{Contacts.Count:0,Released:-1}})
+                    throw new ArgumentException("Unlinked follow-up contact after a missed cancel.");
                 h=geometry.Hit(owned,src.PreviousState,src.State);
             }
             site=activation.HitDefSite;
         }
         if(pass[0].Data.Hits+pass[1].Data.Hits+pass[0].Data.Blocks+pass[1].Data.Blocks>=(defender.Match?.ContactLimit??8))
             throw new ArgumentException("Ground contact count outside the verified domain.");
-        bool guarded=defender.Guard is {State:120 or 130 or 131} && defender.GuardReady && threat;
+        bool repeat=ordered&&pass[i].Data.LastContact>=activation!.EntryFrame&&
+            defender.Duel!.OriginState==src.State&&pass[i].Data.LastContact<activation.ActivatedFrame;
+        // char.go reasserts SCF_guard for a running guard state during
+        // update, even after the horizontal key is released in blockstun.
+        bool reblock=repeat&&defender.GuardHit is {Shake:0}&&target.State is 151 or 153;
+        bool guarded=defender.Guard is {State:120 or 130 or 131} && defender.GuardReady && threat||reblock;
         bool opened=guarded&&normal?.GuardFlag=="l"&&Posture(defender)!="C";
         if(opened)guarded=false;
-        var origin=defender.Duel! with{OriginState=src.State,OriginPrevious=src.PreviousState,StruckState=target.State,StruckVelocityX=target.VelocityX};
+        var origin=defender.Duel! with{OriginState=src.State,OriginSite=ordered?site:0,
+            OriginPrevious=src.PreviousState,StruckState=target.State,StruckVelocityX=target.VelocityX};
         if(guarded)
         {
-            var pose=defender.Guard!.Value;
-            var clock=normal!=null?
+            var pose=defender.Guard.GetValueOrDefault();
+            var clock=reblock?lib.OwnGuard.ReenterHit(defender.GuardHit!.Value,target.Facing,normal!):
+                normal!=null?
                 owned?lib.PeerGuard.EnterHit(pose,target.Facing,normal):lib.OwnGuard.EnterHit(pose,target.Facing,normal):
                 owned?lib.PeerGuard.EnterHit(pose,target.Facing,Bits(h.Velocity),h.Slide,h.GuardCtrlTime,h.GuardShake):
                 lib.OwnGuard.EnterHit(pose,target.Facing,Bits(h.Velocity),h.Slide,h.GuardCtrlTime,h.GuardShake);
@@ -113,7 +125,8 @@ public sealed partial class SourceActualNeutralProgram
         }
         else
         {
-            if(target.State!=0&&!opened && !(normal==null&&target.State==5001 && defender.Reaction!=null &&
+            bool rehit=repeat&&target.State==5001&&defender.Reaction is {Shake:0};
+            if(target.State!=0&&!opened&&!rehit && !(normal==null&&target.State==5001 && defender.Reaction!=null &&
                 pass[i].Data.LastContact<activation!.EntryFrame))
                 throw new ArgumentException("Unlinked interruption or guard release at contact.");
             roots[j]=target with{State=5000,PreviousState=target.State,Time=0};
@@ -147,8 +160,10 @@ public sealed partial class SourceActualNeutralProgram
         {
             var m=data.Match!;
             var n=m.Normals!;
+            var item=new SourceNormalContact(src.State,frame,guarded);
+            if(ordered)item=item with{Site=new(activation!.EntryFrame,site,activation.ActivatedFrame!.Value)};
             data=data with{Match=m with{Normals=n with{Contacts=Array.AsReadOnly<SourceNormalContact>(
-                [..n.Contacts,new(src.State,frame,guarded)])}}};
+                [..n.Contacts,item])}}};
             if(!guarded&&normal.EnvShakeTime!=0)
                 pass[i].Aux(src.State,site,"envshake",normal.EnvShakeTime,normal.EnvShakeFreq,normal.EnvShakeAmpl);
         }

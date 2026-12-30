@@ -236,7 +236,7 @@ public sealed partial class SourceActualNeutralProgram
                 var normal=m.Normals?.Contacts.SingleOrDefault(x=>x.Frame==spark.Birth);
                 if(normal is {State:>0} item)
                 {
-                    var h0=Ground!.Moves.Hit(!d.Foreign,item.State).Payment;
+                    var h0=Ground!.Moves.Receipt(!d.Foreign,item).Payment;
                     if(spark.Action!=(item.Guarded?h0.GuardSpark:h0.Spark))
                         throw new ArgumentException("Normal spark mismatch.");
                 }

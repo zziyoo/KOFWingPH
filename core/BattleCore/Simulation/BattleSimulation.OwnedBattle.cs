@@ -74,7 +74,8 @@ public sealed partial class BattleSimulation
         float x=BitConverter.UInt32BitsToSingle(a.Root.PositionX),y=BitConverter.UInt32BitsToSingle(b.Root.PositionX);
         var (capture,wallSeat)=SourceOwnedRound.GrappleGeometry(a,b);
         bool lethal=a.OwnedRound?.Match?.Lethal!=null||b.OwnedRound?.Match?.Lethal!=null;
-        int marginX=lethal||wallSeat==0?0:32, marginY=lethal||wallSeat==1?0:32;
+        int marginX=lethal||wallSeat==0?0:source.GroundInteriorMargin(a,b);
+        int marginY=lethal||wallSeat==1?0:source.GroundInteriorMargin(b,a);
         int minimum=source.SourceFront+(source.Foreign??source).SourceFront+(source.HasRoundSession?1:26);
         bool suppressed=source.HasCrossing&&(a.OwnedRound!.Duel!.Crossing?.NoPush==true||b.OwnedRound!.Duel!.Crossing?.NoPush==true);
         float gap=source.HasRoundSession?Math.Abs(y-x):y-x;

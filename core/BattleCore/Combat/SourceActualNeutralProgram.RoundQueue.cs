@@ -149,6 +149,8 @@ public sealed partial class SourceActualNeutralProgram
             if(slot.Helper==0)
             {
                 if(p.Data.Match?.Clock.Pause?.Actor(0).Frozen==true)continue;
+                if(roots[i].ContactFreeze==0&&p.Data.Match is {Normals.Filter:not null} m)
+                    p.Data=p.Data with{Match=m with{Normals=m.Normals with{Filter=null}}};
                 roots[i]=p.Data.Foreign ? p.ActRival(roots[i],roots[j],cmd[i]) :
                     ActRoot(roots[i],roots[j],cmd[i],i,frame,null,Foreign?.SourceFront??SourceFront,random,trace,battle:p);
                 if(p.Data.Match?.Capture!=null)
@@ -224,6 +226,15 @@ public sealed partial class SourceActualNeutralProgram
             }
         }
 
+        // Body separation precedes hit detection. Trading against a fresh
+        // opposing HitDef while the one-action filter is live is unlinked.
+        for(int i=0;i<2;i++)
+        {
+            if(pass[i].ExtraFront>0)
+                _session!.Ground!.Moves.ApplyWidth(ref roots[i],ref roots[1-i],pass[i].ExtraFront);
+            if(pass[i].Data.Match?.Normals?.Filter!=null&&roots[1-i].Attack!=null)
+                throw new ArgumentException("Unlinked attack against authored HitBy.");
+        }
         for(int i=0;i<2;i++)
         {
             int j=1-i;

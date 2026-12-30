@@ -9,6 +9,8 @@ namespace NewKOF.BattleCore.State;
 public sealed record SourceDuelSeat(int Facing,bool Down=false,int FrozenTicks=0,int AttackPauseTicks=0,
     int OriginState=0,int OriginPrevious=0,int StruckState=0,uint StruckVelocityX=0)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int OriginSite {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? RollOwner {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -44,11 +46,30 @@ public sealed partial record SourceOwnedRound
         var bank=Match?.Normals;
         bool normal=bank!=null&&f.State is >=210 and <500;
         bool free=bank!=null&&Guard==null&&SourceCrouch.IsPose(f.State);
-        if(bank!=null&&(bank.Commands!=SourceActualNeutralProgram.CommandsDigest||bank.Moves is not(SourceGroundNormals.Digest or SourceGroundNormals.MultiDigest)||
+        bool ordered=bank?.Moves==SourceGroundNormals.ExchangeDigest;
+        if(d.OriginSite<0||!ordered&&(d.OriginSite!=0||bank?.Filter!=null||bank?.Contacts?.Any(c=>c.Site!=null)==true))
+            throw new ArgumentException("Unowned normal site.");
+        if(bank!=null&&(bank.Commands!=SourceActualNeutralProgram.CommandsDigest||!ordered&&bank.Moves is not(SourceGroundNormals.Digest or SourceGroundNormals.MultiDigest)||
            bank.Crouch!=SourceCrouch.Digest||bank.Posture is not("C" or "S")||bank.Contacts==null||
            bank.Contacts.Count>Hits+Blocks||bank.Button is not(null or "a" or "b" or "x" or "y")||
            (bank.Button!=null)!=(normal&&f.Attack?.EntryFrame==n-1)))
             throw new ArgumentException("Invalid normal command or ownership.");
+        if(ordered)
+        {
+            if(Match!.Capture==null||bank!.Contacts.Count>Match.ContactLimit||
+                bank.Filter is {} filter&&(!Foreign||filter.Line<=0||filter.Mask!=7||filter.Time!=1||
+                filter.Entry<Match.Clock.StartFrame||filter.Issued<filter.Entry||filter.Issued>=n))
+                throw new ArgumentException("Unlinked exchange host.");
+            // Only distinct, ordered sites within the same physical command
+            // can contribute more than one contact. The library proves the
+            // reachable order, air clocks and budgets before the next step.
+            var paid=bank.Contacts.Where(r=>r.Site.HasValue).ToArray();
+            if(paid.Any(r=>!Foreign||r.Site!.Value.Entry<Match.Clock.StartFrame||
+                r.Site.Value.Entry>r.Site.Value.Activation||r.Site.Value.Activation>r.Frame||r.Site.Value.Line<=0)||
+                paid.Select(r=>(r.Site!.Value.Entry,r.Site.Value.Line)).Distinct().Count()!=paid.Length)
+                throw new ArgumentException("Duplicate or invalid normal site.");
+            extraContacts+=paid.Length-paid.Select(r=>r.Site!.Value.Entry).Distinct().Count();
+        }
         if(f==null||MixedOwner!=SourceActualNeutralProgram.SessionDigest||n<0||n>(Match?.FrameLimit??600)||
             f.Owner!=(Foreign?SourceActualNeutralProgram.ForeignReceiverOwner:SourceActualNeutralProgram.BattleDigest)||
             f.Facing!=d.Facing||f.Facing is not(-1 or 1)||f.Time<0||f.Time>n||f.AirTime<0||
@@ -157,7 +178,7 @@ public sealed partial record SourceOwnedRound
         SourceTargetIdentity Root(int id)=>new(id,0,0,id,RoundSerial:m.Clock.Number);
         if(s.Relation is {} link&&(link.AcquiredFrame<m.Clock.StartFrame||link.AcquiredFrame>=h.Frame||
            link.AcquiredFrame>LastContact||link!=new SourceTargetRelation(Root(seat),Root(1-seat),link.AcquiredFrame)||
-           link.AcquiredFrame!=LastContact&&
+           link.AcquiredFrame!=m.Normals.Acquisition(LastContact)&&
            !(s.Attack is {Origin:230,Contacts:[{Guarded:false}]}&&m.Normals.Contacts.LastOrDefault().Frame==link.AcquiredFrame||
              s.Attack is {Contacts:[{Guarded:true} first,{Guarded:true}]}&&first.Frame==link.AcquiredFrame)))
             throw new ArgumentException("Unproved special target relation.");

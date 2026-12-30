@@ -52,7 +52,7 @@ public sealed partial class SourceActualNeutralProgram
            victim.Match!.Special!.AllImmune!=0||victim.Match.FinalDefense!=Bits(1)||
            victim.Damage+(guard?h.Damage:lib.Throw.ThrowDamage)>=SourceLife)
             throw new ArgumentException("Unproved repeated payment, defense or lethal special.");
-        var origin=victim.Duel! with{OriginState=src.State,OriginPrevious=src.PreviousState,
+        var origin=victim.Duel! with{OriginState=src.State,OriginSite=0,OriginPrevious=src.PreviousState,
             StruckState=target.State,StruckVelocityX=target.VelocityX};
         var receiver=victim.Match;
         var other=receiver.Special!;

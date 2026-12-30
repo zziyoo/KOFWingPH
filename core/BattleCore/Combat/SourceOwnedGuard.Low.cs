@@ -169,8 +169,10 @@ public sealed partial class SourceOwnedGuard
             parts[3].Any(x => x is not ('0' or '1')))
             throw new ArgumentException("Invalid guard contact trace.");
         var pose = new SourceCommonGuardFrame(air, tick, parts[2], parts[2], air, tick, false);
-        if(air==150&&parts[2]=="S"&&tick is >=1 and <=60&&normal?.GuardFlag=="ha")
-            pose=pose with{State=130};
+        bool repeated=normal is {ControllerLine:>0,GuardFlag:"ma"}&&
+            (air==150&&parts[2]=="S"||air==151&&parts[2]=="C");
+        if(tick is >=1 and <=60&&(repeated||air==150&&parts[2]=="S"&&normal?.GuardFlag=="ha"))
+            pose=pose with{State=parts[2]=="S"?130:131};
         else ValidatePose(pose);
         var c = f.Reaction.Contact;
         var current = BeginGuardHit(pose, c.Facing, Orient(c.GroundHitVelocityX, c.Facing), c.SlideTime, c.CtrlTime, shake, normal);
@@ -236,10 +238,13 @@ public sealed partial class SourceOwnedGuard
     internal SourceGuardClockFrame ReenterHit(SourceGuardClockFrame prior,int facing,SourceGroundHit hit)
     {
         var r=prior.Reaction;
-        if(r.State!=151||r.Animation!=150||r.Posture!="S"||prior.Shake!=0||hit.GuardFlag!="ha")
+        bool low=r.State==153&&r.Animation==151&&r.Posture=="C";
+        bool high=r.State==151&&r.Animation==150&&r.Posture=="S";
+        if(prior.Shake!=0||!(high&&hit.GuardFlag=="ha"||
+            (high||low)&&hit.GuardFlag=="ma"&&hit.ControllerLine>0))
             throw new ArgumentException("Unproved chained guard.");
         var h=hit.Payment;
-        return BeginGuardHit(new(130,r.ControlTick,"S","S",r.Animation,r.ControlTick,false),
+        return BeginGuardHit(new(low?131:130,r.ControlTick,r.Posture,r.Posture,r.Animation,r.ControlTick,false),
             facing,BitConverter.SingleToUInt32Bits(h.Velocity),h.Slide,h.GuardCtrlTime,h.GuardShake,hit);
     }
 

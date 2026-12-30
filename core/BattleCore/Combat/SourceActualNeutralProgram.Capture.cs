@@ -233,7 +233,7 @@ public sealed partial class SourceActualNeutralProgram
         // The HitDef omits hit times. Ikemen's default air_hittime (20)
         // is inherited by ground_hittime and includes the acquisition tick.
         pass[j].Data=other with{Control=false,Received=other.Received+1,
-            Duel=other.Duel! with{OriginState=src.State,OriginPrevious=src.PreviousState,
+            Duel=other.Duel! with{OriginState=src.State,OriginSite=0,OriginPrevious=src.PreviousState,
                 StruckState=target.State,StruckVelocityX=target.VelocityX},
             Match=receiver with{Special=b with{StateOwner=i,Hit=21,GuardSite=0}}};
     }

@@ -5,9 +5,9 @@ using NewKOF.BattleCore.State;
 
 // Only read the native trace after the corresponding Core step has committed.
 // A is Zero, D is Krizalid. The command and result never feed back into Step.
-internal sealed class Native(string path, int z)
+internal sealed class Native(string path, int z, string[]? observations = null)
 {
-    private readonly string[] _rows = File.ReadLines(path)
+    private readonly string[] _rows = observations ?? File.ReadLines(path)
         .Where(line => line.StartsWith("Q80 ", StringComparison.Ordinal)).ToArray();
     private readonly string _case = Path.GetFileNameWithoutExtension(path);
     private int _tick;

@@ -24,7 +24,7 @@ public sealed partial class SourceActualNeutralProgram
         void CheckTarget(SourceOwnedRound round,SourceSpecialBank actor,SourceActualNeutralFrame target)
         {
             SourceTargetIdentity Id(int seat)=>new(seat,0,0,seat,RoundSerial:round.Match!.Clock.Number);
-            int acquired=round.LastContact;
+            int acquired=round.Match!.Normals!.Acquisition(round.LastContact);
             // addTarget keeps an already held entity. A cancel can inherit
             // the normal's acquisition, as can a guard interrupted mid-slide.
             if(actor.Attack is {Contacts.Count:>0} receipt)
@@ -62,7 +62,7 @@ public sealed partial class SourceActualNeutralProgram
             if(command.Started<0||command.Edge!=command.Started+3||command.Edge>=frame||
                command.Edge>entry||entry-command.Edge>body.Window||
                command.Buffer!=(buffered?Math.Max(0,3-(frame-entry)):Math.Max(0,2-(frame-entry)))||
-               (b.Attack?.Released is >=0&&t.State==0&&t.PreviousState==5120?
+               (b.Attack?.Released is >=0&&t.State==0&&t.PreviousState==5120||HasRecoveredMiss(body,owner,other)?
                    command.Raw!=0&&command.Raw!=InputBits.LightPunch&&command.Raw!=(f.Facing==1?InputBits.Right:InputBits.Left):
                    command.Raw!=(command.Edge==frame-1?InputBits.LightKick:InputBits.None))||
                buffered&&(b.Attack?.Origin??f.State)!=230)

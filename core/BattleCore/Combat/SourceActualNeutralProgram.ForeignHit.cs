@@ -76,7 +76,7 @@ public sealed partial class SourceActualNeutralProgram
             f.Power is < 0 or > 3000 || !SourceFloat32.Finite(f.PositionX) || frame <= rx.ActiveTicks)
             throw new ArgumentException("Unproved mixed receiver root.");
         var ground=attacker._session?.Ground;
-        var hit=origin==null?null:ground?.Incoming(true,origin.OriginState);
+        var hit=origin==null?null:ground?.Incoming(true,origin);
         if(hit==null)ValidateForeignHit(rx, attacker, f.Facing, origin);
         else ground!.Receiver.Validate(true,rx,hit);
         var r = rx.Reaction;
