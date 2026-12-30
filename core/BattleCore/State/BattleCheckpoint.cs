@@ -108,6 +108,7 @@ public static partial class BattleCheckpoint
     public static byte[] Write(BattleState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if(state.SourceAdmittedRoute is not null)return SourceAdmittedRouteHostState.WriteCheckpoint(state);
         state.RequireExclusiveSequence();
         state.ValidateActualNeutralHost();
         state.NormalThrow?.Validate(state);
@@ -129,6 +130,7 @@ public static partial class BattleCheckpoint
         Simulation.NormalThrowProgram? normal = null)
     {
         var tree = JsonNode.Parse(bytes) ?? throw new JsonException("Empty battle checkpoint.");
+        if((string?)tree["RootSchema"]==SourceAdmittedRouteHostState.Schema)throw new JsonException("Admitted route checkpoint requires an explicit source package and trusted root.");
         // The two untagged branches used overlapping format ranges. Never guess
         // their meaning from the magnitude. Check the base version independently.
         bool tagged = tree.AsObject().ContainsKey("RootSchema");

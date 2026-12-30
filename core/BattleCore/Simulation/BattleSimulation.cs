@@ -71,6 +71,7 @@ public sealed partial class BattleSimulation
 
     internal BattleState InitializeNativeRootRound(BattleState state,BattleState? previous=null,SourceObjectPlan? previousPlan=null,int carryMask=0)
     {
+        if(_admittedRouteProgram!=null||state.SourceAdmittedRoute!=null)throw new ArgumentException("Admitted route cannot enter ordinary round initialization.");
         state=InitializeSourceRandom(state,previous);
         state=InitializeSourceGameTime(state);
         if(_sourceObjects?.HasNativeRootIntegers!=true || state.SourceObjects is not null)return state;
@@ -449,6 +450,8 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if(_admittedRouteProgram is not null)return StepAdmittedRoute(state,input);
+        if(state.SourceAdmittedRoute is not null)throw new ArgumentException("Admitted route checkpoint requires its exclusive source host.");
         if(_rugalOwned is not null)return StepRugalOwned(state,input);
         if(state.Fighters.Any(f=>f.SourceRugalOwnedHost is not null))
             throw new ArgumentException("Source Rugal checkpoint requires its exclusive proven host.");

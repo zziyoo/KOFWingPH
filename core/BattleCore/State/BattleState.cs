@@ -12,6 +12,8 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceAdmittedRouteHostState? SourceAdmittedRoute {get;init;}
     public Simulation.RootThrowRound? RootThrow { get; init; }
     public Simulation.ImportedThrowRound? ImportedThrow { get; init; }
     public Simulation.NormalThrowRound? NormalThrow { get; internal init; }

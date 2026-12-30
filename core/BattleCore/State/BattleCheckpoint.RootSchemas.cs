@@ -270,6 +270,7 @@ public static partial class BattleCheckpoint
     // the legacy writer for new saves or changing production session state.
     internal static byte[] WriteHistorical(BattleState state)
     {
+        if(state.SourceAdmittedRoute is not null)throw new ArgumentException("No historical encoding for admitted source route.");
         var encoded = Write(state);
         var current = Capture(state);
         return current.RootSchema == null ? encoded :
