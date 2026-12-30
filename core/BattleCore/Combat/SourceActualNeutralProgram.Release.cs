@@ -119,9 +119,12 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(keys=="~F,B,F,x")
             {
-                if(Math.Min(edge.Forward,edge.Back)>=0 && frame-Math.Min(edge.Forward,edge.Back)<=window+1 &&
-                   !FreshRelease(chain,edge,frame))
-                    throw new ArgumentException("Unresolved opposing direction in command window.");
+                if(Math.Min(edge.Forward,edge.Back)>=0 && frame-Math.Min(edge.Forward,edge.Back)<=window+1)
+                {
+                    if(!FreshRelease(chain,edge,frame,out bool complete))
+                        throw new ArgumentException("Unresolved opposing direction in command window.");
+                    if(complete)matched=name;
+                }
                 continue;
             }
             if(delay<window && keys==(advance?"/F,x":"/B,x"))matched=name;

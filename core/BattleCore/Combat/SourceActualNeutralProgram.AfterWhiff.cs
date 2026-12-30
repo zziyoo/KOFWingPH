@@ -20,7 +20,7 @@ public sealed partial class SourceActualNeutralProgram
         return (a,b);
     }
 
-    // One fresh Forward edge, held through the sample preceding X.
+    // Forward on the last walk sample, including a proved return from Back.
     // ReleaseEdge still checks velocity, opposing directions and the CMD window.
     internal bool IsWhiffPress(SourceActualNeutralHostState host)=>HasAfterWhiff && HasQuietSource &&
         host.PublicRound?.Cast?.Chain?.Sequence is
@@ -65,15 +65,24 @@ public sealed partial class SourceActualNeutralProgram
         int n=stop-walk.Start;
         var stride=_walk.StandMotion(_walk.ForwardBits);
         uint x=miss.AttackerX,y=miss.DefenderX;
-        uint dx=a.Facing==1?stride.LocalDisplacementX:SourceFloat32.Negate(stride.LocalDisplacementX);
-        int air=0;
-        if(n<0 || n>MaxWhiffSteps || actor.LastBackFrame>=miss.Frame ||
-           (n==0?actor.LastForwardFrame>=miss.Frame:actor.LastForwardFrame!=stop-1))
+        int air=0,animation=0;
+        if(n<0 || n>MaxWhiffSteps ||
+           (walk.Reverse is int away
+              ? !HasReentry || !s.CanReenter || before!=0 || away!=walk.Start+1 ||
+                actor.LastBackFrame!=away || n is not (2 or 3)
+              : actor.LastBackFrame>=miss.Frame) ||
+           (n==0?actor.LastForwardFrame>=miss.Frame:actor.LastForwardFrame!=walk.LatestForward(stop)))
             throw new ArgumentException("Unverified walk edges.");
         for(int i=0;i<n;i++)
         {
-            x=SourceFloat32.Add(x,dx);
-            air=1+(air>=Duration(20)?_walk.LoopStartTick(20)??0:air);
+            bool back=walk.Start+i==walk.Reverse;
+            int next=back?21:20;
+            if(next!=animation)air=0;
+            animation=next;
+            stride=_walk.StandMotion(back?_walk.BackBits:_walk.ForwardBits);
+            var displacement=stride.LocalDisplacementX;
+            x=SourceFloat32.Add(x,a.Facing==1?displacement:SourceFloat32.Negate(displacement));
+            air=1+(air>=Duration(animation)?_walk.LoopStartTick(animation)??0:air);
         }
         if((F(y)-F(x))*a.Facing<=_frontSum)
             throw new ArgumentException("Unproved push on renewed approach.");
@@ -88,10 +97,14 @@ public sealed partial class SourceActualNeutralProgram
                actor.Punch is not {Held:false} p || p.LastPressFrame!=miss.Frame ||
                (n==0 ? actor.LastDirection!=0 || a.State!=0 || a.PreviousState!=miss.State ||
                   a.Time!=now-miss.Frame-Duration(miss.State) || a.VelocityX!=0 :
-                  actor.LastDirection!=1 || a.State!=20 || a.PreviousState!=0 || a.Time!=n ||
-                  a.Animation!=20 || a.AirTime!=air || a.VelocityX!=stride.VelocityAfterX))
+                  actor.LastDirection!=(animation==21?-1:1) || a.State!=20 || a.PreviousState!=0 || a.Time!=n ||
+                  a.Animation!=animation || a.AirTime!=air || a.VelocityX!=stride.VelocityAfterX))
                 throw new ArgumentException("Invalid approach after miss.");
-            if(key==forward && n<MaxWhiffSteps)return walk;
+            if(walk.Reverse==null && n==1 && key==(a.Facing==1?InputBits.Left:InputBits.Right) &&
+               HasReentry && s.CanReenter && before==0 && actor.PublicRound?.Cast?.Chain is {} chain &&
+               ConsumedPrefix(chain,actor.LastBackFrame,walk.Start,out _))
+                return walk with{Reverse=now};
+            if(key==forward && n<MaxWhiffSteps && (walk.Reverse==null || n==2))return walk;
             if(n==0 || key!=InputBits.LightPunch || !IsWhiffPress(actor))
                 throw new ArgumentException("Unproved follow-up to miss.");
             var body=AtDistance((F(y)-F(x))*a.Facing,peer);
@@ -105,7 +118,8 @@ public sealed partial class SourceActualNeutralProgram
         if(key!=0 || actor.LastDirection!=0 || n==0 || last.RecoveringFrom!=null ||
            last.Frame!=stop || last.Attacker!=miss.Attacker || last.AttackerX!=x ||
            last.DefenderX!=y || last.IdleAirTime!=idle ||
-           last.Motion!=new SourceWalkRelease(stop-1,actor.LastBackFrame,n,stride.VelocityAfterX,null))
+           last.Motion!=new SourceWalkRelease(stop-1,actor.LastBackFrame,n,stride.VelocityAfterX,
+               walk.Reverse==null?null:_cast!.Command))
             throw new ArgumentException("Lost independent selection.");
         var hit=d.Hit??d.Session?.ElementAtOrDefault(before);
         if(hit!=null)

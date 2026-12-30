@@ -83,7 +83,7 @@ def profiles(args):
     return standing,result,friction,f32(float(mul[2][0][1][1]))
 
 
-def verify_route(name,seat,rows,ev,root,pos,standing,profiles,friction,slide_factor,*,approach=None):
+def verify_route(name,seat,rows,ev,root,pos,standing,profiles,friction,slide_factor,*,approach=None,turn=None,stock=0):
     tracks,fronts,threshold,speed,drag,_=standing
     owner,peer=56+seat,57-seat
     wall=name in WALL
@@ -92,10 +92,11 @@ def verify_route(name,seat,rows,ev,root,pos,standing,profiles,friction,slide_fac
     second=start+steps
     idle_start=777 if wall else 493
     x,z=pos(first-1,0),pos(first-1,1)
-    initial=(16,927,163) if wall else (0,950,150)
+    initial=(16,927,163) if wall else (stock,950,150)
     expected=[]
     for tick in range(first,940):
         key=128 if tick in (first,second) else 8>>seat if start<=tick<second else 0
+        if turn and tick==start+1:key=4<<seat
         require(ev['STEP',tick][0].split()[:2]==[str(key),'0'],'physical input')
     for button in (first,second):
         if button==second:
@@ -103,9 +104,11 @@ def verify_route(name,seat,rows,ev,root,pos,standing,profiles,friction,slide_fac
                 if name=='early':
                     require(root(t,0)[:3]==['0','200','1'] and pos(t,0)==x,'still in attack at scan')
                     continue
-                x=f32(x+speed)
-                require(root(t,0)[:5]==['20','0',str(t-start+1),'20','true'] and
-                        pos(t,0)==x and root(t,0)[6]==bits(speed*drag) and pos(t,1)==z,'fresh stride')
+                reverse=turn and t==start+1
+                step=turn if reverse else speed
+                x=f32(x+step)
+                require(root(t,0)[:5]==['20','0',str(t-start+1),'21' if reverse else '20','true'] and
+                        pos(t,0)==x and root(t,0)[6]==bits(step*drag) and pos(t,1)==z,'fresh stride')
             if name!='early':
                 before=root(button-1,0)
                 tail=f'{before[5]}/{before[6]}/false/false'
@@ -114,8 +117,9 @@ def verify_route(name,seat,rows,ev,root,pos,standing,profiles,friction,slide_fac
                 require(order==['BRAKE','NEG','CHOICE','ENTER'] and
                         ev['BRAKE',button]==[f'{owner}/20/0/{steps}/{tail}'] and
                         ev['NEG',button]==[f'{owner}/0/20/0/{tail}'],'brake before -1')
-            require(ev['BUFFER',button]==[f'{owner}/x'] and
-                    set(ev['READ',button])=={f'{owner}/x'},'old command carried')
+            if not turn:
+                require(ev['BUFFER',button]==[f'{owner}/x'] and
+                        set(ev['READ',button])=={f'{owner}/x'},'old command carried')
         distance=int(f32(z-x)-sum(fronts))
         state=205 if distance<threshold else 200
         require(ev['BODY',button]==[f'{owner}/{distance}'] and

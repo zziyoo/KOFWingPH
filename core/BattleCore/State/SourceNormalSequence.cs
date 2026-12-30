@@ -30,7 +30,14 @@ public sealed record SourceWallWalk(int Chord,int Start=-1,int Stop=-1,int Back=
 }
 
 /// <summary>New Forward edge and the X that ends that walk after an unconnected normal.</summary>
-public sealed record SourceWhiffWalk(int Start,int Press=-1);
+public sealed record SourceWhiffWalk(int Start,int Press=-1)
+{
+    // Observed Back edge. Its subsequent Forward and X are never implied.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public int? Reverse {get;init;}
+
+    internal int LatestForward(int stop)=>Reverse==stop-1?stop-2:stop-1;
+}
 
 public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBodyPush? Push=null)
 {
@@ -105,6 +112,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanAfterWhiff {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanBufferRestart {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanReenter {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceWhiffWalk? WhiffWalk {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -151,9 +160,14 @@ public sealed partial record SourceRecast
            (walk.Press<0?walk.Start<=Sequence.Last.Frame:
               walk.Press<=walk.Start || walk.Press!=Sequence.Last.Frame || Sequence.Last.Earlier==null)))
             throw new ArgumentException("Unbound walk after a miss.");
+        if(Sequence.CanReenter && !Sequence.CanBufferRestart ||
+           Sequence.WhiffWalk is {Reverse:int away} turned &&
+              (!Sequence.CanReenter || Sequence.Wall!=null || away!=turned.Start+1 ||
+               away>=h.Frame || (turned.Press<0?h.Frame>away+2:turned.Press!=away+2)))
+            throw new ArgumentException("Unbound command reversal.");
         if(Sequence.CanBufferRestart && Sequence is {Wall:null,WhiffWalk:{} renewed} && h.QuietSource &&
-           (Attempt==null || h.LastBackFrame!=Attempt.Turn-1 ||
-            h.LastForwardFrame!=(renewed.Press<0?h.Frame:renewed.Press)-1))
+           (Attempt==null || h.LastBackFrame!=(renewed.Reverse??Attempt.Turn-1) ||
+            h.LastForwardFrame!=renewed.LatestForward(renewed.Press<0?h.Frame:renewed.Press)))
             throw new ArgumentException("Changed consumed input.");
         if(Sequence.CanBufferRestart && !Sequence.CanAfterWhiff ||
            Sequence.CanAfterWhiff && !Sequence.CanReactionWhiff ||

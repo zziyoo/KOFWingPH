@@ -388,6 +388,7 @@ public sealed partial class SourceActualNeutralProgram
         var owned=HasOwnedRoot && battle==null ? new OwnedPass(this,f,enemy,ownedOpponent,seat,frame,trace) : null;
         var body=this;
         int lastSite=0;
+        bool reentryTest=false;
         var bank=f.Variables.ToArray();f=f with{Variables=Array.AsReadOnly(bank)};
         object Eval(JsonElement e)
         {
@@ -507,6 +508,8 @@ public sealed partial class SourceActualNeutralProgram
                     string command=a[1].GetProperty("value").GetString()!;
                     bool present=input.Contains(command);
                     if(present && command==AttackEdge)launch?.ReadButton(seat);
+                    if(present && HasReentry && HasQuietSource && command==_cast?.Command &&
+                       f.Power==CastPower-1000 && f.Power<1000)reentryTest=true;
                     return Flag(present==(key=="="));
                 }
                 // Native CNS c.block uses eager boolean operators. Only
@@ -518,6 +521,11 @@ public sealed partial class SourceActualNeutralProgram
                 return key switch{"<"=>Flag(l<r),">"=>Flag(l>r),"<="=>Flag(l<=r),">="=>Flag(l>=r),
                     "%"=>r!=0&&l==MathF.Truncate(l)&&r==MathF.Truncate(r)?l%r:throw new ArgumentException("Unproved modulo."),
                     "/" when cast!=null && r!=0=>l/r,
+                    // Both ordered -1 candidates eagerly evaluate the life
+                    // ratio after reading the same newly recognized command.
+                    "/" when reentryTest && r>0 &&
+                        a[0].GetProperty("value").GetString()=="lifemax" &&
+                        a[1].GetProperty("value").GetString()=="life"=>l/r,
                     "+"=>l+r,"-"=>l-r,"*"=>l*r,_=>throw new ArgumentException("Reached unsupported source arithmetic.")};
             }
             if(kind=="legacy-animelem"&&f.Animation==body.AttackState&&HasNormalAttack)
@@ -552,7 +560,9 @@ public sealed partial class SourceActualNeutralProgram
                 trace.sites++;lastSite=c.GetProperty("line").GetInt32();
                 owned?.ObserveSite(state);
                 if(f.ContactFreeze>0&&!c.GetProperty("ignoreHitPause").GetBoolean())continue;
+                reentryTest=false;
                 if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
+                reentryTest=false;
                 if(battle==null && (c.GetProperty("persistent").GetInt32()!=1||!HasQuietSource&&owned==null&&c.GetProperty("ignoreHitPause").GetBoolean()))throw new ArgumentException("Reached excluded controller modifier.");
                 var kind=c.GetProperty("kind").GetString();var effect=c.GetProperty("effect");
                 if(entry!=null && state==-2 && lastSite==entry.Body.NoBarSite && kind=="assertspecial")

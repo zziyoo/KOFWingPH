@@ -22,6 +22,27 @@ public sealed partial class SourceActualNeutralProgram
         return (a,b);
     }
 
+    internal bool HasReentry {get;private set;}
+
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseReentrySession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] recast,byte[] close,byte[] release,byte[] launch,
+            byte[] routes,byte[] exit,byte[] low,byte[] system,byte[] retreat,byte[] air,byte[] choices,
+            byte[] reply,byte[] intercept,byte[] reaction,int initialPower)
+    {
+        // With full remaining stock the previous command starts a second
+        // cast. That is a different chronology, with no missed normal.
+        if(initialPower is not (1000 or 1999))throw new ArgumentException("Unsupported pre-miss stock.");
+        var (a,b)=ParseBufferRestartSession(pair,subject,peer,cast,recovery,session,commands,
+            recast,close,release,launch,routes,exit,low,system,retreat,air,choices,reply,intercept,reaction);
+        foreach(var program in new[]{a,b,a._closeVariant!,b._closeVariant!})
+        {
+            program.HasReentry=true;
+            program.CastPower=initialPower;
+        }
+        return (a,b);
+    }
+
     // Only the empty ordinary-contact history may restart here. ValidateRetry
     // already ties the first attempt to its physical walk and original power.
     private bool ConsumedPrefix(SourceRecast? chain,int back,int start,out SourceReleaseClock clock)
@@ -53,6 +74,16 @@ public sealed partial class SourceActualNeutralProgram
     internal bool ClearedForwardTap(SourceActualNeutralHostState actor)
     {
         var chain=actor.PublicRound?.Cast?.Chain;
+        if(HasReentry && chain?.Sequence?.WhiffWalk is {Reverse:int back,Press:-1} walk)
+        {
+            if(back!=walk.Start+1 || actor.Frame!=back+1 || actor.LastForwardFrame!=walk.Start ||
+               actor.LastBackFrame!=back || actor.LastDirection!=-1 || chain.Attempt==null ||
+               !ConsumedPrefix(chain,chain.Attempt.Turn-1,walk.Start,out _))return false;
+            var pending=SourceDoubleTapClock.Begin(ForwardTapWindow,walk.Start);
+            pending=pending.Advance(back,false,true,out _);
+            pending.Advance(actor.Frame,true,false,out bool tapped);
+            return !tapped;
+        }
         if(!ConsumedPrefix(chain,actor.LastBackFrame,actor.Frame,out _) ||
            actor.LastForwardFrame!=chain!.Attempt!.Turn || actor.LastDirection!=0)return false;
         var tap=SourceDoubleTapClock.Begin(ForwardTapWindow,actor.LastForwardFrame);
@@ -64,16 +95,20 @@ public sealed partial class SourceActualNeutralProgram
         return true;
     }
 
-    private bool FreshRelease(SourceRecast? chain,SourceWalkRelease edge,int frame)
+    private bool FreshRelease(SourceRecast? chain,SourceWalkRelease edge,int frame,out bool matched)
     {
+        matched=false;
         if(chain?.Sequence?.WhiffWalk is not {} walk || walk.Press!=-1 && walk.Press!=frame ||
            edge.Forward!=frame-1 || edge.Time!=frame-walk.Start || edge.Time is <1 or >MaxWhiffSteps ||
-           !ConsumedPrefix(chain,edge.Back,walk.Start,out var clock))return false;
+           chain.Attempt==null || !ConsumedPrefix(chain,chain.Attempt.Turn-1,walk.Start,out var clock) ||
+           edge.Back!=(walk.Reverse??chain.Attempt.Turn-1) ||
+           walk.Reverse is int back && (!HasReentry || back!=walk.Start+1 || frame!=back+2))return false;
         for(int t=clock.Next;t<=frame;t++)
         {
-            var key=t==frame?InputBits.LightPunch:t>=walk.Start?InputBits.Right:InputBits.None;
-            clock=clock.Advance(t,key,out bool complete);
-            if(complete)return false;
+            var key=t==frame?InputBits.LightPunch:t==walk.Reverse?InputBits.Left:
+                t>=walk.Start?InputBits.Right:InputBits.None;
+            clock=clock.Advance(t,key,out matched);
+            if(matched!=(t==frame && walk.Reverse!=null))return false;
         }
         return true;
     }

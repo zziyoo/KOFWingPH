@@ -18,7 +18,7 @@ TIMERS=(
 )
 HOST=(
     ('use the held back timestamp alone','restart',518,'Release',
-     '!FreshRelease(chain,edge,frame)','true'),
+     '!FreshRelease(chain,edge,frame,out bool complete)','!FreshRelease(chain,edge,frame,out bool complete) || edge.Time>0'),
     ('ignore the consumed button on FF','earliest',503,'BufferRestart',
      't==actor.Frame,t==chain.Ready','t==actor.Frame,false'),
     ('charge an extra approach step','miss',518,'BufferRestart',
