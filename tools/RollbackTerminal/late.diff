@@ -1,0 +1,32 @@
+--- a/scripts/Netplay/FriendRoom.cs
++++ b/scripts/Netplay/FriendRoom.cs
+@@ -348,4 +348,9 @@
+         {
+             int frame = _session.NextFrame;
++            // Isolated headless demo only. Poll and Repair continue until the partial
++            // response has actually been queued. Do not fabricate a frame or a hash.
++            if (Demo && _round == 1 && frame == 1149 && _trace is { Sent1148: false } &&
++                Arg("--net-ip") == "127.0.0.1" && System.Environment.GetEnvironmentVariable("L9_LATE_SEAT") == Seat.ToString())
++                break;
+             if (frame % 30 == 0) _keys!.RefreshDevices();
+             int target = frame + _local.Delay;
+@@ -420,4 +425,6 @@
+         ulong hash = confirmation.Hash;
+         if (Fault == "hash" && confirmation.Frame == 48) hash ^= 1;
++        if (Demo && _round == 1 && confirmation.Frame == 1149 && Arg("--net-ip") == "127.0.0.1" &&
++            System.Environment.GetEnvironmentVariable("L9_BAD_END_SEAT") == Seat.ToString()) hash ^= 1;
+         _trace?.BeforeHashSend();
+         _link!.Send(new(DuelOp.Hash, _round, confirmation.Frame, hash));
+--- a/scripts/Netplay/FriendRoom.Trace.cs
++++ b/scripts/Netplay/FriendRoom.Trace.cs
+@@ -59,7 +59,10 @@
+         // Stopwatch uses a shared QPC epoch for the two Windows loopback processes.
+         // Godot time is process-relative, and is also the clock used by Repair.
++        public bool Sent1148 { get; private set; }
+         public void Wire(bool send, int channel, DuelPacket packet)
+         {
+             long qpc = Stopwatch.GetTimestamp();
++            if (send && packet.Round == 1 && packet.Op == DuelOp.HashCopy && packet.Frame == 1148)
++                Sent1148 = true;
+             _wire.WriteLine(FormattableString.Invariant(
+                 $"{++_seq},{qpc},{Godot.Time.GetTicksUsec()},{(send ? "tx" : "rx")},{channel},{packet.Round},{packet.Op},{packet.Frame},{packet.Value:X16}"));
