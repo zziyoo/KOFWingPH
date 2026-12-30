@@ -42,9 +42,9 @@ internal sealed class Q258CrouchSuite
         var wrong=b[11].ToArray();wrong[0]^=1;
         Refuse(()=>SourceTerryPairCrouchProgram.Parse(b[0],b[1],b[10],wrong,b[13]),"unreviewed standing source");
     }
-    public (SourceTerryJumpPose Jump,SourceTerryJumpPose Peer) Run(string route,int jumper,InputBits[] physical){
+    public (SourceTerryJumpPose Jump,SourceTerryJumpPose Peer) Run(string route,int jumper,InputBits[] physical,(SourceTerryJumpPose Jump,SourceTerryJumpPose Peer)? computed=null){
         var c=_cases[route];Eq(N(c,"subject"),1-jumper,"actual counterpart");
-        var frontier=c.GetProperty("frontier");var j=Pose(frontier.GetProperty("jump"));var p=Pose(frontier.GetProperty("peer"));
+        var frontier=c.GetProperty("frontier");var j=computed?.Jump??Pose(frontier.GetProperty("jump"));var p=computed?.Peer??Pose(frontier.GetProperty("peer"));
         var cursor=_program.Begin(j,p);
         Refuse(()=>_program.Begin(j with{Time=j.Time+1},p),"unproved quiet first time");
         Refuse(()=>_program.Begin(j,p with{X=p.X+1}),"foreign pair spacing");
