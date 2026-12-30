@@ -34,8 +34,11 @@ public sealed partial record SourceRecast
                (flow.Receipt!=null || FundingSuspended)!=(Earlier!=null) ||
                flow.Window is {} window && (window.Exit< -1 || window.Exit>=h.Frame || window.Skipped<0 ||
                    Earlier==null && window.Skipped!=0 || window.Exit>=0 && Earlier==null &&
-                   (!FundingActive || Interlude.Fresh<0 || window.Exit!=Interlude.Fresh+2 || window.Exit!=h.Frame-1) ||
-                   FundingSuspended && (window.Exit!=-1 || window.Skipped!=h.Frame-cast.Press-1)) || FundingActive && Ready!=flow.Normal ||
+                   (!FundingActive || Interlude.Fresh<0 || window.Exit<Interlude.Fresh+3-window.Spread ||
+                    h.Frame>Interlude.Fresh+3 || h.Frame-window.Exit>window.Spread) ||
+                   FundingSuspended && (window.Exit!=-1 || h.Frame-cast.Press-window.Skipped<1 ||
+                       h.Frame-cast.Press-window.Skipped>window.Spread)) ||
+               FundingActive && Ready!=flow.Normal ||
                Earlier==null && !FundingActive && Ready!=-1 ||
                FundingActive && (h.LastDirection!=0 || h.LastForwardFrame!=-1 || h.LastBackFrame!=-1 ||
                    h.Punch!=(h.QuietSource?new SourceActualPunchHistory(h.Frame==flow.Normal+1,flow.Normal):new())) ||

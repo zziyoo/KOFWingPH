@@ -40,10 +40,10 @@ public sealed partial class SourceActualNeutralProgram
         int press=s.Back+BackSpan+1;
         int contact=press+FirstStrike().Tick;
         int exit=press+Duration(AttackState)+_pause-1;
-        int spread=HasFundedPause?1:0;
+        int spread=funding.Window?.Spread??0;
         int start=s.Fresh<0?exit+FundingDelay+spread:s.Fresh;
         bool spent=chain.Earlier!=null;
-        var hit=funding.Receipt??b.Hit;
+        var hit=funding.Receipt??b.Hit??b.Session?.SingleOrDefault();
         if(start<exit+FundingDelay-spread || start>exit+FundingDelay+spread || s.Fresh< -1 ||
            recovered<0 || s.LastWalk!=recovered+WalkSpan+2 || s.Back!=recovered+WalkSpan+IdleSpan+1 ||
            s.Back>=frame || s.First<0 || s.FirstTurn!=s.First+BackSpan+1 || s.FirstPress!=s.FirstTurn+1 ||
@@ -60,16 +60,28 @@ public sealed partial class SourceActualNeutralProgram
         if(!spent)
         {
             bool returned=hit is {Clock.Reaction.TerminalRequested:true};
-            if((funding.Window?.Exit>=0)!=returned || returned && (frame!=start+3 || b.State!=0 ||
-                   hit!.Boundary.Frame+hit.Clock.ActiveTicks+1!=frame-1) ||
+            int terminal=funding.Window?.Exit??-1;
+            bool standing=returned && terminal<frame-1;
+            if((terminal>=0)!=returned || returned && (frame>start+3 || frame<=start+3-spread ||
+                   b.State!=0 || b.PreviousState!=5001 || b.Animation!=0 || b.VelocityX!=0 ||
+                   b.Time!=frame-terminal || b.AirTime!=b.Time ||
+                   hit!.Boundary.Frame+hit.Clock.ActiveTicks+1!=terminal) ||
+               (standing ? b.Hit!=null || a.Session is not [var paid] || paid!=hit ||
+                   b.Session is not [var received] || received!=paid : a.Session!=null || b.Session!=null) ||
                s.Push!=null || cast.FirstForward!=s.First || cast.Turn!=s.FirstTurn || cast.Press!=s.FirstPress ||
                cast.Contact is not {Paid:true} || cast.Helper!=null || !cast.Released ||
-               a.Session!=null || b.Session!=null || a.Hit!=null ||
+               a.Hit!=null ||
                frame<=press && (a.State!=20 || a.Time!=frame-s.Back) ||
                frame>exit && (a.Attack!=null || (frame<=start
                   ?a.State!=0 || a.PreviousState!=AttackState || a.Time!=frame-exit || a.VelocityX!=0
                   :a.State!=20 || a.Time!=frame-start || !returned && b.State!=5001)))
                 throw new ArgumentException("Funding walk or previous receipt drift.");
+            if(standing)
+            {
+                var current=new SourceActualNeutralPair(a.Facing==1?a:b,a.Facing==1?b:a,default,frame);
+                ValidateMixedCompleted(a.Facing==1?this:peer,a.Facing==1?peer:this,current,hit!,false,
+                    verifyDisplacement:true);
+            }
             return;
         }
         if(cast.FirstForward!=s.Fresh || cast.Press!=start+3 ||
@@ -111,7 +123,7 @@ public sealed partial class SourceActualNeutralProgram
         var key=seat==0?input.Player1:input.Player2;
         if((seat==0?input.Player2:input.Player1)!=0 || !chain.FundingActive)
             throw new ArgumentException("Unproved peer action during funding.");
-        int spread=owner.HasFundedPause?1:0;
+        int spread=funding.Window?.Spread??0;
         int delay=tick-s.Return;
         if(s.Return<0 || s.Fresh<0 && (delay<FundingDelay-spread || key==0 && delay<FundingDelay+spread))
         {
@@ -128,13 +140,17 @@ public sealed partial class SourceActualNeutralProgram
 
         CheckMixedLedger(this,second,pair);
         owner.Validate(a);
-        ValidateMixedReceiver(owner,peer,b);
+        if(b.Hit!=null)ValidateMixedReceiver(owner,peer,b);
+        else peer.Validate(b);
         int edge=s.Fresh<0?0:tick-s.Fresh;
-        bool returned=b.Hit is {Clock.Reaction.TerminalRequested:true};
-        if(b.Hit is not {Paid:true} hit || a.ContactFreeze!=0 || a.Power<1000 || a.Attack!=null ||
-           (returned ? funding.Window?.Exit!=tick-1 || b.State!=0 || edge!=3 || RootPriority(a)!=RootPriority(b)
+        var hit=b.Hit??b.Session?.SingleOrDefault();
+        bool returned=hit is {Clock.Reaction.TerminalRequested:true};
+        int idle=returned?tick-funding.Window!.Exit:0;
+        if(hit is not {Paid:true} || a.ContactFreeze!=0 || a.Power<1000 || a.Attack!=null ||
+           (returned ? idle<1 || idle>spread || b.State!=0 || b.Time!=idle || edge<4-spread ||
+                       RootPriority(a)!=RootPriority(b)
                      : b.State!=5001 || RootPriority(a)<=RootPriority(b)) ||
-           tick!=hit.Boundary.Frame+1+hit.Clock.ActiveTicks+(returned?1:0) || cast.Pause!=0 || cast.Effects!=null)
+           tick!=hit.Boundary.Frame+1+hit.Clock.ActiveTicks+idle || cast.Pause!=0 || cast.Effects!=null)
             throw new ArgumentException("Funding transfer outside the active recovery.");
         var forward=a.Facing==1?InputBits.Right:InputBits.Left;
         var back=a.Facing==1?InputBits.Left:InputBits.Right;
@@ -181,19 +197,29 @@ public sealed partial class SourceActualNeutralProgram
         if(!peerFirst)ReceiverSlot();
         if(pass==null)
         {
-            if(a.State!=20 || b.State!=5001 && (edge!=2 || funding.Window?.Exit!=tick || b.State!=0))
+            if(a.State!=20 || b.State!=5001 && (edge<3-spread || funding.Window?.Exit!=tick-idle ||
+               b.State!=0 || b.Time!=idle+1))
                 throw new ArgumentException("Unexpected early transfer.");
+            if(returned)
+            {
+                // Once standing advances past the terminal slot, both
+                // roots carry the ordinary ledger until the command fires.
+                ValidateMixedCompleted(this,second,pair,hit,false,verifyDisplacement:true);
+                SourceActualHit[] ledger=[hit];
+                a=a with{Session=ledger};
+                b=b with{Session=ledger};
+            }
             cast=cast with{Chain=chain with{Interlude=s,Funding=funding}};
         }
         else
         {
-            if(a.State!=2000 || a.Time!=1 || a.Power!=PriorPower(a)+hit.AttackPower-1000 ||
+            if(a.State!=2000 || a.Time!=1 || a.Power!=PriorPower(a)+(a.Session==null?hit.AttackPower:0)-1000 ||
                trace.requests.Count(r=>r.Kind=="start" && r.Seat==seat && r.Site==owner._cast!.Change)!=1 ||
-               b.Power!=PriorPower(b)+hit.ReceivePower)
+               b.Power!=PriorPower(b)+(b.Session==null?hit.ReceivePower:0))
                 throw new ArgumentException("Unproved cast or receiver exit.");
             pass.Complete(a,b);
             cast=pass.Data with{Chain=pass.Data.Chain! with{Funding=funding}};
-            if(b.State==0 && b.Time==(returned?2:1))
+            if(b.State==0 && b.Time==idle+1)
                 ArchiveFunding(this,second,pair,ref a,ref b,ref cast,returned?hit:b.Hit!);
             else if(!cast.Chain!.FundingSuspended || b.State!=5001 || cast.Buffer>=0)
                 throw new ArgumentException("Unproved funding overlap.");

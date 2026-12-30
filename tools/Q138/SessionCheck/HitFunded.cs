@@ -5,13 +5,29 @@ using NewKOF.BattleCore.State;
 
 internal static class HitFunded
 {
+    private static int Press(string route)=>route switch
+    {
+        "edge-516"=>516,"early"=>517,"over"=>518,"late"=>519,"edge-520"=>520,
+        _=>throw new ArgumentException("Unknown funded input.")
+    };
+
+    internal static InputBits Input(string route,int role,int t,InputBits forward,InputBits back)
+    {
+        if(role==1 || t<=494)
+            return role==0 && t is 436 or 437?forward:WhiffRecast.Input("saved",role,t,forward,back);
+        return (t-Press(route)) switch
+        {
+            -3 or -1=>forward,-2=>back,0=>InputBits.LightPunch,_=>0
+        };
+    }
+
     internal static int Observe(string route,int seat,BattleState before,BattleStepResult step,
         IEnumerable<string> buffers,IEnumerable<string> reads,IEnumerable<string> body,
         IEnumerable<string> air,IEnumerable<string> pushes,Action<bool,string> check)
     {
         int t=before.Frame;
-        int press=route switch{"early"=>517,"late"=>519,_=>518};
-        int exit=press==517?550:518;
+        int press=Press(route);
+        int exit=press<518?550:518;
         int archive=Math.Max(press,exit);
         var owner=step.State.Fighter(seat).SourceActualNeutralHost!;
         var target=step.State.Fighter(1-seat).SourceActualNeutralHost!;
@@ -29,7 +45,7 @@ internal static class HitFunded
         if(flow.Window is {} w)
         {
             int age=t-press;
-            check(w.Exit==(t>=exit?exit:-1) && w.Skipped==(press==517?Math.Clamp(age,0,32):0),
+            check(w.Exit==(t>=exit?exit:-1) && w.Skipped==(press<518?Math.Clamp(age,0,32):0),
                 "receiver slot history");
             if(age is >=0 and <=33)
             {
@@ -37,7 +53,8 @@ internal static class HitFunded
                     owner.Root.AirTime==age+1 && cast.Pause==(age==0?0:33-age) &&
                     cast.Buffer==(age==0?-33:32) && cast.MoveTime==Math.Max(0,32-age),"cast clock");
                 if(t<exit)
-                    check(target.Root is {State:5001,Time:11,PreviousState:5000,Animation:5005,
+                    check(target.Root.Time==press-506+(age==33?1:0) &&
+                        target.Root is {State:5001,PreviousState:5000,Animation:5005,
                         Hit:{Paid:true,Clock.Reaction.TerminalRequested:false}} &&
                         target.Root.Signals!.TargetedBySeat==seat && owner.Root.Signals!.TargetSeat==1-seat &&
                         owner.Root.PrecedingHelper==chain.Earlier && target.Root.PrecedingHelper==chain.Earlier,
@@ -72,10 +89,15 @@ internal static class HitFunded
                     epoch.ReturnFrame==press+187 && epoch.FundingHit==flow.Receipt &&
                     epoch.Earlier==chain.Earlier,"terminal ledger");
         }
-        var hit=target.Root.Hit??flow.Receipt;
+        bool retired=t>exit && t<press;
+        check(retired ? owner.Root.Session is [var prior] && target.Root.Session is [var receipt] &&
+              prior==receipt && prior.Clock.Reaction.TerminalRequested &&
+              target.Root is {State:0,Time:2,PreviousState:5001,Hit:null}
+            : owner.Root.Session==null && target.Root.Session==null,"standing ledger");
+        var hit=target.Root.Hit??flow.Receipt??target.Root.Session?.SingleOrDefault();
         check((t<496?hit==null:hit is {Boundary.Frame:496,Damage:23,AttackPower:16,ReceivePower:13} &&
                hit.Paid==(t>=497)) && (flow.Receipt!=null)==(t>=archive) &&
-               (target.Root.Hit!=null)==(t>=496 && t<archive),"ground hit lifetime");
+               (target.Root.Hit!=null)==(t>=496 && !retired && t<archive),"ground hit lifetime");
         uint Bits(float f)=>BitConverter.SingleToUInt32Bits(f);
         string[] contact=hit?.Boundary is {} c && t==c.Frame?
             [$"{56+c.Attacker}/{56+c.Defender}/{Bits(c.OverlapX):x8}/{Bits(c.OverlapY):x8}"]:[];
@@ -95,7 +117,7 @@ internal static class HitFunded
         Action<Func<SourceActualNeutralFrame,SourceActualNeutralFrame>> change)
     {
         int t=state.Frame;
-        int press=route switch{"early"=>517,"late"=>519,_=>518};
+        int press=Press(route);
         int age=t-press;
         var f=seat==0?InputBits.Right:InputBits.Left;
         void RejectKey(InputBits key,InputBits other=0)=>reject(()=>sim.Step(state,
@@ -106,9 +128,10 @@ internal static class HitFunded
             Patch(p=>p with{Window=patch(p.Window!)});
         void Receiver(Func<SourceActualNeutralFrame,SourceActualNeutralFrame> patch)=>
             change(r=>r.Facing==(seat==0?-1:1)?patch(r):r);
-        if(t==513)RejectKey(f);
+        bool extended=state.Fighter(seat).SourceActualNeutralHost!.PublicRound!.Cast!.Chain!.Funding!.Window!.ContinueSlots;
+        if(t==(extended?512:513))RejectKey(f);
         if(t is 497 or 498)Receiver(r=>r with{Hit=r.Hit! with{Paid=!r.Hit.Paid}});
-        if(t==516 && route=="late")RejectKey(0);
+        if(t==press-3 && press==(extended?520:519))RejectKey(0);
         if(age==-2)RejectKey(f);
         if(age==-1)RejectKey(InputBits.LightPunch);
         if(age==0)
@@ -117,7 +140,29 @@ internal static class HitFunded
             RejectKey(InputBits.LightPunch,f);
             edit(c=>c with{Contact=c.Contact! with{Paid=false}});
             change(r=>r.State==20?r with{Power=999}:r);
-            Receiver(r=>r with{Hit=r.Hit! with{Paid=false}});
+            if(route=="edge-520")
+            {
+                Receiver(r=>r with{Session=null});
+                Receiver(r=>r with{Session=[r.Session![0] with{Paid=false}]});
+                change(r=>r with{Session=[r.Session![0],r.Session[0]]});
+                change(r=>r with{Session=[r.Session![0] with{AttackPower=0}]});
+                Receiver(r=>r with{Time=r.Time-1,AirTime=r.AirTime-1});
+                Receiver(r=>r with{PositionX=r.PositionX^1});
+                Clock(w=>w with{Exit=w.Exit+1});
+            }
+            else Receiver(r=>r with{Hit=r.Hit! with{Paid=false}});
+        }
+        if(extended && age is 1 or 33 or 34)
+        {
+            Clock(w=>w with{ContinueSlots=false});
+            change(r=>r.State==2000?r with{Power=r.Power+1000}:r);
+            Receiver(r=>r with{Power=r.Power-13});
+            if(age==34 && route=="edge-516")
+            {
+                Clock(w=>w with{Skipped=w.Skipped+1});
+                Receiver(r=>r with{Hit=r.Hit! with{Clock=r.Hit.Clock with{
+                    ActiveTicks=r.Hit.Clock.ActiveTicks-1}}});
+            }
         }
         if(age is 1 or 2 or 17 or 33 or 34)
         {
@@ -131,7 +176,7 @@ internal static class HitFunded
             Patch(p=>p with{Window=null});
             Receiver(r=>r with{PositionX=r.PositionX^1});
             Receiver(r=>r with{Time=r.Time+1,AirTime=r.AirTime+1});
-            if(route=="early" && age<34)
+            if(press<518 && t<=550)
             {
                 Receiver(r=>r with{Hit=null});
                 Receiver(r=>r with{Signals=r.Signals! with{TargetedBySeat=-1}});
@@ -140,7 +185,7 @@ internal static class HitFunded
                 Receiver(r=>r with{State=0,PreviousState=5001,Animation=0,Time=1,AirTime=1});
             }
         }
-        if(age is 34 or 51 or 52 or 188)
+        if(age==(press==516?35:34) || age is 51 or 52 or 188)
         {
             edit(c=>c with{Chain=c.Chain! with{Earlier=c.Chain.Earlier! with{PaidFrame=250}}});
             Patch(p=>p with{Receipt=p.Receipt! with{Paid=false}});

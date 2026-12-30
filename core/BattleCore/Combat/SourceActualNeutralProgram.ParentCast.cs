@@ -442,9 +442,12 @@ public sealed partial class SourceActualNeutralProgram
                 {
                     b=peer.ActRoot(b,a,peerCommands,1-seat,tick,b.Hit,owner.SourceFront,rng,trace,owner);
                     ValidateMixedReceiver(owner,peer,b);
-                    if(b.State!=0 || b.Hit is not {Clock.Reaction.TerminalRequested:true} completed)
-                        throw new ArgumentException("Unproved reaction beyond first available action.");
                     var funding=pending.Funding!;
+                    if(b.State==5001 && b.Hit is {Clock.Reaction.TerminalRequested:false} &&
+                       tick-pass.Data.Press-funding.Window!.Skipped<funding.Window.Spread)
+                        return;
+                    if(b.State!=0 || b.Hit is not {Clock.Reaction.TerminalRequested:true} completed)
+                        throw new ArgumentException("Unproved action beyond the recovery window.");
                     pass.Data=pass.Data with{Chain=pending with{Funding=funding with{
                         Window=funding.Window! with{Exit=tick}}}};
                     ArchiveFunding(this,second,pair,ref a,ref b,ref pass.Data,completed);

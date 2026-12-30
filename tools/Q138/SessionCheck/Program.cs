@@ -11,7 +11,8 @@ bool close=reselect || args.Length==11 && args[7]=="--close";
 bool retry=close || args.Length==10 && args[7]=="--retry";
 bool whiffRecast=args.Length==12 && args[7]=="--whiff-recast";
 bool fallback=args.Length==12 && args[7]=="--whiff-fallback";
-bool window=args.Length==13 && args[7]=="--funded-pause";
+bool slots=args.Length==13 && args[7]=="--recovery-slots";
+bool window=slots || args.Length==13 && args[7]=="--funded-pause";
 bool funded=window || args.Length==12 && args[7]=="--hit-funded";
 int stock=funded?1999:1000;
 bool interlude=whiffRecast || fallback || funded;
@@ -19,7 +20,7 @@ int matchSeed=interlude?int.Parse(args[11]):1;
 bool recast=interlude || retry || args.Length==10 && args[7]=="--recast";
 int length=reselect?700:close?600:retry || fallback?700:recast?920:600;
 bool continuous=recast || args.Length==9 && args[7]=="--continuous";
-if(!continuous && args.Length!=7)throw new ArgumentException("SessionCheck PAIR SUBJECT PEER CAST FALL SESSION NATIVE [--continuous COMMANDS | --recast COMMANDS PRODUCT | --retry COMMANDS PRODUCT | --close COMMANDS PRODUCT CLOSE | --reselect COMMANDS PRODUCT CLOSE | --release COMMANDS PRODUCT CLOSE RELEASE | --whiff-recast COMMANDS PRODUCT BODIES SEED | --whiff-fallback COMMANDS PRODUCT BODIES SEED | --hit-funded COMMANDS PRODUCT BODIES SEED | --funded-pause COMMANDS PRODUCT BODIES SEED PRIOR_NATIVE]");
+if(!continuous && args.Length!=7)throw new ArgumentException("SessionCheck PAIR SUBJECT PEER CAST FALL SESSION NATIVE [--continuous COMMANDS | --recast COMMANDS PRODUCT | --retry COMMANDS PRODUCT | --close COMMANDS PRODUCT CLOSE | --reselect COMMANDS PRODUCT CLOSE | --release COMMANDS PRODUCT CLOSE RELEASE | --whiff-recast COMMANDS PRODUCT BODIES SEED | --whiff-fallback COMMANDS PRODUCT BODIES SEED | --hit-funded COMMANDS PRODUCT BODIES SEED | --funded-pause COMMANDS PRODUCT BODIES SEED PRIOR_NATIVE | --recovery-slots COMMANDS PRODUCT BODIES SEED PRIOR_NATIVE]");
 var docs=args.Take(6).Select(File.ReadAllBytes).ToArray();
 string label="";
 int steps=0,refusals=0,hits=0,counters=0,blocks=0;
@@ -48,7 +49,9 @@ static BattleState Alter(BattleState s,Func<SourceActualNeutralFrame,SourceActua
 }
 BattleSimulation Load(int seat,bool session=true)
 {
-    var (a,b)=window && session?SourceActualNeutralProgram.ParseFundedPauseSession(
+    var (a,b)=slots && session?SourceActualNeutralProgram.ParseRecoverySlotSession(
+        docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),
+        File.ReadAllBytes(args[10]),stock):window && session?SourceActualNeutralProgram.ParseFundedPauseSession(
         docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),
         File.ReadAllBytes(args[10]),stock):funded && session?SourceActualNeutralProgram.ParseHitFundedSession(
         docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),
@@ -75,7 +78,7 @@ BattleSimulation Load(int seat,bool session=true)
 
 InputBits Input(string route,int role,int t,InputBits fwd,InputBits back)
 {
-    if(funded)return role==0 && t is 436 or 437?fwd:WhiffRecast.Input(route=="early"?"earlier":route=="late"?"later":"saved",role,t,fwd,back);
+    if(funded)return HitFunded.Input(route,role,t,fwd,back);
     if(fallback)return WhiffFallback.Input(route,role,t,fwd,back);
     if(whiffRecast)return WhiffRecast.Input(route,role,t,fwd,back);
     if(release)return Release.Input(route,role,t,fwd,back);
@@ -174,6 +177,35 @@ if(recast)
                 Reject(()=>BattleSimulation.ForActualMixedSession(extended,other,new(-600,600,0,34)));
                 var exact=BattleSimulation.ForActualMixedSession(index==0?older:other,index==0?other:older,
                     new(-600,600,0,34));
+                if(slots)
+                {
+                    var (oldA,oldB)=SourceActualNeutralProgram.ParseFundedPauseSession(docs[0],docs[1],docs[2],
+                        docs[3],docs[4],docs[5],proof,product,bodies,1999);
+                    var frozen=BattleSimulation.ForActualMixedSession(index==0?oldA:oldB,index==0?oldB:oldA,
+                        new(-600,600,0,34));
+                    var start=frozen.CreatePublicOpeningStart(-60,60,matchSeed);
+                    Reject(()=>candidate.Step(start,FrameInput.Empty(0)));
+                    Reject(()=>frozen.Step(candidate.CreatePublicOpeningStart(-60,60,matchSeed),FrameInput.Empty(0)));
+                    var (next,_)=SourceActualNeutralProgram.ParseRecoverySlotSession(docs[0],docs[1],docs[2],
+                        docs[3],docs[4],docs[5],proof,product,bodies,1999);
+                    Reject(()=>BattleSimulation.ForActualMixedSession(next,oldB,new(-600,600,0,34)));
+                    while(start.Frame<513)start=frozen.Step(start,Keys(start.Frame)).State;
+                    foreach(string name in new[]{"edge-516","edge-520"})
+                    {
+                        var test=start;
+                        int stopAt=name=="edge-516"?513:516;
+                        FrameInput Sample(int frame)=>new(frame,Input(name,index,frame,InputBits.Right,InputBits.Left),
+                            Input(name,1-index,frame,InputBits.Left,InputBits.Right));
+                        while(test.Frame<stopAt)test=frozen.Step(test,Sample(test.Frame)).State;
+                        try{frozen.Step(test,Sample(test.Frame));throw new InvalidDataException("Old pause accepted edge");}
+                        catch(ArgumentException ex) when(ex.Message==(stopAt==513?"Unproved action before funding.":
+                            "Unverified edge in funded command."))
+                        {
+                            refusals++;
+                            Console.WriteLine($"RED {name} seat={index} Q243 refused t{test.Frame}");
+                        }
+                    }
+                }
                 var entry=exact.CreatePublicOpeningStart(-60,60,matchSeed);
                 Reject(()=>candidate.Step(entry,FrameInput.Empty(0)));
                 Reject(()=>exact.Step(candidate.CreatePublicOpeningStart(-60,60,matchSeed),FrameInput.Empty(0)));
@@ -338,7 +370,7 @@ if(release)
 }
 int pushCount=0,legacyPeak=0;
 using var checkpoints=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-var routes=window?["early","over","late"]:funded?["over"]:fallback?WhiffFallback.Cases.Keys.ToArray():whiffRecast?WhiffRecast.Start.Keys.ToArray():release?Release.Routes:reselect?Reselect.Routes:close?Close.Routes:retry?Retry.Routes:recast?Recast.Routes:continuous?Continuous.Routes:LegacyPlan.Routes;
+var routes=slots?["edge-516","edge-520","early","over","late"]:window?["early","over","late"]:funded?["over"]:fallback?WhiffFallback.Cases.Keys.ToArray():whiffRecast?WhiffRecast.Start.Keys.ToArray():release?Release.Routes:reselect?Reselect.Routes:close?Close.Routes:retry?Retry.Routes:recast?Recast.Routes:continuous?Continuous.Routes:LegacyPlan.Routes;
 foreach(string route in routes)
 for(int seat=0;seat<2;seat++)
 {
@@ -390,8 +422,8 @@ for(int seat=0;seat<2;seat++)
         if(funded && t is 0 or 497 or 519 or 706)
         {
             var wire=System.Text.Json.Nodes.JsonNode.Parse(before)!;
-            Check((string?)wire["RootSchema"]==(window?"Q243/C/FundedPause":"Q241/C/HitFunded"),"funded schema");
-            wire["RootSchema"]=window?"Q241/C/HitFunded":"Q239/C/WhiffFallback";
+            Check((string?)wire["RootSchema"]==(slots?"Q245/C/RecoverySlots":window?"Q243/C/FundedPause":"Q241/C/HitFunded"),"funded schema");
+            wire["RootSchema"]=slots?"Q243/C/FundedPause":window?"Q241/C/HitFunded":"Q239/C/WhiffFallback";
             try{BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(wire));throw new InvalidDataException("Wrong schema");}
             catch(JsonException ex) when(ex.Message.Contains("inconsistent Q root schema")){refusals++;}
         }
@@ -541,7 +573,7 @@ for(int seat=0;seat<2;seat++)
             }
         }
         catch(Exception ex){throw new Exception(label,ex);}
-        var replay=(window && t is 517 or 518 or 519 or 549 or 550 or 551 or 552 or 568 or 569 or 570 || release && t is 528 or 614 or 656 or 657 or 658 or 538 or 539 or 540 or 541 or 566 or 567 or 580 or 582 or 622 or 624 or 664 or 665 or 666 or 667 or 688 ||
+        var replay=(slots && t is 516 or 520 or 548 or 553 or 567 or 571 || window && t is 517 or 518 or 519 or 549 or 550 or 551 or 552 or 568 or 569 or 570 || release && t is 528 or 614 or 656 or 657 or 658 or 538 or 539 or 540 or 541 or 566 or 567 or 580 or 582 or 622 or 624 or 664 or 665 or 666 or 667 or 688 ||
             reselect && t is 525 or 536 or 559 or 560 or 561 or 562 or 563 or 584 or 635 or 636 or 638 or 672 or 699 || t is 0 or 249 or 298 or 385 or 386 or 476 or 477 or 502 or 565 || retry && t is 493 or 495 or 496 or 497 or 510 or 517 or 518 or 554 or 557 or 640 or 643 || recast && t is 481 or 494 or 542 or 543 or 544 or 545 or 546 or 576 or 594 or 681 or 682 or 793?Load(seat):sim)
             .Step(BattleCheckpoint.Read(before),input);
         var requests=result.PublicOpeningRequests!;
@@ -705,7 +737,12 @@ for(int seat=0;seat<2;seat++)
     hits+=paid;draws+=rng.State.Draws;
     Console.WriteLine($"{key} steps={s.Frame} payments={paid} draws={rng.State.Draws}");
 }
-if(window)
+if(slots)
+{
+    Console.WriteLine($"Q245 seed={matchSeed} checkpoints={Convert.ToHexString(checkpoints.GetHashAndReset())}");
+    Check(steps==9200 && hits==30 && blocks==0 && observations==100 && pushCount==80,"recovery slot matrix");
+}
+else if(window)
 {
     Console.WriteLine($"Q243 seed={matchSeed} checkpoints={Convert.ToHexString(checkpoints.GetHashAndReset())}");
     Check(steps==5520 && hits==18 && blocks==0 && observations==60 && pushCount==48,"pause matrix "+observations);

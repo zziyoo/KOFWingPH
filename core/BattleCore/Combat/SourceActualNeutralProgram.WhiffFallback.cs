@@ -51,7 +51,7 @@ public sealed partial class SourceActualNeutralProgram
         // A hit before the new edges anchors both pre-walk coordinates.
         // The receiver subsequently owns its displacement and fall.
         var earning=chain.Funding;
-        var normal=earning?.Receipt??b.Hit;
+        var normal=earning?.Receipt??b.Hit??b.Session?.SingleOrDefault();
         if(earning!=null && normal!=null &&
            (normal.Origin is not {Mutual:false,Interrupted:false,RehitFrom:null} originHit ||
             originHit.AttackerX!=x || originHit.ReceiverX!=y ||

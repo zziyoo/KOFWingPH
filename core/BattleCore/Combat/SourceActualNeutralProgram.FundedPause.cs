@@ -4,6 +4,17 @@ namespace NewKOF.BattleCore.Combat;
 
 public sealed partial class SourceActualNeutralProgram
 {
+    internal bool HasRecoverySlots {get;private set;}
+
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseRecoverySlotSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] product,byte[] bodies,int initialPower)
+    {
+        var (a,b)=ParseFundedPauseSession(pair,subject,peer,cast,recovery,session,commands,product,bodies,initialPower);
+        a.HasRecoverySlots=b.HasRecoverySlots=true;
+        return (a,b);
+    }
+
     // The source superpause writes a complemented buffer during action.
     // Prepare consumes it next tick. Movetime belongs only to the caster.
     private void ValidatePauseWindow(SourcePublicCast cast,SourceFundingWindow window,int frame,
@@ -23,13 +34,17 @@ public sealed partial class SourceActualNeutralProgram
         int next=hit.Boundary.Frame+hit.Clock.ActiveTicks+1;
         if(cast.Chain!.FundingSuspended)
         {
-            if(next!=cast.Press+1 || age>duration || window.Skipped!=age ||
+            // A thawed slot continues the current reaction. Its active
+            // clock advances again while the count of skipped slots stops.
+            int resumed=Math.Max(0,age-duration);
+            if(resumed>=window.Spread || next!=cast.Press+1+resumed ||
+               window.Skipped!=Math.Min(age,duration) ||
                a.Power!=PriorPower(a)+hit.AttackPower-1000)
                 throw new ArgumentException("Stale or unfunded paused reaction.");
         }
-        else if(next<cast.Press-1 || next>cast.Press+1 ||
+        else if(next<cast.Press-window.Spread || next>cast.Press+window.Spread ||
                 window.Skipped!=(next>cast.Press?duration:0) || window.Exit!=next+window.Skipped ||
-                age<=duration+1 && (b.State!=0 || b.PreviousState!=5001 ||
+                age<=duration+window.Spread && (b.State!=0 || b.PreviousState!=5001 ||
                     b.Time!=1+cast.Press-next+Math.Max(0,age-duration) ||
                     b.Animation!=0 || b.AirTime!=b.Time || b.VelocityX!=0))
             throw new ArgumentException("Return outside the proven funding overlap.");
@@ -42,7 +57,7 @@ public sealed partial class SourceActualNeutralProgram
         ValidateMixedCompleted(first,second,pair,completed,false);
         var chain=cast.Chain!;
         cast=cast with{Chain=chain with{Funding=chain.Funding! with{Receipt=completed}}};
-        a=a with{Signals=null,PrecedingHelper=null};
-        b=b with{Signals=null,PrecedingHelper=null,Hit=null};
+        a=a with{Signals=null,PrecedingHelper=null,Session=null};
+        b=b with{Signals=null,PrecedingHelper=null,Hit=null,Session=null};
     }
 }

@@ -26,7 +26,12 @@ public sealed record SourceHitFunding(int Normal=-1,SourceActualHit? Receipt=nul
 
 // Skipped counts only disabled receiver slots while the paid ground
 // reaction is live. Exit belongs to the last reaction controller.
-public sealed record SourceFundingWindow(int Skipped=0,int Exit=-1);
+public sealed record SourceFundingWindow(int Skipped=0,int Exit=-1)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ContinueSlots {get;init;}
+    internal int Spread=>ContinueSlots?2:1;
+}
 
 public sealed partial record SourceRecast
 {
