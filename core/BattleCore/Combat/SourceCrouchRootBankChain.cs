@@ -56,7 +56,7 @@ public sealed class SourceCrouchRootBankChain
     {
         public readonly SourceCrouchRootBankFacts Facts;
         public readonly int?[] Vars;public readonly float?[] Floats;public int Seed,Site;
-        public int? Power,Life;public bool Late;public SourceCrouchDueContactContext? Due;
+        public int? Power,Life;public bool Late;public SourceCrouchDueContactContext? Due;public QuietCarry? GroundPeer;
         public readonly List<SourceOpeningRootDraw> Draws=[];
         public readonly HashSet<string> Commands;
         public Context(SourceCrouchRootBankFacts f){Facts=f;Vars=f.PriorVars.Select((v,i)=>f.PriorKnown==null||f.PriorKnown[i]?(int?)v:null).ToArray();Floats=f.PriorFloats.Select((v,i)=>f.PriorFloatKnown==null||f.PriorFloatKnown[i]?(float?)v:null).ToArray();Seed=f.Seed;Power=f.Power;Life=f.Life;Commands=f.Commands.ToHashSet(StringComparer.Ordinal);}
@@ -114,6 +114,11 @@ public sealed class SourceCrouchRootBankChain
         var f=c.Facts;string k=S(e,"kind"),v=S(e,"value");
         if(k=="symbol")return v switch{"name"=>_name,"authorname"=>_author,"stateno"=>f.PeerState,"time" or "statetime"=>f.PeerTime,"statetype"=>f.PeerType,"movetype"=>f.PeerMove,"ctrl"=>B(f.PeerCtrl),"alive" when c.Due!=null=>B(f.PeerLife>0),"hitshakeover" when c.Due?.PeerHitShake is int ph=>B(ph<=0),"life"=>f.PeerLife,"pos x"=>f.PeerX,"pos y"=>f.PeerY,"vel y"=>f.PeerVy,"numproj"=>0,"teammode"=>"single",_=>Unknown(e)};
         if(k=="call"&&v=="const"&&Is(A(e)[0],"symbol","movement.yaccel"))return _yaccel;
+        // The two original single-opponent life guards multiply the identity
+        // test by fvar(21/35). Only this paired ground host owns the peer
+        // bank at the actual chronological read. Old domains stay masked.
+        if(c.GroundPeer is {} bank&&k=="call"&&v=="fvar"&&Is(A(e)[0],"number",c.Site==183?"21":"35")&&c.Site is 183 or 185)
+            return bank.Floats[c.Site==183?21:35];
         if(c.Due is {} due&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","xvel"))return due.PeerHitX;
         if(c.Due?.PeerHitShake is int shake&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","hitshaketime"))return shake;
         if(c.Due?.PeerHitTime is int ht&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","hittime"))return ht;
@@ -495,10 +500,12 @@ public sealed class SourceCrouchRootBankChain
     }
     /// <summary>Additional controlled idle-root lanes; explicit prior-bank masks retain
     /// unresolved slots without injecting future observation values.</summary>
-    public SourceCrouchRootBankReceipt ExecuteQuiet(SourceCrouchRootBankFacts f)
+    public SourceCrouchRootBankReceipt ExecuteQuiet(SourceCrouchRootBankFacts f)=>ExecuteQuietCore(f,null);
+    internal SourceCrouchRootBankReceipt ExecuteGroundPosture(SourceCrouchRootBankFacts f,QuietCarry peer)=>ExecuteQuietCore(f,peer);
+    private SourceCrouchRootBankReceipt ExecuteQuietCore(SourceCrouchRootBankFacts f,QuietCarry? peer)
     {
-        Need(f.State is 0 or 10 or 11 or 20&&f.Type is "S" or "C"&&f.Move=="I"&&f.Ctrl&&f.Y==0&&f.Vy==0&&f.PeerMove=="I"&&f.PeerType is "S" or "C"&&f.PeerY==0&&f.PeerVy==0&&f.PeerLife==_life&&f.Life==_life&&f.PriorVars.Length==60&&f.PriorFloats.Length==40&&(f.PriorKnown==null||f.PriorKnown.Length==60)&&(f.PriorFloatKnown==null||f.PriorFloatKnown.Length==40)&&f.PriorFloats.All(float.IsFinite)&&f.PriorVars[59] is -1 or 0&&f.Seed>0&&f.Seed<int.MaxValue,"Unproved quiet crouch bank boundary");
-        var c=new Context(f);var(a,b)=Run(_three,c);var(d,e)=Run(_two,c);
+        Need((f.State is 0 or 10 or 11 or 20||peer!=null&&f.State==12&&f.Previous is 10 or 11&&(f.Time==0&&f.Type=="C"||f.Time is >=1 and <=4&&f.Type=="S"))&&f.Type is "S" or "C"&&f.Move=="I"&&f.Ctrl&&f.Y==0&&f.Vy==0&&f.PeerMove=="I"&&f.PeerType is "S" or "C"&&f.PeerY==0&&f.PeerVy==0&&f.PeerLife==_life&&f.Life==_life&&f.PriorVars.Length==60&&f.PriorFloats.Length==40&&(f.PriorKnown==null||f.PriorKnown.Length==60)&&(f.PriorFloatKnown==null||f.PriorFloatKnown.Length==40)&&f.PriorFloats.All(float.IsFinite)&&f.PriorVars[59] is -1 or 0&&f.Seed>0&&f.Seed<int.MaxValue,"Unproved quiet crouch bank boundary");
+        var c=new Context(f){GroundPeer=peer};var(a,b)=Run(_three,c);var(d,e)=Run(_two,c);
         return new(c.Vars,c.Floats,c.Seed,c.Power,c.Life,c.Draws.ToArray(),a,b,d,e);
     }
 }
