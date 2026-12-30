@@ -166,6 +166,8 @@ public static partial class BattleCheckpoint
             return "Q172/C/Reselect";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Close!=null))
             return "Q171/C/Close";
+        if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Funding!=null))
+            return "Q241/C/HitFunded";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast is
             {StartPower:<2000,Chain.Interlude:not null}))return "Q239/C/WhiffFallback";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast is {Chain:not null,StartPower:<2000}))

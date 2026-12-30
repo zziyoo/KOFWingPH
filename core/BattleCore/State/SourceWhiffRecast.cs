@@ -16,8 +16,15 @@ public sealed record SourceWhiffRecast(int First=-1,int FirstTurn=-1,int FirstPr
 
 public sealed record SourceWhiffOrigin(uint OwnerX,uint PeerX);
 
+// A real, independent normal may fund the next cast. The active hit is
+// owned by the receiver until its final controller returns to standing.
+public sealed record SourceHitFunding(int Normal=-1,SourceActualHit? Receipt=null);
+
 public sealed partial record SourceRecast
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceWhiffRecast? Interlude {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceHitFunding? Funding {get;init;}
+    internal bool FundingActive=>Funding is {Normal:>=0,Receipt:null};
 }

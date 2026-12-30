@@ -37,6 +37,11 @@ static class Recast
         var last=hit??cast.Chain!.Earlier?.Payment;
         string prior=last==null?"0/0/0/0":FormattableString.Invariant(
             $"{(last.Guarded?2:3)}/1/{victim.Facing*last.VelocityX}/{last.VelocityY}");
+        if(hit==null && cast.Chain!.Funding?.Receipt is {} normal)
+        {
+            var gh=normal.Clock.Reaction.Contact;
+            prior=FormattableString.Invariant($"{gh.AnimType}/{gh.GroundType}/{BitConverter.UInt32BitsToSingle(gh.WorldVelocityX)}/0");
+        }
         return $"{(hit==null?-1:57-seat)}/250/150/10/-5/-5.5/{(hit is {Paid:false}?hit.Damage:0)}/{shake}/{time}/{prior}";
     }
 
@@ -68,7 +73,7 @@ static class Recast
         int powerSpeed=cursor?.GroundSpeed??0;
         int pending=receipt is {Paid:false}?receipt.Damage:0;
         int count=receipt!=null || chain.Earlier!=null?1:0;
-        int time=receipt==null?chain.Earlier?.FallTime??0:live.FallTime;
+        int time=receipt==null?(chain.Funding?.Receipt!=null?0:chain.Earlier?.FallTime??0):live.FallTime;
         int inv=cursor?.ThrowImmune??0;
         int all=cursor?.AllImmune??0;
         // The rising state's NotHitBy uses slot zero for SCA. On return

@@ -24,7 +24,7 @@ public sealed partial class SourceActualNeutralProgram
             return pushed && first.HasRoutes && left.CompletedLaunch!=null
                 ?MathF.BitDecrement(MathF.BitDecrement(gap)):gap;
         }
-        if(pair.Frame<0||pair.Frame>=(session?(pair.P1.CompletedLaunch!=null || wall!=null?SourceLaunch.RouteLimit:first.HasRecast?SourceRecast.FrameLimit(first.CastPower):600):112)||pair.P1.Facing!=1||pair.P2.Facing!=-1||
+        if(pair.Frame<0||pair.Frame>=(session?(pair.P1.CompletedLaunch!=null || wall!=null?SourceLaunch.RouteLimit:first.HasRecast?SourceRecast.FrameLimit(first.CastPower,first.HasHitFunding):600):112)||pair.P1.Facing!=1||pair.P2.Facing!=-1||
             F(pair.P2.PositionX)-F(pair.P1.PositionX)<Gap(pair.P1,true))throw new ArgumentException("Unproved mixed neutral frame or separation.");
         var x=p1Commands.ToHashSet(StringComparer.Ordinal);var y=p2Commands.ToHashSet(StringComparer.Ordinal);
         if(first.HasCastSession && (pair.P1.Block!=null || pair.P2.Block!=null ||

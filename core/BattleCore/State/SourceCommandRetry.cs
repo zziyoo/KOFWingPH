@@ -27,6 +27,20 @@ public sealed partial record SourceRecast
                 !float.IsFinite(BitConverter.UInt32BitsToSingle(c.PeerX))) ||
             c.Push!=null && cast.Recovery!.ReturnFrame<0))
             throw new ArgumentException("Invalid close command cursor.");
+        if(Funding is {} flow)
+        {
+            if(cast.StartPower!=1999 || Sequence!=null || Close!=null || Interlude==null || Attempt!=null ||
+               GuardReturn>=0 || cast.Contact?.Guarded==true || flow.Normal< -1 ||
+               (flow.Receipt!=null)!=(Earlier!=null) || FundingActive && Ready!=flow.Normal ||
+               Earlier==null && !FundingActive && Ready!=-1 ||
+               FundingActive && (h.LastDirection!=0 || h.LastForwardFrame!=-1 || h.LastBackFrame!=-1 ||
+                   h.Punch!=(h.QuietSource?new SourceActualPunchHistory(h.Frame==flow.Normal+1,flow.Normal):new())) ||
+               flow.Receipt is {} paid && (paid is not {Paid:true,Clock.Reaction.TerminalRequested:true} ||
+                   paid.Boundary.Frame<=flow.Normal || paid.Boundary.Frame+paid.Clock.ActiveTicks+1!=cast.Press ||
+                   paid.Boundary.Frame<=Earlier!.ReturnFrame || paid.AttackPower+Earlier.OwnerPower<1000))
+                throw new ArgumentException("Invalid hit-funded lifetime.");
+            return;
+        }
         if(cast.StartPower==2000)
         {
             if(Attempt!=null)throw new ArgumentException("Unowned command attempt.");

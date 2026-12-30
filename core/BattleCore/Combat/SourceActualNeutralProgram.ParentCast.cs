@@ -130,7 +130,7 @@ public sealed partial class SourceActualNeutralProgram
                 {
                     if(key=="inguarddist" && f.Owner==SourceMixedOpening.SecondRoot)return Data.Chain.InGuardDistance?1f:0f;
                     if(key=="life" && f.Owner==SourceMixedOpening.SecondRoot)
-                        return (float)(ReceiverLife-(Data.Chain.Earlier?.Payment.Damage??0)-
+                        return (float)(ReceiverLife-(Data.Chain.Funding?.Receipt?.Damage??0)-(Data.Chain.Earlier?.Payment.Damage??0)-
                             (Data.Contact is {Paid:true} payment?payment.Damage:0));
                     if(key=="movetype" && f.Block?.Impact!=null || key=="p2movetype" && enemy.Block?.Impact!=null)return "H";
                     if(key=="ctrl" && f.Block?.Impact!=null)return 0f;
@@ -395,7 +395,7 @@ public sealed partial class SourceActualNeutralProgram
         var b=seat==0?pair.P2:pair.P1;
         int tick=pair.Frame;
         var peerKey=seat==0?input.Player2:input.Player1;
-        if(data==null || tick>=(HasRecast?SourceRecast.FrameLimit(CastPower):600) || data.Recovery==null && peerKey!=0)
+        if(data==null || tick>=(HasRecast?data.RecastLimit:600) || data.Recovery==null && peerKey!=0)
             throw new ArgumentException("Unexpected input or cast lifetime.");
         var rng=new SourceRandomFrame(pair.Random);
         var trace=new ActualRunTrace();

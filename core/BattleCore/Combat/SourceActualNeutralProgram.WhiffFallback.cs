@@ -29,7 +29,7 @@ public sealed partial class SourceActualNeutralProgram
         int last=s.Back<0?chain.Forward:s.LastWalk;
         if(s.Approach is not {} origin || !SourceFloat32.Finite(origin.OwnerX) ||
            !SourceFloat32.Finite(origin.PeerX) || last<=recovered || last>=frame ||
-           a.Facing!=-b.Facing || chain.Earlier!=null || b.Block!=null || b.Session?.Count>1)
+           a.Facing!=-b.Facing || chain.Earlier!=null && chain.Funding==null || b.Block!=null || b.Session?.Count>1)
             throw new ArgumentException("Unproved fallback origin.");
         uint x=origin.OwnerX,y=origin.PeerX;
         static void Move(ref uint position,int facing,uint step)=>
@@ -48,10 +48,26 @@ public sealed partial class SourceActualNeutralProgram
             for(int i=0;i<BackSpan && s.Back+i<frame;i++)Move(ref x,a.Facing,back.LocalDisplacementX);
             if(s.Turn>=0)Move(ref x,a.Facing,forward.LocalDisplacementX);
         }
+        // A hit before the new edges anchors both pre-walk coordinates.
+        // The receiver subsequently owns its displacement and fall.
+        var earning=chain.Funding;
+        var normal=earning?.Receipt??b.Hit;
+        if(earning!=null && normal!=null &&
+           (normal.Origin is not {Mutual:false,Interrupted:false,RehitFrom:null} originHit ||
+            originHit.AttackerX!=x || originHit.ReceiverX!=y ||
+            normal.Boundary.Frame!=earning.Normal+FirstStrike().Tick))
+            throw new ArgumentException("Unrelated funding origin.");
         if(s.Fresh>=0)
             for(int i=0;i<3 && s.Fresh+i<frame;i++)
                 Move(ref x,a.Facing,(i==1?back:forward).LocalDisplacementX);
 
+        if(earning!=null && normal!=null)
+        {
+            if(earning.Receipt==null && (x!=a.PositionX || s.Fresh>=0 &&
+                   a.VelocityX!=(frame-s.Fresh==2?back:forward).VelocityAfterX))
+                throw new ArgumentException("Unproved funding movement.");
+            return;
+        }
         var hit=b.Hit??b.Session?.SingleOrDefault();
         if(a.PositionX!=x || (hit==null?b.PositionX!=y:
             chain.Attempt==null || hit.Boundary.Frame!=chain.Ready+FirstStrike().Tick ||

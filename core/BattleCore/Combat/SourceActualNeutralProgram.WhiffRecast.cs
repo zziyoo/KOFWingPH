@@ -47,8 +47,9 @@ public sealed partial class SourceActualNeutralProgram
 
     // Replay physical edges, never a future choice. No pause occurs in the
     // interval between the last walk sample and the new command.
-    private static bool Recognized(CastBody body,SourceWhiffRecast s,int tick,int facing)
+    private static bool Recognized(CastBody body,SourceWhiffRecast s,int tick,int facing,int? normal=null)
     {
+        int button=normal??s.Miss;
         var forward=facing==1?InputBits.Right:InputBits.Left;
         var back=facing==1?InputBits.Left:InputBits.Right;
         var cmd=SourceReleaseClock.Begin(body.Window,facing,s.LastWalk);
@@ -59,11 +60,11 @@ public sealed partial class SourceActualNeutralProgram
             int edge=s.Fresh<0?-1:i-s.Fresh;
             var sample=i==s.LastWalk || i==s.Turn || edge is 0 or 2?forward:
                 i>=s.Back && i<s.Turn || edge==1?back:
-                i==s.Miss || edge==3?InputBits.LightPunch:InputBits.None;
+                i==button || edge==3?InputBits.LightPunch:InputBits.None;
             cmd=cmd.Advance(i,sample,out match);
             if(i==s.LastWalk)continue;
             taps=taps.Advance(i,sample==forward,sample is not InputBits.None && sample!=forward,out var dash);
-            if(dash || match && i==s.Miss)throw new ArgumentException("Competing earlier command.");
+            if(dash || match && i==button)throw new ArgumentException("Competing earlier command.");
         }
         return match;
     }
@@ -90,7 +91,8 @@ public sealed partial class SourceActualNeutralProgram
                 if(Data.StartPower<2000 && age==1)
                     s=s with{Approach=new(a.PositionX,b.PositionX)};
                 bool extra=Data.StartPower<2000 && age==WalkSpan+1 && key==forward;
-                if(key!=(age<=WalkSpan || extra?forward:0) || other!=(age>=PeerStart?back:0) || age>WalkSpan+IdleSpan)
+                bool walk=chain.Funding!=null?age<=WalkSpan+2:age<=WalkSpan || extra;
+                if(key!=(walk?forward:0) || other!=(age>=PeerStart?back:0) || age>WalkSpan+IdleSpan)
                     throw new ArgumentException("Unproved approach before miss.");
                 Data=Data with{Chain=chain with{Interlude=s,Forward=key!=0?tick:chain.Forward,
                     PeerForward=other!=0?tick:chain.PeerForward}};
@@ -120,9 +122,11 @@ public sealed partial class SourceActualNeutralProgram
             if(s.Miss<0)
             {
                 if(key!=InputBits.LightPunch || tick!=s.Turn+1 || a.State!=20 || b.State!=0 ||
-                   Recognized(body,s with{Miss=tick},tick,a.Facing))
+                   Recognized(body,s,tick,a.Facing,tick))
                     throw new ArgumentException("Expected a plain X edge.");
-                Data=Data with{Chain=chain with{Interlude=s with{Miss=tick}}};
+                Data=Data with{Chain=chain.Funding is {} funding
+                    ?chain with{Funding=funding with{Normal=tick}}
+                    :chain with{Interlude=s with{Miss=tick}}};
                 return (["x","holdx"],[]);
             }
             if(s.Fresh<0)
@@ -172,15 +176,22 @@ public sealed partial class SourceActualNeutralProgram
         bool fallback=cast.StartPower<2000;
         bool retry=chain.Attempt!=null;
         int last=s.Back<0?chain.Forward:s.LastWalk;
-        int span=WalkSpan+(fallback && last==recovered+WalkSpan+1?1:0);
+        bool funded=chain.Funding!=null;
+        int span=WalkSpan+(funded?2:fallback && last==recovered+WalkSpan+1?1:0);
         if(fallback)CheckApproach(peer,s,chain,a,b,recovered,frame);
         if(s.Back<0)
         {
-            if(s!=new SourceWhiffRecast{Approach=s.Approach} || spent || retry ||
+            if(s!=new SourceWhiffRecast{Approach=s.Approach} || spent || retry || chain.Funding is {Normal:not -1} ||
                recovered>=0 && (frame-recovered>WalkSpan+IdleSpan+1 ||
                   chain.Forward!=(frame<=recovered+1?-1:Math.Min(frame-1,recovered+span)) ||
                   chain.PeerForward!=(frame<=recovered+PeerStart?-1:frame-1)))
                 throw new ArgumentException("Lost approach history.");
+            return;
+        }
+        if(s.Push is {} push)CheckRecastPush(peer,a,b,push);
+        if(funded)
+        {
+            ValidateFunding(peer,cast,s,a,b,recovered,frame);
             return;
         }
         int miss=s.Back+BackSpan+1;
@@ -214,18 +225,20 @@ public sealed partial class SourceActualNeutralProgram
                     a.State!=20 || a.Time!=frame-s.Fresh))
                 throw new ArgumentException("Invalid whiff animation or entry.");
         }
-        if(s.Push is {} push)
-        {
-            var x=a.Facing==1?a:b;
-            var y=a.Facing==1?b:a;
-            float delta=F(push.Overlap)*0.5f;
-            int target=b.State==5000 && b.Time>0?_castFall!.ReceiverAirFront:peer.SourceFront;
-            int front=a.Facing==1?SourceFront:target;
-            if(!(delta>0) || !float.IsFinite(delta) || a.State!=2010 || b.State is not(0 or 5000) ||
-               Bits((F(push.Left)+front)-(F(push.Right)-(SourceFront+target-front)))!=push.Overlap ||
-               Bits(F(push.Left)-delta)!=x.PositionX || Bits(F(push.Right)+delta)!=y.PositionX)
-                throw new ArgumentException("Displaced cast body.");
-        }
+    }
+
+    private void CheckRecastPush(SourceActualNeutralProgram peer,SourceActualNeutralFrame a,
+        SourceActualNeutralFrame b,SourceBodyPush push)
+    {
+        var x=a.Facing==1?a:b;
+        var y=a.Facing==1?b:a;
+        float delta=F(push.Overlap)*0.5f;
+        int target=b.State==5000 && b.Time>0?_castFall!.ReceiverAirFront:peer.SourceFront;
+        int front=a.Facing==1?SourceFront:target;
+        if(!(delta>0) || !float.IsFinite(delta) || a.State!=2010 || b.State is not(0 or 5000) ||
+           Bits((F(push.Left)+front)-(F(push.Right)-(SourceFront+target-front)))!=push.Overlap ||
+           Bits(F(push.Left)-delta)!=x.PositionX || Bits(F(push.Right)+delta)!=y.PositionX)
+            throw new ArgumentException("Displaced cast body.");
     }
 
     internal int RecastGap(SourceActualNeutralProgram peer,SourceActualNeutralFrame target)=>

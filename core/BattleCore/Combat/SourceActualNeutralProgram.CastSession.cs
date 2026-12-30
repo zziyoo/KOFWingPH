@@ -18,6 +18,8 @@ public sealed record SourceHelperEpoch(SourceCastReceipt Payment,int PaidFrame,i
     public int Frozen {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int OwnerPower {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceActualHit? FundingHit {get;init;}
 }
 
 /// <summary>Root-only contact flags at the end of globalTick. Target lifetime
@@ -82,7 +84,7 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private static int ContactCount(SourceActualNeutralFrame f)=>
-        (f.Pursuit?.Run?.Impact==null?0:1)+(f.Pursuit?.Hit==null?0:1)+(f.CompletedLaunch?.Contacts??0)+(f.Session?.Count??0)+(f.PrecedingHelper==null?0:f.PrecedingHelper.Earlier==null?1:2)+(f.Exchanges?.Count??0);
+        (f.Pursuit?.Run?.Impact==null?0:1)+(f.Pursuit?.Hit==null?0:1)+(f.CompletedLaunch?.Contacts??0)+(f.Session?.Count??0)+(f.PrecedingHelper?.FundingHit==null?0:1)+(f.PrecedingHelper==null?0:f.PrecedingHelper.Earlier==null?1:2)+(f.Exchanges?.Count??0);
 
     internal static SourceActualNeutralStep PublishSession(SourceActualNeutralProgram first,
         SourceActualNeutralProgram second,SourceActualNeutralStep step,ref SourcePublicCast? cast,SourceWalkRelease? motion=null)

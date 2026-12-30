@@ -204,6 +204,14 @@ public sealed partial class SourceActualNeutralProgram
                 float distance=(F(b.PositionX)-F(x))*a.Facing;
                 return distance>0 && distance<Distance;
             }
+            if(Data.Chain is {Funding:{} funding,Interlude:{} prefix} active && funding.Normal==tick)
+            {
+                if(a.State!=200 || a.Time!=1 || a.Attack is not {HitDefActive:true} entry ||
+                   entry.EntryFrame!=tick || b.State!=0 || a.Power!=Data.StartPower-1000 ||
+                   trace.requests.Count(r=>r.Seat==seat && r.Kind=="start" && r.State==a.State)!=1)
+                    throw new ArgumentException("Unproved first normal before recast.");
+                Data=Data with{Chain=active with{Ready=tick,Interlude=prefix with{Attack=entry}}};
+            }
             if(Data.Chain?.Interlude is {Miss:>=0,Return:<0} history)
             {
                 if(a.State==200 && a.Attack is {} attack && attack.EntryFrame==history.Miss)

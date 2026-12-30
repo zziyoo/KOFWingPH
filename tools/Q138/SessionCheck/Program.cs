@@ -9,15 +9,16 @@ bool release=args.Length==12 && args[7]=="--release";
 bool reselect=release || args.Length==11 && args[7]=="--reselect";
 bool close=reselect || args.Length==11 && args[7]=="--close";
 bool retry=close || args.Length==10 && args[7]=="--retry";
-int stock=1000;
 bool whiffRecast=args.Length==12 && args[7]=="--whiff-recast";
 bool fallback=args.Length==12 && args[7]=="--whiff-fallback";
-bool interlude=whiffRecast || fallback;
+bool funded=args.Length==12 && args[7]=="--hit-funded";
+int stock=funded?1999:1000;
+bool interlude=whiffRecast || fallback || funded;
 int matchSeed=interlude?int.Parse(args[11]):1;
 bool recast=interlude || retry || args.Length==10 && args[7]=="--recast";
 int length=reselect?700:close?600:retry || fallback?700:recast?920:600;
 bool continuous=recast || args.Length==9 && args[7]=="--continuous";
-if(!continuous && args.Length!=7)throw new ArgumentException("SessionCheck PAIR SUBJECT PEER CAST FALL SESSION NATIVE [--continuous COMMANDS | --recast COMMANDS PRODUCT | --retry COMMANDS PRODUCT | --close COMMANDS PRODUCT CLOSE | --reselect COMMANDS PRODUCT CLOSE | --release COMMANDS PRODUCT CLOSE RELEASE | --whiff-recast COMMANDS PRODUCT BODIES SEED | --whiff-fallback COMMANDS PRODUCT BODIES SEED]");
+if(!continuous && args.Length!=7)throw new ArgumentException("SessionCheck PAIR SUBJECT PEER CAST FALL SESSION NATIVE [--continuous COMMANDS | --recast COMMANDS PRODUCT | --retry COMMANDS PRODUCT | --close COMMANDS PRODUCT CLOSE | --reselect COMMANDS PRODUCT CLOSE | --release COMMANDS PRODUCT CLOSE RELEASE | --whiff-recast COMMANDS PRODUCT BODIES SEED | --whiff-fallback COMMANDS PRODUCT BODIES SEED | --hit-funded COMMANDS PRODUCT BODIES SEED]");
 var docs=args.Take(6).Select(File.ReadAllBytes).ToArray();
 string label="";
 int steps=0,refusals=0,hits=0,counters=0,blocks=0;
@@ -46,7 +47,9 @@ static BattleState Alter(BattleState s,Func<SourceActualNeutralFrame,SourceActua
 }
 BattleSimulation Load(int seat,bool session=true)
 {
-    var (a,b)=fallback && session?SourceActualNeutralProgram.ParseWhiffFallbackSession(
+    var (a,b)=funded && session?SourceActualNeutralProgram.ParseHitFundedSession(
+        docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),
+        File.ReadAllBytes(args[10]),stock):fallback && session?SourceActualNeutralProgram.ParseWhiffFallbackSession(
         docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),
         File.ReadAllBytes(args[10]),stock):whiffRecast && session?SourceActualNeutralProgram.ParseWhiffRecastSession(
         docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),
@@ -69,6 +72,7 @@ BattleSimulation Load(int seat,bool session=true)
 
 InputBits Input(string route,int role,int t,InputBits fwd,InputBits back)
 {
+    if(funded)return role==0 && t is 436 or 437?fwd:WhiffRecast.Input("saved",role,t,fwd,back);
     if(fallback)return WhiffFallback.Input(route,role,t,fwd,back);
     if(whiffRecast)return WhiffRecast.Input(route,role,t,fwd,back);
     if(release)return Release.Input(route,role,t,fwd,back);
@@ -141,6 +145,32 @@ if(recast)
     var proof=File.ReadAllBytes(args[8]);
     Reject(()=>SourceActualNeutralProgram.ParseRecastSession(docs[0],docs[1],docs[2],docs[3],
         docs[4],docs[5],proof,[..product,32]));
+    if(funded)
+    {
+        var bodies=File.ReadAllBytes(args[10]);
+        foreach(int opening in new[]{0,1000,1998,2000,2001})
+            Reject(()=>SourceActualNeutralProgram.ParseHitFundedSession(docs[0],docs[1],docs[2],docs[3],
+                docs[4],docs[5],proof,product,bodies,opening));
+        var (owner,peer)=SourceActualNeutralProgram.ParseWhiffFallbackSession(docs[0],docs[1],docs[2],docs[3],
+            docs[4],docs[5],proof,product,bodies,1999);
+        var (current,_)=SourceActualNeutralProgram.ParseHitFundedSession(docs[0],docs[1],docs[2],docs[3],
+            docs[4],docs[5],proof,product,bodies,1999);
+        Reject(()=>BattleSimulation.ForActualMixedSession(current,peer,new(-600,600,0,34)));
+        for(int index=0;index<2;index++)
+        {
+            var prior=BattleSimulation.ForActualMixedSession(index==0?owner:peer,index==0?peer:owner,
+                new(-600,600,0,34));
+            var prefix=prior.CreatePublicOpeningStart(-60,60,matchSeed);
+            var candidate=Load(index);
+            Reject(()=>candidate.Step(prefix,FrameInput.Empty(0)));
+            Reject(()=>prior.Step(candidate.CreatePublicOpeningStart(-60,60,matchSeed),FrameInput.Empty(0)));
+            FrameInput Keys(int frame)=>new(frame,Input("over",index,frame,InputBits.Right,InputBits.Left),
+                Input("over",1-index,frame,InputBits.Left,InputBits.Right));
+            while(prefix.Frame<437)prefix=prior.Step(prefix,Keys(prefix.Frame)).State;
+            try{prior.Step(prefix,Keys(437));throw new InvalidDataException("Q239 admitted a funded normal");}
+            catch(ArgumentException ex) when(ex.Message=="Unproved approach before miss."){refusals++;}
+        }
+    }
     if(fallback)
     {
         var bodies=File.ReadAllBytes(args[10]);
@@ -287,11 +317,11 @@ if(release)
 }
 int pushCount=0,legacyPeak=0;
 using var checkpoints=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-var routes=fallback?WhiffFallback.Cases.Keys.ToArray():whiffRecast?WhiffRecast.Start.Keys.ToArray():release?Release.Routes:reselect?Reselect.Routes:close?Close.Routes:retry?Retry.Routes:recast?Recast.Routes:continuous?Continuous.Routes:LegacyPlan.Routes;
+var routes=funded?["over"]:fallback?WhiffFallback.Cases.Keys.ToArray():whiffRecast?WhiffRecast.Start.Keys.ToArray():release?Release.Routes:reselect?Reselect.Routes:close?Close.Routes:retry?Retry.Routes:recast?Recast.Routes:continuous?Continuous.Routes:LegacyPlan.Routes;
 foreach(string route in routes)
 for(int seat=0;seat<2;seat++)
 {
-    stock=fallback?WhiffFallback.Cases[route].Stock:release?1000:reselect?Reselect.Power(route):close?Close.Power(route):retry?Retry.Power(route):2000;
+    stock=funded?1999:fallback?WhiffFallback.Cases[route].Stock:release?1000:reselect?Reselect.Power(route):close?Close.Power(route):retry?Retry.Power(route):2000;
     bool low=fallback || retry && stock<2000;
     string key=route+"-"+seat;
     string path=Path.Combine(args[6],key+".log");
@@ -336,6 +366,14 @@ for(int seat=0;seat<2;seat++)
         var input=new FrameInput(t,seat==0?ka:kd,seat==0?kd:ka);
         Check(row[1]==t.ToString() && row[2]==Code(ka).ToString() && row[3]==Code(kd).ToString(),"keys");
         var before=BattleCheckpoint.Write(s);
+        if(funded && t is 0 or 497 or 519 or 706)
+        {
+            var wire=System.Text.Json.Nodes.JsonNode.Parse(before)!;
+            Check((string?)wire["RootSchema"]=="Q241/C/HitFunded","funded schema");
+            wire["RootSchema"]="Q239/C/WhiffFallback";
+            try{BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(wire));throw new InvalidDataException("Wrong schema");}
+            catch(JsonException ex) when(ex.Message.Contains("inconsistent Q root schema")){refusals++;}
+        }
         if(fallback && t==WhiffFallback.Cases[route].Press+1)
         {
             var wire=System.Text.Json.Nodes.JsonNode.Parse(before)!;
@@ -453,6 +491,8 @@ for(int seat=0;seat<2;seat++)
                 stock=original;
             }
         }
+        if(funded)HitFunded.Negatives(seat,s,sim,Reject,
+            patch=>Reject(()=>sim.Step(Alter(s,f=>f,patch),input)),RejectAlter);
         if(fallback)WhiffFallback.Negatives(route,seat,s,sim,Reject,
             patch=>Reject(()=>sim.Step(Alter(s,f=>f,patch),input)),RejectAlter);
         if(whiffRecast)WhiffRecast.Negatives(s,seat,route,sim,Reject,
@@ -498,7 +538,13 @@ for(int seat=0;seat<2;seat++)
                 phases["READ"][t],body[t],overlap[t],Check);
             checkpoints.AppendData(BattleCheckpoint.Write(result.State));
         }
-        if(retry || fallback)Retry.Choice(s,seat,requests,choices[t],Check);
+        if(funded)
+        {
+            pushCount+=HitFunded.Observe(seat,s,result,phases["BUFFER"][t],phases["READ"][t],
+                body[t],overlap[t],pushes[t],Check);
+            checkpoints.AppendData(BattleCheckpoint.Write(result.State));
+        }
+        if(retry || fallback || funded)Retry.Choice(s,seat,requests,choices[t],Check);
         Check(BattleCheckpoint.Write(result.State).SequenceEqual(BattleCheckpoint.Write(replay.State)) &&
             result.Events.SequenceEqual(replay.Events) && requests.SequenceEqual(replay.PublicOpeningRequests!) &&
             BattleCheckpoint.Write(s).SequenceEqual(before),"replay");
@@ -636,7 +682,12 @@ for(int seat=0;seat<2;seat++)
     hits+=paid;draws+=rng.State.Draws;
     Console.WriteLine($"{key} steps={s.Frame} payments={paid} draws={rng.State.Draws}");
 }
-if(fallback)
+if(funded)
+{
+    Console.WriteLine($"Q241 seed={matchSeed} checkpoints={Convert.ToHexString(checkpoints.GetHashAndReset())}");
+    Check(steps==1840 && hits==6 && blocks==0 && observations==20 && pushCount==16,"funding matrix "+observations);
+}
+else if(fallback)
 {
     Console.WriteLine($"Q239 seed={matchSeed} checkpoints={Convert.ToHexString(checkpoints.GetHashAndReset())}");
     Check(steps==16800 && hits==36 && blocks==0 && observations==120,"fallback matrix");

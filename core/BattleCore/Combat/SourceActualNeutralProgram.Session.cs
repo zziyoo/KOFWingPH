@@ -12,6 +12,7 @@ public sealed partial class SourceActualNeutralProgram
         (f.PrecedingHelper is {} epoch && epoch.Payment.Boundary.Attacker==Seat(f)?epoch.OwnerPower:0)+
         (f.Pursuit?.Run?.Impact?.Power(Seat(f))??0)+(f.Pursuit?.Hit?.Power(Seat(f))??0)+(f.CompletedLaunch?.PowerFor(Seat(f))??0)+
         (f.Exchanges?.Power(Seat(f))??0)+
+        (f.PrecedingHelper?.FundingHit is {} normal && normal.Boundary.Defender==Seat(f)?normal.ReceivePower:0)+
         (f.PrecedingHelper?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==Seat(f)?earlier.GivePower:0)+
         (f.PrecedingHelper?.Payment is {} paid && paid.Boundary.Defender==Seat(f)?paid.GivePower:0)+
         (f.Session??[]).Sum(h=>h.Boundary.Attacker==Seat(f)?h.AttackPower:h.ReceivePower));
@@ -20,6 +21,7 @@ public sealed partial class SourceActualNeutralProgram
         (f.Pursuit?.Hit is {Paid:true} air && air.Boundary.Defender==Seat(f)?air.Damage:0)+
         (f.CompletedLaunch is {} q && q.Seat!=Seat(f)?q.PaidDamage:0)+
         (f.Exchanges?.Damage(Seat(f))??0)+
+        (f.PrecedingHelper?.FundingHit is {} normal && normal.Boundary.Defender==Seat(f)?normal.Damage:0)+
         (f.PrecedingHelper?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==Seat(f)?earlier.Damage:0)+
         (f.PrecedingHelper?.Payment is {} paid && paid.Boundary.Defender==Seat(f)?paid.Damage:0)+
         (f.Session??[]).Where(h=>h.Boundary.Defender==Seat(f)).Sum(h=>h.Damage);

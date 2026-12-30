@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasWhiffRecast!=second.HasWhiffRecast ||
+        if(first.HasWhiffRecast!=second.HasWhiffRecast || first.HasHitFunding!=second.HasHitFunding ||
            first.HasWhiffRecast && stage.MinimumFighterSeparation!=FixedPoint.FromInt(first.SourceFront+second.SourceFront) ||
            first.HasReentry!=second.HasReentry ||
            first.HasBufferRestart!=second.HasBufferRestart ||
@@ -212,8 +212,10 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Interlude!=null)!=source.HasWhiffRecast ||
-           source.HasWhiffRecast && opening?.Cast?.AfterRise==true && (input.Player1!=0 || input.Player2!=0))
+        bool earning=opening?.Cast?.Chain?.FundingActive==true;
+        if((opening?.Cast?.Chain?.Funding!=null)!=source.HasHitFunding ||
+           (opening?.Cast?.Chain?.Interlude!=null)!=source.HasWhiffRecast ||
+           source.HasWhiffRecast && !earning && opening?.Cast?.AfterRise==true && (input.Player1!=0 || input.Player2!=0))
             throw new ArgumentException("Unproved whiff recast session or continuation.");
         if((opening?.Cast?.Chain?.Sequence?.CanReenter==true)!=source.HasReentry ||
            (opening?.Cast?.Chain?.Sequence?.CanBufferRestart==true)!=source.HasBufferRestart ||
@@ -299,7 +301,7 @@ public sealed partial class BattleSimulation
         if(source.HasClose && ongoing==null)SourceActualNeutralProgram.SelectClose(ref source,ref second,opening!.Cast!,a.Root,b.Root,input);
         bool entering=opening is {Countdown:>0};
         if(entering && (input.Player1!=0||input.Player2!=0))throw new ArgumentException("Unproved pre-control input.");
-        bool casting=!entering && opening?.Cast is {AfterRise:false};
+        bool casting=!entering && (earning || opening?.Cast is {AfterRise:false});
         if(opening?.Cast is {AfterRise:true})
         {
             void Check(SourceActualNeutralHostState h,InputBits key)
@@ -341,6 +343,7 @@ public sealed partial class BattleSimulation
         bool launching=ongoing!=null || lower || source.HasLaunch && motion?.Command=="fwd_x";
         var stepped=launching?SourceActualNeutralProgram.StepLaunch(source,second,pair,p1.Commands,p2.Commands,ref cast,motion,down)
             :neutral is {End:-1}?SourceActualNeutralProgram.StepNeutralMotion(source,second,pair,p1.Commands,p2.Commands,ref cast,motion)
+            :earning?source.StepFunding(second,pair,input,ref cast)
             :casting?source.StepCast(second,pair,input,ref cast):entering?source.OpenPair(second,pair,opening!,rightOpening!,out opening,out rightOpening):source.HasOwnedRoot||second.HasOwnedRoot
             ? SourceActualNeutralProgram.StepOwnedPair(source,second,pair,p1.Commands,p2.Commands,_stage,out certificate)
             : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession,motion,opening?.Cast?.Chain?.Sequence):source.Step(pair,p1.Commands,p2.Commands);
@@ -350,6 +353,14 @@ public sealed partial class BattleSimulation
             stepped=source.PublishMissingSpark(stepped,a.QuietSource?b:a);
         RequireActualGeometry(stepped.After.P1,stepped.After.P2,cast);
         var nextA=p1.History with{Root=stepped.After.P1};var nextB=p2.History with{Root=stepped.After.P2};
+        if(cast?.Chain?.Funding is {Normal:>=0} funding && (funding.Normal==state.Frame || cast.Press==state.Frame))
+        {
+            // The command history is now in the cast cursor. The generic
+            // punch latch is live only while the ordinary root owns the slot.
+            var latch=funding.Normal==state.Frame?new SourceActualPunchHistory(true,state.Frame):new();
+            if(source.HasQuietSource)nextA=nextA with{Punch=latch};
+            else nextB=nextB with{Punch=latch};
+        }
         if(cast?.Chain is {Attempt:not null} retry && retry.Ready==state.Frame)
         {
             nextA=retry.PublishInput(nextA);
