@@ -158,6 +158,9 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATL
 
 def main():
     import sys
+    if "--admitted-route" in sys.argv[1:]:
+        from .admitted_route import main as admitted
+        return admitted()
     if {"--root-throw-1500", "--root-throw-800"}.intersection(sys.argv[1:]):
         # Separate opt-in mode. It neither decodes nor publishes visual assets.
         from .root_throw import main as throws
