@@ -1,0 +1,153 @@
+--- a/core/BattleCore/Netplay/DuelVerification.cs
++++ b/core/BattleCore/Netplay/DuelVerification.cs
+@@ -34,4 +34,5 @@
+     public void Original(DuelPacket message)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Verify);
+         int frame = message.Frame;
+         if (message.Round != round || frame != ReliableFrame + 1)
+@@ -48,4 +49,5 @@
+     public bool Receive(DuelPacket packet, Func<DuelPacket, bool> deliver)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Verify);
+         int frame = packet.Frame;
+         if (packet.Op == DuelOp.HashRequest)
+@@ -72,4 +74,5 @@
+     public void FlushReply(long nowMs, bool sealedLocally)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Verify);
+         if (_reply < 0 || nowMs < _replyAt) return;
+         int first = _reply;
+@@ -91,4 +94,5 @@
+     public void Flush(long nowMs)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Verify);
+         FlushReply(nowMs, sealedLocally: false);
+         int first = VerifiedFrame + 1;
+--- a/core/BattleCore/Netplay/TailProbe.cs
++++ b/core/BattleCore/Netplay/TailProbe.cs
+@@ -10,5 +10,6 @@
+ public static class TailProbe
+ {
+-    public enum Bucket { Other, Simulate, Replay, Hash, Verify, Receive, Send, Flush, Apply, Publish, Witness, Scene, Trace, Transition }
++    public enum Bucket { Other, Simulate, Replay, Hash, Verify, Receive, Send, Flush, Apply, Publish, Witness, Scene, Trace, Transition,
++        Movement, Feedback, Hud, Status, Drain, SyncView, Events }
+
+     private struct Slot
+@@ -52,7 +53,29 @@
+     }
+
++    // Linux x86-64 LP64 rusage. Sample only our main thread (RUSAGE_THREAD).
++    [StructLayout(LayoutKind.Explicit, Size = 144)]
++    private struct Usage
++    {
++        [FieldOffset(64)] public long Minor;
++        [FieldOffset(72)] public long Major;
++        [FieldOffset(128)] public long Voluntary;
++        [FieldOffset(136)] public long Involuntary;
++    }
++
++    [DllImport("libc", EntryPoint = "getrusage")]
++    private static extern int GetUsage(int who, out Usage value);
++
++    private static Usage UsageNow()
++    {
++        if (GetUsage(1, out var value) != 0) throw new IOException("getrusage");
++        return value;
++    }
++
++    private static Usage _initial;
++    private static readonly Usage[] Counters = new Usage[Capacity];
++
+     public static void Prime()
+     {
+-        if (Stopwatch.Frequency != 1_000_000_000 || !OperatingSystem.IsLinux() || !Environment.Is64BitProcess)
++        if (Stopwatch.Frequency != 1_000_000_000 || !OperatingSystem.IsLinux() || RuntimeInformation.ProcessArchitecture != Architecture.X64)
+             throw new PlatformNotSupportedException();
+         _thread = Environment.CurrentManagedThreadId;
+@@ -69,4 +92,5 @@
+         // Unmeasured polls before the scheduled start have no End. Reuse the same slot.
+         Array.Clear(Values, _used * Width, Width);
++        _initial = UsageNow();
+         (_wait, _slices) = ReadScheduler();
+         _cpu = Cpu();
+@@ -112,4 +136,11 @@
+         Switch(Bucket.Other);
+         var (wait, slices) = ReadScheduler();
++        var end = UsageNow();
++        Counters[_used] = new Usage
++        {
++            Minor = end.Minor - _initial.Minor, Major = end.Major - _initial.Major,
++            Voluntary = end.Voluntary - _initial.Voluntary,
++            Involuntary = end.Involuntary - _initial.Involuntary
++        };
+         Ticks[_used++] = (_start, _last, wait - _wait, slices - _slices, _skew + Stopwatch.GetTimestamp() - _last);
+         _active = false;
+@@ -119,5 +150,5 @@
+     {
+         using var writer = new StreamWriter(File.Open(Path.Combine(folder, "tail.csv"), FileMode.CreateNew));
+-        writer.Write("qpc,endNs,waitNs,slices,edgeNs");
++        writer.Write("qpc,endNs,waitNs,slices,edgeNs,minor,major,voluntary,involuntary");
+         foreach (var key in Enum.GetNames<Bucket>()) writer.Write($",{key}Ns,{key}CpuNs,{key}Calls");
+         writer.WriteLine();
+@@ -125,8 +156,21 @@
+         {
+             var t = Ticks[i];
+-            writer.Write($"{t.Start},{t.End},{t.Wait},{t.Slices},{t.Skew}");
++            var u = Counters[i];
++            writer.Write($"{t.Start},{t.End},{t.Wait},{t.Slices},{t.Skew},{u.Minor},{u.Major},{u.Voluntary},{u.Involuntary}");
+             for (int j = 0; j < Width; j++)
+             {
+                 var v = Values[i * Width + j];
++                // Save child columns as details. Reconstruct inclusive parent
++                // times for the unchanged L8 exclusive partition at write-out.
++                if (j == (int)Bucket.Scene || j == (int)Bucket.Publish)
++                {
++                    int first = j == (int)Bucket.Scene ? (int)Bucket.Movement : (int)Bucket.Drain;
++                    int last = j == (int)Bucket.Scene ? (int)Bucket.Status : (int)Bucket.Events;
++                    for (int k = first; k <= last; k++)
++                    {
++                        v.Wall += Values[i * Width + k].Wall;
++                        v.Cpu += Values[i * Width + k].Cpu;
++                    }
++                }
+                 writer.Write($",{v.Wall},{v.Cpu},{v.Calls}");
+             }
+--- a/scripts/Netplay/FriendRoom.cs
++++ b/scripts/Netplay/FriendRoom.cs
+@@ -385,8 +385,12 @@
+         using (TailProbe.Enter(TailProbe.Bucket.Scene))
+         {
+-            _scene.DrawNetworkMovement(_session, delta);
+-            DrawFeedback();
+-            _hud.UpdateDuel(Match, _scene.CurrentBattleState);
+-            ShowNetwork(_session.IsWaiting ? "等待输入" : "已连接");
++            using (TailProbe.Enter(TailProbe.Bucket.Movement))
++                _scene.DrawNetworkMovement(_session, delta);
++            using (TailProbe.Enter(TailProbe.Bucket.Feedback))
++                DrawFeedback();
++            using (TailProbe.Enter(TailProbe.Bucket.Hud))
++                _hud.UpdateDuel(Match, _scene.CurrentBattleState);
++            using (TailProbe.Enter(TailProbe.Bucket.Status))
++                ShowNetwork(_session.IsWaiting ? "等待输入" : "已连接");
+         }
+         if (_out != null)
+@@ -414,4 +418,5 @@
+             _trace?.Recorded(_round, confirmation.Frame, start, recordStart, _frames!.BaseStream.Position);
+         }
++        using (TailProbe.Enter(TailProbe.Bucket.Events))
+         foreach (var e in confirmation.Step.Events)
+         {
+--- a/scripts/Netplay/BattleScene.Network.cs
++++ b/scripts/Netplay/BattleScene.Network.cs
+@@ -37,6 +37,8 @@
+         else if (!ReferenceEquals(_match.CurrentBattleState, confirmed.Step.State) || !_match.IsFrameSyncIntact)
+             throw new InvalidOperationException("Missing local confirmation.");
+-        DrainPresentationFrames();
+-        SyncViewFromState();
++        using (TailProbe.Enter(TailProbe.Bucket.Drain))
++            DrainPresentationFrames();
++        using (TailProbe.Enter(TailProbe.Bucket.SyncView))
++            SyncViewFromState();
+         return witnessMs;
+     }
