@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "D:\KOF-T5\src\tools\GodotUiAcceptance\recording_slots.py", line 199, in <module>
+    main()
+  File "D:\KOF-T5\src\tools\GodotUiAcceptance\recording_slots.py", line 192, in main
+    summary["sideSwap"] = side_swap(run)
+                          ^^^^^^^^^^^^^^
+  File "D:\KOF-T5\src\tools\GodotUiAcceptance\recording_slots.py", line 140, in side_swap
+    log = run("side-swap", keys)
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\KOF-T5\src\tools\GodotUiAcceptance\recording_slots.py", line 186, in run
+    assert proc.returncode == 0 and errors == shutdown, (proc.returncode, errors[:6])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (0, ["ERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.", 'ERROR: Parameter "t" is null.'])

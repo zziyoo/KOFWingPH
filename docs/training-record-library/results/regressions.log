@@ -1,0 +1,41 @@
+Task5 xUnit, session recreation
+  Failed NewKOF.BattleCore.Tests.TrainingRecordingLibraryTests.NewSessionLoadsAnExplicitlySavedRecordingFromDisk [123 ms]
+Expected: 3
+Actual:   0
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: < 1 ms - BattleCore.Tests.dll (net8.0)
+
+Task5 menu
+[MvpTraining] start p1=TerryStrongRisingTackle dummy=TerryStrongRisingTackleMode2 stage=interactive-training
+[MvpTraining] dummy stance=Stand guard=Never
+[MvpTraining] record-start logic=160 mode=Relative
+[MvpTraining] record-stop frames=40 full=false
+[MvpTraining] menu open
+ERROR: Stopped clip cannot be named from Frame tools.
+
+Task5 cross-process save
+AssertionError: ('expected one saved clip', PosixPath('/tmp/library-cross-red-v1/default-mode2/XDG_DATA_HOME/godot/app_userdata/NewKOF/training_recordings'), {})
+
+Candidate menu
+[MvpTraining] start p1=TerryStrongRisingTackle dummy=TerryStrongRisingTackleMode2 stage=interactive-training
+[MvpTraining] dummy stance=Stand guard=Never
+[MvpTraining] record-start logic=160 mode=Relative
+[MvpTraining] record-stop frames=40 full=false
+[MvpTraining] menu open
+[MvpTraining] menu close
+[MvpPause] confirm index=3 mode=Training
+[MvpTraining] start p1=TerryStrongRisingTackle dummy=TerryStrongRisingTackleMode2 stage=interactive-training
+[MvpTraining] dummy stance=Stand guard=Never
+[MvpTraining] menu open
+[MvpTraining] menu close
+[MvpTraining] playback-start loop=true frames=40 mode=Relative
+[MvpTraining] menu open
+[RecordingLibrary] PASS cancel, Unicode, duplicate, occupied, reselect, old version, load, loop
+
+Palette export before directory protection
+[PaletteEditor] fighter=TerryStrongRisingTackle banks=1
+ERROR: Palette export must allow exchange but preserve recordings.
+
+Palette export after directory protection
+[PaletteEditor] fighter=TerryStrongRisingTackle banks=1
+WARNING: [Palette] Protected game data.
+[RecordingLibrary] PASS palette export protection

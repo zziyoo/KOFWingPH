@@ -27,7 +27,8 @@ internal static class PaletteLibrary
 {
     internal const int Capacity = 8;
     private static readonly Dictionary<string, PaletteAsset?> Assets = new(StringComparer.Ordinal);
-    private static readonly Dictionary<string, List<PaletteChoice>> Saved = new(StringComparer.Ordinal);
+    private sealed record SlotIndex(List<PaletteChoice> Choices, HashSet<int> Unreadable);
+    private static readonly Dictionary<string, SlotIndex> Saved = new(StringComparer.Ordinal);
 
     // Per-fighter storage is deliberate: two forms can share the same physical atlas.
     private static string Location(string fighter, int slot)
@@ -67,10 +68,13 @@ internal static class PaletteLibrary
         or InvalidDataException or System.Text.Json.JsonException or ArgumentException or InvalidOperationException
         or FormatException or OverflowException or KeyNotFoundException or NotSupportedException;
 
-    internal static IReadOnlyList<PaletteChoice> Slots(RosterEntry entry)
+    internal static IReadOnlyList<PaletteChoice> Slots(RosterEntry entry) => Index(entry).Choices;
+    internal static bool Unreadable(RosterEntry entry, int slot) => Index(entry).Unreadable.Contains(slot);
+
+    private static SlotIndex Index(RosterEntry entry)
     {
         if (Saved.TryGetValue(entry.FighterId, out var slots)) return slots;
-        slots = new();
+        slots = new(new(), new());
         for (int i = 1; i <= Capacity; ++i)
         {
             string path = Location(entry.FighterId, i);
@@ -78,10 +82,12 @@ internal static class PaletteLibrary
             if (Find(entry) is not { } asset) break;
             try
             {
-                slots.Add(new(i, entry.FighterId, asset, Read(path, asset, entry.FighterId)));
+                slots.Choices.Add(new(i, entry.FighterId, asset, Read(path, asset, entry.FighterId)));
             }
             catch (Exception ex) when (Recoverable(ex))
             {
+                // An incompatible save is still occupied. Never offer it as a blank slot.
+                slots.Unreadable.Add(i);
                 GD.PushWarning($"[Palette] Skipping {entry.FighterId} slot {i}: {ex.Message}");
             }
         }
@@ -97,7 +103,8 @@ internal static class PaletteLibrary
         return PaletteCodec.Decode(asset, fighter, data);
     }
 
-    internal static void Write(string path, PaletteAsset asset, string fighter, PalettePreset preset)
+    internal static void Write(string path, PaletteAsset asset, string fighter, PalettePreset preset,
+        bool overwrite = true)
     {
         byte[] bytes = PaletteCodec.Encode(asset, fighter, preset);
         string? parent = Path.GetDirectoryName(path);
@@ -106,14 +113,14 @@ internal static class PaletteLibrary
         try
         {
             File.WriteAllBytes(temporary, bytes);
-            File.Move(temporary, path, overwrite: true);
+            File.Move(temporary, path, overwrite);
         }
         finally { File.Delete(temporary); }
     }
 
-    internal static void Save(PaletteChoice choice)
+    internal static void Save(PaletteChoice choice, bool overwrite)
     {
-        Write(Location(choice.FighterId, choice.Slot), choice.Asset, choice.FighterId, choice.Preset);
+        Write(Location(choice.FighterId, choice.Slot), choice.Asset, choice.FighterId, choice.Preset, overwrite);
         Saved.Remove(choice.FighterId);
     }
 

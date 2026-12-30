@@ -5,6 +5,7 @@ Runs the real NewKOF.exe with frozen default bindings, real key events and fixed
 recording/playback, dynamic move list, input-test exit safety and resolutions.
 """
 import argparse
+from datetime import date
 import hashlib
 import json
 import os
@@ -47,9 +48,13 @@ def run_case(exe, folder, name, extra, timeout=120, engine_args=()):
     log = folder / 'game.log'
     shots = folder / 'shots'
     shots.mkdir(exist_ok=True)
-    args = [str(exe), '--fixed-fps', '60', '--log-file', str(log), *engine_args, '--',
+    # A minimized Windows viewport can skip FramePostDraw. Keep capture runs drawable.
+    display = [] if any(a.startswith('--ui-shot-frames=') for a in extra) else ['--minimized']
+    args = [str(exe), '--fixed-fps', '60', '--log-file', str(log), *display,
+            '--disable-vsync', '--audio-driver', 'Dummy', *engine_args, '--',
             '--frozen-default-bindings', f'--ui-shot-dir={shots}', *extra]
-    proc = subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout)
+    env = dict(os.environ, APPDATA=str(folder / 'profile'), LOCALAPPDATA=str(folder / 'local'))
+    proc = subprocess.run(args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout)
     text = log.read_text(encoding='utf-8-sig', errors='replace') if log.is_file() else ''
     errors = [line for line in text.splitlines()
               if line.startswith(('SCRIPT ERROR', 'ERROR', 'Unhandled exception'))]
@@ -112,7 +117,9 @@ def main():
     keys += taps([620], 'Right')  # AI difficulty -> Hard
     keys += taps([630], 'Down') + taps([640], 'Right')  # AI tactic
     keys += taps([650, 660], 'Down') + taps([670], 'Right')  # meter regen -> 1
-    keys += taps([690 + i * 10 for i in range(13)], 'Down') + taps([830], 'Right')  # World
+    # Return from PowerRegen to the first row, then wrap past Back and ClearRecording.
+    # Inserting GuardThreat before Record changed the old absolute Down count.
+    keys += taps([690 + i * 10 for i in range(8)], 'Up') + taps([830], 'Right')  # World
 
     def check_menu(text, result):
         require('[MvpTraining] menu open' in text, 'menu did not open')
@@ -234,7 +241,7 @@ def main():
 
     after = profile_hashes()
     summary = {
-        'date': '2026-12-16',
+        'date': date.today().isoformat(),
         'package': {'hashes': hashes, 'combinedSha256': combined},
         'userProfileUnchanged': before == after,
         'cases': results,

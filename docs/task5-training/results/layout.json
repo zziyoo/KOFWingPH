@@ -1,0 +1,256 @@
+{
+  "en": {
+    "legacy": {
+      "DUMMY ACTION": {
+        "page": "general",
+        "row": 1,
+        "label": "DUMMY ACTION"
+      },
+      "DUMMY GUARD": {
+        "page": "general",
+        "row": 2,
+        "label": "DUMMY GUARD"
+      },
+      "HEALTH REGEN": {
+        "page": "general",
+        "row": 5,
+        "label": "HEALTH REGEN"
+      },
+      "P1 METER": {
+        "page": "general",
+        "row": 7,
+        "label": "P1 METER"
+      },
+      "P2 METER": {
+        "page": "general",
+        "row": 8,
+        "label": "P2 METER"
+      },
+      "INFINITE METER": {
+        "page": "general",
+        "row": 9,
+        "label": "INFINITE METER"
+      },
+      "RESTORE METER": {
+        "page": "general",
+        "row": 10,
+        "label": "RESTORE METER"
+      },
+      "RESET METER": {
+        "page": "general",
+        "row": 11,
+        "label": "RESET METER"
+      },
+      "SCENARIO": {
+        "page": "general",
+        "row": 12,
+        "label": "SCENARIO"
+      },
+      "RESET POSITION": {
+        "page": "general",
+        "row": 13,
+        "label": "RESET POSITION"
+      },
+      "RESET STATE": {
+        "page": "pause",
+        "row": 3,
+        "label": "RESET STATE"
+      },
+      "TRAINING DATA": {
+        "page": "general",
+        "row": 14,
+        "label": "TRAINING DATA"
+      },
+      "HITBOX DISPLAY": {
+        "page": "general",
+        "row": 15,
+        "label": "HITBOX DISPLAY"
+      },
+      "MOVE LIST": {
+        "page": "pause",
+        "row": 5,
+        "label": "MOVE LIST"
+      },
+      "RESUME": {
+        "page": "pause",
+        "row": 1,
+        "label": "RESUME"
+      }
+    },
+    "settings": 22,
+    "pages": 7,
+    "measuredLabels": 401,
+    "wave": "STARTUP 15 / ACTIVE 1 / RECOVERY 36F",
+    "cancel": "Whiff F5–12   ·   Hit F4–12   ·   Block F4–12",
+    "shots": {
+      "ui-00390-state-00080.png": [
+        640,
+        360
+      ],
+      "ui-00450-state-00128.png": [
+        640,
+        360
+      ],
+      "ui-00480-state-00128.png": [
+        640,
+        360
+      ],
+      "ui-00510-state-00128.png": [
+        640,
+        360
+      ],
+      "ui-00570-state-00128.png": [
+        640,
+        360
+      ],
+      "ui-00630-state-00128.png": [
+        1365,
+        768
+      ],
+      "ui-00660-state-00128.png": [
+        1365,
+        768
+      ],
+      "ui-00750-state-00128.png": [
+        1365,
+        768
+      ],
+      "ui-00780-state-00128.png": [
+        1920,
+        1080
+      ],
+      "ui-00810-state-00128.png": [
+        1920,
+        1080
+      ]
+    },
+    "devices": "[Input] pads= p1=Keyboard#-1 p2=Keyboard#-1"
+  },
+  "zh_CN": {
+    "legacy": {
+      "假人动作": {
+        "page": "general",
+        "row": 1,
+        "label": "假人动作"
+      },
+      "假人防御": {
+        "page": "general",
+        "row": 2,
+        "label": "假人防御"
+      },
+      "生命回复": {
+        "page": "general",
+        "row": 5,
+        "label": "生命回复"
+      },
+      "P1 能量": {
+        "page": "general",
+        "row": 7,
+        "label": "P1 能量"
+      },
+      "P2 能量": {
+        "page": "general",
+        "row": 8,
+        "label": "P2 能量"
+      },
+      "无限能量": {
+        "page": "general",
+        "row": 9,
+        "label": "无限能量"
+      },
+      "恢复能量": {
+        "page": "general",
+        "row": 10,
+        "label": "恢复能量"
+      },
+      "重置能量": {
+        "page": "general",
+        "row": 11,
+        "label": "重置能量"
+      },
+      "训练项目": {
+        "page": "general",
+        "row": 12,
+        "label": "训练项目"
+      },
+      "重置位置": {
+        "page": "general",
+        "row": 13,
+        "label": "重置位置"
+      },
+      "重置状态": {
+        "page": "pause",
+        "row": 3,
+        "label": "重置状态"
+      },
+      "训练数据": {
+        "page": "general",
+        "row": 14,
+        "label": "训练数据"
+      },
+      "碰撞框显示": {
+        "page": "general",
+        "row": 15,
+        "label": "碰撞框显示"
+      },
+      "出招表": {
+        "page": "pause",
+        "row": 5,
+        "label": "出招表"
+      },
+      "继续训练": {
+        "page": "pause",
+        "row": 1,
+        "label": "继续"
+      }
+    },
+    "settings": 22,
+    "pages": 7,
+    "measuredLabels": 401,
+    "wave": "起手 15 / 有效 1 / 收招 36F",
+    "cancel": "空挥 F5–12   ·   命中 F4–12   ·   防御 F4–12",
+    "shots": {
+      "ui-00390-state-00080.png": [
+        640,
+        360
+      ],
+      "ui-00450-state-00128.png": [
+        640,
+        360
+      ],
+      "ui-00480-state-00128.png": [
+        640,
+        360
+      ],
+      "ui-00510-state-00128.png": [
+        640,
+        360
+      ],
+      "ui-00570-state-00128.png": [
+        640,
+        360
+      ],
+      "ui-00630-state-00128.png": [
+        1365,
+        768
+      ],
+      "ui-00660-state-00128.png": [
+        1365,
+        768
+      ],
+      "ui-00750-state-00128.png": [
+        1365,
+        768
+      ],
+      "ui-00780-state-00128.png": [
+        1920,
+        1080
+      ],
+      "ui-00810-state-00128.png": [
+        1920,
+        1080
+      ]
+    },
+    "devices": "[Input] pads= p1=Keyboard#-1 p2=Keyboard#-1"
+  }
+}

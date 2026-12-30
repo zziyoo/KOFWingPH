@@ -1690,10 +1690,9 @@ public sealed partial class BattleSimulation
         //    且双方都<b>没有</b>打中对方受击框（攻击在空中对撞）。任一方真正命中的帧
         //    按 D80 正常结算（互中/单方命中），不判相杀：同一帧不能既相杀又命中。
         bool strikeClash = !roundOutroPending && state.PendingThrow is null && !lockActiveThisFrame &&
-            reversed is null && contacts.Count == 0
+            reversed is null
             && _roster.Player1.AllowStrikeClash && _roster.Player2.AllowStrikeClash
-            && FighterBoxes.HitboxesOverlap(
-                nextFighters[0], _roster.Fighter(0), nextFighters[1], _roster.Fighter(1));
+            && CanStrikeClash(nextFighters[0], _roster.Fighter(0), nextFighters[1], _roster.Fighter(1), contacts);
 
         // 结算前事件快照必须早于<b>任何</b>状态改写（D87 / D102）：ApplyStrikeClash 会把双方
         // 从 Active 直接改成 Recovery，若先改写再采集，首个 Active 帧相杀时两条 AttackActive
@@ -2412,16 +2411,68 @@ public sealed partial class BattleSimulation
 
     // Payload consumption lasts for the whole move. MoveHitReset only releases the
     // source move-level contact latch, so a fresh group may connect in the next epoch.
-    private readonly record struct ContactHistory(int Epoch,bool SameInstance,uint Groups,bool SourceLatch)
+    private readonly record struct ContactHistory(int Epoch,bool SameInstance,uint Groups,bool SourceLatch,uint? Segments)
     {
         public static ContactHistory For(FighterState attacker,FighterState target) {
             bool source=attacker.SourceAction is { MoveId:not null } a && a.MoveId==attacker.MoveId && a.StartedFrame==attacker.MoveStartedFrame;
             int epoch=source?attacker.SourceAction!.ContactEpoch:0;
             bool same=attacker.MoveStartedFrame==target.LastHitAttackStartFrame;
-            return new(epoch,same,same?target.LastHitContactGroups:0,same && source && epoch==target.LastHitContactEpoch);
+            return new(epoch,same,same?target.LastHitContactGroups:0,same && source && epoch==target.LastHitContactEpoch,
+                same ? target.SettledContactSegments : null);
         }
-        public static uint Mask(int group) => group==0?0:1u<<(group-1);
-        public bool Allows(uint group) => group==0 ? !SameInstance : (Groups & group)==0 && !SourceLatch;
+
+        // Explicit groups use bits 0..30. Only segmented attacks need a stored
+        // whole-move hit bit: a block already stamped the same attack start.
+        public static uint GroupMask(AttackDefinition attack) => attack.ContactGroup > 0
+            ? 1u << (attack.ContactGroup - 1) : attack.ContactSegment > 0 ? 0x80000000u : 0;
+
+        public bool Allows(AttackDefinition attack)
+        {
+            uint group = GroupMask(attack);
+            if (attack.ContactSegment == 0)
+                return group == 0 ? !SameInstance : (Groups & group) == 0 && !SourceLatch;
+            if (!SameInstance) return true;
+            return Segments is uint spent && (spent & (1u << (attack.ContactSegment - 1))) == 0 &&
+                (Groups & group) == 0;
+        }
+
+        public uint? ConsumeSegment(int segment) =>
+            segment == 0 ? null : Segments.GetValueOrDefault() | (1u << (segment - 1));
+    }
+
+    // A spent segment is still visible to geometry diagnostics, but it must not
+    // interrupt either player via an attack-to-attack clash in a later window.
+    private static bool CanStrikeClash(FighterState first, FighterDefinition firstDefinition,
+        FighterState second, FighterDefinition secondDefinition, IReadOnlyList<AttackContact> contacts)
+    {
+        static bool HasHistory(FighterState source, FighterState target) =>
+            target.SettledContactSegments.HasValue && target.LastHitAttackStartFrame == source.MoveStartedFrame;
+
+        if (!HasHistory(first, second) && !HasHistory(second, first))
+            return contacts.Count == 0 && FighterBoxes.HitboxesOverlap(first, firstDefinition, second, secondDefinition);
+
+        // Only a live hit candidate takes precedence over an independent clash.
+        // A stale box may still overlap the hurtbox while a fresh segment clashes.
+        foreach (var contact in contacts)
+        {
+            var (attacker, definition, target) = contact.AttackerId == 0
+                ? (first, firstDefinition, second) : (second, secondDefinition, first);
+            if (!HasHistory(attacker, target) || ContactHistory.For(attacker, target).Allows(
+                definition.FindMoveById(contact.MoveId)!.Attacks[contact.AttackIndex]))
+                return false;
+        }
+
+        static IReadOnlyList<ActiveHitbox> Eligible(FighterState source, FighterDefinition definition, FighterState target)
+        {
+            var boxes = FighterBoxes.GetActiveHitboxesWithIndex(source, definition);
+            if (boxes.Count == 0 || !HasHistory(source, target)) return boxes;
+            var attacks = definition.FindMoveById(source.MoveId!)!.Attacks;
+            var history = ContactHistory.For(source, target);
+            return boxes.Where(box => history.Allows(attacks[box.AttackIndex])).ToArray();
+        }
+
+        return FighterBoxes.HitboxesOverlap(Eligible(first, firstDefinition, second),
+            Eligible(second, secondDefinition, first));
     }
 
     private MoveReversalContact? FindMoveReversal(FighterState[] fighters)
@@ -2444,7 +2495,7 @@ public sealed partial class BattleSimulation
                 AttackDefinition attack = definition.FindMoveById(source.MoveId!)!.Attacks[box.AttackIndex];
                 return !(attack.RespectsAirFollowupRestriction && target.LaunchReaction?.RestrictsAirFollowupFrom(seat) == true) &&
                     HitDetection.CanHitTarget(attack,target,_roster.UsePlayerRecoveryRules) &&
-                    history.Allows(ContactHistory.Mask(attack.ContactGroup));
+                    history.Allows(attack);
             }).ToArray();
         }
 
@@ -2934,6 +2985,7 @@ public sealed partial class BattleSimulation
                     LastHitAttackStartFrame = settled.SourceObjectId is null ? settled.AttackStartFrame : defenderState.LastHitAttackStartFrame,
                     LastHitContactGroups = settled.SourceObjectId is null ? settled.ContactGroups : defenderState.LastHitContactGroups,
                     LastHitContactEpoch = settled.SourceObjectId is null ? settled.ContactEpoch : defenderState.LastHitContactEpoch,
+                    SettledContactSegments = settled.SourceObjectId is null ? settled.SettledSegments : defenderState.SettledContactSegments,
                     // 被击者自身的动作被打断：攻击实例身份一并清除（防御者通常无动作，
                     // 但同帧互中时防御不成立，此处理覆盖所有路径）。
                     MoveStartedFrame = -1,
@@ -2978,6 +3030,7 @@ public sealed partial class BattleSimulation
                     LastHitAttackStartFrame = settled.SourceObjectId is null ? settled.AttackStartFrame : defenderState.LastHitAttackStartFrame,
                     LastHitContactGroups = settled.SourceObjectId is null ? settled.ContactGroups : defenderState.LastHitContactGroups,
                     LastHitContactEpoch = settled.SourceObjectId is null ? settled.ContactEpoch : defenderState.LastHitContactEpoch,
+                    SettledContactSegments = settled.SourceObjectId is null ? settled.SettledSegments : defenderState.SettledContactSegments,
                     MoveStartedFrame = -1,
                     MoveElapsedFrames = 0, // 招式中断：动作时间随实例一并清除（D96）
                     HitConfirmFrame = -1,
@@ -3009,6 +3062,7 @@ public sealed partial class BattleSimulation
                     LastHitAttackStartFrame = settled.SourceObjectId is null ? settled.AttackStartFrame : defenderState.LastHitAttackStartFrame,
                     LastHitContactGroups = settled.SourceObjectId is null ? settled.ContactGroups : defenderState.LastHitContactGroups,
                     LastHitContactEpoch = settled.SourceObjectId is null ? settled.ContactEpoch : defenderState.LastHitContactEpoch,
+                    SettledContactSegments = settled.SourceObjectId is null ? settled.SettledSegments : defenderState.SettledContactSegments,
                     MoveStartedFrame = -1,
                     MoveElapsedFrames = 0, // 招式中断：动作时间随实例一并清除（D96）
                     HitConfirmFrame = -1,
@@ -3034,6 +3088,7 @@ public sealed partial class BattleSimulation
                     LastHitAttackStartFrame = settled.SourceObjectId is null ? settled.AttackStartFrame : defenderState.LastHitAttackStartFrame,
                     LastHitContactGroups = settled.SourceObjectId is null ? settled.ContactGroups : defenderState.LastHitContactGroups,
                     LastHitContactEpoch = settled.SourceObjectId is null ? settled.ContactEpoch : defenderState.LastHitContactEpoch,
+                    SettledContactSegments = settled.SourceObjectId is null ? settled.SettledSegments : defenderState.SettledContactSegments,
                     MoveStartedFrame = -1, // 招式中断（D78）：实例身份随 MoveId 一并清除。
                     MoveElapsedFrames = 0, // 动作时间随实例一并清除（D96）。
                     // 确认帧属于被中断的旧实例，必须一并清空（D91 不变式）。
@@ -4574,13 +4629,12 @@ public sealed partial class BattleSimulation
                 continue;
             if (attack.RetainedHitDef is { } execution && attackerState.HitDefPayloads?.Find(execution.Identity) is not {Disabled:false})
                 continue;
-            uint group=ContactHistory.Mask(attack.ContactGroup);
-            if (!history.Allows(group))
+            if (!history.Allows(attack))
                 continue;
             if(move.SourceProgram?.KeepsReceiverState(attackerState.SourceAction)==true)throw new NotSupportedException("Root receiver KeepState is outside the local object response contract.");
             FighterDefinition attackerDefinition = _roster.Fighter(1 - defender);
             CombatSettlement settlement = ResolveAttack(attack, moveId, attackerState, defenderState,
-                backHeld, downHeld, history.Groups, group, attackerDefinition.DamageRules,
+                backHeld, downHeld, history.Groups, ContactHistory.GroupMask(attack), attackerDefinition.DamageRules,
                 _roster.Fighter(defender),
                 move.SourceProgram is not null?attackerState.SourceAction?.EvaluatedHitDef:null,sourceHitDefense);
             settlement = settlement with
@@ -4588,6 +4642,7 @@ public sealed partial class BattleSimulation
                 ForceKnockdown = attack.ForceKnockdown,
                 HitPriority = attack.HitPriority,
                 ContactEpoch = history.Epoch,
+                SettledSegments = history.ConsumeSegment(attack.ContactSegment),
                 AcquisitionContactGroup = attack.ContactGroup,
                 AcquisitionHitDefController = move.SourceProgram is not null && attackerState.SourceAction?.ActiveHitDef is >=0
                     ? attackerState.SourceAction.ActiveHitDef : null,
@@ -4613,13 +4668,16 @@ public sealed partial class BattleSimulation
         EvaluatedSourceHitDef? evaluatedSource, DamageRatio? sourceHitDefense)
     {
         DynamicDamageRules? defenderRules = defenderDefinition.DamageRules;
+        // A blocked segment still counts as prior contact for guard continuity and damage rules.
+        bool priorContact = lifetimeGroups != 0 || (attack.ContactSegment != 0 &&
+            defenderState.LastHitAttackStartFrame == attackerState.MoveStartedFrame && defenderState.SettledContactSegments.HasValue);
         // D79 与 D131 的传统状态资格保持不变。正式档允许在地面防御硬直中继续持后防独立接触。
         bool? followupGuardCrouching = attack.RetainsGroundGuardOnFollowup && defenderState.LogicState == FighterLogicState.Blockstun
             ? downHeld : HeldGroundBlockstunGuard(defenderState, defenderDefinition, backHeld, downHeld);
         bool guarding = followupGuardCrouching is { } crouching
             ? GuardCovers(attack.Height, crouching ? FighterLogicState.Crouching : FighterLogicState.Standing)
             : CanGuard(defenderState, backHeld, attack.Height, attack.GroundGuardOnly, defenderDefinition.Movement) ||
-                (lifetimeGroups != 0 && defenderState.LogicState == FighterLogicState.Blockstun && attack.Height == AttackHeight.Mid);
+                (priorContact && defenderState.LogicState == FighterLogicState.Blockstun && attack.Height == AttackHeight.Mid);
 
         // 击退/击飞方向（D92/D93）：按<b>命中时双方的权威相对位置</b>决定「远离攻击者」；
         // 位置完全相同时退化为攻击者的朝向（确定性平局规则）。
@@ -4651,7 +4709,7 @@ public sealed partial class BattleSimulation
             return new CombatSettlement(
                 Blocked: true, Damage: chipDamage, StunFrames: attack.BlockstunFrames,
                 MoveId: moveId, AttackStartFrame: attackerState.MoveStartedFrame,
-                ContactGroups: lifetimeGroups | group,
+                ContactGroups: attack.ContactSegment == 0 ? lifetimeGroups | group : lifetimeGroups,
                 UsesContactDivisor: attack.DynamicDamage?.UseContactDivisor == true,
                 AirHit: false, Launch: false,
                 KnockbackX: knockbackX, KnockbackFriction: friction,
@@ -4673,7 +4731,7 @@ public sealed partial class BattleSimulation
                 ? attackerRules!.ApplyPayload(rawDamage, defenderRules, HasHitMoveType(defenderState.LogicState),sourceHitDefense)
                 : attackerRules!.Compute(dynamic, attackerState.DamageScript, defenderRules, HasHitMoveType(defenderState.LogicState),sourceHitDefense)
             : payload?.Damage is { } fixedPayload ? checked((int)fixedPayload)
-            : lifetimeGroups != 0 && attack.DamageAfterPriorContact is { } afterContact ? afterContact
+            : priorContact && attack.DamageAfterPriorContact is { } afterContact ? afterContact
             : nativeCounter ? attack.CounterDamage ?? attack.Damage : attack.Damage);
         if(evaluatedSource?.Damage is not null || attack.DynamicDamage is null)
             damage=DynamicDamageRules.ApplyFixedHitDefDefense(damage,sourceHitDefense);
@@ -5072,7 +5130,8 @@ public sealed partial class BattleSimulation
         int? SourceObjectId = null,
         int AcquisitionContactGroup = 0,
         int? AcquisitionHitDefController = null,
-        int? HitPriority = null);
+        int? HitPriority = null,
+        uint? SettledSegments = null);
 
     /// <summary>
     /// 原版 Clsn3/Clsn2 玩家推挤（阶段 32 可选兼容；仅双方都配置

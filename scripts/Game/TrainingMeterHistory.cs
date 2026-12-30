@@ -13,7 +13,7 @@ internal enum MeterMark
     None = 0, Cancel = 1, HitPause = 2, WorldPause = 4, Invulnerable = 8, Projectile = 16, Contact = 32
 }
 
-internal readonly record struct MeterCell(MeterPhase Phase, MeterMark Marks, int Run)
+internal readonly record struct MeterCell(MeterPhase Phase, MeterMark Marks, int Run, StrikeObservation Strike = default)
 {
     public bool Has(MeterMark mark) => (Marks & mark) != 0;
     public bool Frozen => Has(MeterMark.HitPause | MeterMark.WorldPause);
@@ -32,6 +32,7 @@ internal sealed class TrainingMeterHistory
     private readonly int[] _lastAttack = { -1, -1 };
     private readonly Dictionary<ReservedCancelDefinition, CancelDefinition> _reserved = new();
     private int _scope, _next;
+    private BattleState? _lastCommit;
     private int? _readyP1, _readyP2;
     public int Count { get; private set; }
     public int? AdvantageP1 { get; private set; }
@@ -46,6 +47,7 @@ internal sealed class TrainingMeterHistory
     {
         Count = _next = _scope = 0;
         _reserved.Clear();
+        _lastCommit = null;
         _lastAttack[0] = _lastAttack[1] = -1;
         Measuring = false;
         AdvantageP1 = _readyP1 = _readyP2 = null;
@@ -53,9 +55,12 @@ internal sealed class TrainingMeterHistory
 
     public void Observe(PresentationFrame frame, FightRoster roster)
     {
-        if (frame.Scope == _scope && Count > 0 && frame.LogicFrame == Latest.Frame) return;
+        // A resimulation may replace the latest commit without changing its frame number.
+        if (frame.Scope == _scope && Count > 0 && frame.LogicFrame == Latest.Frame &&
+            ReferenceEquals(frame.StateAfter, _lastCommit)) return;
         if (frame.Scope != _scope || Count > 0 && frame.LogicFrame != Latest.Frame + 1) Reset();
         _scope = frame.Scope;
+        _lastCommit = frame.StateAfter;
         var current = new MeterFrame(frame.LogicFrame, Sample(frame, roster, 0), Sample(frame, roster, 1));
         Measure(frame, current);
         _frames[_next] = current;
@@ -75,7 +80,7 @@ internal sealed class TrainingMeterHistory
         var marks = MeterMark.None;
         // Hitstop and SuperPause requests take effect on the following step. MAX
         // instead freezes the other player on the cut-in's own commit.
-        bool world = before.ScriptedPause.IsActive || before.SuperPause.Frozen(seat) ||
+        bool world = before.PendingThrow is not null || before.ScriptedPause.IsActive || before.SuperPause.Frozen(seat) ||
             (BattleSimulation.IsMaxActivationScreenFrozen(roster, after) &&
              !BattleSimulation.IsMaxActivationFreezeTick(definition, actor.MoveId, actor.MoveElapsedFrames));
         bool frozen = world || old.HitstopRemainingFrames > 0;
@@ -92,7 +97,12 @@ internal sealed class TrainingMeterHistory
         // A new entity id provides evidence that a shot was actually emitted.
         bool emitted = after.NextProjectileId > before.NextProjectileId &&
             after.Projectiles.Any(p => p.ProjectileId >= before.NextProjectileId && p.DefinitionOwner == seat);
-        bool active = !frozen && (emitted || LiveAttack(actor, after.Fighter(1 - seat), definition, move));
+        // A techable grab consumes the box immediately. Its hit or escape comes later.
+        bool grabbed = after.PendingThrow is { } pending && pending.Thrower == seat &&
+            pending.StartedFrame == frame.LogicFrame;
+        var target = after.Fighter(1 - seat);
+        var strike = StrikeObservation.ForMove(actor, target, definition, move);
+        bool active = !frozen && (emitted || grabbed || strike.Available || LiveGrab(actor, target, move));
         if (LiveShot(after, roster, seat)) marks |= MeterMark.Projectile;
         foreach (var e in frame.Events)
         {
@@ -106,7 +116,9 @@ internal sealed class TrainingMeterHistory
             if (e.Type is BattleEventType.ProjectileHit or BattleEventType.ProjectileBlocked)
                 marks |= MeterMark.Projectile | MeterMark.Contact;
         }
-        if (active && actor.IsInMove) _lastAttack[seat] = actor.MoveStartedFrame;
+        // A checkpoint can start our observation after the contact and before the next window.
+        bool connected = actor.IsInMove && target.LastHitAttackStartFrame == actor.MoveStartedFrame;
+        if (actor.IsInMove && (active || connected)) _lastAttack[seat] = actor.MoveStartedFrame;
         var phase = actor.LogicState switch
         {
             _ when actor.IsInAirTech || actor.LaunchReaction?.Phase is LaunchReactionPhase.Tech
@@ -117,6 +129,7 @@ internal sealed class TrainingMeterHistory
             FighterLogicState.Standing or FighterLogicState.Crouching => MeterPhase.Ready,
             _ when frozen && sameMove && Count > 0 => previous.Phase,
             _ when active => MeterPhase.Active,
+            _ when connected && frozen && old.HitstopRemainingFrames > 0 => MeterPhase.Active,
             FighterLogicState.Startup => MeterPhase.Startup,
             // The internal Active phase can include gaps, a delayed shot or a
             // spent HitDef. Color only real strike, grab and emission steps red.
@@ -126,11 +139,13 @@ internal sealed class TrainingMeterHistory
             _ => MeterPhase.Movement
         };
         const MeterMark pauses = MeterMark.HitPause | MeterMark.WorldPause;
-        bool continuing = previous.Phase == phase && (previous.Marks & pauses) == (marks & pauses);
-        return new MeterCell(phase, marks, continuing ? previous.Run + 1 : 1);
+        // A startup cancel can enter another startup, including a fresh instance of the same move.
+        bool continuing = (!actor.IsInMove || sameMove) && previous.Phase == phase &&
+            (previous.Marks & pauses) == (marks & pauses);
+        return new MeterCell(phase, marks, continuing ? previous.Run + 1 : 1, strike);
     }
 
-    private static bool LiveAttack(FighterState actor, FighterState target, FighterDefinition definition, MoveDefinition? move)
+    private static bool LiveGrab(FighterState actor, FighterState target, MoveDefinition? move)
     {
         if (move is null) return false;
         if (actor.LogicState == FighterLogicState.Active && target.LastThrowStartFrame != actor.MoveStartedFrame)
@@ -138,18 +153,6 @@ internal sealed class TrainingMeterHistory
             int tick = move.ActiveFrames - actor.PhaseRemainingFrames;
             foreach (var grab in move.Throws)
                 if (tick >= grab.FirstActiveFrame && tick <= grab.LastActiveFrame) return true;
-        }
-        // The core query already excludes missing, reversed and disabled retained
-        // HitDefs. Also exclude contact groups already consumed by this target.
-        foreach (var box in FighterBoxes.GetActiveHitboxesWithIndex(actor, definition))
-        {
-            var attack = move.Attacks[box.AttackIndex];
-            if (attack.RespectsAirFollowupRestriction && target.LaunchReaction?.RestrictsAirFollowupFrom(actor.Id) == true)
-                continue;
-            int group = attack.ContactGroup;
-            if (target.LastHitAttackStartFrame != actor.MoveStartedFrame ||
-                (group > 0 && (target.LastHitContactGroups & (1u << (group - 1))) == 0))
-                return true;
         }
         return false;
     }
@@ -221,7 +224,10 @@ internal sealed class TrainingMeterHistory
             var now = frame.StateAfter.Fighter(seat);
             ref int? ready = ref (seat == 0 ? ref _readyP1 : ref _readyP2);
             if (ready.HasValue) continue;
-            if (cell.Phase == MeterPhase.Ready) ready = current.Frame;
+            // Held Up can spend the first free tick on a jump, skipping the idle state entirely.
+            if (cell.Phase == MeterPhase.Ready ||
+                now.LogicState == FighterLogicState.PreJump && old.LogicState != FighterLogicState.PreJump)
+                ready = current.Frame;
             else if (now.IsInMove && now.MoveStartedFrame == current.Frame)
             {
                 if (old.IsInMove && (old.LogicState != FighterLogicState.Recovery ||

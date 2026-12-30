@@ -60,6 +60,15 @@ internal sealed partial class CreditRound
 
     private void Flag(string reason) => Flags[reason] = Flags.GetValueOrDefault(reason) + 1;
 
+    // Opening samples seed edge checks but have no simulation step or reward.
+    internal void Prime(IReadOnlyList<FrameInput> opening)
+    {
+        if (Frames != 0 || opening.Count > 11 || opening.Where((input, i) => input.Frame != i ||
+            ((ushort)(input.Player1 | input.Player2) & ~0x1ff) != 0).Any())
+            throw new InvalidDataException("Invalid pre-round inputs.");
+        _inputs.AddRange(opening);
+    }
+
     public void Push(BattleState before, BattleStepResult step)
     {
         if (before.Frame != Frames || step.FrameBefore != Frames || step.Input.Frame != Frames ||

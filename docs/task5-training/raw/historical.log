@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "D:\KOF-T5\src\tools\GodotUiAcceptance\palette_snapshots.py", line 78, in <module>
+    main()
+  File "D:\KOF-T5\src\tools\GodotUiAcceptance\palette_snapshots.py", line 67, in main
+    assert manual[i] == row, (case, i, manual[i], row)
+           ^^^^^^^^^^^^^^^^
+AssertionError: ('cancel', 0, ('11', 'False', '0,0', '55446A1F6B781D2BE19145E854797FCCB79612CE974E030F894A862B742F675E', ''), ('11', 'False', '0,0', '51412DAA9CEC6DB9454A8C34AD699D1F19613780AEE6293AB7A422AF18C500BF', ''))

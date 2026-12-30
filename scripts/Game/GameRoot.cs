@@ -15,6 +15,7 @@ public sealed partial class GameRoot : Control
     {
         Title,
         MainMenu,
+        MatchReplays,
         PaletteEditor,
         CharacterSelect,
         TeamSelect,
@@ -355,6 +356,18 @@ public sealed partial class GameRoot : Control
         if (@event is not InputEventKey key)
             return;
 
+        // The name field owns typing, IME, Backspace and Enter. In particular,
+        // WASD and attack keys must not navigate or activate the underlying menu.
+        if (_recordingName is not null)
+        {
+            if (key.Keycode == Key.Escape && key.Pressed && !key.Echo)
+            {
+                CancelRecordingName();
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
+
         // 重绑监听优先消费所有按键：不得同时移动光标、确认或触发交换。
         if (_screen == Screen.KeyConfig && _keyListening)
         {
@@ -366,7 +379,8 @@ public sealed partial class GameRoot : Control
             return;
         }
 
-        if (_screen == Screen.Battle && _mode == MatchMode.Training && HandlePracticeShortcut(key))
+        if (MatchShortcut(key) ||
+            _screen == Screen.Battle && _mode == MatchMode.Training && HandlePracticeShortcut(key))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -381,7 +395,7 @@ public sealed partial class GameRoot : Control
         if (_screen == Screen.Battle)
         {
             if (key.Pressed && !key.Echo && _mode == MatchMode.Training &&
-                !_trainingMenu && !_trainingMoveList && !LessonsOpen)
+                !BattleMenuOpen && !_introActive && !LessonsOpen)
             {
                 switch (key.Keycode)
                 {
@@ -530,9 +544,9 @@ public sealed partial class GameRoot : Control
         {
             foreach (MenuInput input in inputs)
             {
-                var before = (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools);
+                var before = BattleMenuState();
                 DispatchBattleMenu(input);
-                if (before != (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools))
+                if (_screen != Screen.Battle || before != BattleMenuState())
                     break; // Escape can deliver both Back and Pause. Never cross two menu levels on one edge.
             }
             return;
@@ -540,13 +554,18 @@ public sealed partial class GameRoot : Control
         foreach (MenuInput input in inputs)
         {
             Screen before = _screen;
+            int epoch = _screenEpoch;
             DispatchShellMenu(input);
-            if (_screen != before)
-                break; // 界面已切换：同帧剩余输入属于上一界面，直接丢弃
+            // Reopening the same screen on a load failure also resets the polled list.
+            if (_screen != before || epoch != _screenEpoch) break;
         }
     }
 
     private bool BattleMenuOpen => _pauseOpen || _trainingMenu || _trainingMoveList;
+
+    private (bool, bool, bool, bool, bool, bool, bool, bool) BattleMenuState() =>
+        (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools,
+            _recordingLibrary is not null, _recordingName is not null);
 
     private void DispatchShellMenu(MenuInput input)
     {
@@ -570,6 +589,12 @@ public sealed partial class GameRoot : Control
                 else if (input.Command == MenuCommand.Down) MoveMain(1);
                 else if (confirm) ConfirmMain();
                 else if (back) Back();
+                break;
+            case Screen.MatchReplays:
+                if (input.Command == MenuCommand.Up) MoveMatchCursor(-1);
+                else if (input.Command == MenuCommand.Down) MoveMatchCursor(1);
+                else if (confirm) PlayMatch();
+                else if (back) ShowMainMenu();
                 break;
             case Screen.PaletteEditor:
                 // Keyboard and pointer input are handled by PaletteEditor.
@@ -640,6 +665,11 @@ public sealed partial class GameRoot : Control
 
     private void DispatchBattleMenu(MenuInput input)
     {
+        if (_battle is { IsMatchPlayback: true })
+        {
+            if (input.Command is MenuCommand.Pause or MenuCommand.Back) OpenMatchReplays();
+            return;
+        }
         if (LessonsOpen)
         {
             HandleLessonInput(input);
@@ -667,7 +697,8 @@ public sealed partial class GameRoot : Control
         }
         if (_trainingMenu)
         {
-            if (_trainingTools) HandleTrainingToolInput(input);
+            if (_recordingLibrary is not null) HandleRecordingLibraryInput(input);
+            else if (_trainingTools) HandleTrainingToolInput(input);
             else HandleTrainingMenuInput(input);
             return;
         }
@@ -692,6 +723,7 @@ public sealed partial class GameRoot : Control
         {
             case Screen.Title: BuildTitle(); break;
             case Screen.MainMenu: BuildMainMenu(); break;
+            case Screen.MatchReplays: BuildMatchReplays(); break;
             case Screen.PaletteEditor:
                 _ui.AddChild(new PaletteEditor(Selectable, _regular, _bold, _extra, () =>
                 {
@@ -730,6 +762,11 @@ public sealed partial class GameRoot : Control
 
     private void Go(Screen screen)
     {
+        if (screen is Screen.MainMenu or Screen.CharacterSelect or Screen.Versus or Screen.Title)
+        {
+            _matchArmed = _matchSaved = false;
+            _matchError = null;
+        }
         if (screen == Screen.PaletteEditor || _screen == Screen.PaletteEditor)
             _menu.ReleaseAll();
         _screen = screen;
@@ -1147,7 +1184,7 @@ public sealed partial class GameRoot : Control
         }
     }
 
-    private void StartBattle()
+    private void StartBattle(LocalMatchFile? playback = null)
     {
         long perfBattle = PerfProbe.Begin();
         long allocated = PerfProbe.Enabled ? GC.GetAllocatedBytesForCurrentThread() : 0;
@@ -1161,14 +1198,19 @@ public sealed partial class GameRoot : Control
         int roundSeconds = ArgInt("--ui-round-time", current.RoundTimeSeconds);
         int ai = ArgInt("--ui-ai", current.AiDifficulty);
         int maxRounds = Math.Max(current.MaxRounds, rounds * 2 - 1);
-        MatchRules rules = new(roundsToWin: rounds, maxRounds: maxRounds,
-            roundTimeSeconds: roundSeconds);
+        MatchRules rules = playback is null ? new(rounds, maxRounds, roundSeconds)
+            : new(playback.Header.Wins, playback.Header.MaxRounds, playback.Header.Seconds);
         perfStep = PerfProbe.Begin();
         var packed = GD.Load<PackedScene>("res://scenes/Battle.tscn");
         PerfProbe.End("battle-scene-load", perfStep);
         var scene = packed.Instantiate<BattleScene>();
         _hud.ResetCounters();
-        scene.HudFrame = _hud.ObserveCounters;
+        scene.HudFrame = playback is null ? _hud.ObserveCounters : frame =>
+        {
+            _hud.ObserveCounters(frame);
+            // At 4x, a render can contain several commits. Dispatch each event once.
+            foreach (var e in frame.Events) HandleEvent(e);
+        };
         scene.HudReset = _hud.ResetCounters;
         scene.Name = "Battle";
         PerfProbe.End("battle-scene-load-instantiate", perfStep);
@@ -1199,7 +1241,7 @@ public sealed partial class GameRoot : Control
                 $"stage={Stage.StageId}");
             scene.StartManagedTraining(P1Entry.FighterId, P2Entry.FighterId, Stage);
             _hud.BindFighters(P1Entry, P2Entry);
-            _trainingSpot = 1;
+            _trainingSpot = scene.TrainingSpot;
             _trainingRegen = 0;
             _trainingPowerP1 = 0;
             _trainingPowerP2 = 0;
@@ -1238,6 +1280,7 @@ public sealed partial class GameRoot : Control
         }
         else
         {
+            if (playback is not null) scene.SetReplaySource(playback);
             scene.StartManagedDuel(P1Entry.FighterId, P2Entry.FighterId, Stage,
                 _mode == MatchMode.Cpu, rules);
             _hud.BindFighters(P1Entry, P2Entry);
@@ -1247,12 +1290,17 @@ public sealed partial class GameRoot : Control
         scene.ChannelEffectSound = (seat, path, gain, channel) => _audio.ChannelSfx(seat, channel, path, gain);
         scene.SetManagedPaused(true);
         _battle = scene;
+        if (_mode == MatchMode.Duel && (_matchArmed || playback is not null))
+        {
+            scene.AttachLocalMatch(P1Entry, P2Entry, Stage);
+            AttachMatchBar(scene);
+        }
         // 每次新会话都从头开始开场流程：残留的 _introRound 会让 tick 误以为开场已播完，
         // 从而一直保持 SetManagedPaused(true)（E0-9 二次进入练习自动暂停）。
         _introRound = 0;
         _introTimer = 0;
         _introDone = false;
-        _introActive = true;
+        _introActive = playback is null;
         _fightPlayed = false;
         _screen = Screen.Battle;
         _screenEpoch++;
@@ -1305,6 +1353,8 @@ public sealed partial class GameRoot : Control
     {
         _perfFrames?.Finish();
         DetachTrainingTools();
+        _matchBar?.QueueFree();
+        _matchBar = null;
         if (_battle is not null)
         {
             _battle.EffectSound = null;

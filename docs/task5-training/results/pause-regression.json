@@ -1,0 +1,47 @@
+{
+  "baseline": {
+    "log": "baseline/mode2/engine.log",
+    "sha256": "052be5dc129eb0b80f0d110353b94ab3a39ae327de09326d41a722deb6dcf5e5",
+    "checkpoints": [
+      {
+        "render": 1620,
+        "logic": 175,
+        "pauseMenu": true,
+        "recordFrames": 100,
+        "recording": false,
+        "playing": false
+      },
+      {
+        "render": 1650,
+        "logic": 175,
+        "pauseMenu": true,
+        "recordFrames": 0,
+        "recording": true,
+        "playing": false
+      }
+    ]
+  },
+  "headless": {
+    "log": "headless/mode2/engine.log",
+    "sha256": "c9a9c0ab45776b6d8dc8adb9cfd478766a31120a4145fff74c2a1f9661536bb8",
+    "checkpoints": [
+      {
+        "render": 1620,
+        "logic": 175,
+        "pauseMenu": true,
+        "recordFrames": 100,
+        "recording": false,
+        "playing": false
+      },
+      {
+        "render": 1650,
+        "logic": 175,
+        "pauseMenu": true,
+        "recordFrames": 100,
+        "recording": false,
+        "playing": false
+      }
+    ]
+  },
+  "beforeAfterEqualCommits": 815
+}

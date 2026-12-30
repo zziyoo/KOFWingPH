@@ -7,8 +7,9 @@ namespace NewKOF.Game;
 /// <summary>A two-seat, committed-frame timeline. No per-render timing or gameplay input.</summary>
 public sealed partial class TrainingFrameMeter : Control
 {
-    private const int TimelineX = 176;
-    private const int TimelineWidth = 960;
+    internal const int ClassicHeight = 70;
+    private const int TimelineX = TrainingStripLayout.Left;
+    private const int TimelineWidth = TrainingStripLayout.Width;
     private static readonly Color[] Palette =
     {
         new("#57CDB0"), new("#62A3FF"), new("#FF635C"), new("#B59CF7"),
@@ -24,30 +25,62 @@ public sealed partial class TrainingFrameMeter : Control
     };
     private readonly TrainingMeterHistory _history = new();
     private readonly Font _font;
-    private int _pitch = 12;
+    private TrainingStripLayout _layout = new(1);
+    private int _pitch => _layout.Pitch;
+    private bool _strips;
+    private int _inspectAge = -1;
+    internal int? InspectedFrame => IsVisibleInTree() && _inspectAge >= 0 && _inspectAge < _history.Count
+        ? _history.FromEnd(_inspectAge).Frame : null;
     internal TrainingMeterHistory History => _history;
 
     public TrainingFrameMeter(Font font)
     {
         Name = "TrainingFrameMeter";
         _font = font;
-        Size = new Vector2(1256, 70);
+        Size = new Vector2(1256, ClassicHeight);
         Position = new Vector2(12, 650);
         MouseFilter = MouseFilterEnum.Ignore;
     }
 
-    public void SetLayout(int scale, bool top)
+    internal void SetLayout(int scale, bool top, bool strips)
     {
-        int pitch = scale switch { 0 => 10, 2 => 16, _ => 12 };
-        var position = new Vector2(12, top ? 148 : 650);
-        if (pitch == _pitch && Position == position) return;
-        _pitch = pitch;
+        int height = strips ? 114 : ClassicHeight;
+        var position = new Vector2(12, top ? 148 : 720 - height);
+        if (scale == _layout.Scale && Position == position && strips == _strips) return;
+        _layout = new TrainingStripLayout(scale);
+        _strips = strips;
+        _inspectAge = -1;
         Position = position;
+        Size = new Vector2(1256, height);
+        QueueRedraw();
+    }
+
+    private Vector2? _pointer;
+
+    // Viewport input has already been mapped from the actual window to the game canvas.
+    // Do not consume the event or poll the desktop pointer while the game is paused.
+    public override void _Input(InputEvent input)
+    {
+        if (input is InputEventMouseMotion motion) _pointer = motion.Position;
+    }
+
+    // Looking back never seeks the clip or battle.
+    internal void UpdateInspection(bool paused)
+    {
+        int age = -1;
+        if (paused && _strips && IsVisibleInTree() && _pointer is { } pointer)
+        {
+            var point = GetGlobalTransformWithCanvas().AffineInverse() * pointer;
+            age = _layout.AgeAt(point.X, point.Y, _history.Count);
+        }
+        if (age == _inspectAge) return;
+        _inspectAge = age;
         QueueRedraw();
     }
 
     public void Reset()
     {
+        _inspectAge = -1;
         _history.Reset();
         QueueRedraw();
     }
@@ -63,6 +96,11 @@ public sealed partial class TrainingFrameMeter : Control
         DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.035f, 0.045f, 0.075f, 0.96f));
         DrawLine(Vector2.Zero, new Vector2(Size.X, 0), new Color("#475164"));
         int count = Math.Min(_history.Count, TimelineWidth / _pitch);
+        if (_strips)
+        {
+            DrawStrips(count);
+            return;
+        }
         for (int seat = 0; seat < 2; seat++) DrawRow(seat, count);
         DrawLegend(count);
     }

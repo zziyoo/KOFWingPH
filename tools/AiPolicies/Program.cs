@@ -9,6 +9,7 @@ namespace NewKOF.AiPolicies;
 internal static class Program
 {
     private const string Usage = """
+        read-recording FILE.nkmr [WEIGHTS_JSON]
         reward-study [WEIGHTS_JSON]
         reward-ledger V1_EXCHANGE [WEIGHTS_JSON]
         reflection-credit
@@ -37,6 +38,10 @@ internal static class Program
                 case ["--help"]:
                     Console.WriteLine(Usage);
                     return 0;
+                case ["read-recording", _] or ["read-recording", _, _]:
+                    var recordingWeights = RewardStudy.Weights(args.ElementAtOrDefault(2));
+                    report = RecordingEvaluation.Open(args[1]).Evaluate(recordingWeights);
+                    break;
                 case ["reward-study"] or ["reward-study", _]:
                     report = RewardStudy.Run(RewardStudy.Weights(args.ElementAtOrDefault(1)));
                     break;

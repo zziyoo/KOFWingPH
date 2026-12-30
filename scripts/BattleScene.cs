@@ -142,6 +142,7 @@ public partial class BattleScene : Node2D
             var samples = _openingInput.History.Select(s => new FrameInput(s.Frame, s.Player1,
                 automaticP2 ? InputBits.None : s.Player2)).ToArray();
             session.PrimeOpeningInputs(samples, buffer);
+            CaptureOpening(samples);
             // AI has not made any combat decision during the intro. Construct its initial
             // transaction at the committed opening frame, with the original seed and scope.
             if (_aiSource is not null && _activeRoster is { } roster)
@@ -227,6 +228,7 @@ public partial class BattleScene : Node2D
     public Action<string, float>? EffectSound { get; set; }
     public Action<int, string, float, int>? ChannelEffectSound { get; set; }
     public TrainingDirector? TrainingDirector => _trainingDirector;
+    internal int TrainingSpot => _trainingSpot;
     public TrainingRules? TrainingRules => _trainingRules;
     public TrainingStatsTracker? TrainingStats => _trainingStats;
     public string? TrainingDummyAiAction => _trainingInput?.DummyAiTarget ?? _trainingInput?.DummyAiAction;
@@ -369,7 +371,7 @@ public partial class BattleScene : Node2D
                 p2 ?? _catalog.Entries[^1].FighterId),
             initialStateFactory: CreateDuelInitialState,
             maxStepsPerAdvance: CatchUpSteps,
-            framePresented: _frameBuffer.Enqueue,
+            framePresented: ObserveDuelFrame,
             stageFactory: stageFactory,
             trainingRules: trainingRules,
             roundEndOutro: !UsesResearchReplayArgs() ||
@@ -403,7 +405,8 @@ public partial class BattleScene : Node2D
             roundEndOutro: !UsesResearchReplayArgs());
     }
 
-    private int? PlayerActionBufferOverride => _managed && !HasArg("--frozen-default-bindings")
+    private int? PlayerActionBufferOverride => _playback is not null ? _playback.Header.ActionBuffer :
+        _managed && !HasArg("--frozen-default-bindings")
         ? GameSettings.Current.ActionBufferFrames : null;
 
     private bool UsePlayerRecoveryRules => _managed && (!UsesResearchReplayArgs() || HasArg("--player-recovery-rules"));
@@ -518,6 +521,8 @@ public partial class BattleScene : Node2D
         if (ArgValue("--damage-seed") is { } seedText &&
             !uint.TryParse(seedText, NumberStyles.None, CultureInfo.InvariantCulture, out seed))
             throw new ArgumentException("--damage-seed 需要无符号 32 位整数。");
+        seed = _playback?.Header.DamageSeed ?? seed;
+        _duelSeed = seed;
         for (int i = 0; i < fighters.Length; i++)
             if (roster.Fighter(i).DamageRules is not null)
                 fighters[i] = fighters[i] with { DamageScript = DamageScriptState.FromSeed(seed, i) };
@@ -1006,6 +1011,13 @@ public partial class BattleScene : Node2D
     {
         if (!_managed)
             return;
+        if (IsMatchPlayback) return;
+        // Restart discards the unfinished take, including its opening inputs.
+        if (_recordHeader is not null)
+        {
+            _timeline = new(_recordHeader);
+            LocalMatchError = false;
+        }
         _paused = false;
         _carryPowerP1 = _carryPowerP2 = 0;
         _feedback.Reset();
@@ -1227,6 +1239,7 @@ public partial class BattleScene : Node2D
 
     private void HandleInput(InputEvent @event)
     {
+        if (IsMatchPlayback) return;
         if (_inputLocked)
         {
             if (_inputMap.TrackingMenuInput || _openingInput is not null && !_openingInputSuspended)
@@ -1667,6 +1680,12 @@ public partial class BattleScene : Node2D
 
     public override void _Process(double delta)
     {
+        if (IsMatchPlayback && LocalMatchError) return;
+        if (CheckingMatch)
+        {
+            CheckReplayBatch();
+            return;
+        }
         if (_openingInput is not null && !_openingInputSuspended)
         {
             _openingInputTime += delta;
@@ -1690,7 +1709,8 @@ public partial class BattleScene : Node2D
         AdvanceAiBoutIfRequested();
         long perfAdvance = PerfProbe.Begin();
         int steps;
-        if (FramePaused)
+        if (IsMatchPlayback) steps = AdvancePlayback(ref delta);
+        else if (FramePaused)
         {
             steps = 0;
             if (!_paused && _trainingSteps > 0)
@@ -1709,7 +1729,7 @@ public partial class BattleScene : Node2D
                 : _match.Advance(delta, _tracedSource);
         }
         if (_afterimageLayer != null)
-            _afterimageLayer.StepSeconds = _paused ? 0 : FramePaused ? delta : null;
+            _afterimageLayer.StepSeconds = IsMatchPlayback ? delta : _paused ? 0 : FramePaused ? delta : null;
         PerfProbe.EndIfSlow("scene-advance", perfAdvance, 6.0, $"steps={steps}");
 
         // 逐逻辑帧消费（D127/D128）：先按时间顺序推进两个动画时钟并生成命中特效，
@@ -1760,11 +1780,11 @@ public partial class BattleScene : Node2D
         if (_managed)
         {
             bool maxPaused = MaxActivationScreenFrozen(CurrentBattleState);
-            bool frozen = FramePaused && steps == 0;
+            bool frozen = (FramePaused || IsMatchPlayback && _paused) && steps == 0;
             if (!maxPaused && !frozen)
                 UpdateManagedCamera(delta, snap: false, travel: SampleManagedGroundTravel());
             _stageVisual?.HoldFrame(frozen || _paused && _inputMap.TrackingMenuInput);
-            _stageVisual?.Advance(delta, _paused || maxPaused || frozen);
+            _stageVisual?.Advance(delta, _paused && !IsMatchPlayback || maxPaused || frozen);
             if (_trainingMode && !_paused) TrainingPresented?.Invoke();
         }
 
@@ -2641,19 +2661,37 @@ public partial class BattleScene
             $"vx={victim.PositionX.RawValue} vy={victim.PositionY.RawValue}");
     }
 
-    private static void PrintMoveAudit(in PresentationFrame frame, FightRoster roster)
+    internal static void PrintMoveAudit(in PresentationFrame frame, FightRoster roster)
     {
         for (int i = 0; i < 2; i++)
         {
             FighterState state = frame.StateAfter.Fighter(i);
             FighterDefinition definition = roster.Fighter(i);
-            string boxes = string.Join(";", FighterBoxes.GetActiveHitboxes(state, definition).Select(Box));
+            var active = FighterBoxes.GetActiveHitboxesWithIndex(state, definition);
+            string boxes = string.Join(";", active.Select(b => Box(b.Box)));
             GD.Print($"[MoveAudit] logic={frame.LogicFrame} fighter={i} id={definition.FighterId} " +
                 $"state={state.LogicState} move={state.MoveId ?? "-"} elapsed={state.MoveElapsedFrames} " +
                 $"phase={state.PhaseRemainingFrames} stop={state.HitstopRemainingFrames} stun={state.StunRemainingFrames} " +
                 $"facing={state.Facing} x={state.PositionX.RawValue} y={state.PositionY.RawValue} " +
                 $"vx={state.VelocityX.RawValue} vy={state.VelocityY.RawValue} health={state.Health} " +
                 $"attacks={boxes} hurt={string.Join(";", FighterBoxes.GetHurtboxes(state, definition).Select(Box))}");
+            // Preserve the frozen geometry log above. Each post-commit box has its
+            // own receiver and reason, even when several boxes share a segment.
+            if (active.Count > 0 && definition.FindMoveById(state.MoveId!) is { } move)
+            {
+                var target = frame.StateAfter.Fighter(1 - i);
+                bool same = target.LastHitAttackStartFrame == state.MoveStartedFrame;
+                foreach (var box in active)
+                {
+                    var strike = StrikeObservation.ForBox(state, target, move.Attacks[box.AttackIndex]);
+                    GD.Print($"[StrikeAudit] logic={frame.LogicFrame} fighter={i} target={1 - i} " +
+                        $"move={state.MoveId} started={state.MoveStartedFrame} box={box.AttackIndex} " +
+                        $"mode={(strike.Segment > 0 ? "HitOnly" : "HitOrBlock")} group={strike.Group} " +
+                        $"segment={strike.Segment} status={strike.Status} " +
+                        $"groups={(same ? target.LastHitContactGroups : 0)} " +
+                        $"segments={(same ? target.SettledContactSegments : null)?.ToString() ?? "-"}");
+                }
+            }
             if(state.SourceAction is {} source)
                 GD.Print($"[SourceProgramAudit] logic={frame.LogicFrame} fighter={i} move={source.MoveId ?? "-"} " +
                     $"tick={state.MoveElapsedFrames} movetype={source.MoveType} active={source.ActiveHitDef} " +

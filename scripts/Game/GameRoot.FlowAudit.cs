@@ -9,9 +9,20 @@ public sealed partial class GameRoot
     internal void PrintFlowAudit(int render)
     {
         bool tableAudit = _trainingMoveList && OS.GetCmdlineUserArgs().Contains("--ui-move-list-audit");
-        bool menuAudit = (_screen is Screen.MainMenu or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus)
+        bool menuAudit = (_screen is Screen.MainMenu or Screen.MatchReplays or Screen.Results or Screen.StageSelect or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus)
             && OS.GetCmdlineUserArgs().Contains("--ui-menu-audit");
-        if (tableAudit || menuAudit)
+        bool trainingLayout = _mode == MatchMode.Training && OS.GetCmdlineUserArgs().Contains("--ui-training-layout-audit");
+        bool trainingAudit = trainingLayout && _trainingMenu;
+        if (trainingLayout && _transport?.IsVisibleInTree() == true && !_pauseOpen)
+        {
+            var data = _hud.GetNode<Control>("TrainingData");
+            var labels = data.GetChildren().OfType<Label>().Append(_transport)
+                .Where(l => l.IsVisibleInTree())
+                .Select(l => new { text = l.Text, lines = l.GetLineCount(), width = l.Size.X, height = l.Size.Y,
+                    x = l.GlobalPosition.X, y = l.GlobalPosition.Y });
+            GD.Print("[TrainingHud] " + JsonSerializer.Serialize(new { render, labels }));
+        }
+        if (tableAudit || menuAudit || trainingAudit)
         {
             var labels = _ui.FindChildren("*", "Label", true, false).OfType<Label>()
                 .Where(label => label.IsVisibleInTree() && (!tableAudit || !_moveBody.IsAncestorOf(label) ||
@@ -25,9 +36,10 @@ public sealed partial class GameRoot
                     : font.GetMultilineStringSize(label.Text, HorizontalAlignment.Left, label.Size.X, size);
                 return new { text = label.Text, size, width = label.Size.X, height = label.Size.Y,
                     neededWidth = extent.X, neededHeight = extent.Y,
-                    x = label.GlobalPosition.X, y = label.GlobalPosition.Y };
+                    x = label.GlobalPosition.X, y = label.GlobalPosition.Y,
+                    align = label.HorizontalAlignment.ToString() };
             });
-            GD.Print((tableAudit ? "[MoveListAudit] " : "[MenuAudit] ") +
+            GD.Print((tableAudit ? "[MoveListAudit] " : trainingAudit ? "[TrainingLayout] " : "[MenuAudit] ") +
                 JsonSerializer.Serialize(new { render, labels }));
         }
         var state = _battle?.CurrentBattleState;
@@ -37,6 +49,12 @@ public sealed partial class GameRoot
         GD.Print("[FlowAudit] " + JsonSerializer.Serialize(new
         {
             render, screen = _screen.ToString(), mode = _mode.ToString(),
+            matchArmed = _matchArmed, matchSaved = _matchSaved, matchFiles = _matchFiles.Length, matchIndex = _matchIndex,
+            matchPlayback = _battle?.IsMatchPlayback == true, matchChecking = _battle?.CheckingMatch == true,
+            matchSpeed = _battle?.PlaybackSpeed ?? 1, matchError = _matchError != null || _battle?.LocalMatchError == true,
+            matchPaused = _battle is { IsMatchPlayback: true, ManagedPaused: true },
+            matchEnded = _battle is { IsMatchPlayback: true, CheckingMatch: false } &&
+                duel?.Phase == BattleCore.Match.MatchPhase.MatchFinished,
             mainIndex = _mainIndex, mainId = _screen == Screen.MainMenu ? MainItems()[_mainIndex].Id : null,
             stage = Stage.StageId, p1 = P1Entry.FighterId, p2 = P2Entry.FighterId,
             team1 = _p1Team.Select(i => Selectable[i].FighterId).ToArray(),
@@ -55,7 +73,12 @@ public sealed partial class GameRoot
             meterCount = _frameMeter?.History.Count, meterFrame = _frameMeter?.History.Latest.Frame,
             meterPhase = _frameMeter?.History.Latest.P1.Phase.ToString(),
             meterMarks = _frameMeter?.History.Latest.P1.Marks.ToString(),
+            meterStrike = _frameMeter?.History.Latest.P1.Strike.Status.ToString(),
+            meterP2Strike = _frameMeter?.History.Latest.P2.Strike.Status.ToString(),
             meterAdv = _frameMeter?.History.AdvantageP1,
+            meterStrips = _meterStrips, meterInspect = _frameMeter?.InspectedFrame,
+            meterP2Phase = _frameMeter?.History.Latest.P2.Phase.ToString(),
+            meterP2Marks = _frameMeter?.History.Latest.P2.Marks.ToString(),
             lessons = LessonsOpen, lessonRunning = LessonRunning,
             framePaused = _battle?.FramePaused, debugBoxes = _battle?.DebugBoxesVisible,
             guardThreatBoxes = _battle?.GuardThreatBoxesVisible,

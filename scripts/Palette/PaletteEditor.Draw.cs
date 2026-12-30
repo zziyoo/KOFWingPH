@@ -108,10 +108,11 @@ internal sealed partial class PaletteEditor
         for (int i = 1; i <= PaletteLibrary.Capacity; ++i)
         {
             int slot = i, x = 622 + 79 * (i - 1);
-            Button(new(x, 87, 73, 45), $"{slot:00}", () =>
+            bool unreadable = PaletteLibrary.Unreadable(Entry, slot);
+            Button(new(x, 87, 73, 45), unreadable ? $"{slot:00} !" : $"{slot:00}", () =>
             {
                 if (_slot != slot) Navigate(() => LoadSlot(slot));
-            }, _slot == slot, _asset is not null, true, 18);
+            }, _slot == slot, _asset is not null && !unreadable, true, 18);
             if (Slots.FirstOrDefault(s => s.Slot == slot) is { } saved)
                 DrawRect(new(x + 5, 125, 63, 4), saved.Swatch);
             if (_slot == slot && Dirty) DrawCircle(new(x + 61, 98), 3, Base);

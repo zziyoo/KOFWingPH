@@ -19,6 +19,7 @@ public sealed partial class GameRoot
     private bool _meterEnabled = true;
     private int _meterScale = 1;
     private bool _meterTop;
+    private bool _meterStrips;
 
     private void AttachTrainingTools(BattleScene scene)
     {
@@ -26,7 +27,7 @@ public sealed partial class GameRoot
         _toolIndex = PracticeTool.Slot;
         _frameMeter = new TrainingFrameMeter(_bold) { Visible = false };
         _hud.AddChild(_frameMeter);
-        _frameMeter.SetLayout(_meterScale, _meterTop);
+        _frameMeter.SetLayout(_meterScale, _meterTop, _meterStrips);
         _transport = AddLabel(_hud, "", new(15, 137), new(1250, 29), 16, _bold, GameUi.Gold,
             HorizontalAlignment.Center);
         _transport.AddThemeStyleboxOverride("normal", GameUi.PanelStyle(new Color("0a101deb"), null, 4, 0, 0));
@@ -44,6 +45,9 @@ public sealed partial class GameRoot
     private void DetachTrainingTools()
     {
         CloseLessonSession();
+        _recordingLibrary = null;
+        _recordingName = null;
+        _recordingNames = [];
         _trainingTools = false;
         _frameMeter?.QueueFree();
         _frameMeter = null;
@@ -66,9 +70,12 @@ public sealed partial class GameRoot
         if (_frameMeter is null || _transport is null || battle.TrainingDirector is not { } director) return;
         bool live = !_pauseOpen && !_introActive;
         _frameMeter.Visible = live && _meterEnabled;
-        _hud.PlaceTrainingData(_meterEnabled && _meterTop && !LessonRunning, LessonRunning);
-        _frameMeter.SetLayout(_meterScale, _meterTop && !LessonRunning);
-        _transport.Position = new(15, LessonRunning ? 286 : _meterTop && _meterEnabled ? 219 : 137);
+        bool top = _meterTop && _meterEnabled && !LessonRunning;
+        _frameMeter.SetLayout(_meterScale, top, _meterStrips);
+        _frameMeter.UpdateInspection(battle.FramePaused);
+        float extra = top ? _frameMeter.Size.Y - TrainingFrameMeter.ClassicHeight : 0;
+        _hud.PlaceTrainingData(top, LessonRunning, extra);
+        _transport.Position = new(15, LessonRunning ? 286 : top ? 219 + extra : 137);
         var clips = director.Recordings;
         var clip = clips.Current;
         _transport.Visible = live && (battle.FramePaused || clip.Recording || clip.Playing || !LessonRunning && _trainingInfoVisible);
@@ -83,7 +90,8 @@ public sealed partial class GameRoot
         string inputs = battle.CurrentEffectiveInput is { } frame
             ? $"P1 {BitsToken(frame.Player1)}    P2 {BitsToken(frame.Player2)}" : "";
         _transport.Text = $"{action}   F{Math.Max(0, battle.LastPresentationLogicFrame)}     {inputs}{slot}    ·    " +
-            L10n.T(LessonRunning ? "practice.stepHelp" : "practice.keys");
+            L10n.T(LessonRunning ? "practice.stepHelp" : battle.FramePaused && _meterStrips && _meterEnabled
+                ? "meter.inspect" : "practice.keys");
     }
 
     private bool HandlePracticeShortcut(InputEventKey key)
@@ -92,18 +100,23 @@ public sealed partial class GameRoot
         if (LessonsOpen && HandleLessonShortcut(key)) return true;
         if (_trainingMenu)
         {
-            if (key.Keycode is not (Key.Tab or Key.F4)) return false;
+            if (key.Keycode is not (Key.Tab or Key.F4 or Key.F11)) return false;
             if (key.Pressed && !key.Echo)
             {
-                if (key.Keycode == Key.F4) EnterLessonMenu();
+                if (key.Keycode == Key.F11) ToggleRecordingLibrary();
+                else if (_recordingLibrary is not null) return true;
+                else if (key.Keycode == Key.F4) EnterLessonMenu();
                 else SwitchPracticePage();
             }
             return true;
         }
-        if (_pauseOpen || _introActive || key.Keycode is not (Key.F3 or Key.F5 or Key.F10)) return false;
+        if (_pauseOpen || _introActive || key.Keycode is not (Key.F3 or Key.F5 or Key.F10 or Key.F12)) return false;
+        // Honor a user-assigned fight or menu key. The style buttons remain available.
+        if (key.Keycode == Key.F12 && _bindings.IsBound(Key.F12)) return false;
         if (!key.Pressed || key.Echo) return true;
         if (key.Keycode == Key.F3) battle.FramePaused = !battle.FramePaused;
         else if (key.Keycode == Key.F10) battle.RequestTrainingStep();
+        else if (key.Keycode == Key.F12) _meterStrips = !_meterStrips;
         else _meterEnabled = !_meterEnabled;
         return true;
     }
@@ -124,14 +137,15 @@ public sealed partial class GameRoot
 
     private void PracticeTabs(Panel panel)
     {
-        void Tab(int x, string key, Action action)
+        void Tab(int x, int width, string key, Action action)
         {
-            var tab = MoveRect(panel, x, 16, 170, 38, "23304a");
-            MoveCell(tab, L10n.T(key), 0, 0, 170, 38, 17, GameUi.Text);
+            var tab = MoveRect(panel, x, 16, width, 38, "23304a");
+            MoveCell(tab, L10n.T(key), 0, 0, width, 38, 17, GameUi.Text);
             OnMoveClick(tab, action);
         }
-        Tab(310, _trainingTools ? "practice.basic" : "practice.more", SwitchPracticePage);
-        Tab(491, "practice.lessons", EnterLessonMenu);
+        Tab(302, 146, _trainingTools ? "practice.basic" : "practice.more", SwitchPracticePage);
+        Tab(456, 116, "practice.lessons", EnterLessonMenu);
+        Tab(580, 120, "library.tab", ToggleRecordingLibrary);
     }
 
     private string PracticeValue(PracticeTool tool, TrainingRecordings clips)
@@ -201,6 +215,29 @@ public sealed partial class GameRoot
                         clip.HasRecording ? GameUi.Cyan : GameUi.Muted);
                     OnMoveClick(button, () => { _toolIndex = tool; ApplyTool(id - clips.SelectedSlot); });
                 }
+            }
+            else if (tool == PracticeTool.Meter)
+            {
+                // Keep the original row index and Left/Right/Confirm on/off behavior.
+                MoveCell(row, PracticeValue(tool, clips), 290, 0, 95, height, 18, color);
+                if (!_bindings.IsBound(Key.F12))
+                    MoveCell(row, L10n.T("meter.shortcut"), 390, 0, 126, height, 15, GameUi.Muted);
+                void Style(int x, bool strips)
+                {
+                    bool active = _meterStrips == strips;
+                    var button = MoveRect(row, x, 2, 108, height - 4, active ? "f4c542" : "23304a");
+                    MoveCell(button, L10n.T(strips ? "meter.strips" : "meter.classic"), 0, 0,
+                        108, height - 4, 17, active ? GameUi.Ink : GameUi.Text);
+                    OnMoveClick(button, () =>
+                    {
+                        _toolIndex = tool;
+                        _meterStrips = strips;
+                        _audio.Move();
+                        RefreshTrainingMenu();
+                    });
+                }
+                Style(524, false);
+                Style(637, true);
             }
             else MoveCell(row, PracticeValue(tool, clips), 290, 0, 460, height, 18, color);
             row.MouseFilter = MouseFilterEnum.Pass;
@@ -287,7 +324,7 @@ public sealed partial class GameRoot
                 ClosePause();
                 return;
         }
-        _frameMeter?.SetLayout(_meterScale, _meterTop);
+        _frameMeter?.SetLayout(_meterScale, _meterTop, _meterStrips);
         if (CanAdjust(_toolIndex)) _audio.Move();
         RefreshTrainingMenu();
     }

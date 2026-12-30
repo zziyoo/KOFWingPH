@@ -606,6 +606,10 @@ public sealed class CommandBufferPolicyDto
 
 public sealed class MoveDto
 {
+    [JsonPropertyName("contactLock")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public JsonElement ContactLock { get; set; }
+
     [JsonPropertyName("sourceProgram")]
     public JsonElement? SourceProgram { get; set; }
     [JsonPropertyName("powerGainOnStart")]
@@ -1004,6 +1008,18 @@ public sealed class AttackDto
 
     [JsonPropertyName("contactGroup")]
     public int ContactGroup { get; set; }
+
+    // V3 can supply a default for an omitted single segment, never for an explicit zero.
+    private int? _contactSegment;
+    internal bool HasContactSegment => _contactSegment.HasValue;
+
+    [JsonPropertyName("contactSegment")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ContactSegment
+    {
+        get => _contactSegment.GetValueOrDefault();
+        set => _contactSegment = value;
+    }
 
     [JsonPropertyName("damageAfterPriorContact")]
     public int? DamageAfterPriorContact { get; set; }

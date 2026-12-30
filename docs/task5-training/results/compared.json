@@ -1,0 +1,46 @@
+{
+  "cancel": {
+    "originalPairs": 185,
+    "manualSteps": 130,
+    "historicalHashesMatched": 0,
+    "independentBuild": true,
+    "exportedPaletteSlots": [
+      2,
+      8
+    ],
+    "lastHash": "6FEBE61C2AB4E43B933448740D0C4B8AC9282B026CB268766E0576D6295C9E2A"
+  },
+  "guard": {
+    "originalPairs": 185,
+    "manualSteps": 130,
+    "historicalHashesMatched": 0,
+    "independentBuild": true,
+    "exportedPaletteSlots": [
+      2,
+      8
+    ],
+    "lastHash": "EF0319203187BAE0F8249A17B4D44E019EA1A8B662C1FE07614C8A6883CB63FF"
+  },
+  "super": {
+    "originalPairs": 185,
+    "manualSteps": 130,
+    "historicalHashesMatched": 0,
+    "independentBuild": true,
+    "exportedPaletteSlots": [
+      2,
+      8
+    ],
+    "lastHash": "6A10AC9D5929E8EF82E41D0A36C29CA1D52F806BBFB4DC43C28CF5CE4D0D2145"
+  },
+  "multi": {
+    "originalPairs": 185,
+    "manualSteps": 130,
+    "historicalHashesMatched": 0,
+    "independentBuild": true,
+    "exportedPaletteSlots": [
+      2,
+      8
+    ],
+    "lastHash": "3BD71348C9B22599B846591DB8EA5DEB93692B4E9CA86D41AE138B659F68814A"
+  }
+}

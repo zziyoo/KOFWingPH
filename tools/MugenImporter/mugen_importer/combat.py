@@ -19,6 +19,17 @@ from .air import parse_air
 from .state200 import read_sections, collision_boxes
 
 
+class ContactGroupOverflow(ValueError):
+    """Identify the offending HitDef in the source report."""
+
+
+def contact_group(payload_index):
+    """BattleCore AttackDefinition reserves 0 for whole-move settlement."""
+    if not 0 <= payload_index < 31:
+        raise ContactGroupOverflow('HitDef payload exceeds BattleCore contact groups 1..31')
+    return payload_index + 1
+
+
 def number(text):
     """Bounded constant arithmetic only; never execute source expressions."""
     if len(text) > 256:
@@ -454,7 +465,8 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                     value=step['x'];combined[step['frame']]=combined.get(step['frame'],Fraction(0))+Fraction(value['numerator'],value['denominator'])
                 move['positionSteps']=[{'frame':t,'x':frac(x)} for t,x in sorted(combined.items())]
             for t in attack_ticks:
-                _,(at,row,controller) = max(((i,v) for i,v in enumerate(attack_rows) if v[0]<=t),key=lambda pair:(pair[1][0],pair[0]))
+                payload_index,(at,row,controller) = max(((i,v) for i,v in enumerate(attack_rows) if v[0]<=t),key=lambda pair:(pair[1][0],pair[0]))
+                group = contact_group(payload_index)
                 attr = row.get('attr','').split(',')[-1].strip().upper()
                 if attr not in ('NA','SA','HA'): raise ValueError('unmapped attack kind: '+attr)
                 guard = row['guardflag'].upper()
@@ -485,7 +497,7 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                              groundHitReaction='Heavy' if row.get('animtype','light').lower()=='hard' else 'Light',
                              groundGuardOnly='A' not in guard,rejectsLyingTargets=True,
                              groundKnockback=frac(-knockback),blockKnockback=frac(-guardback),
-                             contactGroup=attack_rows.index((at,row,controller))+1,
+                             contactGroup=group,
                              hitstopByOutcome={'hit':{'attackerFrames':pause[0],'defenderFrames':pause[1]},
                                                'block':{'attackerFrames':blockpause[0],'defenderFrames':blockpause[1]}})
                     for source,prefix in [('getpower','getPower'),('givepower','givePower')]:
@@ -591,6 +603,8 @@ value=0
             binding['moves'][move_id]={p:clip for p in ('Startup','Active','Recovery')}
             if sounds: binding['moveSounds'][move_id]=sounds
             if effects: binding['effects'][move_id]=effects
+        except ContactGroupOverflow as error:
+            gap(file,controller,'hitdef',str(number_),error)
         except (ValueError, KeyError, SyntaxError, ZeroDivisionError) as error:
             gap(file,header,'state',str(number_),error)
         state_issues[number_] = len(report['gaps'])-start_gaps

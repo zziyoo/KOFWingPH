@@ -13,7 +13,10 @@ public readonly record struct FighterDataDocument(string SourceName, string Json
 
 /// <summary>单份文档的加载结果（含 UI 显示名与权威配置）。</summary>
 public readonly record struct FighterDataResult(
-    string FighterId, string DisplayName, FighterDefinition Definition);
+    string FighterId, string DisplayName, FighterDefinition Definition)
+{
+    internal int SchemaVersion { get; init; }
+}
 
 /// <summary>
 /// <b>角色 JSON → 权威 FighterDefinition 加载器</b>（阶段 09D，D113/D114）。
@@ -42,7 +45,7 @@ public readonly record struct FighterDataResult(
 public static partial class FighterDataLoader
 {
     /// <summary>当前支持的 JSON 格式版本。</summary>
-    public const int SupportedSchemaVersion = 2;
+    public const int SupportedSchemaVersion = 3;
     private const int LegacySchemaVersion = 1;
 
     private static readonly JsonSerializerOptions Options = new()
@@ -130,9 +133,9 @@ public static partial class FighterDataLoader
         if (!reflectionProbe && sequence == null && dto.Moves?.Any(m => m?.Cancels?.Any(c => c?.RequiresWhiff == true) == true) == true)
             throw Fail(sourceName, "requiresWhiff", "Only measured hidden cancel windows are supported.");
         int schema = RequiredInt(dto.SchemaVersion, sourceName, "schemaVersion");
-        if (schema != LegacySchemaVersion && schema != SupportedSchemaVersion)
+        if (schema is < LegacySchemaVersion or > SupportedSchemaVersion)
             throw Fail(sourceName, "schemaVersion",
-                $"不支持的格式版本 {schema}（当前支持 v{LegacySchemaVersion} 和 v{SupportedSchemaVersion}）。");
+                $"不支持的格式版本 {schema}（当前支持 v{LegacySchemaVersion} 至 v{SupportedSchemaVersion}）。");
 
         string fighterId = RequiredString(dto.FighterId, sourceName, "fighterId");
         string displayName = RequiredString(dto.DisplayName, sourceName, "displayName");
@@ -208,7 +211,7 @@ public static partial class FighterDataLoader
                 outgoingDamageMultiplier: ReadMultiplier(dto.OutgoingDamageMultiplier, sourceName, "outgoingDamageMultiplier"),
                 incomingDamageMultiplier: ReadMultiplier(dto.IncomingDamageMultiplier, sourceName, "incomingDamageMultiplier"),
                 sourceNeutral:dto.SourceNeutral is {} neutral
-                    ? schema!=SupportedSchemaVersion?throw new ArgumentException("Root-neutral requires schema v2."):SourceRootNeutralProgram.Parse(neutral):null,
+                    ? schema==LegacySchemaVersion?throw new ArgumentException("Root-neutral requires schema v2 or later."):SourceRootNeutralProgram.Parse(neutral):null,
                 winnerClockCorpus:dto.WinnerClockSource is {} owned ? SourceWinnerClockCorpus.Parse(owned):null,
                 hitDefOnHitDefenseMultiplier:dto.HitDefOnHitDefenseMultiplier is {} defense
                     ? DamageFraction(defense,sourceName,"hitDefOnHitDefenseMultiplier"):null) { LiteralRoot = program, Sequence = sequence, SequenceLanding = landing,
@@ -222,7 +225,7 @@ public static partial class FighterDataLoader
             reflectors[0].Attacks.Count != 0 || reflectors[0].Throws.Count != 0 ||
             reflectors[0].TotalFrames != sequence.Action.Durations.Sum() || landing == null))
             throw Fail(sourceName, "sequence", "Missing verified sequence action.");
-        return new FighterDataResult(fighterId, displayName, definition);
+        return new FighterDataResult(fighterId, displayName, definition) { SchemaVersion = schema };
     }
 
     private static decimal ReadMultiplier(JsonElement element, string source, string path)
@@ -491,7 +494,7 @@ public static partial class FighterDataLoader
             allowedFrom: ParseFlags(
                 RequiredString(dto.AllowedFrom, source, path + ".allowedFrom"),
                 source, path + ".allowedFrom", MoveAllowedStates.GroundIdle | MoveAllowedStates.Airborne),
-            attacks: BuildArray(dto.Attacks, source, path + ".attacks", BuildAttack),
+            attacks: BuildMeleeAttacks(dto, source, path, schema),
             cancels: BuildArray(dto.Cancels, source, path + ".cancels", BuildCancel),
             throws: BuildArray(dto.Throws, source, path + ".throws", BuildThrow),
             projectiles: BuildArray(dto.Projectiles, source, path + ".projectiles", BuildProjectile),
@@ -571,7 +574,7 @@ public static partial class FighterDataLoader
             compressProjectileFormation: dto.CompressProjectileFormation,
             superTier: BuildSuperTier(dto.SuperTier, source, path + ".superTier"),
             actionBufferFrames: MoveBufferFrames(dto.ActionBufferFrames, source, path + ".actionBufferFrames", schema),
-            excludeFromActionBuffer: schema == SupportedSchemaVersion && dto.ExcludeFromActionBuffer,
+            excludeFromActionBuffer: schema != LegacySchemaVersion && dto.ExcludeFromActionBuffer,
             displayName: MoveDisplayName(dto.DisplayName, source, path + ".displayName", schema),
             maxModeCommandIds: dto.MaxModeCommandIds is { Count: > 0 }
                 ? dto.MaxModeCommandIds.Select(id => RequiredString(id, source, path + ".maxModeCommandIds"))
@@ -625,7 +628,38 @@ public static partial class FighterDataLoader
         () => new MoveHurtboxSpan(RequiredInt(dto.Frames, source, path + ".frames"),
             BuildArray(dto.Boxes, source, path + ".boxes", BuildHurtbox)), source, path);
 
-    private static AttackDefinition BuildAttack(AttackDto dto, string source, string path) => Guard(
+    private static AttackDefinition[] BuildMeleeAttacks(MoveDto move, string source, string path, int schema)
+    {
+        string lockPath = path + ".contactLock";
+        bool specified = move.ContactLock.ValueKind != JsonValueKind.Undefined;
+        if (specified && schema < 3)
+            throw Fail(source, lockPath, "contactLock 仅适用于 schemaVersion 3。");
+        if (specified && move.Attacks is not { Count: > 0 })
+            throw Fail(source, lockPath, "没有本体攻击框的招式不能设置 contactLock。");
+        if (specified && (move.ContactLock.ValueKind != JsonValueKind.String ||
+            move.ContactLock.GetString() is not ("HitOnly" or "HitOrBlock")))
+            throw Fail(source, lockPath, "contactLock 必须为 HitOnly 或 HitOrBlock。");
+
+        bool hitOnly = schema >= 3 && move.Attacks is { Count: > 0 } &&
+            (!specified || move.ContactLock.GetString() == "HitOnly");
+        if (hitOnly && (move.SourceProgram is not null || move.Throws is { Count: > 0 } ||
+            move.Projectiles is { Count: > 0 } || move.Attacks!.Any(a => a?.RetainedHitDef is not null)))
+            throw Fail(source, lockPath, "源程序、保留 HitDef 或混合投技、飞行道具的招式必须显式设置 HitOrBlock。");
+
+        return BuildArray(move.Attacks, source, path + ".attacks", (attack, name, field) =>
+        {
+            int segment = attack.ContactSegment;
+            if (hitOnly && !attack.HasContactSegment && move.Attacks!.Count == 1)
+                segment = 1;
+            if (hitOnly && segment is < 1 or > 31)
+                throw Fail(name, field + ".contactSegment", "HitOnly 的段号必须为 1..31，多攻击框时每个框都要显式填写。");
+            if (schema >= 3 && !hitOnly && segment != 0)
+                throw Fail(name, field + ".contactSegment", "HitOrBlock 不能使用非零段号。");
+            return BuildAttack(attack, name, field, segment);
+        });
+    }
+
+    private static AttackDefinition BuildAttack(AttackDto dto, string source, string path, int? segment = null) => Guard(
         () => new AttackDefinition(
             offsetForward: Fraction(dto.OffsetForward, source, path + ".offsetForward"),
             offsetUp: Fraction(dto.OffsetUp, source, path + ".offsetUp"),
@@ -657,6 +691,7 @@ public static partial class FighterDataLoader
             counterHitBonus: dto.CounterHitBonus is { } counter
                 ? BuildCounterHitBonus(counter, source, path + ".counterHitBonus") : null,
             contactGroup: dto.ContactGroup,
+            contactSegment: segment ?? dto.ContactSegment,
             damageAfterPriorContact: dto.DamageAfterPriorContact,
             dynamicDamage: BuildDynamicDamage(dto.DynamicDamage, source, path + ".dynamicDamage"),
             lightGroundReaction: dto.LightGroundReaction,

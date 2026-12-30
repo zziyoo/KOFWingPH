@@ -58,6 +58,8 @@ public sealed class ProjectileDefinition
             throw new ArgumentException("counterDamage 仅用于近身攻击。", nameof(hit));
         if (hit.ContactGroup != 0)
             throw new ArgumentException("contactGroup 仅用于近身攻击。", nameof(hit));
+        if (hit.ContactSegment != 0)
+            throw new ArgumentException("contactSegment 仅用于本体近身攻击。", nameof(hit));
         if (hit.DynamicDamage is not null)
             throw new ArgumentException("dynamicDamage 仅用于近身攻击。", nameof(hit));
         // E3：原版 State 3020 是固定在发射者前方升起的 Helper（无水平/垂直速度）。

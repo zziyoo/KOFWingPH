@@ -1,8 +1,8 @@
 # 两种离线策略基线
 
-[离线奖励分项账本](Rewards/README.md) · [伤害归因审计](Credit/README.md) · [v3 指令与课程](Edges/README.md) · [v2 泛化对照](Generalization/README.md) · [实验结果](../../docs/AI_POLICY_BASELINES.md) · [固定种子与测量](Experiment.cs) · [表学习与动作](Tables.cs) · [交换 v1](../AiExchange/README.md)
+[完整录制只读评价](Recordings/README.md) · [离线奖励分项账本](Rewards/README.md) · [伤害归因审计](Credit/README.md) · [v3 指令与课程](Edges/README.md) · [v2 泛化对照](Generalization/README.md) · [实验结果](../../docs/AI_POLICY_BASELINES.md) · [固定种子与测量](Experiment.cs) · [表学习与动作](Tables.cs) · [交换 v1](../AiExchange/README.md)
 
-仅需 .NET 8 和仓库内公开的 Kai、Rei。工具是独立进程，引用离线 AiExchange 与真实 BattleCore。没有模型下载、GPU 依赖、真人记录入口、后台采集或游戏接入。训练入口不接受文件作为训练集。
+策略基线使用 .NET 8 和仓库内公开的 Kai、Rei。工具是独立进程，引用离线 AiExchange 与真实 BattleCore。完整录制评价另有公开示例白名单，只读指定的一个本地文件。没有模型下载、GPU 依赖、后台采集或正式 AI 接入。训练入口不接受文件作为训练集。
 
 ## 复跑
 

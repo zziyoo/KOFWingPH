@@ -18,7 +18,7 @@ internal static class ReflectionStudy
     internal sealed record Frame(BattleState Before, BattleStepResult Step);
     internal sealed record Trial(FightRoster Roster, List<Frame> Frames);
 
-    private static FighterDefinition Fighter(Scenario scenario, int seat)
+    internal static string FighterJson(Scenario scenario, int seat)
     {
         using var file = typeof(ReflectionStudy).Assembly.GetManifestResourceStream("audit.R17.json")!;
         var json = JsonNode.Parse(file)!;
@@ -51,8 +51,11 @@ internal static class ReflectionStudy
             };
             if (scale != 1m) response["reflectionDamageMultiplier"] = scale;
         }
-        return FighterDataLoader.Load(json.ToJsonString());
+        return json.ToJsonString();
     }
+
+    private static FighterDefinition Fighter(Scenario scenario, int seat) =>
+        FighterDataLoader.Load(FighterJson(scenario, seat));
 
     private static FrameInput Keys(Scenario scenario, int frame)
     {

@@ -11,5 +11,9 @@
     <InternalsVisibleTo Include="AiPolicies.Tests" />
     <InternalsVisibleTo Include="BattleCore.Tests" Condition="'$(WithCreditAudit)' == 'true'" />
     <EmbeddedResource Include="../../docs/examples/R17EditorExample.fighter.json" LogicalName="audit.R17.json" />
+    <EmbeddedResource Include="../../docs/examples/SegmentedStrike.fighter.json;../../docs/examples/ContactGroupExample.fighter.json"
+                      LogicalName="audit.%(Filename)%(Extension)" />
+    <Compile Include="../../scripts/Game/LocalMatchFile.cs;../../scripts/Game/LocalMatchTimeline.cs"
+             Link="Recordings/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

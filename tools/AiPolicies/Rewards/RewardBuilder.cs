@@ -20,6 +20,16 @@ internal sealed class RewardBuilder
         _source = new("exchange", h.Source, Wire.Hash(data), Wire.Hash(Wire.Json(h)), h.Seed,
             h.Rules.DamageSeed, h.Version, h.StateVersion);
 
+    internal void BeginRecording(RewardSource source) => _source = source;
+
+    internal void PrimeRound(CreditRound credit, int round, IReadOnlyList<FrameInput> opening)
+    {
+        if (_finished || _next != 0 || round != _rounds + 1 || _source?.Kind != "NKMR")
+            throw new InvalidDataException("Unexpected pre-round inputs.");
+        credit.Prime(opening);
+        _next = opening.Count;
+    }
+
     internal RewardLedger Finish(SortedDictionary<string, int> flags, RewardSource? synthetic = null)
     {
         if (_frames == 0 || synthetic == null && (!_finished || _source == null))
