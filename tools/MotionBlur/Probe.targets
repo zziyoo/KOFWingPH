@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)'=='NewKOF'">
+    <Compile Include="$(MSBuildThisFileDirectory)MotionProbe.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MenuProbe.cs" Condition="Exists('$(MSBuildProjectDirectory)/scripts/CombatVisuals/CharacterMotionBlur.cs')" />
+  </ItemGroup>
+</Project>

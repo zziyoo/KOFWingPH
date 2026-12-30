@@ -48,7 +48,7 @@ public partial class ProjectileContactProbe : Node
         return strongSeat == 1 ? new FightRoster(opponent, actor) : new FightRoster(actor, opponent);
     }
 
-    private static FighterDefinition LoadFighter(bool simultaneous, int? points)
+    internal static FighterDefinition LoadFighter(bool simultaneous, int? points, string? fixtureId = null)
     {
         const string source = "res://docs/examples/SegmentedStrike.fighter.json";
         const string fixture = "res://tests/fixtures/contact-projectile/actions.json";
@@ -71,6 +71,7 @@ public partial class ProjectileContactProbe : Node
         }
         foreach (string key in new[] { "commands", "moves" })
             foreach (var item in actions[key]!.AsArray()) doc[key]!.AsArray().Add(item!.DeepClone());
+        if (fixtureId != null) doc["fighterId"] = fixtureId;
         var fighter = FighterDataLoader.LoadDocument(doc.ToJsonString(), source).Definition;
         var shot = fighter.FindMoveById("Cast")!.Projectiles.Single();
         Require(shot is { SourceProjectileId: 9, SpawnWhenEmpty: ProjectileSpawnGate.SameId, MaxAlive: 2 } &&

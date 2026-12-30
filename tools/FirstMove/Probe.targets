@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)'=='NewKOF'">
+    <Compile Include="$(MSBuildThisFileDirectory)FirstMoveProbe.cs" />
+  </ItemGroup>
+</Project>

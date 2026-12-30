@@ -46,7 +46,7 @@ internal sealed class CombatSurface
         target.Material = _body;
     }
 
-    private static readonly Lazy<Shader> BodyShader = new(() => new Shader
+    internal static readonly Lazy<Shader> BodyShader = new(() => new Shader
     {
         Code = $$"""
             shader_type canvas_item;

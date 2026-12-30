@@ -37,8 +37,86 @@ public partial class BattleScene
         if (_visual2 != null) _visual2.ReduceFlashes = _visualPlan.Direction.ReduceFlashes;
     }
 
+    private static bool _warmedFeedbackPrimitives;
+
+    // Canvas pipelines may be created on first draw, well after Shader.Code is set.
+    // Use the feedback layer's draw primitives and the active sidecar's shaders only.
+    // No battle textures, animation clocks, effect nodes or back-buffer copies are shared.
+    internal void WarmCombatShaders()
+    {
+        if (!_fxEnabled || !Game.ResourceWarmup.FirstMoveEnabled || DisplayServer.GetName() == "headless")
+            return;
+        bool feedback = !_warmedFeedbackPrimitives && RenderingServer.GetCurrentRenderingMethod() == "forward_plus";
+        bool motion = _visual1?.Motion != null || _visual2?.Motion != null;
+        if (!feedback && !motion && _visualPlan == null) return;
+        var shaders = new HashSet<Lazy<Shader>>();
+        void Add(Lazy<Shader> shader)
+        {
+            if (!shader.IsValueCreated) shaders.Add(shader);
+        }
+        void Select(FighterVisual? fighter, CombatVisualPlan plan)
+        {
+            if (fighter == null) return;
+            foreach (var rule in plan.Rules)
+            {
+                if (rule.Fighter != fighter.AnimationSet.FighterId || rule.Time == 0) continue;
+                Add(CombatSurface.BodyShader);
+                if (rule.Flame != null) Add(CombatAccent.Fire);
+            }
+            if (fighter.SpriteSource is not { } sprite) return;
+            foreach (var blend in plan.Blends)
+            {
+                if (blend.Visual != fighter.AnimationSet.VisualId || !sprite.HasClip(blend.Clip) ||
+                    !sprite.UsesBlend(plan, blend.Clip)) continue;
+                Add(BlendEffect.Parse(blend.Mode) == BlendMode.Normal ? BlendEffect.SourceOver : BlendEffect.Composite);
+            }
+        }
+        if (motion) Add(CharacterMotionBlur.Filter);
+        if (_visualPlan is { } plan)
+        {
+            if (plan.Direction.Focus || plan.Direction.Dim || plan.Direction.Halo)
+                Add(CombatAccent.Light);
+            Select(_visual1, plan);
+            Select(_visual2, plan);
+        }
+        if (!feedback && shaders.Count == 0) return;
+        long start = PerfProbe.Begin();
+        var view = new SubViewport
+        {
+            Name = "WarmCombatShaders", Size = new Vector2I(8, 8), Disable3D = true,
+            GuiDisableInput = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once
+        };
+        AddChild(view);
+        RenderingServer.Singleton.Connect(RenderingServer.SignalName.FramePostDraw,
+            new Callable(view, Node.MethodName.QueueFree), (uint)ConnectFlags.OneShot);
+        if (feedback)
+        {
+            var shape = new Node2D();
+            shape.Draw += () =>
+            {
+                shape.DrawCircle(new Vector2(4, 4), 2, Colors.White, true, -1, true);
+                shape.DrawLine(Vector2.One, new Vector2(7, 7), Colors.White, 2, true);
+            };
+            view.AddChild(shape);
+            _warmedFeedbackPrimitives = true;
+        }
+        foreach (var shader in shaders)
+            view.AddChild(new ColorRect
+            {
+                Size = new Vector2(8, 8), Material = new ShaderMaterial { Shader = shader.Value }
+            });
+        PerfProbe.End("combat-shader-submit", start, $"shaders={shaders.Count} feedback={feedback}");
+    }
+
+    private void ClearMotion()
+    {
+        _visual1?.Motion?.Clear();
+        _visual2?.Motion?.Clear();
+    }
+
     private void ClearCombatVisuals(bool reset)
     {
+        ClearMotion();
         if (_combatClock == null) return;
         if (reset) _combatClock.Reset(); else _combatClock.Clear();
         _visual1?.RestoreBody();
@@ -63,7 +141,11 @@ public partial class BattleScene
             ObserveBodies(frame, maxPaused);
             return;
         }
-        if (!_combatClock.Confirm(frame)) return;
+        if (!_combatClock.Confirm(frame))
+        {
+            ClearMotion();
+            return;
+        }
         while (_combatClock.Next(out var pose))
         {
             bool frozen = MaxActivationScreenFrozen(pose.StateAfter);
@@ -88,6 +170,7 @@ public partial class BattleScene
     internal void PreviewPalette(int seat, PaletteSample? sample)
     {
         if (_combatClock == null || !_fxEnabled) return;
+        TargetVisual(seat)?.Motion?.Clear();
         _combatClock.Preview(seat, sample);
         DrawCombatVisuals();
     }
