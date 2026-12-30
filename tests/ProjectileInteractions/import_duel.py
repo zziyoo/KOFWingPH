@@ -38,6 +38,15 @@ CASES = {
     "return-last-mirror": [(41, "Reflected", 0, 0), (59, "Hit", 0, 60)],
     "return-expired": [(41, "Reflected", 1, 0)],
     "return-expired-mirror": [(41, "Reflected", 0, 0)],
+    "p1-touch": [(28, "Hit", 0, 40)],
+    "p1-touch-mirror": [(28, "Hit", 1, 40)],
+    "p1-clash": [(24, "Clash", 0, 0)],
+    "p1-win": [(24, "Clash", 0, 0), (28, "Hit", 0, 40)],
+    "p1-win-mirror": [(24, "Clash", 0, 0), (28, "Hit", 1, 40)],
+    "p1-default": [],
+    "p1-default-mirror": [],
+    "p1-paired": [],
+    "p1-paired-mirror": [],
 }
 HIGH_CASES = {"bounds", "bounds-mirror", "timing", "timing-mirror", "count", "count-mirror"}
 PRIORITIES = {"priority-even": (2, 2), "priority": (2, 1), "priority-mirror": (1, 2)}
@@ -58,7 +67,9 @@ def timed_pair(script, rules):
 
 
 def import_fighter(folder, seat, case):
-    policy = json.loads((SOURCE / "policy.json").read_text(encoding="utf-8"))
+    p1 = case.startswith("p1-")
+    fixture = SOURCE.parent / "p1" if p1 else SOURCE
+    policy = json.loads((fixture / "policy.json").read_text(encoding="utf-8"))
     rules = policy["projectileInteractions"]
     if case in ("attack", "attack-clash"):
         rules["projectiles"][0]["clashBoxSource"] = "attack"
@@ -76,10 +87,19 @@ def import_fighter(folder, seat, case):
         response.pop("reflectionDamageMultiplier")
         rules["projectiles"][0]["interaction"]["destructibleByStrikes"] = case == "destroy"
     inputs = ["--source", SOURCE / "sample.cns", "--air", SOURCE / "sample.air"]
-    if case in HIGH_CASES or case in RETURN_TTL or case in PRIORITIES:
-        script = (SOURCE / "sample.cns").read_text(encoding="utf-8")
-        air = (SOURCE / "sample.air").read_text(encoding="utf-8")
-        if case in PRIORITIES:
+    if p1 or case in HIGH_CASES or case in RETURN_TTL or case in PRIORITIES:
+        stem = "shot" if p1 else "sample"
+        script = (fixture / f"{stem}.cns").read_text(encoding="utf-8")
+        air = (fixture / f"{stem}.air").read_text(encoding="utf-8")
+        if p1:
+            if case.startswith("p1-win") and seat != int(case.endswith("mirror")):
+                script = script.replace("projpriority = 2", "projpriority = 1")
+            if case.startswith(("p1-default", "p1-paired")):
+                script = script.replace("16,-60", "16,-120")
+            if case.startswith("p1-paired"):
+                script = script.replace("postype = P1", "postype = P1\nprojedgebound=24\nprojstagebound=24")
+                rules["projectiles"][0]["edgeBoundSource"] = "matchedFixedBounds"
+        elif case in PRIORITIES:
             projectile = rules["projectiles"][0]
             projectile["prioritySource"] = "ikemenSingleHit"
             projectile["interaction"].pop("priority")
@@ -102,7 +122,8 @@ def import_fighter(folder, seat, case):
                 policy["projectileMaxAlive"] = 2  # The capacity alone would allow overlapping shots.
         archive = folder / f"probe-{seat}.zip"
         with zipfile.ZipFile(archive, "w") as z:
-            z.writestr("probe.def", "[Files]\ncmd=source.cmd\nanim=probe.air\n")
+            info = "[Info]\nmugenversion=1.1\nlocalcoord=320,240\n" if p1 else ""
+            z.writestr("probe.def", info + "[Files]\ncmd=source.cmd\nanim=probe.air\n")
             z.writestr("source.cmd", script)
             z.writestr("probe.air", air)
         inputs = ["--archive", archive]
@@ -130,9 +151,9 @@ def duel(binary, project, folder, case):
     keys = ["1:down:Key1", "5:down:J", "7:down:Comma", "9:down:Enter",
             "11:up:J", "11:up:Comma", "11:up:Enter"]
     actions = [(28, "Slash" if case.endswith("mirror") else "U")]
-    if case.endswith("clash") or case in PRIORITIES:
+    if case.endswith("clash") or case in PRIORITIES or case.startswith("p1-win"):
         actions = [(28, "U"), (28, "Slash")]
-    elif case not in HIGH_CASES:
+    elif case not in HIGH_CASES and not case.startswith("p1-"):
         actions.append((43, "K" if case.endswith("mirror") else "Period"))
     if case in ("rally", "reset"):
         actions.extend([(53, "K"), (67, "Period")])
@@ -140,6 +161,8 @@ def duel(binary, project, folder, case):
         keys.extend([f"{frame}:down:{key}", f"{frame + 2}:up:{key}"])
     # Like godot_duel.py, activate capture input but quit before the headless screenshot.
     stage = ["--duel=121", "--stage-bounds=-160,160"] if case in HIGH_CASES else ["--duel=120"]
+    if case.startswith("p1-"):
+        stage = ["--duel=40", "--stage-bounds=-160,160"]
     args = [binary, "--headless", "--path", project, "--fixed-fps", "60", "--quit-after", "100",
             "--", "--frozen-default-bindings", "--capture-input-only", "--visual-audit", "--entity-audit",
             "--power=0", "--power-audit", "--projectile-contact-audit", *stage,
@@ -173,16 +196,28 @@ def verify(log, case, expected):
     paid = outcome == "Hit"
     attempts = re.findall(r"Type = MoveStarted, SourceFighterId = (\d), TargetFighterId = \d, MoveId = WaveProbe\dState210,", log)
     windows = ["1", "0", "1"] if case in ("rally", "reset") else [str(1 - caster)]
-    check("response inputs", attempts, [] if clash or bounds else windows)
+    p1 = case.startswith("p1-")
+    check("response inputs", attempts, [] if clash or bounds or p1 else windows)
     states = {int(f): rows.split(";") if rows else [] for f, rows in re.findall(
         r"^\[EntityAudit\] .*?state=(\d+) .*?projectiles=(.*)$", log, re.M)}
 
     def wave(age, origin, credit, x, entity_id=1, proj_id=9):
         # Raw Q16.16 coordinates. Source identity never flips.
+        y = 150 if bounds else 120 if p1 and not expected else 60
+        vx = (8 if p1 else 6) * (1 - 2 * credit)
         return (f"{entity_id},{credit},WaveProbe{origin}Projectile{proj_id},WaveProbe{origin}State200,"
-                f"{x * 65536},{(150 if bounds else 60) * 65536},{(6 if credit == 0 else -6) * 65536},0,{lifetime - age}")
+                f"{x * 65536},{y * 65536},{vx * 65536},0,{lifetime - age}")
 
-    if timing or count:
+    if p1:
+        last_age = 4 if paid else -1 if clash else 26 if case.startswith("p1-paired") else 28
+        for state in range(19, 91):
+            age = state - 25
+            live = []
+            if 0 <= age <= last_age:
+                x = (1 - 2 * caster) * (-16 + age * 8)
+                live.append(wave(age, caster, caster, x, caster + 1 if clash else 1))
+            check(f"P1 state {state}", states[state], live)
+    elif timing or count:
         casts = re.findall(r"Frame = (\d+), EventId = \d+, Type = MoveStarted, SourceFighterId = (\d), "
                            r"TargetFighterId = \d, MoveId = WaveProbe\dState200,", log)
         check("single cast", casts, [("19", str(caster))])

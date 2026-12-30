@@ -12,6 +12,7 @@ from .state200 import collision_boxes, read_sections
 
 KEY = 'projectileInteractions'
 FIXED_BOUND_FIELDS = frozenset(('projedgebound', 'projstagebound'))
+P1_REFERENCE = '5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0'
 
 
 def read_policy(text):
@@ -66,6 +67,67 @@ def fixed_margin(row):
     return int(values[0])
 
 
+def p1_fields(row, mode):
+    """Lower only a unit-scale, stationary P1 launch on a fixed screen."""
+    require(row.get('postype', 'p1').lower() == 'p1', 'expected literal postype=P1 or its default')
+    require(row.get('projhitanim', '-1') == '-1', 'expected literal projhitanim=-1 or its default')
+    if mode == 'ikemenDefault40':
+        require(not (FIXED_BOUND_FIELDS | {'edgebound'}) & row.keys(),
+                'ikemenDefault40 requires omitted edge and stage bounds')
+        margin = 40
+    else:
+        margin = fixed_margin(row)
+    # The engine culls before movement even on the birth tick. Core starts
+    # culling next tick, so the origin must be safe even at either wall.
+    offset = re.fullmatch(r'(-?[0-9]{1,3})\s*,\s*(-?[0-9]{1,3})', row.get('offset', '0,0'))
+    require(offset and abs(int(offset[1])) <= margin and -240 <= int(offset[2]) <= 1,
+            'P1 requires an integer offset inside the launch margins')
+    require(re.fullmatch(r'[1-9][0-9]?\s*,\s*0', row.get('velocity', '')),
+            'P1 requires forward integer velocity and no vertical movement')
+    require(re.fullmatch('[0-9]{1,4}', row.get('projremovetime', '')),
+            'P1 requires a literal finite lifetime')
+    # The generic constant folder uses rationals. Native integer division
+    # truncates *before* a subsequent multiplication.
+    for key in ('projanim', 'damage', 'getpower', 'givepower', 'pausetime', 'guard.pausetime',
+                'ground.hittime', 'guard.hittime', 'ground.velocity', 'guard.velocity',
+                'air.velocity', 'fall'):
+        if key in row:
+            require(re.fullmatch(r'-?[0-9]+(?:\s*,\s*-?[0-9]+)?', row[key]),
+                    'ikemenP1 requires integer literals for ' + key)
+    # Keep all other fields for normal validation, including cancel/removal
+    # overrides and sparkno, which is independent of the projectile animation.
+    consumed = FIXED_BOUND_FIELDS | {'postype', 'projhitanim'}
+    return {**{k: v for k, v in row.items() if k not in consumed}, 'edgebound': str(margin)}
+
+
+def check_p1_sections(sources):
+    # Native stateCompileCNS matches the raw prefix, and a non-controller
+    # header ends its state. read_sections otherwise loses this distinction.
+    for file, text in sources.items():
+        lines = source_lines(text)
+        attached = False
+        for section in read_sections(text):
+            label = lines[section.line - 1].partition(';')[0].strip().lower()
+            if section.title.startswith('statedef'):
+                require(re.fullmatch(r'\[statedef +(?:-1|[0-9]+) *\]', label),
+                        f'ikemenP1 requires literal states and only -1 routes at {file}:{section.line}')
+                attached = True
+            elif section.title.startswith('state '):
+                require(attached and label.startswith('[state ') and label.endswith(']'),
+                        f'ikemenP1 detached controller at {file}:{section.line}')
+            else:
+                attached = False
+
+
+def check_p1_owner(head, exit_section, moving, competing):
+    require(head['type'].upper() == 'S' and head.get('physics', '').upper() == 'N' and
+            re.fullmatch(r'0\s*,\s*0', head.get('velset', '')) and not moving,
+            'ikemenP1 needs a stationary standing owner, physics=N and velset=0,0')
+    require(not competing, 'ikemenP1 needs a dedicated single-projectile state')
+    require(re.fullmatch('[0-9]+', head['anim']) and re.fullmatch('-?[0-9]+', head.get('poweradd', '0'))
+            and exit_section.values('value') == ['0'], 'ikemenP1 needs literal animation, power and exit')
+
+
 def priority_kind(values):
     """Only unsigned literals fit the reviewed, single-contact points contract."""
     if len(values) != 1:
@@ -80,11 +142,16 @@ def priority_kind(values):
 
 def validate_shot(entry):
     keys(entry, ('state', 'projId', 'projAnim', 'clashBoxSource', 'interaction'),
-         ('edgeBoundSource', 'countSource', 'prioritySource'))
+         ('edgeBoundSource', 'countSource', 'prioritySource', 'flightSource'))
     if 'countSource' in entry:
         require(entry['countSource'] == 'ownerAtFrameStart', 'unsupported countSource')
         bounded(entry, 'projId', 1)
-    if 'edgeBoundSource' in entry:
+    if 'flightSource' in entry:
+        require(entry['flightSource'] == 'ikemenP1' and entry.get('prioritySource') == 'ikemenSingleHit',
+                'ikemenP1 requires reviewed single-hit priority')
+        require(entry.get('edgeBoundSource') in ('ikemenDefault40', 'matchedFixedBounds'),
+                'ikemenP1 requires an explicit fixed-bound policy')
+    elif 'edgeBoundSource' in entry:
         require(entry['edgeBoundSource'] == 'matchedFixedBounds', 'unsupported edgeBoundSource')
     bounded(entry, 'projAnim')
     require(entry['clashBoxSource'] in ('attack', 'airClsn2'), 'choose attack or airClsn2 geometry')
@@ -93,6 +160,9 @@ def validate_shot(entry):
     keys(profile, switches, ('freezeDuringSuperPause', 'clashHits', 'priority', 'maxReflections'))
     for flag in (*switches, 'freezeDuringSuperPause'):
         require(type(profile.get(flag, False)) is bool, f'{flag} must be a boolean')
+    if 'flightSource' in entry:
+        require(not profile['reflectable'] and not profile['destructibleByStrikes'],
+                'ikemenP1 excludes reflection and strike destruction')
     if 'prioritySource' in entry:
         require(entry['prioritySource'] == 'ikemenSingleHit', 'unsupported prioritySource')
         bounded(entry, 'projId', 1)
@@ -172,6 +242,11 @@ class ProjectileReview:
                         for e in self.shots.values()), 'mixed projectile priority rules')
         self.track_ids = self.uses_priority or any('countSource' in entry for entry in self.shots.values())
         self.fixed_states = {state for (state, _), entry in self.shots.items() if 'edgeBoundSource' in entry}
+        self.p1_states = {state for (state, _), entry in self.shots.items() if 'flightSource' in entry}
+        if self.p1_states:
+            require(not any('countSource' in e for e in self.shots.values()),
+                    'ikemenP1 excludes count gates across the fighter, including next-tick contact removal')
+            check_p1_sections(sources)
         self.linked = receipt['linked']
         self.air = source_lines(air)
 
@@ -183,6 +258,8 @@ class ProjectileReview:
             return row
         # fields() has already rejected duplicates. The original section stays
         # intact for the source digest, diagnostics and receipt.
+        if 'flightSource' in entry:
+            return p1_fields(row, entry['edgeBoundSource'])
         margin = fixed_margin(row)
         return {**{k: v for k, v in row.items() if k not in FIXED_BOUND_FIELDS}, 'edgebound': str(margin)}
 
@@ -306,6 +383,17 @@ class ProjectileReview:
         if 'prioritySource' in entry:
             self.linked[-1].update(prioritySource=entry['prioritySource'],
                                    sourcePriorityPoints=shot['sourcePriorityPoints'])
+        if 'flightSource' in entry:
+            # The pinned engine hits on exact Clsn1/Clsn2 edge contact.
+            # Leave legacy span defaults and the melee-only HitDef flag alone.
+            for span in spans:
+                span['contactOnEdge'] = True
+            original = dict(section.entries)
+            self.linked[-1].update(flightSource=entry['flightSource'], engineRevision=P1_REFERENCE,
+                                   postype='P1', defaultPostype='postype' not in original,
+                                   projhitanim=-1, defaultHitAnim='projhitanim' not in original,
+                                   projremanim=-1, projcancelanim=-1, contactOnEdge=True,
+                                   requiresFixedScreenAtStageEdges=True, requiredLocalcoord=[320, 240])
 
     def finish(self, fighter, binding, report):
         for move in fighter['moves']:

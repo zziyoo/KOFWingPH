@@ -1,0 +1,121 @@
+{
+  "buttons": {
+    "x": "LightPunch",
+    "y": "HeavyPunch",
+    "a": "LightKick",
+    "b": "HeavyKick"
+  },
+  "fighter": {
+    "movement": {
+      "walkForwardSpeed": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "walkBackwardSpeed": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "preJumpFrames": {
+        "numerator": 3,
+        "denominator": 1
+      },
+      "shortHopInitialVelocity": {
+        "numerator": 4,
+        "denominator": 1
+      },
+      "highJumpInitialVelocity": {
+        "numerator": 6,
+        "denominator": 1
+      },
+      "jumpGravity": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "horizontalJumpSpeed": {
+        "numerator": 2,
+        "denominator": 1
+      }
+    },
+    "groundHurtboxes": {
+      "standing": [
+        {
+          "minX": {
+            "numerator": -10,
+            "denominator": 1
+          },
+          "maxX": {
+            "numerator": 10,
+            "denominator": 1
+          },
+          "minY": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "maxY": {
+            "numerator": 80,
+            "denominator": 1
+          }
+        }
+      ],
+      "crouching": [
+        {
+          "minX": {
+            "numerator": -10,
+            "denominator": 1
+          },
+          "maxX": {
+            "numerator": 10,
+            "denominator": 1
+          },
+          "minY": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "maxY": {
+            "numerator": 80,
+            "denominator": 1
+          }
+        }
+      ]
+    }
+  },
+  "attack": {
+    "groundKnockbackFriction": {
+      "numerator": 1,
+      "denominator": 1
+    },
+    "launchVelocityX": {
+      "numerator": 0,
+      "denominator": 1
+    },
+    "launchVelocityY": {
+      "numerator": 0,
+      "denominator": 1
+    },
+    "knockdownFrames": 0,
+    "wakeupFrames": 0,
+    "hitstopFrames": 0
+  },
+  "projectileMaxAlive": 1,
+  "projectileInteractions": {
+    "schemaVersion": 1,
+    "reviewedSourceSha256": "a392689839b28d444381b127cc0b171821ea011081a17723b0d7417aebe14aa8",
+    "projectiles": [
+      {
+        "state": 200,
+        "projId": 9,
+        "projAnim": 300,
+        "clashBoxSource": "airClsn2",
+        "prioritySource": "ikemenSingleHit",
+        "flightSource": "ikemenP1",
+        "edgeBoundSource": "ikemenDefault40",
+        "interaction": {
+          "reflectable": false,
+          "destructibleByStrikes": false,
+          "clashesWithProjectiles": true
+        }
+      }
+    ],
+    "responses": []
+  }
+}

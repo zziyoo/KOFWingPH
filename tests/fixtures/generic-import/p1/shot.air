@@ -1,0 +1,14 @@
+; Synthetic AIR. Sprite IDs are placeholders. No sprite data required.
+[Begin Action 200]
+Clsn2Default: 1
+Clsn2[0] = -10, -80, 10, 0
+-1, 0, 0, 0, 5
+-1, 0, 0, 0, 1
+-1, 0, 0, 0, 11
+
+[Begin Action 300]
+Clsn1Default: 1
+Clsn1[0] = -14, -14, 14, 14
+Clsn2Default: 1
+Clsn2[0] = -8, -8, 16, 8
+-1, 0, 0, 0, 90

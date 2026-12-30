@@ -1,0 +1,67 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"testing"
+)
+
+func writeProbeActor(t *testing.T, seat, scale int) string {
+	if scale != 1 {
+		t.Fatal("expected localcoord 320,240")
+	}
+	return fmt.Sprintf("actor%d/probe.def", seat)
+}
+
+func TestPublicP1(t *testing.T) {
+	fire := os.Getenv("FIRE")
+	if fire != "10" && fire != "01" && fire != "11" {
+		t.Fatal("expected a single or simultaneous launch")
+	}
+	setupProbe(t, -1, 600, 1000, true)
+	// A blank common spark makes a default HitDef effect observable without assets.
+	fx := sys.ffx["f"]
+	fx.animTable = ReadAnimationTable("blank.air", fx.sff, &fx.sff.palList,
+		"[Begin Action 2]\n-1, 0, 0, 0, 3\n", true)
+	out := json.NewEncoder(os.Stdout)
+	for n := 0; n <= 42; n++ {
+		var input [2]InputBits
+		if n == 5 {
+			for i := range input {
+				if fire[i] == '1' {
+					input[i] = IB_A
+				}
+			}
+		}
+		probeTick(n, input, true)
+		for i := range input {
+			c := sys.chars[i][0]
+			r := map[string]any{
+				"tick": n, "seat": i, "actor": c.pos, "life": c.life, "count": c.numProj(),
+				"bounds":  []float32{sys.xmin - sys.screenleft(), sys.xmax + sys.screenright(), sys.cam.XMin, sys.cam.XMax},
+				"pending": c.ghv.damage, "sparkXY": c.ghv.sparkxy, "effects": len(sys.explods[i]),
+			}
+			for _, e := range sys.explods[i] {
+				r["effect"] = e.animNo
+			}
+			if len(sys.projs[i]) > 1 {
+				t.Fatal("unexpected duplicate spawn")
+			}
+			for _, p := range sys.projs[i] {
+				r["shot"] = map[string]any{
+					"id": p.id, "status": p.status, "active": p.isActive(), "pos": p.pos, "v": p.velocity,
+					"face": p.facing, "age": p.time, "ttl": p.removetime, "points": p.priorityPoints, "hits": p.hits,
+					"margins": []int32{p.edgebound, p.stagebound}, "vertical": p.heightbound,
+					"after":  []int32{p.hitanim, p.remanim, p.cancelanim},
+					"sparks": []int32{p.hitdef.sparkno, p.hitdef.guard_sparkno},
+				}
+			}
+			if err := out.Encode(r); err != nil {
+				t.Fatal(err)
+			}
+		}
+		// Advance projectile AIR at the normal point in the loop, without rendering.
+		sys.cueDraw()
+	}
+}

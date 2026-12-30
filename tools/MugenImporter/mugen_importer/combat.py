@@ -507,6 +507,9 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
             windows = []
             if review is not None and number_ in review.states:
                 review.validate_owner(head, action, transitions, total)
+                if number_ in review.p1_states:
+                    interactions.check_p1_owner(head, transitions[0][2], bool(steps or velocity_events),
+                                                len(projectile_rows) != 1 or bool(attack_rows or response_rows))
             if review is not None and len(projectile_rows) > 31:
                 raise ValueError('projectile spawn mask supports at most 31 slots in a move')
             for cue_tick, cue in shared_cues:
@@ -696,6 +699,8 @@ value=0
                     gap(file,controller,'projectile',str(controller.entries),error)
             for at,target,controller in transitions:
                 if target==0 and at==total: continue
+                if review is not None and target in review.p1_states:
+                    raise ValueError('ikemenP1 cannot use automatic entry')
                 if target not in states: raise ValueError(f'missing transition state {target}')
                 if at>=total:raise ValueError('non-neutral transition at AIR termination needs explicit boundary translation')
                 automatic.append((number_,target,at,file,controller))
@@ -766,6 +771,10 @@ value=0
                 if value.lower() in ('movehit','moveguarded','movecontact'):confirm=value.lower();continue
                 raise ValueError('unmapped entry/cancel condition: '+value)
             neutral='ctrl' in [v.lower() for v in values]
+            if review is not None and target in review.p1_states:
+                if not (neutral and allowed == ['Standing'] and len(values) == 3 and
+                        'trigger1' in row and re.fullmatch('[0-9]+', row['value'])):
+                    raise ValueError('ikemenP1 requires a literal neutral route with command, ctrl and statetype=S')
             if not neutral and source_state is None:raise ValueError('route without ctrl requires an explicit source state')
             if neutral and (source_state is not None or confirm is not None):raise ValueError('mixed ctrl/cancel conditions require mapping')
             if minimum_power is not None and minimum_power!=compiled[target].get('powerCost',0):

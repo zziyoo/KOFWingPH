@@ -63,7 +63,7 @@ public sealed class SourceProjectilePriorityTests
         finally { temp.Delete(recursive: true); }
     }
 
-    private static async Task<FighterDefinition> Import(int? priority)
+    internal static async Task<FighterDefinition> Import(int? priority)
     {
         string json = await Compile(priority);
         var row = JsonNode.Parse(json)!["moves"]![0]!["projectiles"]![0]!;
