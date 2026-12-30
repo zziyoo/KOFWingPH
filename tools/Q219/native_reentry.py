@@ -53,11 +53,11 @@ def source(args):
     return profiles,f32(float(section(ir,'velocity')['walk.back']))
 
 
-def check_cast(case,seat,ev,root):
+def check_cast(case,seat,ev,root,press=None):
     # The two funded scripts have different command histories. These observations
     # constrain the boundary; they do not supply a state to the simulation.
     owner,peer=56+seat,57-seat
-    press=518 if case=='saved' else 494
+    if press is None:press=518 if case=='saved' else 494
     changes=[(t,int(root(t,0)[8])) for t in range(1,940) if root(t-1,0)[8]!=root(t,0)[8]]
     require(changes==[(198,1000),(press,0)],'double or missing stock debit')
     events=[(t,v) for t in range(940) for v in ev.get(('ORDER',t),[])]

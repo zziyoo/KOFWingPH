@@ -168,6 +168,7 @@ public static partial class BattleCheckpoint
             return "Q171/C/Close";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast is {Chain:not null,StartPower:<2000}))
             return "Q170/C/Retry";
+        if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Interlude!=null))return "Q237/C/WhiffRecast";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain!=null))return "Q169/C/Recast";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Continuous==true))return "Q168/C/ContinuousExchange";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.ContinueSession==true))return "Q138/C/HelperThenRoots";

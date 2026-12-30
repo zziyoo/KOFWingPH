@@ -41,7 +41,7 @@ public sealed partial record SourceRecast(int LastId=57,int Born=-1,SourceHelper
            r.RetiredFrame>=0 && (cast.Helper!=null || r.RetiredFrame<=Born || r.RetiredFrame>=h.Frame) ||
            cast.Helper is {} child && (child.Time!=h.Frame-Born-Frozen || child.Time<1) ||
            Forward < -1 || PeerForward < -1 || Forward>=h.Frame || PeerForward>=h.Frame ||
-           cast.Turn>=0 && cast.Turn-cast.FirstForward!=13 ||
+           cast.Turn>=0 && cast.Turn-cast.FirstForward!=(Interlude!=null && Earlier!=null?2:13) ||
            cast.Press>=0 && !cast.Released && h.Frame!=cast.Press+1)
             throw new ArgumentException("Invalid cast serial or allocation.");
         void Receipt(SourceCastReceipt pay,int id,int born,int retired)
@@ -98,6 +98,11 @@ public sealed partial record SourceRecast(int LastId=57,int Born=-1,SourceHelper
             r.Validate(cast,h);
         }
         ValidateRetry(cast,h);
+        bool whiff=subject && Interlude is {Miss:>=0,Return:<0} && root.State==200 &&
+            root.Attack?.EntryFrame==Interlude.Miss && root.Time==h.Frame-Interlude.Miss;
+        if(Interlude!=null && (cast.StartPower!=2000 || Attempt!=null || Sequence!=null || Close!=null ||
+            hit?.Guarded==true || (subject && Interlude.Miss>=0 && Interlude.Return<0)!=whiff))
+            throw new ArgumentException("Foreign interlude or attack.");
         if(Ready>=0)
         {
             if(Earlier==null && Attempt==null || r.RetiredFrame<0 || Ready<=r.RetiredFrame ||
@@ -116,11 +121,11 @@ public sealed partial record SourceRecast(int LastId=57,int Born=-1,SourceHelper
         if(root.Power!=(subject?cast.StartPower-spent*1000:
                (Earlier?.Payment.GivePower??0)+(hit is {Paid:true}?hit.GivePower:0)) ||
            root.PrecedingHelper!=null || root.Signals!=null || root.Session!=null ||
-           root.Hit!=null || root.Attack!=null || root.Exchanges!=null || root.Owned!=null ||
+           root.Hit!=null || root.Attack!=null && !whiff || root.Exchanges!=null || root.Owned!=null ||
            root.ContactFreeze!=0 || root.Time<0 || root.Time>h.Frame || root.AirTime<0 ||
            root.Variables.Count!=60 || root.Variables.Where((v,i)=>v!=(subject&&i==22?1000:0)).Any() ||
            !SourceFloat32.Finite(root.PositionX) || !SourceFloat32.Finite(root.VelocityX) ||
-           subject && (root.State is not(0 or 20 or 2000 or 2010) || root.Block!=null ||
+           subject && (!whiff && root.State is not(0 or 20 or 2000 or 2010) || root.Block!=null ||
                cast.Helper!=null && root.State!=2010 ||
                root.State is 2000 or 2010 && (root.Animation!=root.State || root.Time!=root.AirTime)) ||
            !subject && r.Cursor==null && root.State is not(0 or 120 or 130 or 140 or 150 or 151 or 5000) ||

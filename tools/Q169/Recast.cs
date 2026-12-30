@@ -46,7 +46,7 @@ static class Recast
         var chain=data.Chain!;
         if(role==0)
         {
-            int attack=root.State==2010?131072:32768;
+            int attack=root.State is 2010 or 200?131072:32768;
             check(flags[2]==$"0/0/0/0/false/false/0/-1/0/-1/0/0/0/-1/1/{attack}/0","owner flags");
             return;
         }

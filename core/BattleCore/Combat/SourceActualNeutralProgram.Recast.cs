@@ -50,6 +50,8 @@ public sealed partial class SourceActualNeutralProgram
         var b=HasQuietSource?right:left;
         var body=owner._cast!;
         var chain=cast.Chain!;
+        if(chain.Interlude is {} history)
+            owner.ValidateInterlude(peer,cast,history,a,b,leftHost.Frame);
         if(chain.Sequence?.Neutral is {} motion)
         {
             var pass=new LaunchPass(peer._launch!,peer,owner,a.CompletedLaunch!,motion.Clock.Frame+1,new ActualRunTrace());
@@ -97,9 +99,7 @@ public sealed partial class SourceActualNeutralProgram
         if(cast.Contact is {} payment)Validate(payment,chain.Born);
         if(cast.Helper is {Time:<=21} h)
         {
-            var bind=body.States[h.State].GetProperty("controllers").EnumerateArray()
-                .Single(x=>x.GetProperty("kind").GetString()=="bindtoparent").GetProperty("effect");
-            if(F(h.X)!=F(a.PositionX)+a.Facing*int.Parse(CastBody.Field(bind,"pos").Split(',')[0]))
+            if(F(h.X)!=F(BoundX(body,h,a)))
                 throw new ArgumentException("Helper lost parent binding.");
         }
     }
@@ -124,6 +124,8 @@ public sealed partial class SourceActualNeutralProgram
                 recovery=recovery with{Cursor=cursor with{ThrowImmune=Math.Max(0,cursor.ThrowImmune-1),
                     AllImmune=Math.Max(0,cursor.AllImmune-1)}};
                 Data=Data with{Recovery=recovery};
+                if(chain.Interlude is {} history)
+                    return SampleInterlude(history,key,other,a,b);
                 if(Data.StartPower<2000 && (key==back || chain.Attempt!=null))
                     return SampleRetry(key,other,a,b);
                 if(key==back)
@@ -151,6 +153,8 @@ public sealed partial class SourceActualNeutralProgram
                     return (key!=0?["holdfwd"]:[],other!=0?["holdfwd"]:[]);
                 }
             }
+            if(chain is {Earlier:not null,Interlude:not null} && (key!=0 || other!=0))
+                throw new ArgumentException("Unproved input during second cast.");
             if(key!=0 && (Data.Turn<0 && tick-Data.FirstForward>13 && Data.FirstForward>=0 ||
                 Data.Press>=0))throw new ArgumentException("Unproved repeat duration.");
             var commands=Sample(key,a.Facing);
@@ -200,7 +204,17 @@ public sealed partial class SourceActualNeutralProgram
                 float distance=(F(b.PositionX)-F(x))*a.Facing;
                 return distance>0 && distance<Distance;
             }
-            bool threat=a.State==2010 && InRange(a.PositionX) || Data.Helper is {} h && InRange(h.X);
+            if(Data.Chain?.Interlude is {Miss:>=0,Return:<0} history)
+            {
+                if(a.State==200 && a.Attack is {} attack && attack.EntryFrame==history.Miss)
+                    history=history with{Attack=attack};
+                else if(a.State==0 && a.PreviousState==200 && a.Time==1 && a.Attack==null &&
+                        history.Attack is {HitDefActive:true})
+                    history=history with{Return=tick};
+                else throw new ArgumentException("Interrupted miss.");
+                Data=Data with{Chain=Data.Chain with{Interlude=history}};
+            }
+            bool threat=(a.State==2010 || Data.Chain?.Interlude!=null && a.State==200) && InRange(a.PositionX) || Data.Helper is {} h && InRange(h.X);
             Data=Data with{Chain=Data.Chain! with{InGuardDistance=threat}};
             if(Data.Chain.Attempt is {Press:>=0})
             {

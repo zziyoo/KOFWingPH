@@ -36,7 +36,9 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasReentry!=second.HasReentry ||
+        if(first.HasWhiffRecast!=second.HasWhiffRecast ||
+           first.HasWhiffRecast && stage.MinimumFighterSeparation!=FixedPoint.FromInt(first.SourceFront+second.SourceFront) ||
+           first.HasReentry!=second.HasReentry ||
            first.HasBufferRestart!=second.HasBufferRestart ||
            first.HasAfterWhiff!=second.HasAfterWhiff ||
            first.HasReactionWhiff!=second.HasReactionWhiff ||
@@ -66,7 +68,7 @@ public sealed partial class BattleSimulation
         bool mixed=_actualNeutralSecond!=null;
         if(_actualNeutral is not {HasPublicEntry:true} p ||
             _stage.MinX!=FixedPoint.FromInt(-600) || _stage.MaxX!=FixedPoint.FromInt(600) ||
-            p1X!=-p2X || (mixed ? !_mixedSession || randomSeed!=1 || (p.CastPower!=null?p2X!=60 && (p.HasCastSession || p2X!=150 || p.CastPower==0):p2X is not (35 or 38 or 39 or 60))
+            p1X!=-p2X || (mixed ? !_mixedSession || randomSeed!=1 && !(p.HasWhiffRecast && randomSeed==123) || (p.CastPower!=null?p2X!=60 && (p.HasCastSession || p2X!=150 || p.CastPower==0):p2X is not (35 or 38 or 39 or 60))
                                : p2X is not (22 or 35 or 60)))
             throw new ArgumentException("Unproved first-round stage or roster.");
         var a=p.PublicStart(1,p1X);
@@ -124,6 +126,8 @@ public sealed partial class BattleSimulation
         // a shaking target. Never relax standing attack or walk geometry.
         if(source.HasRecast && (a.State==2010 && b.State is 5000 or 150 || b.State==2010 && a.State is 5000 or 150))
             minimum=Math.Max(68.209915f,source.SourceFront+second.SourceFront+1);
+        if(source.HasWhiffRecast && cast?.Chain is {Earlier:not null} && (a.State==2010 || b.State==2010))
+            minimum=source.HasQuietSource?source.RecastGap(second,b):second.RecastGap(source,a);
         if(source.HasClose && cast?.Recovery is {ReturnFrame:>=0})
         {
             minimum=SourceActualNeutralProgram.InterceptGap(source,second,a,b)??source.SourceFront+second.SourceFront;
@@ -208,6 +212,9 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
+        if((opening?.Cast?.Chain?.Interlude!=null)!=source.HasWhiffRecast ||
+           source.HasWhiffRecast && opening?.Cast?.AfterRise==true && (input.Player1!=0 || input.Player2!=0))
+            throw new ArgumentException("Unproved whiff recast session or continuation.");
         if((opening?.Cast?.Chain?.Sequence?.CanReenter==true)!=source.HasReentry ||
            (opening?.Cast?.Chain?.Sequence?.CanBufferRestart==true)!=source.HasBufferRestart ||
            (opening?.Cast?.Chain?.Sequence?.CanAfterWhiff==true)!=source.HasAfterWhiff ||
@@ -366,6 +373,10 @@ public sealed partial class BattleSimulation
         // in the ordered diagnostic stream without spending presentation IDs.
         var requests=stepped.Requests.Where(r=>opening==null || r.Aux?.Kind is not
             ("varrangeset" or "intro" or "nobardisplay" or "debug"));
+        // This opt-in schema keeps controller-only writes in the ordered
+        // request stream. They have already updated the body and child slot.
+        if(source.HasWhiffRecast)
+            requests=requests.Where(r=>r.Aux?.Kind is not ("width" or "nothitby" or "hitoverride" or "bindtoparent"));
         var events=requests.Select((req,i)=>new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+i),
             req.Kind switch{"start"=>BattleEventType.MoveStarted,"hitdef"=>BattleEventType.AttackActive,"sound"=>BattleEventType.SourceActualSoundRequested,"aux"=>BattleEventType.SourceActualAuxRequested,
                 _=>throw new ArgumentException("Unproved actual source event.")},req.Seat,req.Seat,"source-state-"+req.State,0)

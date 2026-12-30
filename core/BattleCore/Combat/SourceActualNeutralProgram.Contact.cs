@@ -76,9 +76,10 @@ public sealed partial class SourceActualNeutralProgram
     }
     // actionRun commits CurrentFrame before collision detection; tick() advances
     // animation afterwards. The source-step cursor is the next AIR tick.
-    private int ContactElement(SourceActualNeutralFrame f)
+    private int ContactElement(SourceActualNeutralFrame f)=>ContactElement(f,_contactAir[f.Animation]);
+    private static int ContactElement(SourceActualNeutralFrame f,ContactAir a)
     {
-        var a=_contactAir[f.Animation];int tick=f.AirTime-1;
+        int tick=f.AirTime-1;
         for(int i=0;i<a.Durations.Length;i++){if(tick<a.Durations[i]&&tick>=0)return i;tick-=a.Durations[i];}
         throw new ArgumentException("Unproved contact element cursor.");
     }

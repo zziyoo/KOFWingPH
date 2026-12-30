@@ -37,7 +37,7 @@ public sealed record SourcePublicRound(int Countdown=5, bool Intro=false, bool H
     {
         if (left.PublicRound is not {} a || right.PublicRound is not {} b ||
             a.Cast!=b.Cast || a.Countdown!=b.Countdown || a.PairDigest!=b.PairDigest ||
-            (a.Birth==null ? a!=b : b.Birth==null || !left.MixedSession || !right.MixedSession || random.InitialSeed!=1) ||
+            (a.Birth==null ? a!=b : b.Birth==null || !left.MixedSession || !right.MixedSession || random.InitialSeed!=1 && !(a.Cast?.Chain?.Interlude!=null && random.InitialSeed==123)) ||
             a.PairDigest!=Digest(left,right,random))
             throw new ArgumentException("Unproved opening pair or clock.");
         if(a.Cast?.Chain?.Sequence is {CanInterruptReaction:true,Wall:not null})

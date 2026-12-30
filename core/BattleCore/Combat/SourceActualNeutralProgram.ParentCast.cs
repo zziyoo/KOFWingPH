@@ -416,6 +416,8 @@ public sealed partial class SourceActualNeutralProgram
             peerCommands=data.Recovery==null?[]:peer.SampleAfterRise(ref pass.Data,peerKey,tick,b.Facing);
         }
         pass.Prepare();
+        if(pass.Data.Chain is {Interlude:{Push:not null} history} chain)
+            pass.Data=pass.Data with{Chain=chain with{Interlude=history with{Push=null}}};
         if(!pass.Frozen)
         {
             // Sort existing actors before prepare. A newborn is appended after both roots.
@@ -442,6 +444,7 @@ public sealed partial class SourceActualNeutralProgram
             if(!peerFirst && pass.Data.Pause==0)Peer();
             if(!queued)ObjectSlot();
             owner.PushBeforeStrike(peer,ref a,ref b,ref pass.Data);
+            if(owner.HasWhiffRecast)owner.PushBeforeHelper(peer,ref a,ref b,ref pass.Data);
             pass.Collide(peer,a,ref b);
             if(data.Chain!=null)pass.Complete(a,b);
             if((a.Attack is {HitDefActive:true} || b.Attack is {HitDefActive:true}) && FindMixedContact(this,second,seat==0?a:b,seat==0?b:a,tick)!=null)
