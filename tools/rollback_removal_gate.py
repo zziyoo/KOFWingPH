@@ -30,12 +30,37 @@ def read(path):
     return tests, output
 
 
-def compare(parent, candidate):
+def owner_counts(tests, receipts):
+    prefix = "NewKOF.BattleCore.Tests.ProjectileOwnerCountTests."
+    require(tests[prefix + "FiniteClockCannotBeAppliedToOtherProfiles"] == 1, "Missing data rejection checks")
+    for path in ("hit", "last", "block", "cancel", "expire", "edge", "edgeRepeat"):
+        require(tests[prefix + f'PositiveStateObservesOnlyActiveShots(path: "{path}")'] == 1,
+                f"Missing owner clock for {path}")
+    digests = set()
+    for seat in (0, 1):
+        for all_shots in (False, True):
+            key = CONTACT + f"ActiveCountReplacesThePredictedRefireOnBothRecordings(caster: {seat}, all: {all_shots})"
+            rows = receipts.get(key, "").splitlines()
+            require(len(rows) == 3, f"Missing owner count receipts for {key}")
+            for number in (1, 2):
+                require(re.fullmatch(f"R{number} P{seat+1} last=52 hash=[0-9A-F]{{16}} "
+                                     "rollbacks=2 replayed=16 requests=4 copies=64", rows[number-1]),
+                        f"Bad recovery receipt for {key}")
+            require(rows[0][2:] == rows[1][2:], f"Different second round for {key}")
+            require(re.fullmatch(f"active-count all={all_shots} P{seat+1} frames=106 events=36 sha256=[0-9A-F]{{64}}",
+                                 rows[2]), f"Invalid owner count recording for {key}")
+            digests.add(rows[2][-64:])
+            print(rows[2])
+    require(len(digests) == 4, "Expected four distinct owner count recordings")
+
+
+def compare(parent, candidate, *, active=False):
     check_tests(parent, candidate, projectiles=True)
     before, old = read(parent)
     after, new = read(candidate)
     require(not before - after, f"Lost tests: {before - after}")
-    require(sum("sha256=" in trace for trace in old.values()) == 8, "Need all eight old NKMR receipts")
+    previous = 16 if active else 8
+    require(sum("sha256=" in trace for trace in old.values()) == previous, f"Need {previous} old NKMR receipts")
     for name, trace in old.items():
         require(new.get(name) == trace, f"Changed L8 receipt: {name}")
     for name in (CONTACT + "FailedTradeVerificationNeverPublishesACancelCue",
@@ -60,12 +85,16 @@ def compare(parent, candidate):
     require(len(digests) == 8, "Expected distinct recordings for every path and seat")
     digest = sha256(("\n".join(sorted(receipts)) + "\n").encode("ascii")).hexdigest()
     print(f"Sorted receipts SHA-256 {digest}")
-    print(f"PASS {before.total()} parent tests retained, {after.total()} candidate tests, 8 unchanged NKMR digests")
+    if active:
+        owner_counts(after, new)
+    print(f"PASS {before.total()} parent tests retained, {after.total()} candidate tests, {previous} unchanged NKMR digests")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("parent", type=Path)
     parser.add_argument("candidate", type=Path)
+    parser.add_argument("--owner-counts", action="store_true",
+                        help="Compare the removal parent against the active owner count extension")
     args = parser.parse_args()
-    compare(args.parent, args.candidate)
+    compare(args.parent, args.candidate, active=args.owner_counts)

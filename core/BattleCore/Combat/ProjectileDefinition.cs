@@ -8,6 +8,8 @@ public enum ProjectileSpawnGate
     Owner,           // NumProj = 0, exact tick
     SameId,          // NumProjID(projid) = 0, exact tick
     SameIdUntilExit, // Same test on each advancing owner tick through the end of this move
+    ActiveOwnerUntilExit,  // Reviewed P1 NumProj. Contact has already ended participation.
+    ActiveSameIdUntilExit, // Reviewed P1 NumProjID. The remaining flight picture is inert.
 }
 
 /// <summary>
@@ -135,7 +137,7 @@ public sealed class ProjectileDefinition
             throw new ArgumentException("Source priority requires a single-contact, identified Clsn2 projectile without fixed priority.", nameof(sourcePriorityPoints));
         SourcePriorityPoints = sourcePriorityPoints;
         if (removalAnimations is not null &&
-            (sourcePriorityPoints is null || spawnWhenEmpty.HasValue || edgeBound is null ||
+            (sourcePriorityPoints is null || (spawnWhenEmpty.HasValue && !CountsActiveP1) || edgeBound is null ||
              interaction is not { Reflectable: false, DestructibleByStrikes: false } ||
              speedX <= FixedPoint.Zero || speedY != FixedPoint.Zero ||
              timeline is not { GuardThreatFrames: null, RequestPauseOnHit: false } ||
@@ -143,6 +145,11 @@ public sealed class ProjectileDefinition
              timeline.HitSpans.Any(s => !s.ContactOnEdge)))
             throw new ArgumentException("Finite endings require a reviewed single-hit P1 flight.", nameof(removalAnimations));
         RemovalAnimations = removalAnimations;
+        if (CountsActiveP1 && (removalAnimations is null || maxAlive != 1 || spawnAtActiveFrame != 0 ||
+            interaction is not { FreezeDuringSuperPause: true } || !ActiveCountPayload(hit) ||
+            timeline!.HitSpans.Any(s => !ActiveCountPayload(s.Hit))))
+            throw new ArgumentException("Active owner counting requires one finite P1 shot with zero knockback, " +
+                "zero pause and one tick of hit and guard stun.", nameof(spawnWhenEmpty));
         if (reflectionHelper is not null)
         {
             // This is a replacement shot with one uninterrupted flight, never a generic reflector.
@@ -188,6 +195,14 @@ public sealed class ProjectileDefinition
 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ProjectileSpawnGate? SpawnWhenEmpty { get; }
+    private static bool ActiveCountPayload(AttackDefinition a) =>
+        a.GroundKnockback == FixedPoint.Zero && a.BlockKnockback == FixedPoint.Zero && !a.Launches &&
+        a.HitstunFrames == 1 && a.BlockstunFrames == 1 && a.HitstopFrames == 0 &&
+        (a.HitstopByOutcome is null or { Hit.DefenderFrames: 0, Block.DefenderFrames: 0 });
+
+    internal bool CountsActiveP1 => SpawnWhenEmpty is ProjectileSpawnGate.ActiveOwnerUntilExit
+        or ProjectileSpawnGate.ActiveSameIdUntilExit;
+    internal bool RepeatsUntilExit => CountsActiveP1 || SpawnWhenEmpty == ProjectileSpawnGate.SameIdUntilExit;
 
     /// <summary>Initial expendable points for explicitly reviewed, single-hit projectile trades.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

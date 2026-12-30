@@ -126,6 +126,30 @@ def counted_launch(entries, owner, pid):
     return _launch(terms, owner), rule
 
 
+def active_p1_launch(entries, owner, pid):
+    """Match only the three conjoined predicates exercised on the reference.
+
+    The native controller can still execute at AnimTime=0 before ChangeState.
+    The explicit Time bound is essential even for a non-looping owner.
+    """
+    checks = [(k, v) for k, v in entries if k.startswith('trigger')]
+    if [k for k, _ in checks] != ['trigger1'] * 3 or dict(entries).get('persistent', '1') != '1':
+        raise ValueError('ikemenP1Active requires three trigger1 lines with ordinary persistence')
+    element = len(owner['frames'])
+    total = sum(f['time'] for f in owner['frames'])
+    def matches(index, pattern):
+        return re.fullmatch(pattern, checks[index][1], re.I | re.ASCII)
+    if not matches(0, rf'AnimElem\s*=\s*{element}\s*,\s*>=\s*0') or not matches(1, rf'Time\s*<\s*{total}'):
+        raise ValueError('ikemenP1Active needs the final element start and Time < owner AIR length')
+    if matches(2, rf'NumProjID\s*\(\s*{pid}\s*\)\s*=\s*0'):
+        gate = 'ActiveSameIdUntilExit'
+    elif matches(2, r'NumProj\s*=\s*0'):
+        gate = 'ActiveOwnerUntilExit'
+    else:
+        raise ValueError('ikemenP1Active needs NumProj or matching positive NumProjID equal to zero')
+    return _launch(((element, 0),), owner), gate
+
+
 def finite_prefix(removal, action):
     """Only shorten a positive, non-looping AIR. Never infer or extend TTL."""
     if not re.fullmatch('[0-9]{1,4}', removal or '') or action['loop_start'] is not None:

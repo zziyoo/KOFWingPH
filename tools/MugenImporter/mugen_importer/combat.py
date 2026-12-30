@@ -17,7 +17,7 @@ import zipfile
 
 from .air import parse_air
 from . import projectile_interactions as interactions
-from .projectile_timing import counted_launch, finite_prefix, launch_tick
+from .projectile_timing import active_p1_launch, counted_launch, finite_prefix, launch_tick
 from .state200 import read_sections, collision_boxes
 
 # Shared by static lowering and the read-only source inventory. Keep the
@@ -429,7 +429,9 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                             raise ValueError('counted fighters need positive literal IDs for every Projectile')
                     # Repeated trigger keys are conjunctive. Keep the original
                     # entries and resolve the firing clock before computing Active.
-                    if selector is not None and 'countSource' in selector:
+                    if selector is not None and selector.get('countSource') == interactions.ACTIVE_P1:
+                        at, count_gate = active_p1_launch(controller.entries, action, pid)
+                    elif selector is not None and 'countSource' in selector:
                         at, count_gate = counted_launch(controller.entries, action, pid)
                     elif selector is not None:
                         at = launch_tick(controller.entries, action)
@@ -510,6 +512,11 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                 if number_ in review.p1_states:
                     interactions.check_p1_owner(head, transitions[0][2], bool(steps or velocity_events),
                                                 len(projectile_rows) != 1 or bool(attack_rows or response_rows))
+                    if review.active_p1:
+                        if not (len(states) == len(commands) == len(routes) == 1 and
+                                controllers == [projectile_rows[0][2], transitions[0][2]] and
+                                re.fullmatch(r'animtime\s*=\s*0', fields(controllers[1]).get('trigger1', ''), re.I)):
+                            raise ValueError('ikemenP1Active requires one command, one positive state, one shot and neutral exit')
             if review is not None and len(projectile_rows) > 31:
                 raise ValueError('projectile spawn mask supports at most 31 slots in a move')
             for cue_tick, cue in shared_cues:
@@ -689,7 +696,7 @@ value=0
                         if previous is not None and previous.get('action') != anim:
                             raise ValueError('projectile clip would overwrite another AIR action for the same projid')
                         review.projectile(file, number_, controller, row, pid, at, projectile_action,
-                                          flat_projectile, local_boxes, shot, rectangle, actions, binding)
+                                          flat_projectile, local_boxes, shot, rectangle, actions, binding, total)
                     move['projectiles'].append(shot)
                     binding['clips']['projectile_'+type_id]={'action':anim,'loop':False,'offsetX':0,'offsetY':0}
                     attr=row.get('attr','').split(',')[-1].strip().upper()

@@ -13,6 +13,7 @@ from .state200 import collision_boxes, read_sections
 KEY = 'projectileInteractions'
 FIXED_BOUND_FIELDS = frozenset(('projedgebound', 'projstagebound'))
 P1_REFERENCE = '5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0'
+ACTIVE_P1 = 'ikemenP1Active'
 
 
 def read_policy(text):
@@ -151,7 +152,9 @@ def validate_shot(entry):
         require(entry['removalSource'] == 'ikemenFinite' and 'flightSource' in entry,
                 'ikemenFinite requires the reviewed P1 flight profile')
     if 'countSource' in entry:
-        require(entry['countSource'] == 'ownerAtFrameStart', 'unsupported countSource')
+        require(entry['countSource'] in ('ownerAtFrameStart', ACTIVE_P1), 'unsupported countSource')
+        if entry['countSource'] == ACTIVE_P1:
+            require('removalSource' in entry, 'ikemenP1Active requires reviewed finite P1 endings')
         bounded(entry, 'projId', 1)
     if 'flightSource' in entry:
         require(entry['flightSource'] == 'ikemenP1' and entry.get('prioritySource') == 'ikemenSingleHit',
@@ -170,6 +173,8 @@ def validate_shot(entry):
     if 'flightSource' in entry:
         require(not profile['reflectable'] and not profile['destructibleByStrikes'],
                 'ikemenP1 excludes reflection and strike destruction')
+        if entry.get('countSource') == ACTIVE_P1:
+            require(profile.get('freezeDuringSuperPause'), 'ikemenP1Active requires superpause freeze')
     if 'prioritySource' in entry:
         require(entry['prioritySource'] == 'ikemenSingleHit', 'unsupported prioritySource')
         bounded(entry, 'projId', 1)
@@ -250,8 +255,12 @@ class ProjectileReview:
         self.track_ids = self.uses_priority or any('countSource' in entry for entry in self.shots.values())
         self.fixed_states = {state for (state, _), entry in self.shots.items() if 'edgeBoundSource' in entry}
         self.p1_states = {state for (state, _), entry in self.shots.items() if 'flightSource' in entry}
+        self.active_p1 = any(e.get('countSource') == ACTIVE_P1 for e in self.shots.values())
+        if self.active_p1:
+            require(len(self.shots) == 1 and not self.responses,
+                    'ikemenP1Active requires an isolated projectile controller')
         if self.p1_states:
-            require(not any('countSource' in e for e in self.shots.values()),
+            require(not any(e.get('countSource') == 'ownerAtFrameStart' for e in self.shots.values()),
                     'ikemenP1 excludes count gates across the fighter, including next-tick contact removal')
             check_p1_sections(sources)
         self.linked = receipt['linked']
@@ -277,6 +286,17 @@ class ProjectileReview:
         # fields() has already rejected duplicates. The original section stays
         # intact for the source digest, diagnostics and receipt.
         if 'flightSource' in entry:
+            if self.active_p1:
+                require(all(re.fullmatch(r'0\s*,\s*0', row.get(key, ''))
+                            for key in ('pausetime', 'guard.pausetime', 'guard.dist')) and
+                        row.get('projhits') == row.get('projremove') == '1',
+                        'ikemenP1Active requires explicit single contact, zero pauses and guard.dist=0,0')
+                # The reference target does not translate during its synthetic
+                # reactions. A longer Core reaction can change the next contact
+                # even at zero displacement. Do not infer the next count.
+                require(row.get('ground.velocity') == row.get('guard.velocity') == '0' and
+                        row.get('ground.hittime') == row.get('guard.hittime') == '1',
+                        'ikemenP1Active requires explicit zero knockback and one-tick hit and guard stun')
             return p1_fields(row, entry['edgeBoundSource'], 'removalSource' in entry)
         margin = fixed_margin(row)
         return {**{k: v for k, v in row.items() if k not in FIXED_BOUND_FIELDS}, 'edgebound': str(margin)}
@@ -380,6 +400,11 @@ class ProjectileReview:
             duration = sum(f['time'] for f in action['frames'])
             require(not action['collisions'] and action['loop_start'] is None and 1 <= duration <= 600,
                     f'{name} needs a finite 1..600 tick action with no collision directives')
+            if self.active_p1:
+                # Repeated trades can leave a new inactive slot every tick.
+                # Match only short, observed endings. A smaller native slot
+                # limit is a separate deployment constraint, not NumProj.
+                require(duration <= 3, 'ikemenP1Active excludes endings longer than three ticks')
             profile[name] = dict(action=index, frames=duration)
             clip = f"projectile{name.title()}_{shot['projectileTypeId']}"
             mapped = dict(action=index, loop=False, offsetX=0, offsetY=0)
@@ -389,7 +414,8 @@ class ProjectileReview:
                     defaultRemoveAnim='projremanim' not in original, defaultCancelAnim='projcancelanim' not in original,
                     zeroGuardDistance='guard.dist' in original)
 
-    def projectile(self, file, state, section, row, pid, at, action, flat, attacks, shot, rectangle, actions, binding):
+    def projectile(self, file, state, section, row, pid, at, action, flat, attacks, shot, rectangle, actions, binding,
+                   owner_frames):
         entry = self.shots.pop((state, pid), None)
         if entry is None:
             return  # Unselected shots retain the old collision contract.
@@ -445,6 +471,9 @@ class ProjectileReview:
             self.linked[-1].update(edgeBoundSource=entry['edgeBoundSource'], edgeBound=edge['numerator'])
         if 'countSource' in entry:
             self.linked[-1].update(countSource=entry['countSource'], spawnWhenEmpty=shot['spawnWhenEmpty'])
+            if self.active_p1:
+                require(shot['maxAlive'] == 1, 'ikemenP1Active requires a single active projectile')
+                self.linked[-1].update(lastSpawnTick=owner_frames-1, requiresFreeNativeSlot=True)
         if 'prioritySource' in entry:
             self.linked[-1].update(prioritySource=entry['prioritySource'],
                                    sourcePriorityPoints=shot['sourcePriorityPoints'])

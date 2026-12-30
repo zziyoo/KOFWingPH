@@ -1,0 +1,77 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"testing"
+)
+
+func writeProbeActor(t *testing.T, seat, scale int) string {
+	if scale != 1 {
+		t.Fatal("expected localcoord 320,240")
+	}
+	return fmt.Sprintf("actor%d/probe.def", seat)
+}
+
+func TestPublicOwnerCounts(t *testing.T) {
+	fire := os.Getenv("FIRE")
+	if fire != "10" && fire != "01" && fire != "11" {
+		t.Fatal("expected a single or simultaneous launch")
+	}
+	setupProbe(t, -1, 600, 1000, true)
+	if sys.cfg.Config.ProjectileMax != 256 {
+		t.Fatalf("unexpected default ProjectileMax %d", sys.cfg.Config.ProjectileMax)
+	}
+	fx := sys.ffx["f"]
+	fx.animTable = ReadAnimationTable("blank.air", fx.sff, &fx.sff.palList,
+		"[Begin Action 2]\n-1, 0, 0, 0, 3\n", true)
+	out := json.NewEncoder(os.Stdout)
+	id := BytecodeInt(9)
+	for n := 0; n <= 42; n++ {
+		var input [2]InputBits
+		for i := range input {
+			if n == 5 && fire[i] == '1' {
+				input[i] = IB_A
+			}
+		}
+		if os.Getenv("GUARD") == "1" && n >= 8 && n < 26 {
+			if fire == "10" {
+				input[1] = IB_PR
+			} else {
+				input[0] = IB_PL
+			}
+		}
+		probeTick(n, input, true)
+		for seat := 0; seat < 2; seat++ {
+			c := sys.chars[seat][0]
+			// Registers are written by real CNS controllers. No edits to the
+			// actor or projectile lists between the action and the draw.
+			var values [15]int32
+			for i := range values {
+				values[i] = c.varGet(int32(i)).ToI()
+			}
+			var slots []map[string]any
+			for _, p := range sys.projs[seat] {
+				if p.ownerId != c.id || p.anim == nil || p.anim.CurrentFrame() == nil {
+					t.Fatal("unexpected physical row")
+				}
+				slots = append(slots, map[string]any{
+					"id": p.id, "status": p.status, "active": p.isActive(), "hits": p.hits,
+					"ttl": p.removetime, "action": p.anim.actionNumber, "age": p.anim.curtime,
+					"pos": p.pos, "dist": p.hitdef.guard_dist_x,
+				})
+			}
+			if err := out.Encode(map[string]any{
+				"tick": n, "seat": seat, "state": c.ss.no, "pos": c.pos, "values": values, "slots": slots,
+				"life": c.life, "power": c.getPower(), "pending": c.ghv.damage, "guard": c.inguarddist,
+				"post":    []int32{c.numProj(), c.numProjID(id).ToI(), c.numProjID(BytecodeInt(10)).ToI()},
+				"contact": c.projContactTime(id).ToI(), "guarded": c.projGuardedTime(id).ToI(),
+				"cancel": c.projCancelTime(id).ToI(), "hit": c.projHitTime(id).ToI(),
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		sys.cueDraw()
+	}
+}

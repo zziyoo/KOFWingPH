@@ -349,6 +349,13 @@ public sealed class FighterDefinition
             }
             foreach (ProjectileDefinition projectile in move.Projectiles)
             {
+                if (projectile.CountsActiveP1 && (moveCopy.Length != 1 || move.Projectiles.Count != 1 ||
+                    move.ActiveFrames != 1 || move.StartupFrames < 1 || move.RecoveryFrames < 1 ||
+                    move.RequiresNoActiveProjectiles || move.SourceProgram is not null ||
+                    move.AirMotion is not null || move.PositionSteps.Count != 0 || move.SuperPause is not null ||
+                    move.ControlReturnsAt.HasValue || move.Attacks.Count != 0 || move.Reversals.Count != 0 ||
+                    move.Cancels.Count != 0 || move.ReservedCancels.Count != 0 || move.CompressProjectileFormation))
+                    throw new ArgumentException("Active projectile counting requires an isolated root move.", nameof(moves));
                 if (projectile.Timeline is not { } timeline)
                     continue;
                 foreach (ProjectileHitSpan span in timeline.HitSpans)

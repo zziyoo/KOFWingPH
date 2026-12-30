@@ -4121,7 +4121,7 @@ public sealed partial class BattleSimulation
             if (move is null || move.Projectiles.Count == 0)
                 continue;
             if (fighter.LogicState == FighterLogicState.Recovery &&
-                !move.Projectiles.Any(p => p.SpawnWhenEmpty == ProjectileSpawnGate.SameIdUntilExit))
+                !move.Projectiles.Any(p => p.RepeatsUntilExit))
                 continue;
 
             int elapsed = move.ActiveFrames - fighter.PhaseRemainingFrames;
@@ -4146,7 +4146,7 @@ public sealed partial class BattleSimulation
                 ProjectileDefinition definition = move.Projectiles[k];
                 if (definition.SourcePriorityPoints.HasValue != sourcePass)
                     continue;
-                bool repeat = definition.SpawnWhenEmpty == ProjectileSpawnGate.SameIdUntilExit;
+                bool repeat = definition.RepeatsUntilExit;
                 if (repeat ? fighter.MoveElapsedFrames < move.StartupFrames + definition.SpawnAtActiveFrame
                            : fighter.LogicState != FighterLogicState.Active || elapsed != definition.SpawnAtActiveFrame)
                     continue;
@@ -4251,7 +4251,13 @@ public sealed partial class BattleSimulation
         {
             ProjectileState current = entities[i];
             if (current.OwnerFighterId != owner) continue;
-            if (gate == ProjectileSpawnGate.Owner) return true;
+            // Native controllers run before this tick's TTL and bounds checks.
+            // Only a previous hit/guard has already retired this single-hit
+            // projectile. Core keeps that row through its last flight picture.
+            if (firing.CountsActiveP1 && current.HasContact && current.DefinitionOwner == owner &&
+                current.ReflectionCount == 0 && ReferenceEquals(ResolveProjectile(current), firing))
+                continue;
+            if (gate is ProjectileSpawnGate.Owner or ProjectileSpawnGate.ActiveOwnerUntilExit) return true;
             int? id = ResolveProjectile(current).SourceProjectileId;
             // An untagged legacy or foreign return cannot prove absence.
             if (!id.HasValue || id == firing.SourceProjectileId) return true;

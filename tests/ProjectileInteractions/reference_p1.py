@@ -24,7 +24,7 @@ def check(ok, message):
         raise ValueError(message)
 
 
-def build(args, *, removal=False):
+def build(args, *, removal=False, owner_counts=False):
     ref, work, root, cache = args.public_native, args.work, args.sysroot, args.cache
     for file, digest in HELPERS.items():
         check(sha256((ref / file).read_bytes()).hexdigest() == digest, 'Unexpected helper ' + file)
@@ -41,7 +41,7 @@ def build(args, *, removal=False):
     # Reuse the pinned empty screen, round setup and native action clock only.
     helper = (ref / 'probe_test.go.in').read_text(encoding='utf8')
     setup = helper[helper.index('func setupActionScreen'):helper.index('func probeSetting')]
-    label = 'removal' if removal else 'p1'
+    label = 'owner_counts' if owner_counts else 'removal' if removal else 'p1'
     probe = (HERE / f'{label}_test.go.in').read_bytes() + b'\n' + setup.encode()
     name = f'src/public_{label}_test.go'
     with (source / name).open('xb') as f:
@@ -130,13 +130,13 @@ Clsn2[0] = -10, -80, 10, 0
 """ + extra + air)
 
 
-def run_case(binary, env, fire, texts, air, *, removal=False):
+def run_case(binary, env, fire, texts, air, *, removal=False, owner_counts=False):
     with TemporaryDirectory(dir=binary.parent) as tmp:
         folder = Path(tmp)
         shutil.copytree(binary.parent / 'source/data', folder / 'data')
         for i, text in enumerate(texts):
-            write_actor(folder, i, text, air, removal=removal)
-        name = 'TestPublicRemoval' if removal else 'TestPublicP1'
+            write_actor(folder, i, text, air, removal=removal or owner_counts)
+        name = 'TestPublicOwnerCounts' if owner_counts else 'TestPublicRemoval' if removal else 'TestPublicP1'
         result = subprocess.run([binary, f'-test.run=^{name}$', '-test.timeout=20s'],
                                 cwd=folder, env={**env, 'FIRE': fire}, timeout=30, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -241,13 +241,13 @@ def suite(binary, env):
     return dict(cases=list(cases), seats=2, runs=2 * len(cases), fixtureSha256=fingerprint)
 
 
-def main(description=__doc__, cases=suite, *, removal=False):
+def main(description=__doc__, cases=suite, *, removal=False, owner_counts=False):
     parser = argparse.ArgumentParser(description=description)
     for key in ('engine', 'public-native', 'work', 'cache', 'go', 'sysroot'):
         parser.add_argument('--' + key, required=True, type=lambda p: Path(p).resolve())
     os.umask(0o077)
     args = parser.parse_args()
-    binary, env, receipt = build(args, removal=removal)
+    binary, env, receipt = build(args, removal=removal, owner_counts=owner_counts)
     receipt.update(cases(binary, env))
     print(json.dumps(receipt, sort_keys=True))
 
