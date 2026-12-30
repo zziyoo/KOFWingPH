@@ -1,0 +1,124 @@
+{
+  "base": "2899adfc1c8d65d650cfbfb76583beedf6853039",
+  "implementation": "4fa6a186e0ead5f72c9a7b24997b4fec7c3d273b",
+  "configuration": "Linux .NET SDK 8.0.428 Release",
+  "xUnit": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0,
+    "notExecuted": 0
+  },
+  "cli": {
+    "accepted": 8,
+    "overwriteRejected": 6,
+    "invalidFiles": 31,
+    "calls": 78,
+    "frames": 900
+  },
+  "matches": [
+    {
+      "p1": "Kai",
+      "p2": "Kai",
+      "seed": 42,
+      "seconds": 15,
+      "sha256": "c64883d466969eec1ec416fde5fbd30c57b8157474c0eea304b5551e8006474e",
+      "result": {
+        "rounds": 2,
+        "p1Wins": 0,
+        "p2Wins": 2,
+        "outcome": 2,
+        "frames": 1576,
+        "events": 283,
+        "restores": 6,
+        "restoredFrames": 1456
+      }
+    },
+    {
+      "p1": "Kai",
+      "p2": "Rei",
+      "seed": 7,
+      "seconds": 99,
+      "sha256": "bbd5919de87e2bef36df57f0bb39aaf9d6a521985aced0478370efc2864803c8",
+      "result": {
+        "rounds": 2,
+        "p1Wins": 0,
+        "p2Wins": 2,
+        "outcome": 2,
+        "frames": 1543,
+        "events": 216,
+        "restores": 6,
+        "restoredFrames": 1423
+      }
+    },
+    {
+      "p1": "Rei",
+      "p2": "Kai",
+      "seed": 7,
+      "seconds": 99,
+      "sha256": "8ebb290ef03ccaae2a565f4a593fd03fe21554a8f30fe8484fdd82586c52f650",
+      "result": {
+        "rounds": 3,
+        "p1Wins": 2,
+        "p2Wins": 1,
+        "outcome": 1,
+        "frames": 2872,
+        "events": 472,
+        "restores": 11,
+        "restoredFrames": 2692
+      }
+    },
+    {
+      "p1": "Rei",
+      "p2": "Rei",
+      "seed": 42,
+      "seconds": 15,
+      "sha256": "7425851981a42ba31333a140593410fe3e9e16b5dede567d3c1a27d88e082e8e",
+      "result": {
+        "rounds": 2,
+        "p1Wins": 0,
+        "p2Wins": 2,
+        "outcome": 2,
+        "frames": 1499,
+        "events": 223,
+        "restores": 5,
+        "restoredFrames": 1379
+      }
+    }
+  ],
+  "coreRegression": {
+    "before": {
+      "total": 240,
+      "passed": 240,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    "after": {
+      "total": 240,
+      "passed": 240,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    "aiAudit": {
+      "frames": 237028,
+      "finishedScenarios": 60,
+      "koScenarios": 38,
+      "invalidCommands": 58,
+      "insufficientSuperAttempts": 0,
+      "customCases": 29,
+      "customFrames": 27803
+    }
+  },
+  "o2Linux": {
+    "reference": "eefc11b4f28fbb568abe7f22532ec3ec2baa989e",
+    "frames": 324755,
+    "sha256": {
+      "n2-off.jsonl": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538",
+      "n2-on.jsonl": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538",
+      "n2-off.checkpoints": "17e4c04b52091bd3233826325c014b36a6973e0f9d6af329003d327e74d9ae6e",
+      "n2-on.jsonl.poses": "7706fabd811b8ec5c5bedda54deb7ae019efb4dc5b81b9544a3934ffa5a22e06",
+      "legacy-off.jsonl": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5",
+      "legacy-on.jsonl": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5",
+      "roster.bin": "982f706d9bf3b9d25af237c2d30e73ae016d6ee6b2dd1c41e4dcf0b99a6eced0"
+    }
+  }
+}

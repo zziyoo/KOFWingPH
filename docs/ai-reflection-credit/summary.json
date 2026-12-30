@@ -1,0 +1,607 @@
+{
+  "version": 1,
+  "reports": [
+    {
+      "scenario": "ShortBox",
+      "frames": 72,
+      "restores": 2,
+      "reflect": 0,
+      "clashEvents": 0,
+      "destroy": 0,
+      "ko": 0,
+      "previousUnresolved": 0,
+      "confirmedTurns": 0,
+      "returnedDamage": 0,
+      "clashes": 0,
+      "health": [
+        1000,
+        960
+      ],
+      "flags": {},
+      "seats": [
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 1,
+          "projectileGuards": 0,
+          "dealt": 40,
+          "moveDamage": 40,
+          "commandDamage": 40,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "Original",
+      "frames": 72,
+      "restores": 20,
+      "reflect": 1,
+      "clashEvents": 0,
+      "destroy": 0,
+      "ko": 0,
+      "previousUnresolved": 40,
+      "confirmedTurns": 1,
+      "returnedDamage": 40,
+      "clashes": 0,
+      "health": [
+        960,
+        1000
+      ],
+      "flags": {},
+      "seats": [
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 1,
+          "projectileGuards": 0,
+          "dealt": 40,
+          "moveDamage": 40,
+          "commandDamage": 40,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "Boost",
+      "frames": 72,
+      "restores": 20,
+      "reflect": 1,
+      "clashEvents": 0,
+      "destroy": 0,
+      "ko": 0,
+      "previousUnresolved": 60,
+      "confirmedTurns": 1,
+      "returnedDamage": 60,
+      "clashes": 0,
+      "health": [
+        940,
+        1000
+      ],
+      "flags": {},
+      "seats": [
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 1,
+          "projectileGuards": 0,
+          "dealt": 60,
+          "moveDamage": 60,
+          "commandDamage": 60,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "Mirror",
+      "frames": 72,
+      "restores": 20,
+      "reflect": 1,
+      "clashEvents": 0,
+      "destroy": 0,
+      "ko": 0,
+      "previousUnresolved": 60,
+      "confirmedTurns": 1,
+      "returnedDamage": 60,
+      "clashes": 0,
+      "health": [
+        1000,
+        940
+      ],
+      "flags": {},
+      "seats": [
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 1,
+          "projectileGuards": 0,
+          "dealt": 60,
+          "moveDamage": 60,
+          "commandDamage": 60,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "Clash",
+      "frames": 72,
+      "restores": 2,
+      "reflect": 0,
+      "clashEvents": 1,
+      "destroy": 0,
+      "ko": 0,
+      "previousUnresolved": 0,
+      "confirmedTurns": 0,
+      "returnedDamage": 0,
+      "clashes": 1,
+      "health": [
+        1000,
+        1000
+      ],
+      "flags": {},
+      "seats": [
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "Destroy",
+      "frames": 72,
+      "restores": 2,
+      "reflect": 0,
+      "clashEvents": 0,
+      "destroy": 1,
+      "ko": 0,
+      "previousUnresolved": 0,
+      "confirmedTurns": 0,
+      "returnedDamage": 0,
+      "clashes": 0,
+      "health": [
+        1000,
+        1000
+      ],
+      "flags": {
+        "ProjectileDestroyed": 1
+      },
+      "seats": [
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "Capped",
+      "frames": 72,
+      "restores": 20,
+      "reflect": 1,
+      "clashEvents": 0,
+      "destroy": 0,
+      "ko": 0,
+      "previousUnresolved": 60,
+      "confirmedTurns": 1,
+      "returnedDamage": 60,
+      "clashes": 0,
+      "health": [
+        940,
+        1000
+      ],
+      "flags": {},
+      "seats": [
+        {
+          "starts": 2,
+          "commands": 2,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 2,
+          "commands": 2,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 1,
+          "projectileGuards": 0,
+          "dealt": 60,
+          "moveDamage": 60,
+          "commandDamage": 60,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "Reset",
+      "frames": 72,
+      "restores": 29,
+      "reflect": 2,
+      "clashEvents": 0,
+      "destroy": 0,
+      "ko": 0,
+      "previousUnresolved": 40,
+      "confirmedTurns": 2,
+      "returnedDamage": 40,
+      "clashes": 0,
+      "health": [
+        1000,
+        960
+      ],
+      "flags": {},
+      "seats": [
+        {
+          "starts": 2,
+          "commands": 2,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 1,
+          "projectileGuards": 0,
+          "dealt": 40,
+          "moveDamage": 40,
+          "commandDamage": 40,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 2,
+          "commands": 2,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "Rally",
+      "frames": 72,
+      "restores": 29,
+      "reflect": 2,
+      "clashEvents": 0,
+      "destroy": 0,
+      "ko": 0,
+      "previousUnresolved": 50,
+      "confirmedTurns": 2,
+      "returnedDamage": 50,
+      "clashes": 0,
+      "health": [
+        1000,
+        950
+      ],
+      "flags": {},
+      "seats": [
+        {
+          "starts": 2,
+          "commands": 2,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 1,
+          "projectileGuards": 0,
+          "dealt": 50,
+          "moveDamage": 50,
+          "commandDamage": 50,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 2,
+          "commands": 2,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "ReturnClash",
+      "frames": 72,
+      "restores": 9,
+      "reflect": 1,
+      "clashEvents": 1,
+      "destroy": 0,
+      "ko": 0,
+      "previousUnresolved": 0,
+      "confirmedTurns": 1,
+      "returnedDamage": 0,
+      "clashes": 1,
+      "health": [
+        1000,
+        1000
+      ],
+      "flags": {},
+      "seats": [
+        {
+          "starts": 2,
+          "commands": 2,
+          "births": 2,
+          "boundBirths": 2,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "Guard",
+      "frames": 72,
+      "restores": 20,
+      "reflect": 1,
+      "clashEvents": 0,
+      "destroy": 0,
+      "ko": 0,
+      "previousUnresolved": 0,
+      "confirmedTurns": 1,
+      "returnedDamage": 0,
+      "clashes": 0,
+      "health": [
+        1000,
+        1000
+      ],
+      "flags": {},
+      "seats": [
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 0,
+          "projectileGuards": 1,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "Knockout",
+      "frames": 41,
+      "restores": 20,
+      "reflect": 1,
+      "clashEvents": 0,
+      "destroy": 0,
+      "ko": 1,
+      "previousUnresolved": 35,
+      "confirmedTurns": 1,
+      "returnedDamage": 35,
+      "clashes": 0,
+      "health": [
+        0,
+        1000
+      ],
+      "flags": {},
+      "seats": [
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 1,
+          "boundBirths": 1,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 1,
+          "projectileGuards": 0,
+          "dealt": 35,
+          "moveDamage": 35,
+          "commandDamage": 35,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    },
+    {
+      "scenario": "TurnClash",
+      "frames": 72,
+      "restores": 2,
+      "reflect": 1,
+      "clashEvents": 1,
+      "destroy": 0,
+      "ko": 0,
+      "previousUnresolved": 0,
+      "confirmedTurns": 0,
+      "returnedDamage": 0,
+      "clashes": 0,
+      "health": [
+        1000,
+        1000
+      ],
+      "flags": {
+        "turnAndClashSameTick": 1
+      },
+      "seats": [
+        {
+          "starts": 2,
+          "commands": 2,
+          "births": 2,
+          "boundBirths": 2,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        },
+        {
+          "starts": 1,
+          "commands": 1,
+          "births": 0,
+          "boundBirths": 0,
+          "projectileHits": 0,
+          "projectileGuards": 0,
+          "dealt": 0,
+          "moveDamage": 0,
+          "commandDamage": 0,
+          "unresolvedDamage": 0,
+          "blockDamage": 0
+        }
+      ]
+    }
+  ]
+}

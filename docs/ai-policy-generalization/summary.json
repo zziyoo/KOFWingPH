@@ -1,0 +1,1670 @@
+{
+  "baseline": "8080CDC55950C1C4BB248423A560C1E07A179390E3C41E7566389C11C8804D13",
+  "training": {
+    "sha256": "DC55EF7AEB7994255907507A2A58BC9C625F7C98749E5884004DDB4A958A8516",
+    "teachers": {
+      "wins": 0,
+      "draws": 0,
+      "losses": 8,
+      "matches": 8,
+      "rounds": 20,
+      "frames": 6000,
+      "restoredFrames": 4800,
+      "restores": 20,
+      "dealt": 1460,
+      "taken": 5615,
+      "attackFrames": 86
+    },
+    "phaseFrames": [
+      8101,
+      1109,
+      1060,
+      889,
+      841
+    ],
+    "phaseAttacks": [
+      19,
+      7,
+      140,
+      13,
+      142
+    ],
+    "curve": [
+      {
+        "seed": 201,
+        "epsilon": 60,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 8,
+          "frames": 2400,
+          "restoredFrames": 1920,
+          "restores": 8,
+          "dealt": 0,
+          "taken": 2560,
+          "attackFrames": 56
+        },
+        "reward": -4160,
+        "diagnostics": {
+          "starts": {
+            "BackDraft": 12,
+            "Fireball": 16,
+            "FireballPrototype": 14
+          },
+          "hits": 0,
+          "blocked": 2,
+          "throws": 0,
+          "choices": [
+            20,
+            18,
+            12,
+            40,
+            16,
+            0,
+            40
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 1532,
+          "lateDamage": 0
+        },
+        "visited": 53
+      },
+      {
+        "seed": 202,
+        "epsilon": 50,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 10,
+          "frames": 3000,
+          "restoredFrames": 2400,
+          "restores": 10,
+          "dealt": 420,
+          "taken": 2180,
+          "attackFrames": 52
+        },
+        "reward": -3160,
+        "diagnostics": {
+          "starts": {
+            "BackDraft": 12,
+            "Fireball": 26,
+            "FireballPrototype": 8
+          },
+          "hits": 10,
+          "blocked": 0,
+          "throws": 0,
+          "choices": [
+            48,
+            50,
+            78,
+            16,
+            26,
+            0,
+            26
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 1536,
+          "lateDamage": 420
+        },
+        "visited": 108
+      },
+      {
+        "seed": 203,
+        "epsilon": 40,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 8,
+          "frames": 2400,
+          "restoredFrames": 1920,
+          "restores": 8,
+          "dealt": 260,
+          "taken": 1620,
+          "attackFrames": 48
+        },
+        "reward": -2960,
+        "diagnostics": {
+          "starts": {
+            "BackDraft": 16,
+            "Fireball": 20,
+            "FireballPrototype": 12
+          },
+          "hits": 6,
+          "blocked": 2,
+          "throws": 0,
+          "choices": [
+            32,
+            16,
+            40,
+            34,
+            20,
+            0,
+            28
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 1386,
+          "lateDamage": 260
+        },
+        "visited": 129
+      },
+      {
+        "seed": 204,
+        "epsilon": 30,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 10,
+          "frames": 3000,
+          "restoredFrames": 2400,
+          "restores": 10,
+          "dealt": 180,
+          "taken": 1040,
+          "attackFrames": 58
+        },
+        "reward": -2260,
+        "diagnostics": {
+          "starts": {
+            "BackDraft": 10,
+            "Fireball": 28,
+            "FireballPrototype": 18
+          },
+          "hits": 4,
+          "blocked": 4,
+          "throws": 0,
+          "choices": [
+            22,
+            16,
+            128,
+            56,
+            28,
+            0,
+            30
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 1342,
+          "lateDamage": 180
+        },
+        "visited": 148
+      },
+      {
+        "seed": 205,
+        "epsilon": 20,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 10,
+          "frames": 3000,
+          "restoredFrames": 2400,
+          "restores": 10,
+          "dealt": 600,
+          "taken": 1280,
+          "attackFrames": 54
+        },
+        "reward": -2080,
+        "diagnostics": {
+          "starts": {
+            "BackDraft": 8,
+            "Fireball": 26,
+            "FireballPrototype": 20
+          },
+          "hits": 14,
+          "blocked": 6,
+          "throws": 0,
+          "choices": [
+            26,
+            24,
+            88,
+            52,
+            26,
+            0,
+            28
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 1554,
+          "lateDamage": 600
+        },
+        "visited": 154
+      },
+      {
+        "seed": 206,
+        "epsilon": 10,
+        "scores": {
+          "wins": 2,
+          "draws": 0,
+          "losses": 2,
+          "matches": 4,
+          "rounds": 10,
+          "frames": 3000,
+          "restoredFrames": 2400,
+          "restores": 10,
+          "dealt": 380,
+          "taken": 480,
+          "attackFrames": 70
+        },
+        "reward": -300,
+        "diagnostics": {
+          "starts": {
+            "BackDraft": 8,
+            "Fireball": 40,
+            "FireballPrototype": 22
+          },
+          "hits": 8,
+          "blocked": 4,
+          "throws": 0,
+          "choices": [
+            10,
+            10,
+            108,
+            68,
+            40,
+            0,
+            30
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 1412,
+          "lateDamage": 380
+        },
+        "visited": 163
+      }
+    ]
+  },
+  "groupsOrder": [
+    "wins",
+    "draws",
+    "losses",
+    "dealt",
+    "taken"
+  ],
+  "development": {
+    "reportSha256": "e4d30aec4144c3c5d4d9cc85705a07922a008e780e9573fb0bd3a47f23c43dc9",
+    "agreement": {
+      "original": {
+        "total": 10800,
+        "exact": 7103,
+        "accuracy": 0.657685,
+        "teacherNonNeutral": 4015,
+        "predictedNonNeutral": 4412,
+        "bothNonNeutral": 3444,
+        "nonNeutralExact": 1286,
+        "teacherNonNeutralAccuracy": 0.320299,
+        "predictedNonNeutralAccuracy": 0.291478,
+        "bothNonNeutralAccuracy": 0.373403,
+        "bits": {
+          "Up": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 10800,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0
+          },
+          "Down": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 184,
+            "tn": 10615,
+            "precision": 0,
+            "recall": 0,
+            "falsePositiveRate": 9.4e-05
+          },
+          "Left": {
+            "tp": 1082,
+            "fp": 1111,
+            "fn": 1557,
+            "tn": 7050,
+            "precision": 0.493388,
+            "recall": 0.410004,
+            "falsePositiveRate": 0.136135
+          },
+          "Right": {
+            "tp": 165,
+            "fp": 219,
+            "fn": 922,
+            "tn": 9494,
+            "precision": 0.429688,
+            "recall": 0.151794,
+            "falsePositiveRate": 0.022547
+          },
+          "LP": {
+            "tp": 28,
+            "fp": 211,
+            "fn": 32,
+            "tn": 10529,
+            "precision": 0.117155,
+            "recall": 0.466667,
+            "falsePositiveRate": 0.019646
+          },
+          "HP": {
+            "tp": 29,
+            "fp": 356,
+            "fn": 1,
+            "tn": 10414,
+            "precision": 0.075325,
+            "recall": 0.966667,
+            "falsePositiveRate": 0.033055
+          },
+          "LK": {
+            "tp": 151,
+            "fp": 1592,
+            "fn": 38,
+            "tn": 9019,
+            "precision": 0.086632,
+            "recall": 0.798942,
+            "falsePositiveRate": 0.150033
+          },
+          "HK": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 10800,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0
+          }
+        },
+        "anyAttack": {
+          "tp": 254,
+          "fp": 2113,
+          "fn": 25,
+          "tn": 8408,
+          "precision": 0.107309,
+          "recall": 0.910394,
+          "falsePositiveRate": 0.200836
+        }
+      },
+      "temporal": {
+        "total": 10800,
+        "exact": 7315,
+        "accuracy": 0.677315,
+        "teacherNonNeutral": 4015,
+        "predictedNonNeutral": 4063,
+        "bothNonNeutral": 2721,
+        "nonNeutralExact": 1872,
+        "teacherNonNeutralAccuracy": 0.466252,
+        "predictedNonNeutralAccuracy": 0.460743,
+        "bothNonNeutralAccuracy": 0.687982,
+        "bits": {
+          "Up": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 10800,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0
+          },
+          "Down": {
+            "tp": 1,
+            "fp": 7,
+            "fn": 183,
+            "tn": 10609,
+            "precision": 0.125,
+            "recall": 0.005435,
+            "falsePositiveRate": 0.000659
+          },
+          "Left": {
+            "tp": 1566,
+            "fp": 1450,
+            "fn": 1073,
+            "tn": 6711,
+            "precision": 0.519231,
+            "recall": 0.593407,
+            "falsePositiveRate": 0.177674
+          },
+          "Right": {
+            "tp": 362,
+            "fp": 469,
+            "fn": 725,
+            "tn": 9244,
+            "precision": 0.43562,
+            "recall": 0.333027,
+            "falsePositiveRate": 0.048286
+          },
+          "LP": {
+            "tp": 11,
+            "fp": 50,
+            "fn": 49,
+            "tn": 10690,
+            "precision": 0.180328,
+            "recall": 0.183333,
+            "falsePositiveRate": 0.004655
+          },
+          "HP": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 30,
+            "tn": 10770,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0
+          },
+          "LK": {
+            "tp": 15,
+            "fp": 140,
+            "fn": 174,
+            "tn": 10471,
+            "precision": 0.096774,
+            "recall": 0.079365,
+            "falsePositiveRate": 0.013194
+          },
+          "HK": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 10800,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0
+          }
+        },
+        "anyAttack": {
+          "tp": 32,
+          "fp": 184,
+          "fn": 247,
+          "tn": 10337,
+          "precision": 0.148148,
+          "recall": 0.114695,
+          "falsePositiveRate": 0.017489
+        }
+      }
+    },
+    "modes": {
+      "imitation": {
+        "scores": {
+          "wins": 16,
+          "draws": 0,
+          "losses": 0,
+          "matches": 16,
+          "rounds": 46,
+          "frames": 13800,
+          "restoredFrames": 11040,
+          "restores": 46,
+          "dealt": 7760,
+          "taken": 0,
+          "attackFrames": 782
+        },
+        "diagnostics": {
+          "starts": {
+            "Fireball": 782
+          },
+          "hits": 194,
+          "blocked": 138,
+          "throws": 0,
+          "choices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 0,
+          "lateDamage": 0
+        },
+        "groups": {
+          "all": [
+            16,
+            0,
+            0,
+            7760,
+            0
+          ],
+          "Normal/Offensive": [
+            8,
+            0,
+            0,
+            7120,
+            0
+          ],
+          "mirror": [
+            8,
+            0,
+            0,
+            4560,
+            0
+          ],
+          "P1": [
+            8,
+            0,
+            0,
+            3880,
+            0
+          ],
+          "Kai": [
+            8,
+            0,
+            0,
+            3760,
+            0
+          ],
+          "31001": [
+            8,
+            0,
+            0,
+            4560,
+            0
+          ],
+          "P2": [
+            8,
+            0,
+            0,
+            3880,
+            0
+          ],
+          "Rei": [
+            8,
+            0,
+            0,
+            4000,
+            0
+          ],
+          "Expert/Defensive": [
+            8,
+            0,
+            0,
+            640,
+            0
+          ],
+          "cross": [
+            8,
+            0,
+            0,
+            3200,
+            0
+          ],
+          "31002": [
+            8,
+            0,
+            0,
+            3200,
+            0
+          ]
+        },
+        "unique": 16
+      },
+      "temporal": {
+        "scores": {
+          "wins": 6,
+          "draws": 6,
+          "losses": 4,
+          "matches": 16,
+          "rounds": 58,
+          "frames": 17400,
+          "restoredFrames": 13920,
+          "restores": 58,
+          "dealt": 5580,
+          "taken": 2490,
+          "attackFrames": 228
+        },
+        "diagnostics": {
+          "starts": {
+            "Fireball": 120,
+            "StandLightPunch": 108
+          },
+          "hits": 158,
+          "blocked": 16,
+          "throws": 0,
+          "choices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 0,
+          "lateDamage": 0
+        },
+        "groups": {
+          "all": [
+            6,
+            6,
+            4,
+            5580,
+            2490
+          ],
+          "Normal/Offensive": [
+            6,
+            0,
+            2,
+            5580,
+            1530
+          ],
+          "mirror": [
+            2,
+            4,
+            2,
+            2860,
+            1180
+          ],
+          "P1": [
+            3,
+            3,
+            2,
+            2790,
+            1245
+          ],
+          "Kai": [
+            2,
+            2,
+            4,
+            2220,
+            2490
+          ],
+          "31001": [
+            2,
+            4,
+            2,
+            2860,
+            1180
+          ],
+          "P2": [
+            3,
+            3,
+            2,
+            2790,
+            1245
+          ],
+          "Rei": [
+            4,
+            4,
+            0,
+            3360,
+            0
+          ],
+          "Expert/Defensive": [
+            0,
+            6,
+            2,
+            0,
+            960
+          ],
+          "cross": [
+            4,
+            2,
+            2,
+            2720,
+            1310
+          ],
+          "31002": [
+            4,
+            2,
+            2,
+            2720,
+            1310
+          ]
+        },
+        "unique": 16
+      },
+      "reinforcement": {
+        "scores": {
+          "wins": 6,
+          "draws": 0,
+          "losses": 10,
+          "matches": 16,
+          "rounds": 50,
+          "frames": 15000,
+          "restoredFrames": 12000,
+          "restores": 50,
+          "dealt": 2420,
+          "taken": 4670,
+          "attackFrames": 324
+        },
+        "diagnostics": {
+          "starts": {
+            "DragonPunchPrototype": 2,
+            "Fireball": 112,
+            "FireballPrototype": 30,
+            "StandingThrow": 38
+          },
+          "hits": 56,
+          "blocked": 10,
+          "throws": 0,
+          "choices": [
+            928,
+            442,
+            566,
+            240,
+            194,
+            62,
+            68
+          ],
+          "busyDecisions": 1162,
+          "extendedFrames": 0,
+          "lateDamage": 0
+        },
+        "groups": {
+          "all": [
+            6,
+            0,
+            10,
+            2420,
+            4670
+          ],
+          "Normal/Offensive": [
+            2,
+            0,
+            6,
+            1240,
+            2660
+          ],
+          "mirror": [
+            2,
+            0,
+            6,
+            1420,
+            2900
+          ],
+          "P1": [
+            3,
+            0,
+            5,
+            1210,
+            2335
+          ],
+          "Kai": [
+            2,
+            0,
+            6,
+            900,
+            2510
+          ],
+          "31001": [
+            2,
+            0,
+            6,
+            1420,
+            2900
+          ],
+          "P2": [
+            3,
+            0,
+            5,
+            1210,
+            2335
+          ],
+          "Rei": [
+            4,
+            0,
+            4,
+            1520,
+            2160
+          ],
+          "Expert/Defensive": [
+            4,
+            0,
+            4,
+            1180,
+            2010
+          ],
+          "cross": [
+            4,
+            0,
+            4,
+            1000,
+            1770
+          ],
+          "31002": [
+            4,
+            0,
+            4,
+            1000,
+            1770
+          ]
+        },
+        "unique": 16
+      },
+      "adaptive": {
+        "scores": {
+          "wins": 10,
+          "draws": 2,
+          "losses": 4,
+          "matches": 16,
+          "rounds": 54,
+          "frames": 16200,
+          "restoredFrames": 12960,
+          "restores": 54,
+          "dealt": 3120,
+          "taken": 960,
+          "attackFrames": 486
+        },
+        "diagnostics": {
+          "starts": {
+            "BackDraft": 4,
+            "Fireball": 364,
+            "FireballPrototype": 118
+          },
+          "hits": 72,
+          "blocked": 14,
+          "throws": 0,
+          "choices": [
+            324,
+            0,
+            366,
+            272,
+            364,
+            0,
+            122
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 7554,
+          "lateDamage": 3040
+        },
+        "groups": {
+          "all": [
+            10,
+            2,
+            4,
+            3120,
+            960
+          ],
+          "Normal/Offensive": [
+            8,
+            0,
+            0,
+            2560,
+            480
+          ],
+          "mirror": [
+            6,
+            0,
+            2,
+            1500,
+            320
+          ],
+          "P1": [
+            5,
+            1,
+            2,
+            1560,
+            480
+          ],
+          "Kai": [
+            6,
+            2,
+            0,
+            1680,
+            560
+          ],
+          "31001": [
+            6,
+            0,
+            2,
+            1500,
+            320
+          ],
+          "P2": [
+            5,
+            1,
+            2,
+            1560,
+            480
+          ],
+          "Rei": [
+            4,
+            0,
+            4,
+            1440,
+            400
+          ],
+          "Expert/Defensive": [
+            2,
+            2,
+            4,
+            560,
+            480
+          ],
+          "cross": [
+            4,
+            2,
+            2,
+            1620,
+            640
+          ],
+          "31002": [
+            4,
+            2,
+            2,
+            1620,
+            640
+          ]
+        },
+        "unique": 16
+      }
+    }
+  },
+  "final": {
+    "reportSha256": "af7a65b8e6074a13a0537796a0ef0a5d705791ccbe53fa3d9c48e84ecd80f1cd",
+    "agreement": {
+      "original": {
+        "total": 27296,
+        "exact": 20827,
+        "accuracy": 0.763006,
+        "teacherNonNeutral": 6396,
+        "predictedNonNeutral": 6997,
+        "bothNonNeutral": 5389,
+        "nonNeutralExact": 1535,
+        "teacherNonNeutralAccuracy": 0.239994,
+        "predictedNonNeutralAccuracy": 0.21938,
+        "bothNonNeutralAccuracy": 0.284839,
+        "bits": {
+          "Up": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 27296,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0
+          },
+          "Down": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 727,
+            "tn": 26569,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0
+          },
+          "Left": {
+            "tp": 1346,
+            "fp": 1925,
+            "fn": 2487,
+            "tn": 21538,
+            "precision": 0.411495,
+            "recall": 0.351161,
+            "falsePositiveRate": 0.082044
+          },
+          "Right": {
+            "tp": 306,
+            "fp": 976,
+            "fn": 1454,
+            "tn": 24560,
+            "precision": 0.23869,
+            "recall": 0.173864,
+            "falsePositiveRate": 0.038221
+          },
+          "LP": {
+            "tp": 83,
+            "fp": 484,
+            "fn": 158,
+            "tn": 26571,
+            "precision": 0.146384,
+            "recall": 0.344398,
+            "falsePositiveRate": 0.017889
+          },
+          "HP": {
+            "tp": 154,
+            "fp": 1871,
+            "fn": 5,
+            "tn": 25266,
+            "precision": 0.076049,
+            "recall": 0.968553,
+            "falsePositiveRate": 0.068946
+          },
+          "LK": {
+            "tp": 189,
+            "fp": 2049,
+            "fn": 178,
+            "tn": 24880,
+            "precision": 0.08445,
+            "recall": 0.514986,
+            "falsePositiveRate": 0.076089
+          },
+          "HK": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 27296,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0
+          }
+        },
+        "anyAttack": {
+          "tp": 696,
+          "fp": 4134,
+          "fn": 71,
+          "tn": 22395,
+          "precision": 0.144099,
+          "recall": 0.907432,
+          "falsePositiveRate": 0.155829
+        }
+      },
+      "temporal": {
+        "total": 27296,
+        "exact": 19629,
+        "accuracy": 0.719116,
+        "teacherNonNeutral": 6396,
+        "predictedNonNeutral": 8364,
+        "bothNonNeutral": 4602,
+        "nonNeutralExact": 2491,
+        "teacherNonNeutralAccuracy": 0.389462,
+        "predictedNonNeutralAccuracy": 0.297824,
+        "bothNonNeutralAccuracy": 0.541286,
+        "bits": {
+          "Up": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 27296,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0
+          },
+          "Down": {
+            "tp": 10,
+            "fp": 14,
+            "fn": 717,
+            "tn": 26555,
+            "precision": 0.416667,
+            "recall": 0.013755,
+            "falsePositiveRate": 0.000527
+          },
+          "Left": {
+            "tp": 2110,
+            "fp": 4068,
+            "fn": 1723,
+            "tn": 19395,
+            "precision": 0.341534,
+            "recall": 0.550483,
+            "falsePositiveRate": 0.173379
+          },
+          "Right": {
+            "tp": 666,
+            "fp": 1097,
+            "fn": 1094,
+            "tn": 24439,
+            "precision": 0.377765,
+            "recall": 0.378409,
+            "falsePositiveRate": 0.042959
+          },
+          "LP": {
+            "tp": 43,
+            "fp": 197,
+            "fn": 198,
+            "tn": 26858,
+            "precision": 0.179167,
+            "recall": 0.178423,
+            "falsePositiveRate": 0.007281
+          },
+          "HP": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 159,
+            "tn": 27137,
+            "precision": null,
+            "recall": 0,
+            "falsePositiveRate": 0
+          },
+          "LK": {
+            "tp": 31,
+            "fp": 152,
+            "fn": 336,
+            "tn": 26777,
+            "precision": 0.169399,
+            "recall": 0.084469,
+            "falsePositiveRate": 0.005644
+          },
+          "HK": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 27296,
+            "precision": null,
+            "recall": null,
+            "falsePositiveRate": 0
+          }
+        },
+        "anyAttack": {
+          "tp": 129,
+          "fp": 294,
+          "fn": 638,
+          "tn": 26235,
+          "precision": 0.304965,
+          "recall": 0.168188,
+          "falsePositiveRate": 0.011082
+        }
+      }
+    },
+    "modes": {
+      "imitation": {
+        "scores": {
+          "wins": 32,
+          "draws": 0,
+          "losses": 0,
+          "matches": 32,
+          "rounds": 80,
+          "frames": 61172,
+          "restoredFrames": 56372,
+          "restores": 216,
+          "dealt": 35440,
+          "taken": 0,
+          "attackFrames": 3412
+        },
+        "diagnostics": {
+          "starts": {
+            "Fireball": 3412
+          },
+          "hits": 886,
+          "blocked": 368,
+          "throws": 0,
+          "choices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 0,
+          "lateDamage": 0
+        },
+        "groups": {
+          "all": [
+            32,
+            0,
+            0,
+            35440,
+            0
+          ],
+          "Normal/Offensive": [
+            8,
+            0,
+            0,
+            16000,
+            0
+          ],
+          "mirror": [
+            16,
+            0,
+            0,
+            17760,
+            0
+          ],
+          "P1": [
+            16,
+            0,
+            0,
+            17720,
+            0
+          ],
+          "Kai": [
+            16,
+            0,
+            0,
+            17920,
+            0
+          ],
+          "41001": [
+            16,
+            0,
+            0,
+            17680,
+            0
+          ],
+          "P2": [
+            16,
+            0,
+            0,
+            17720,
+            0
+          ],
+          "Rei": [
+            16,
+            0,
+            0,
+            17520,
+            0
+          ],
+          "Normal/Defensive": [
+            8,
+            0,
+            0,
+            16000,
+            0
+          ],
+          "cross": [
+            16,
+            0,
+            0,
+            17680,
+            0
+          ],
+          "Expert/Offensive": [
+            8,
+            0,
+            0,
+            2640,
+            0
+          ],
+          "Expert/Defensive": [
+            8,
+            0,
+            0,
+            800,
+            0
+          ],
+          "41002": [
+            16,
+            0,
+            0,
+            17760,
+            0
+          ]
+        },
+        "unique": 32
+      },
+      "temporal": {
+        "scores": {
+          "wins": 14,
+          "draws": 0,
+          "losses": 18,
+          "matches": 32,
+          "rounds": 76,
+          "frames": 64866,
+          "restoredFrames": 60306,
+          "restores": 224,
+          "dealt": 29740,
+          "taken": 40700,
+          "attackFrames": 1672
+        },
+        "diagnostics": {
+          "starts": {
+            "Fireball": 704,
+            "StandLightPunch": 968
+          },
+          "hits": 868,
+          "blocked": 360,
+          "throws": 0,
+          "choices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 0,
+          "lateDamage": 0
+        },
+        "groups": {
+          "all": [
+            14,
+            0,
+            18,
+            29740,
+            40700
+          ],
+          "Normal/Offensive": [
+            2,
+            0,
+            6,
+            12380,
+            15710
+          ],
+          "mirror": [
+            8,
+            0,
+            8,
+            16300,
+            22120
+          ],
+          "P1": [
+            7,
+            0,
+            9,
+            14870,
+            20350
+          ],
+          "Kai": [
+            4,
+            0,
+            12,
+            14940,
+            27540
+          ],
+          "41001": [
+            8,
+            0,
+            8,
+            14500,
+            20930
+          ],
+          "P2": [
+            7,
+            0,
+            9,
+            14870,
+            20350
+          ],
+          "Rei": [
+            10,
+            0,
+            6,
+            14800,
+            13160
+          ],
+          "Normal/Defensive": [
+            4,
+            0,
+            4,
+            12460,
+            11390
+          ],
+          "cross": [
+            6,
+            0,
+            10,
+            13440,
+            18580
+          ],
+          "Expert/Offensive": [
+            4,
+            0,
+            4,
+            3740,
+            8000
+          ],
+          "Expert/Defensive": [
+            4,
+            0,
+            4,
+            1160,
+            5600
+          ],
+          "41002": [
+            6,
+            0,
+            10,
+            15240,
+            19770
+          ]
+        },
+        "unique": 32
+      },
+      "reinforcement": {
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 32,
+          "matches": 32,
+          "rounds": 70,
+          "frames": 60638,
+          "restoredFrames": 56438,
+          "restores": 206,
+          "dealt": 13320,
+          "taken": 46220,
+          "attackFrames": 2146
+        },
+        "diagnostics": {
+          "starts": {
+            "DragonPunchPrototype": 6,
+            "Fireball": 550,
+            "FireballPrototype": 206,
+            "StandingThrow": 270
+          },
+          "hits": 294,
+          "blocked": 8,
+          "throws": 0,
+          "choices": [
+            2018,
+            2014,
+            3502,
+            432,
+            994,
+            546,
+            606
+          ],
+          "busyDecisions": 5682,
+          "extendedFrames": 0,
+          "lateDamage": 0
+        },
+        "groups": {
+          "all": [
+            0,
+            0,
+            32,
+            13320,
+            46220
+          ],
+          "Normal/Offensive": [
+            0,
+            0,
+            8,
+            4060,
+            10330
+          ],
+          "mirror": [
+            0,
+            0,
+            16,
+            8880,
+            23760
+          ],
+          "P1": [
+            0,
+            0,
+            16,
+            6660,
+            23110
+          ],
+          "Kai": [
+            0,
+            0,
+            16,
+            7720,
+            20180
+          ],
+          "41001": [
+            0,
+            0,
+            16,
+            7660,
+            24860
+          ],
+          "P2": [
+            0,
+            0,
+            16,
+            6660,
+            23110
+          ],
+          "Rei": [
+            0,
+            0,
+            16,
+            5600,
+            26040
+          ],
+          "Normal/Defensive": [
+            0,
+            0,
+            8,
+            3160,
+            7530
+          ],
+          "cross": [
+            0,
+            0,
+            16,
+            4440,
+            22460
+          ],
+          "Expert/Offensive": [
+            0,
+            0,
+            8,
+            2860,
+            13710
+          ],
+          "Expert/Defensive": [
+            0,
+            0,
+            8,
+            3240,
+            14650
+          ],
+          "41002": [
+            0,
+            0,
+            16,
+            5660,
+            21360
+          ]
+        },
+        "unique": 32
+      },
+      "adaptive": {
+        "scores": {
+          "wins": 18,
+          "draws": 0,
+          "losses": 14,
+          "matches": 32,
+          "rounds": 74,
+          "frames": 66090,
+          "restoredFrames": 61650,
+          "restores": 222,
+          "dealt": 23240,
+          "taken": 29980,
+          "attackFrames": 1400
+        },
+        "diagnostics": {
+          "starts": {
+            "BackDraft": 14,
+            "Fireball": 946,
+            "FireballPrototype": 440
+          },
+          "hits": 546,
+          "blocked": 172,
+          "throws": 0,
+          "choices": [
+            1568,
+            0,
+            2462,
+            458,
+            946,
+            0,
+            454
+          ],
+          "busyDecisions": 0,
+          "extendedFrames": 30844,
+          "lateDamage": 21560
+        },
+        "groups": {
+          "all": [
+            18,
+            0,
+            14,
+            23240,
+            29980
+          ],
+          "Normal/Offensive": [
+            6,
+            0,
+            2,
+            8340,
+            7860
+          ],
+          "mirror": [
+            12,
+            0,
+            4,
+            13160,
+            9880
+          ],
+          "P1": [
+            9,
+            0,
+            7,
+            11620,
+            14990
+          ],
+          "Kai": [
+            10,
+            0,
+            6,
+            11800,
+            13940
+          ],
+          "41001": [
+            8,
+            0,
+            8,
+            11400,
+            14280
+          ],
+          "P2": [
+            9,
+            0,
+            7,
+            11620,
+            14990
+          ],
+          "Rei": [
+            8,
+            0,
+            8,
+            11440,
+            16040
+          ],
+          "Normal/Defensive": [
+            6,
+            0,
+            2,
+            8480,
+            8660
+          ],
+          "cross": [
+            6,
+            0,
+            10,
+            10080,
+            20100
+          ],
+          "Expert/Offensive": [
+            6,
+            0,
+            2,
+            5160,
+            4820
+          ],
+          "Expert/Defensive": [
+            0,
+            0,
+            8,
+            1260,
+            8640
+          ],
+          "41002": [
+            10,
+            0,
+            6,
+            11840,
+            15700
+          ]
+        },
+        "unique": 32
+      }
+    }
+  }
+}

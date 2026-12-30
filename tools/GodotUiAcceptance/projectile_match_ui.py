@@ -95,13 +95,14 @@ def run(engine, project, folder, flags, archive=None, reject=False, *, blur=Fals
     return data, log, states
 
 
-def exercise(engine, project, folder, actor, reflect):
+def exercise(engine, project, folder, actor, reflect, *, cross_blur=None):
     points = [1, 1]
     if reflect:
         points[actor] = 3
     for seat, fid in enumerate(IDS[:2]):
         (project / f"data/{fid}.json").write_text(json.dumps(fighter(fid, points[seat])), encoding="utf8")
-    data, log, flow = run(engine, project, folder / "record", record_keys(actor, reflect))
+    data, log, flow = run(engine, project, folder / "record", record_keys(actor, reflect),
+                          blur=cross_blur == "on-to-off", preload=cross_blur is not None)
     assert not flow[120]["matchArmed"] and flow[150]["matchArmed"]
     assert flow[2100]["screen"] == "Results" and not flow[2100]["matchSaved"] and flow[2220]["matchSaved"]
     result = {k: flow[2100][k] for k in RESULT}
@@ -128,7 +129,8 @@ def exercise(engine, project, folder, actor, reflect):
         found = [line for line in log.splitlines() if line.startswith(f"[StrikeAudit] logic={frame} fighter={actor} ")
                  and f"mode=HitOnly group=0 segment={segment} status={status} groups={group} segments={mask}" in line]
         assert len(found) == 2, (frame, found)
-    playback, log, flow = run(engine, project, folder / "play", play_keys(), data)
+    playback, log, flow = run(engine, project, folder / "play", play_keys(), data,
+                              blur=cross_blur == "off-to-on", preload=cross_blur is not None)
     assert flow[150]["matchPaused"] and not flow[180]["matchPaused"]
     paused = log.split("frame=136 key=F3 up\n")[1].split("frame=175 key=F3 down\n")[0]
     assert [row[:2] for row in steps(paused)] == [(1, 44)]
@@ -149,6 +151,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--godot", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--cross-blur", choices=("off-to-on", "on-to-off"),
+                   help="Use normal preloading and opposite local blur settings for recording and playback.")
     args = p.parse_args()
     if not __debug__ or sys.platform != "linux":
         p.error("Use regular assertions and isolated Linux profiles.")
@@ -159,7 +163,8 @@ def main():
         builds = make_project(ROOT, project, fighter(IDS[0], 1))
         result = dict(builds=builds)
         for name, actor, reflect in (("first", 0, True), ("swapped", 1, True), ("equal", 0, False)):
-            result[name] = exercise(args.godot.resolve(), project, out / name, actor, reflect)
+            result[name] = exercise(args.godot.resolve(), project, out / name, actor, reflect,
+                                    cross_blur=args.cross_blur)
             (out / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf8")
             print(name, result[name], flush=True)
 

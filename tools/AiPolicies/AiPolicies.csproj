@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>NewKOF.AiPolicies</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AiExchange/AiExchange.csproj" />
+    <InternalsVisibleTo Include="AiPolicies.Tests" />
+    <InternalsVisibleTo Include="BattleCore.Tests" Condition="'$(WithCreditAudit)' == 'true'" />
+    <EmbeddedResource Include="../../tests/fixtures/contact-projectile/actions.json" LogicalName="audit.priority.json" />
+    <EmbeddedResource Include="../../docs/examples/R17EditorExample.fighter.json" LogicalName="audit.R17.json" />
+    <EmbeddedResource Include="../../docs/examples/SegmentedStrike.fighter.json;../../docs/examples/ContactGroupExample.fighter.json"
+                      LogicalName="audit.%(Filename)%(Extension)" />
+    <Compile Include="../../scripts/Game/LocalMatchFile.cs;../../scripts/Game/LocalMatchTimeline.cs"
+             Link="Recordings/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

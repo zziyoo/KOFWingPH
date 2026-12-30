@@ -2,6 +2,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore;
 using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Input;
@@ -10,7 +13,24 @@ using NewKOF.BattleCore.State;
 namespace NewKOF.Game;
 
 internal sealed record LocalMatchHeader(string Player1, string Player2, string Stage, string Configuration,
-    uint DamageSeed, int Wins, int MaxRounds, int Seconds, int? ActionBuffer);
+    uint DamageSeed, int Wins, int MaxRounds, int Seconds, int? ActionBuffer)
+{
+    // The v1 witness uses the empty configuration and default JSON casing.
+    internal LocalMatchHeader Bind(string p1Data, string p2Data, FightRoster roster,
+        float startHalfDistance, StageDefinition bounds)
+    {
+        var header = this with { Configuration = "" };
+        var configuration = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            header, p1Data, p2Data,
+            p1Tech = roster.AirTechAnimationFramesFor(0), p2Tech = roster.AirTechAnimationFramesFor(1),
+            StartHalfDistance = startHalfDistance, left = bounds.MinX.RawValue, right = bounds.MaxX.RawValue,
+            floor = bounds.GroundY.RawValue, minimum = bounds.MinimumFighterSeparation.RawValue,
+            maximum = bounds.MaximumFighterSeparation?.RawValue
+        });
+        return header with { Configuration = Convert.ToHexString(SHA256.HashData(configuration)) };
+    }
+}
 internal sealed record LocalMatchFrame(FrameInput Input, byte[] Digest);
 internal sealed record LocalMatchRound(FrameInput[] Opening, LocalMatchFrame[] Frames);
 
@@ -209,7 +229,10 @@ internal sealed record LocalMatchFile(LocalMatchHeader Header, LocalMatchRound[]
         catch (EndOfStreamException ex) { throw new InvalidDataException("Truncated replay header.", ex); }
     }
 
-    public static LocalMatchFile Load(string directory, string fileName)
+    public static LocalMatchFile Load(string directory, string fileName) => Load(directory, fileName, out _);
+
+    // Bind the audit to exactly the bytes decoded, even if the name is later reused.
+    internal static LocalMatchFile Load(string directory, string fileName, out string fileSha256)
     {
         try
         {
@@ -243,6 +266,10 @@ internal sealed record LocalMatchFile(LocalMatchHeader Header, LocalMatchRound[]
                 rounds[r] = new(prelude, frames);
             }
             Require(reader.BaseStream.Position == body.Length);
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            hash.AppendData(body);
+            hash.AppendData(checksum);
+            fileSha256 = Convert.ToHexString(hash.GetHashAndReset());
             return new(header, rounds);
         }
         catch (EndOfStreamException ex) { throw new InvalidDataException("Truncated NewKOF replay.", ex); }

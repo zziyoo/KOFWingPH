@@ -12,7 +12,7 @@ using Xunit;
 
 namespace NewKOF.BattleCore.Tests;
 
-public sealed class ReflectionHelperTests
+public sealed partial class ReflectionHelperTests
 {
     internal static readonly JsonElement Cases = JsonSerializer.Deserialize<JsonElement>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "state9001-native.json"))).GetProperty("cases");
