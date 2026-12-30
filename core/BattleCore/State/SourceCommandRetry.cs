@@ -38,17 +38,23 @@ public sealed partial record SourceRecast
         var f=h.Root;
         if(Attempt is not {} input)
         {
-            if(Ready!=-1 || h.QuietSource && r.ReturnFrame>=0 && f.State==20 && Forward!=h.Frame-1)
+            if(Ready!=-1 || h.QuietSource && r.ReturnFrame>=0 && f.State==20 && Forward!=h.Frame-1 && Interlude is not {Back:>=0})
                 throw new ArgumentException("Lost retry cursor.");
             return;
         }
         int age=h.Frame-1-Forward;
+        // The short command follows an independent, fully recovered X.
+        // Unlike the original held-Back retry it is published atomically
+        // when the source has selected an actual ordinary attack.
+        int turnAge=Interlude==null?13:2;
+        int pressAge=turnAge+1;
         if(input.Meter!=cast.StartPower-1000 || Forward<=r.ReturnFrame || r.ReturnFrame<=r.RetiredFrame ||
            r.RetiredFrame<0 || r.Cursor is not {ThrowImmune:0,AllImmune:0} || age<1 ||
            cast.Contact is not {Paid:true,Guarded:false} || cast.Helper!=null || cast.Effects!=null ||
            !cast.Released || cast.Pause!=0 || cast.Protected!=0 || cast.MoveTime!=0 ||
-           PeerForward>Forward+12 || input.Turn!=(age>=13?Forward+13:-1) ||
-           input.Press!=(age>=14?Forward+14:-1) || Ready!=input.Press)
+           Interlude!=null && (age<pressAge || Interlude.Fresh!=Forward || Interlude.Return<0) ||
+           PeerForward>Forward+turnAge-1 || input.Turn!=(age>=turnAge?Forward+turnAge:-1) ||
+           input.Press!=(age>=pressAge?Forward+pressAge:-1) || Ready!=input.Press)
             throw new ArgumentException("Invalid recovered command consumption.");
         if(Ready<0)
         {
@@ -61,13 +67,13 @@ public sealed partial record SourceRecast
         {
             if(h.Punch is not {} punch || punch.LastPressFrame<Ready ||
                h.LastForwardFrame<input.Turn || h.LastBackFrame<input.Turn-1 ||
-               punch.LastPressFrame==Ready && punch.Held!=(age==14) ||
-               age==14 && (f.State!=(Close?.Selected??200) || f.Time!=1 || f.PreviousState!=0 ||
+               punch.LastPressFrame==Ready && punch.Held!=(age==pressAge) ||
+               age==pressAge && (f.State!=(Close?.Selected??200) || f.Time!=1 || f.PreviousState!=0 ||
                    f.Attack?.EntryFrame!=Ready || f.Attack.ActivatedFrame!=Ready || !f.Attack.HitDefActive ||
                    f.Power!=input.Meter || h.LastForwardFrame!=input.Turn || h.LastBackFrame!=input.Turn-1))
                 throw new ArgumentException("Missing physical button receipt.");
         }
-        else if(h.LastForwardFrame<PeerForward || age==14 && (f.State!=0 || h.LastForwardFrame!=PeerForward))
+        else if(h.LastForwardFrame<PeerForward || age==pressAge && (f.State!=0 || h.LastForwardFrame!=PeerForward))
             throw new ArgumentException("Lost opposing movement history.");
     }
 }

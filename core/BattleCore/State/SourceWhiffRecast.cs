@@ -6,7 +6,15 @@ namespace NewKOF.BattleCore.State;
 // Physical direction edges relative to the original owner. The recovered child
 // slot and the first command must both survive the next -1 transfer.
 public sealed record SourceWhiffRecast(int First=-1,int FirstTurn=-1,int FirstPress=-1,int LastWalk=-1,
-    int Back=-1,int Turn=-1,int Miss=-1,int Return=-1,int Fresh=-1,SourceActualAttackFrame? Attack=null,SourceBodyPush? Push=null);
+    int Back=-1,int Turn=-1,int Miss=-1,int Return=-1,int Fresh=-1,SourceActualAttackFrame? Attack=null,SourceBodyPush? Push=null)
+{
+    // Only the low-stock continuation needs to distinguish the two possible
+    // walk spans and recheck the ordinary contact against the retired miss.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceWhiffOrigin? Approach {get;init;}
+}
+
+public sealed record SourceWhiffOrigin(uint OwnerX,uint PeerX);
 
 public sealed partial record SourceRecast
 {

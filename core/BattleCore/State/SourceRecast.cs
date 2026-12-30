@@ -100,7 +100,8 @@ public sealed partial record SourceRecast(int LastId=57,int Born=-1,SourceHelper
         ValidateRetry(cast,h);
         bool whiff=subject && Interlude is {Miss:>=0,Return:<0} && root.State==200 &&
             root.Attack?.EntryFrame==Interlude.Miss && root.Time==h.Frame-Interlude.Miss;
-        if(Interlude!=null && (cast.StartPower!=2000 || Attempt!=null || Sequence!=null || Close!=null ||
+        if(Interlude!=null && (Sequence!=null || Close!=null ||
+            (cast.StartPower==2000?Interlude.Approach!=null:Earlier!=null || Interlude.Push!=null) ||
             hit?.Guarded==true || (subject && Interlude.Miss>=0 && Interlude.Return<0)!=whiff))
             throw new ArgumentException("Foreign interlude or attack.");
         if(Ready>=0)

@@ -87,9 +87,12 @@ public sealed partial class SourceActualNeutralProgram
             // stand friction and controller programs on every scan.
             if(s.Back<0 && key!=back)
             {
-                if(key!=(age<=WalkSpan?forward:0) || other!=(age>=PeerStart?back:0) || age>WalkSpan+IdleSpan)
+                if(Data.StartPower<2000 && age==1)
+                    s=s with{Approach=new(a.PositionX,b.PositionX)};
+                bool extra=Data.StartPower<2000 && age==WalkSpan+1 && key==forward;
+                if(key!=(age<=WalkSpan || extra?forward:0) || other!=(age>=PeerStart?back:0) || age>WalkSpan+IdleSpan)
                     throw new ArgumentException("Unproved approach before miss.");
-                Data=Data with{Chain=chain with{Forward=key!=0?tick:chain.Forward,
+                Data=Data with{Chain=chain with{Interlude=s,Forward=key!=0?tick:chain.Forward,
                     PeerForward=other!=0?tick:chain.PeerForward}};
                 return (key!=0?["holdfwd"]:[],other!=0?["holdfwd"]:[]);
             }
@@ -100,7 +103,7 @@ public sealed partial class SourceActualNeutralProgram
                    recovery.RetiredFrame<0 || recovery.Cursor is not {AllImmune:0,ThrowImmune:0} ||
                    Data.Pause!=0 || Data.Tint!=0 || Data.Protected!=0 || Data.MoveTime!=0)
                     throw new ArgumentException("First command or object still live.");
-                s=new(Data.FirstForward,Data.Turn,Data.Press,chain.Forward,tick);
+                s=new(Data.FirstForward,Data.Turn,Data.Press,chain.Forward,tick){Approach=s.Approach};
             }
             if(other!=(tick-s.Back<BackSpan?back:0))throw new ArgumentException("Unproved opponent edge.");
             if(s.Turn<0)
@@ -138,6 +141,13 @@ public sealed partial class SourceActualNeutralProgram
                 case 2 when key==forward:return (["holdfwd"],[]);
                 case 3 when key==InputBits.LightPunch && a.State==20 && b.State==0 &&
                     Recognized(body,s,tick,a.Facing):
+                    if(Data.StartPower<2000)
+                    {
+                        // Retain the only paid epoch. Supply both commands to
+                        // -1 and let CommitRetry verify its actual transfer.
+                        Data=Data with{Chain=chain with{Forward=s.Fresh,Attempt=new(a.Power,tick-1,tick)}};
+                        return ([body.Command,"x","holdx"],[]);
+                    }
                     // Transfer the spent slot, not its clocks. CNS -1 still
                     // selects the actual state and charges its own poweradd.
                     Data=new(Data.StartPower,FirstForward:s.Fresh,Turn:tick-1,Press:tick,Buffer:Data.Buffer){
@@ -159,25 +169,31 @@ public sealed partial class SourceActualNeutralProgram
         if(chain.Born>=0 && chain.Born-cast.Press!=_releasedBirthDelay ||
            chain.Earlier is {} epoch && epoch.Born-s.FirstPress!=_releasedBirthDelay)
             throw new ArgumentException("Stale command or helper birth.");
+        bool fallback=cast.StartPower<2000;
+        bool retry=chain.Attempt!=null;
+        int last=s.Back<0?chain.Forward:s.LastWalk;
+        int span=WalkSpan+(fallback && last==recovered+WalkSpan+1?1:0);
+        if(fallback)CheckApproach(peer,s,chain,a,b,recovered,frame);
         if(s.Back<0)
         {
-            if(s!=new SourceWhiffRecast() || spent ||
+            if(s!=new SourceWhiffRecast{Approach=s.Approach} || spent || retry ||
                recovered>=0 && (frame-recovered>WalkSpan+IdleSpan+1 ||
-                  chain.Forward!=(frame<=recovered+1?-1:Math.Min(frame-1,recovered+WalkSpan)) ||
+                  chain.Forward!=(frame<=recovered+1?-1:Math.Min(frame-1,recovered+span)) ||
                   chain.PeerForward!=(frame<=recovered+PeerStart?-1:frame-1)))
                 throw new ArgumentException("Lost approach history.");
             return;
         }
         int miss=s.Back+BackSpan+1;
         int exit=miss+Duration(200);
-        if(recovered<0 || s.LastWalk!=recovered+WalkSpan || s.Back-s.LastWalk!=IdleSpan+1 || s.Back>=frame ||
+        if(recovered<0 || s.LastWalk!=recovered+span || s.Back!=recovered+WalkSpan+IdleSpan+1 || s.Back>=frame ||
            s.First<0 || s.FirstTurn!=s.First+BackSpan+1 || s.FirstPress!=s.FirstTurn+1 ||
            s.FirstPress>=recovered || s.FirstPress+1>=frame ||
            s.Turn!=(frame>=miss?miss-1:-1) || s.Miss!=(frame>miss?miss:-1) ||
            s.Return!=(frame>exit?exit:-1) || chain.PeerForward!=Math.Min(frame-1,s.Back+BackSpan-1) ||
            s.Fresh< -1 || s.Fresh>=frame || (s.Fresh<0?frame>exit+14:s.Fresh-exit is <12 or >14) ||
-           spent!=(s.Fresh>=0 && frame>s.Fresh+3) ||
-           !spent && (chain.Forward!=s.LastWalk || cast.FirstForward!=s.First ||
+           (spent || retry)!=(s.Fresh>=0 && frame>s.Fresh+3) ||
+           retry && (!fallback || chain.Ready!=s.Fresh+3 || !Recognized(_cast!,s,chain.Ready,a.Facing)) ||
+           !spent && (chain.Forward!=(retry?s.Fresh:s.LastWalk) || cast.FirstForward!=s.First ||
                cast.Turn!=s.FirstTurn || cast.Press!=s.FirstPress || !cast.Released ||
                cast.Contact is not {Paid:true} || cast.Helper!=null || s.Push!=null) ||
            spent && (cast.Press!=s.Fresh+3 || cast.FirstForward!=s.Fresh ||
@@ -188,7 +204,7 @@ public sealed partial class SourceActualNeutralProgram
                active,active?miss+_activationTick:null)) ||
            (s.Miss>=0 && s.Return<0 && s.Attack!=a.Attack))
             throw new ArgumentException("Missing or stale first attack.");
-        if(!spent)
+        if(!spent && !retry)
         {
             Validate(a);
             if(s.Miss>=0 && s.Return<0 && (Recognized(_cast!,s,s.Miss,a.Facing) ||
