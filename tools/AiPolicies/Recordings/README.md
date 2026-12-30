@@ -1,10 +1,10 @@
 # 完整录制的离线评价 v1
 
-[本轮实测和限制](../../../docs/AI_RECORDING_EVALUATION.md) · [原录制器](../../../docs/local-match-replay/README.md) · [奖励分项](../Rewards/README.md) · [旧交换 v1](../../AiExchange/README.md)
+[多场显式清单与索引](DATASET.md) · [单场实测和限制](../../../docs/AI_RECORDING_EVALUATION.md) · [原录制器](../../../docs/local-match-replay/README.md) · [奖励分项](../Rewards/README.md) · [旧交换 v1](../../AiExchange/README.md)
 
 ## 读取一个文件
 
-仅使用自己有权处理的公开合成录制或已授权的脱敏文件。点名一个本地文件是唯一入口。工具不列目录、不监听、不保存样本、不上传、不调用模型，也不会接管游戏。请保护标准输出中的摘要和种子，它们可以用于识别相同的录制。下面的 `file` 必须明确指向一份合规的合成比赛文件。
+仅使用自己有权处理的公开合成录制或已授权的脱敏文件。单场命令只读取点名的一个本地文件。工具不列目录、不监听、不保存样本、不上传、不调用模型，也不会接管游戏。请保护标准输出中的摘要和种子，它们可以用于识别相同的录制。下面的 `file` 必须明确指向一份合规的合成比赛文件。
 
 ```bash
 dotnet build tools/AiPolicies -c Release -p:NuGetAudit=false

@@ -10,7 +10,7 @@ using static NewKOF.AiPolicies.RewardTerm;
 
 namespace NewKOF.AiPolicies.Tests;
 
-public sealed class RecordingEvaluationTests : IDisposable
+public sealed partial class RecordingEvaluationTests : IDisposable
 {
     private readonly string _temp = Directory.CreateTempSubdirectory("nkmr-audit-").FullName;
     public void Dispose() => Directory.Delete(_temp, recursive: true);

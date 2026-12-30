@@ -9,6 +9,7 @@ namespace NewKOF.AiPolicies;
 internal static class Program
 {
     private const string Usage = """
+        dataset-index MANIFEST.json [EXPECTED_INDEX_SHA256]
         read-recording FILE.nkmr [WEIGHTS_JSON]
         reward-study [WEIGHTS_JSON]
         reward-ledger V1_EXCHANGE [WEIGHTS_JSON]
@@ -38,6 +39,9 @@ internal static class Program
                 case ["--help"]:
                     Console.WriteLine(Usage);
                     return 0;
+                case ["dataset-index", _] or ["dataset-index", _, _]:
+                    report = RecordingDataset.Open(args[1], args.ElementAtOrDefault(2)).Index;
+                    break;
                 case ["read-recording", _] or ["read-recording", _, _]:
                     var recordingWeights = RewardStudy.Weights(args.ElementAtOrDefault(2));
                     report = RecordingEvaluation.Open(args[1]).Evaluate(recordingWeights);
@@ -118,6 +122,11 @@ internal static class Program
             }
             Console.WriteLine(Encoding.UTF8.GetString(Wire.Json(report)));
             return 0;
+        }
+        catch (DatasetConflictException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
         }
         catch (Exception e) when (e is InvalidDataException or JsonException or ArgumentException
                                    or FormatException or OverflowException)

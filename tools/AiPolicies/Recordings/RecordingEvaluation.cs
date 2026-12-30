@@ -85,6 +85,11 @@ public sealed class RecordingEvaluation
         string local = AiExchange.Program.Local(path);
         var file = LocalMatchFile.Load(Path.GetDirectoryName(local) ?? throw new ArgumentException(),
             Path.GetFileName(local), out string sha);
+        return FromLoaded(file, sha);
+    }
+
+    internal static RecordingEvaluation FromLoaded(LocalMatchFile file, string sha)
+    {
         var profile = new RecordingProfile(file.Header);
         if (profile.Header != file.Header) throw new InvalidDataException("Configuration mismatch.");
         try { return Verify(file, sha, profile); }
