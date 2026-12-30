@@ -28,10 +28,15 @@ public readonly record struct SourceMatchSpark(int Action,int Birth,int Duration
 // Each contact belongs to one use of one site, even after the body retires.
 public readonly record struct SourceNormalSite(int Entry,int Line,int Activation);
 public readonly record struct SourceNormalFilter(int Entry,int Line,int Issued,int Mask,int Time);
+public sealed record SourceBorrowedContactOrigin(string Body,int Entry,uint X,int Facing,int Animation);
+
 public readonly record struct SourceNormalContact(int State,int Frame,bool Guarded)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceNormalSite? Site {get;init;}
+    // Recorded by the actual directed hit, not by a detached receiver caller.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceBorrowedContactOrigin? BorrowOrigin {get;init;}
 }
 public sealed record SourceNormalBank(string Commands,string Moves,string Crouch,string? Button,
     string Posture,IReadOnlyList<SourceNormalContact> Contacts)
@@ -159,7 +164,9 @@ public sealed partial record SourceOwnedRound
         if(own.Match is not {} x||peer.Match is not {} y||x.Clock is not {} c||y.Clock!=c||
            x.Owner!=SourceActualNeutralProgram.MatchDigest||x.Owner!=y.Owner||
            own.Duel?.RollOwner==null||peer.Duel?.RollOwner==null||x.Knockout!=null||y.FlashTime!=-1||y.Jump!=null||
-           x.BorrowOwner!=y.BorrowOwner||x.BorrowOwner is not(null or SourceGroundNormals.BorrowDigest)||
+           x.BorrowOwner!=y.BorrowOwner||x.BorrowOwner!=null&&!SourceGroundNormals.HasBorrowOwner(x.BorrowOwner)||
+           x.BorrowOwner!=SourceGroundNormals.GenericBorrowDigest&&
+               (x.Normals?.Contacts.Any(c=>c.BorrowOrigin!=null)==true||y.Normals?.Contacts.Any(c=>c.BorrowOrigin!=null)==true)||
            x.BorrowOwner==null&&(x.BorrowHistory!=null||y.BorrowHistory!=null||own.BorrowedNormal!=null||peer.BorrowedNormal!=null)||
            x.BorrowOwner!=null&&x.SweepOwner==null||x.BorrowHistory!=null||y.BorrowHistory?.Count>50||
            x.SweepOwner!=y.SweepOwner||x.SweepOwner is not(null or SourceGroundNormals.SweepDigest)||

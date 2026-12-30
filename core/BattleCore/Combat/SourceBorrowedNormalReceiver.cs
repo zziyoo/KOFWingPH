@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using NewKOF.BattleCore.Numerics;
 
 namespace NewKOF.BattleCore.Combat;
@@ -16,6 +17,8 @@ public sealed record SourceBorrowedNormalCursor(string Owner,int State,int Time,
     public int OriginAnimation {get;init;}
     public int ActiveTicks {get;init;}
     public int BorrowedTicks {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public BorrowedBodyCursor? Body {get;init;}
 }
 
 public sealed class SourceBorrowedNormalReceiver
@@ -26,6 +29,7 @@ public sealed class SourceBorrowedNormalReceiver
     private readonly uint _launchX,_launchY,_gravity,_downX,_slowX,_lo,_hi;
     private readonly int _launchAt,_stopAt,_downDuration,_wakeDuration,_throwMaskTime,_bodyMaskTime;
     private readonly string _identity;
+    private readonly SourceBorrowedBody? _generic;
     private static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     private static float Float(uint x)=>BitConverter.UInt32BitsToSingle(x);
     private static uint Num(JsonElement e)
@@ -41,6 +45,24 @@ public sealed class SourceBorrowedNormalReceiver
     private static int[] Durations(JsonElement state)=>state.GetProperty("track").GetProperty("durations").Deserialize<int[]>()!;
 
     public static SourceBorrowedNormalReceiver Parse(byte[] wire,byte[] common,float minX,float maxX)
+        =>ParseCore(wire,common,minX,maxX,null);
+
+    internal static SourceBorrowedNormalReceiver ParseGeneric(byte[] wire,byte[] common,byte[] product,
+        string issuer,string recipient,int entry)
+    {
+        // The admitted HitDef supplies entry and the real roster supplies both
+        // archive IDs. The expected product hash belongs to the registry.
+        var body=SourceBorrowedBody.Parse(product,SourceGroundNormals.GenericBorrowDigest);
+        using var doc=JsonDocument.Parse(product);
+        var e=doc.RootElement;
+        if(e.GetProperty("issuer").GetString()!=issuer||e.GetProperty("receiver").GetString()!=recipient||
+           e.GetProperty("entry").GetInt32()!=entry||
+           !e.GetProperty("returns").EnumerateArray().Any(r=>r.GetInt32()==5120))
+            throw new ArgumentException("Unlinked borrowed body ownership or living receiver return.");
+        return ParseCore(wire,common,-160,160,body);
+    }
+
+    private static SourceBorrowedNormalReceiver ParseCore(byte[] wire,byte[] common,float minX,float maxX,SourceBorrowedBody? body)
     {
         if(Convert.ToHexString(SHA256.HashData(wire))!=BorrowDigest||
            Convert.ToHexString(SHA256.HashData(common))!=CommonDigest||
@@ -49,10 +71,10 @@ public sealed class SourceBorrowedNormalReceiver
         var states=doc.RootElement.GetProperty("borrowed");
         var receiver=JsonSerializer.Deserialize<SourceSweepReactionProfile[]>(common)!
             .Single(p=>p.SourceOwner=="zero"&&p.ReceiverArchive==doc.RootElement.GetProperty("target").GetString());
-        return new(states[0],states[1],receiver,minX,maxX);
+        return new(states[0],states[1],receiver,minX,maxX,body);
     }
 
-    private SourceBorrowedNormalReceiver(JsonElement fly,JsonElement land,SourceSweepReactionProfile target,float lo,float hi)
+    private SourceBorrowedNormalReceiver(JsonElement fly,JsonElement land,SourceSweepReactionProfile target,float lo,float hi,SourceBorrowedBody? body)
     {
         _flight=Durations(fly);_ground=Durations(land);_wake=target.Tracks[5120].ToArray();
         var launch=Site(fly,"velset");
@@ -68,7 +90,8 @@ public sealed class SourceBorrowedNormalReceiver
         _downDuration=_ground.Sum();_wakeDuration=_wake.Sum();
         _throwMaskTime=target.WakeThrowProtection;_bodyMaskTime=target.WakeBodyProtection;
         _lo=Bits(lo);_hi=Bits(hi);
-        _identity=BorrowDigest+":"+CommonDigest+":-160:160";
+        _generic=body;
+        _identity=BorrowDigest+":"+CommonDigest+":-160:160"+(body==null?"":":"+SourceGroundNormals.GenericBorrowDigest);
     }
 
     internal int WakeAnimTime(int airTime)=>airTime-_wakeDuration;
@@ -88,20 +111,24 @@ public sealed class SourceBorrowedNormalReceiver
     {
         if(!SourceFloat32.Finite(x)||SourceFloat32.Compare(x,_lo)<0||SourceFloat32.Compare(x,_hi)>0||
            facing is not(-1 or 1)||priorAnimation<0)throw new ArgumentException("Invalid borrowed receiver entry.");
-        return new(_identity,231,0,priorAnimation,0,facing,x,0,0,0,false,true,0,0,0,0,0,false)
-            {OriginX=x,OriginAnimation=priorAnimation};
+        var body=_generic?.Enter(x,0,facing,priorAnimation,0,true,0,0);
+        return new(_identity,body?.State??231,0,priorAnimation,0,facing,x,0,0,0,false,true,0,0,0,0,0,false)
+            {OriginX=x,OriginAnimation=priorAnimation,Body=body};
     }
 
     public SourceBorrowedNormalCursor Step(SourceBorrowedNormalCursor f)
     {
         ArgumentNullException.ThrowIfNull(f);
-        if(f.Owner!=_identity||f.Returned||f.State is not(231 or 232 or 5120)||f.Time<0||
-           f.Facing is not(-1 or 1)||f.FallTime<0||
-           new[]{f.PositionX,f.PositionY,f.VelocityX,f.VelocityY}.Any(v=>!SourceFloat32.Finite(v))||
-           SourceFloat32.Compare(f.PositionX,_lo)<0||SourceFloat32.Compare(f.PositionX,_hi)>0||
-           f.StateOwned!=(f.State==5120)||f.AnimationOwned!=(f.State==5120||f.State==231&&f.Time==0)||
-           f.State==232&&f.Time>_downDuration||f.State==5120&&f.Time>_wakeDuration||
-           f.State==231&&f.Time>120||f.ActiveTicks<0||f.ActiveTicks>200)
+        if(f.Returned)throw new ArgumentException("Borrowed receiver has returned.");
+        return Advance(Replay(f));
+    }
+
+    // Both active and retired receipts must equal an independent reconstruction.
+    // One bounded replay avoids replaying every prefix through public Step again.
+    internal SourceBorrowedNormalCursor Replay(SourceBorrowedNormalCursor f)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        if(f.Owner!=_identity||(_generic==null)!=(f.Body==null)||f.ActiveTicks is <0 or >200)
             throw new ArgumentException("Invalid borrowed normal cursor.");
         var expected=Enter(f.OriginX,f.Facing,f.OriginAnimation);
         for(int i=0;i<f.ActiveTicks;i++)
@@ -109,14 +136,31 @@ public sealed class SourceBorrowedNormalReceiver
             if(expected.Returned)throw new ArgumentException("Borrowed receiver exceeded its source return.");
             expected=Advance(expected);
         }
-        if(expected!=f)throw new ArgumentException("Borrowed receiver replay mismatch.");
-        return Advance(f);
+        if(expected!=f)throw new ArgumentException("Borrowed normal receipt replay mismatch.");
+        return expected;
     }
 
     private SourceBorrowedNormalCursor Advance(SourceBorrowedNormalCursor f)
     {
         var c=f with{ActiveTicks=f.ActiveTicks+1,BorrowedTicks=f.BorrowedTicks+(f.StateOwned?0:1)};
-        if(c.State==231)
+        if(_generic!=null&&!c.StateOwned)
+        {
+            // The enclosing Step authenticates the full cursor by replay from
+            // contact entry before calling this path; no duplicated body logic.
+            var b=_generic.AdvanceAuthenticated(c.Body!);
+            if(!b.Returned)
+                return c with{Body=b,State=b.State,Time=b.Time,Animation=b.Animation,Element=b.Element,
+                    PositionX=b.X,PositionY=b.Y,VelocityX=b.VX,VelocityY=b.VY,
+                    AnimationOwned=b.AnimationOwner=="receiver",FallTime=c.FallTime+1,
+                    Mask0=b.Mask,MaskTime0=b.Mask==0?0:1,Mask1=0,MaskTime1=0};
+            // This is the bounded live common wake adapter, not a general
+            // SelfState resolver. Other terminal states/control are refused.
+            if(b.State!=5120||b.ReturnControl!=null||b.Y!=0||b.VY!=0||b.VX!=0)
+                throw new ArgumentException("Unsupported borrowed common-state return.");
+            c=c with{Body=b,State=b.State,Time=0,Animation=b.State,StateOwned=true,AnimationOwned=true,
+                PositionX=b.X,PositionY=b.Y,VelocityX=b.VX,VelocityY=b.VY};
+        }
+        else if(_generic==null&&c.State==231)
         {
             if(c.Time==0)c=c with{Animation=231,AnimationOwned=false};
             if(c.Time==_launchAt)c=c with{VelocityX=_launchX,VelocityY=_launchY};
@@ -124,7 +168,7 @@ public sealed class SourceBorrowedNormalReceiver
             if(SourceFloat32.Sign(c.PositionY)>=0&&SourceFloat32.Sign(c.VelocityY)>0)
                 c=c with{State=232,Time=0,Animation=232,VelocityX=_downX,VelocityY=0,PositionY=0};
         }
-        if(c.State==232)
+        if(_generic==null&&c.State==232)
         {
             if(c.Time<_stopAt)c=c with{VelocityX=SourceFloat32.Add(c.VelocityX,_slowX)};
             if(c.Time==_stopAt)c=c with{VelocityX=0};

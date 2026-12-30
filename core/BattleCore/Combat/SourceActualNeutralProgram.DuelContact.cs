@@ -138,7 +138,7 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Unlinked interruption or guard release at contact.");
             bool borrowedNormal=lib.Ground?.Moves.IsBorrowed(owned,src.State)==true;
             bool sweep=normal?.Fall==true&&!borrowedNormal;
-            roots[j]=target with{State=borrowedNormal?231:sweep?5070:5000,PreviousState=target.State,Time=0};
+            roots[j]=target with{State=borrowedNormal?normal!.P2State:sweep?5070:5000,PreviousState=target.State,Time=0};
             var receipt=defender with{Control=false,Guard=null,Received=defender.Received+1,Duel=origin};
             if(!owned&&defender.Match is {FinalDefense:not 0x3f800000})
                 throw new ArgumentException("No linked payment against an active damage multiplier.");
@@ -184,6 +184,9 @@ public sealed partial class SourceActualNeutralProgram
             var n=m.Normals!;
             var item=new SourceNormalContact(src.State,frame,guarded);
             if(ordered)item=item with{Site=new(activation!.EntryFrame,site,activation.ActivatedFrame!.Value)};
+            if(!guarded&&lib.Ground?.Moves.BorrowOwner==SourceGroundNormals.GenericBorrowDigest&&
+                pass[j].Data.BorrowedNormal is {Cursor.Body:{} body} borrowed&&borrowed.ContactFrame==frame)
+                item=item with{BorrowOrigin=new(body.Identity,body.State,body.OriginX,body.Facing,body.OriginAnimation)};
             data=data with{Match=m with{Normals=n with{Contacts=Array.AsReadOnly<SourceNormalContact>(
                 [..n.Contacts,item])}}};
             if(!guarded&&normal.EnvShakeTime!=0)

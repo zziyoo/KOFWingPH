@@ -30,10 +30,7 @@ public sealed partial class SourceActualNeutralProgram
         if(ground.BorrowReceiver is not {} clock||!ground.IsBorrowed(true,r.State)||
             r.ContactFrame<0||r.Cursor.ActiveTicks is <0 or >200)
             throw new ArgumentException("Unproved borrowed normal receipt.");
-        var c=clock.Enter(r.Cursor.OriginX,r.Cursor.Facing,r.Cursor.OriginAnimation);
-        for(int i=0;i<r.Cursor.ActiveTicks;i++)c=clock.Step(c);
-        if(c!=r.Cursor)throw new ArgumentException("Borrowed normal receipt replay mismatch.");
-        return c;
+        return clock.Replay(r.Cursor);
     }
 
     private void ValidateBorrowedNormal(SourceActualNeutralHostState h)
@@ -55,13 +52,29 @@ public sealed partial class SourceActualNeutralProgram
     {
         var d=actor.OwnedRound!;var e=target.OwnedRound!;
         var history=d.Match!.BorrowHistory??[];
-        var contacts=e.Match!.Normals!.Contacts.Where(c=>!c.Guarded&&ground.IsBorrowed(!e.Foreign,c.State)).ToArray();
+        var ledger=e.Match!.Normals!.Contacts;
+        bool generic=ground.BorrowOwner==SourceGroundNormals.GenericBorrowDigest;
+        bool Directed(SourceNormalContact c)=>!c.Guarded&&ground.IsBorrowed(!e.Foreign,c.State);
+        if(ledger.Any(c=>(c.BorrowOrigin!=null)!=(generic&&Directed(c))))
+            throw new ArgumentException("Unmatched borrowed contact origin.");
+        var contacts=ledger.Where(Directed).ToArray();
         var receipts=d.BorrowedNormal is {} active?history.Append(active).ToArray():history.ToArray();
         if(receipts.Length!=contacts.Length||history.Count>50)
             throw new ArgumentException("Missing directed borrowed normal receipt.");
         for(int i=0;i<receipts.Length;i++)
         {
             var r=receipts[i];var c=ReplayBorrowed(ground,r);
+            if(generic)
+            {
+                var body=c.Body??throw new ArgumentException("Missing generic body receipt.");
+                // Entry comes from the authenticated HitDef, and the original
+                // coordinates/facing/AIR were captured on its directed contact.
+                var hit=ground.Receipt(!e.Foreign,contacts[i]);
+                var origin=new SourceBorrowedContactOrigin(body.Identity,hit.P2State,
+                    body.OriginX,body.Facing,body.OriginAnimation);
+                if(origin!=contacts[i].BorrowOrigin)
+                    throw new ArgumentException("Borrowed directed contact origin mismatch.");
+            }
             if(!d.Foreign||r.ContactFrame!=contacts[i].Frame||r.State!=contacts[i].State||
                 r.ContactFrame+c.ActiveTicks+1>actor.Frame||
                 i<history.Count&&(!c.Returned||i+1<receipts.Length&&r.ContactFrame+c.ActiveTicks>=receipts[i+1].ContactFrame)||

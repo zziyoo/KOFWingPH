@@ -121,6 +121,10 @@ public sealed class SourceBorrowedBody
         if(expected!=c)throw new ArgumentException("Borrowed body replay mismatch.");
         return Advance(c);
     }
+    // Caller must have reconstructed this cursor from the pinned contact
+    // entry in the enclosing receiver's replay. Public Step validates itself.
+    internal BorrowedBodyCursor AdvanceAuthenticated(BorrowedBodyCursor c)=>Advance(c);
+
     private BorrowedBodyCursor Advance(BorrowedBodyCursor c)
     {
         c=c with{Mask=0};

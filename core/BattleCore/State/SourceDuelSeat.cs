@@ -40,7 +40,7 @@ public sealed partial record SourceOwnedRound
         bool borrowed=Foreign&&Match?.Capture!=null&&f.State is 1502 or 1406;
         bool swept=Sweep!=null;
         bool normalReceiver=BorrowedNormal!=null;
-        if(normalReceiver&&(!Foreign||Match?.BorrowOwner!=SourceGroundNormals.BorrowDigest||f.State is not(231 or 232 or 5120))||
+        if(normalReceiver&&(!Foreign||!SourceGroundNormals.HasBorrowOwner(Match?.BorrowOwner)||f.State is not(231 or 232 or 5120))||
            !normalReceiver&&f.Attack==null&&f.State is 231 or 232)
             throw new ArgumentException("Unowned borrowed normal projection.");
         // 5110 and 5120 are also used by other state-owning libraries.

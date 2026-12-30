@@ -16,7 +16,7 @@ public static partial class BattleCheckpoint
     {
         bool sequence = version == BattleState.StrikeSequenceVersion;
         bool ownedRoot=false,rugalOwned=false,rugalNormal=false,rugalContact=false,rugalRecovery=false,rugalIdle=false,rugalRepeat=false,rugalOpening=false,rugalOpeningActive=false,rugalSpecialOpening=false,rugalCrouch=false,rugalFarNormal=false,rugalFarContact=false,rugalFarSettlement=false,rugalFarRecovery=false,rugalFarReturn=false,rugalWide=false,rugalWideSettlement=false,rugalWideRecovery=false,rugalWideEarlyReturn=false,rugalWideOpening=false,rugalWideTwoHit=false,rugalWideTwoHitSet=false,rugalWideTrip=false,rugalWideUnified=false,rugalWideContinuous=false,rugalWideRepeatOwned=false,rugalWideRepeatMatrix=false;
-        bool ownedBattle=false,ownedDuel=false,roundSession=false,crossing=false,sourceMatch=false,airMatch=false,airContact=false,peerVictory=false,groundNormals=false,multiGround=false,special=false,capture=false,exchange=false,sweep=false,borrowedNormal=false;
+        bool ownedBattle=false,ownedDuel=false,roundSession=false,crossing=false,sourceMatch=false,airMatch=false,airContact=false,peerVictory=false,groundNormals=false,multiGround=false,special=false,capture=false,exchange=false,sweep=false,borrowedNormal=false,genericBorrowed=false;
         bool publicRound=false;
         bool actualNeutral=false,actualNormal=false,actualContact=false,actualSettlement=false,actualRecovery=false,actualSession=false,actualAlternate=false,actualSet=false,actualNearSet=false,actualNear=false,actualQuiet=false,actualMixedSession=false,actualMixedRecovery=false,actualMixedPayment=false,actualMixedContact=false,actualMixedWhiff=false,actualMixedNeutral=false,actualQuietSession=false,actualQuietNear=false,actualQuietSet=false,actualQuietAttack=false,actualQuietWalk=false,ordinaryHit=false,guardReaction=false,guardPayment=false,guardMotion=false;
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
@@ -61,6 +61,7 @@ public static partial class BattleCheckpoint
             groundNormals |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.Normals!=null;
             multiGround |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.Normals?.Moves==SourceGroundNormals.MultiDigest;
             exchange |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.Normals?.Moves==SourceGroundNormals.ExchangeDigest;
+            genericBorrowed |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.BorrowOwner==SourceGroundNormals.GenericBorrowDigest;
             borrowedNormal |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.BorrowOwner==SourceGroundNormals.BorrowDigest;
             sweep |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.SweepOwner==SourceGroundNormals.SweepDigest;
             peerVictory |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.PeerVictoryOwner!=null;
@@ -112,6 +113,7 @@ public static partial class BattleCheckpoint
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
         if (rugalOwned) return rugalWideRepeatMatrix?"Q121/C/ActualRugalRepeatMatrix":rugalWideRepeatOwned?"Q120/C/ActualRugalRepeatedNormal":rugalWideContinuous?"Q119/C/ActualRugalContinuousNormals":rugalWideUnified?"Q118/C/ActualRugalUnifiedNormals":rugalWideTrip?"Q117/C/ActualRugalWideTrip":rugalWideTwoHitSet?"Q116/C/ActualRugalWideTwoHitSet":rugalWideTwoHit?"Q115/C/ActualRugalWideTwoHit":rugalWideOpening?"Q112/C/ActualRugalWideOpening":rugalWideEarlyReturn?"Q110/C/ActualRugalWideEarlyReturn":rugalWideRecovery?"Q109/C/ActualRugalWideRecovery":rugalWideSettlement?"Q108/C/ActualRugalWideSettlement":rugalWide?"Q104/C/ActualRugalWideNormalHost":rugalFarReturn?"Q103/C/ActualRugalFarReturnHost":rugalFarRecovery?"Q102/C/ActualRugalFarRecoveryHost":rugalFarSettlement?"Q101/C/ActualRugalFarSettlementHost":rugalFarContact?"Q100/C/ActualRugalFarContactHost":rugalFarNormal?"Q96/C/ActualRugalFarNormalHost":rugalCrouch?"Q90/C/ActualRugalCrouchSession":rugalSpecialOpening?(rugalOpeningActive?"Q88/C/ActualRugalSpecialOpeningActive":"Q88/C/ActualRugalSpecialOpeningHandoff"):rugalOpeningActive?"Q84/C/ActualRugalOpeningActive":rugalOpening?"Q83/C/ActualRugalOpeningHandoff":rugalRepeat?"Q81/C/ActualRugalRepeat":rugalIdle?"Q79/C/ActualRugalReturn":rugalRecovery?"Q78/C/ActualRugalFreeze":rugalContact?"Q77/C/ActualRugalContact":rugalNormal?"Q76/C/ActualRugalNormal":"Q75/C/ActualRugalOwned";
+        if (genericBorrowed) return "Q274/C/MixedBorrowedBody";
         if (borrowedNormal) return "Q271/C/MixedBorrowedNormal";
         if (sweep) return "Q270/C/MixedSweep";
         if (exchange) return "Q269/C/OrderedGroundExchange";
