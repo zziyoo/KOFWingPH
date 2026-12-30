@@ -13,7 +13,7 @@ from rollback_l8_audit import audit, ROUNDS, SEATS
 from rollback_l8_pair import check_sounds
 
 
-def check_tests(baseline, candidate):
+def check_tests(baseline, candidate, projectiles=False):
     old, new = matrix(baseline), matrix(candidate)
     require(old["cases"] == new["cases"], "L8 per-round hashes, events or replay counts changed")
     results = ET.parse(candidate).findall(".//{*}UnitTestResult")
@@ -24,6 +24,17 @@ def check_tests(baseline, candidate):
                 "AChangedSegmentAloneStopsConfirmationBeforePublishingTheFrame"}
     duel = "DelayedGuardRevokesPredictedKoAndOnlyConfirmedCommitsReachTheRecording"
     expected.update(f"{duel}(attacker: {seat})" for seat in (0, 1))
+    if projectiles:
+        expected.update({
+            "ProtocolTwoKeepsDefaultProjectileWords",
+            "ReflectionMetadataIsBoundToTheSpecificProjectile",
+            'AChangedProjectileStopsBeforeCommit(frame: 3, field: "RemainingClashHits", value: 1)',
+            'AChangedProjectileStopsBeforeCommit(frame: 7, field: "ReflectionDamageUnits", value: 1500001)',
+        })
+        expected.update(
+            f'ProjectileCorrectionsOnlyRecordConfirmedFrames(scenario: "{scenario}", caster: {seat})'
+            for scenario in ("retry", "reflect", "guard") for seat in (0, 1)
+        )
     require(expected <= cases, f"Missing contact tests {expected - cases}")
     print("L8 matrix", new["totals"], "contact tests", len(expected))
 
@@ -93,11 +104,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True, help="Original a087f28 matrix TRX")
     parser.add_argument("--candidate", type=Path, required=True, help="Joint matrix and contact tests TRX")
+    parser.add_argument("--projectiles", action="store_true",
+                        help="Require the ten additional projectile hash and two-seat rollback tests")
     parser.add_argument("--terminal", type=Path, required=True, help="F1134 hold with --sound-probe")
     parser.add_argument("runs", type=Path, nargs="+", help="Other full L8 proof directories")
     args = parser.parse_args()
     require(not args.baseline.samefile(args.candidate), "Use an independent baseline")
-    check_tests(args.baseline, args.candidate)
+    check_tests(args.baseline, args.candidate, args.projectiles)
     reference = check_pair(args.terminal, True)
     for folder in args.runs:
         require(not folder.samefile(args.terminal), "Use an independent comparison run")

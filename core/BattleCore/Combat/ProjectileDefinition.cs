@@ -2,6 +2,14 @@ using NewKOF.BattleCore.Numerics;
 
 namespace NewKOF.BattleCore.Combat;
 
+/// <summary>Root controller occupancy, sampled before this tick's projectile updates.</summary>
+public enum ProjectileSpawnGate
+{
+    Owner,           // NumProj = 0, exact tick
+    SameId,          // NumProjID(projid) = 0, exact tick
+    SameIdUntilExit, // Same test on each advancing owner tick through the end of this move
+}
+
 /// <summary>
 /// 一条<b>飞行道具定义</b>（阶段 08D，D99）：挂在 <see cref="MoveDefinition.Projectiles"/> 上，
 /// 由招式的 Active 阶段在指定帧生成一个<b>权威实体</b>（不是附着在角色身上的判定框）。
@@ -42,7 +50,10 @@ public sealed class ProjectileDefinition
         ProjectileTimeline? timeline = null,
         FixedPoint? edgeBound = null,
         ProjectileInteractionProfile? interaction = null,
-        ReflectionHelperProfile? reflectionHelper = null)
+        ReflectionHelperProfile? reflectionHelper = null,
+        int? sourceProjectileId = null,
+        ProjectileSpawnGate? spawnWhenEmpty = null,
+        int? sourcePriorityPoints = null)
     {
         ArgumentNullException.ThrowIfNull(hit);
         if (hit.HitPriority.HasValue)
@@ -107,13 +118,28 @@ public sealed class ProjectileDefinition
         EdgeBound = edgeBound;
         Interaction = interaction;
         ReflectionHelper = reflectionHelper;
+        if (sourceProjectileId is <= 0 || (sourceProjectileId.HasValue && reflectionHelper is not null))
+            throw new ArgumentException("A source projectile ID needs a positive ID on an ordinary projectile.", nameof(sourceProjectileId));
+        if (spawnWhenEmpty is { } gate && (!Enum.IsDefined(gate) || !sourceProjectileId.HasValue ||
+            timeline is not { RemoveAfterFirstContact: true, ContactOnSpawnFrame: true } || interaction is null))
+            throw new ArgumentException("A spawn gate needs an identified, reviewed single-contact projectile.", nameof(spawnWhenEmpty));
+        SourceProjectileId = sourceProjectileId;
+        SpawnWhenEmpty = spawnWhenEmpty;
+        if (sourcePriorityPoints is not null &&
+            (sourcePriorityPoints is < 1 or > 64 || !sourceProjectileId.HasValue ||
+             interaction is not { Priority: 0, ClashHits: 1, ClashesWithProjectiles: true, ClashHitbox: not null } ||
+             timeline is not { RemoveAfterFirstContact: true, ContactOnSpawnFrame: true } ||
+             timeline.HitSpans.Any(s => s.ClashHitbox is null || s.DynamicDamage is not null) ||
+             timeline.HitSpans[0].FirstFrame != 1 || timeline.HitSpans[0].ClashHitbox != interaction.ClashHitbox))
+            throw new ArgumentException("Source priority requires a single-contact, identified Clsn2 projectile without fixed priority.", nameof(sourcePriorityPoints));
+        SourcePriorityPoints = sourcePriorityPoints;
         if (reflectionHelper is not null)
         {
             // This is a replacement shot with one uninterrupted flight, never a generic reflector.
             if (speedX <= FixedPoint.Zero || speedY != FixedPoint.Zero || maxAlive != 1 ||
                 timeline?.GuardThreatFrames is not null ||
                 interaction is not { Reflectable: false, DestructibleByStrikes: false,
-                    ClashesWithProjectiles: false, Priority: 0, ClashHits: 1, FreezeDuringSuperPause: true } ||
+                    ClashesWithProjectiles: false, Priority: 0, ClashHits: 1, FreezeDuringSuperPause: true, ClashHitbox: null } ||
                 timeline is not { RemoveAfterFirstContact: true, ContactOnSpawnFrame: false,
                     ProjectileClash: false, RequestPauseOnHit: false, HitSpans.Count: 1,
                     RespectsAirFollowupRestriction: false } ||
@@ -145,6 +171,17 @@ public sealed class ProjectileDefinition
 
     /// <summary>在 Active 阶段的哪一经过帧生成（0 起始）。</summary>
     public int SpawnAtActiveFrame { get; }
+
+    /// <summary>Source projid, independent of runtime instance ID, type name and current owner.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? SourceProjectileId { get; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ProjectileSpawnGate? SpawnWhenEmpty { get; }
+
+    /// <summary>Initial expendable points for explicitly reviewed, single-hit projectile trades.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? SourcePriorityPoints { get; }
 
     public ProjectileTimeline? Timeline { get; }
 

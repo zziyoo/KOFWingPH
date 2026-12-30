@@ -214,6 +214,8 @@ public sealed record BattleState
         foreach (ProjectileState projectile in projectileCopy)
         {
             projectile.Validate();
+            if (stateVersion < 30 && (projectile.ReflectionDamageUnits.HasValue || projectile.IsUnscaledEntitySample))
+                throw new ArgumentException("Extended reflection damage requires snapshot version 30.", nameof(stateVersion));
             if (projectile.IsHelperReturn && (stateVersion != StrikeSequenceVersion || Round.IsFinished || RoundOutro.IsActive))
                 throw new ArgumentException("A live helper return requires an active version 43 snapshot.", nameof(projectiles));
             if (stateVersion < 28 && (projectile.DefinitionOwnerFighterId is not null ||

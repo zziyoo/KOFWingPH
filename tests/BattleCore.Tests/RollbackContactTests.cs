@@ -16,7 +16,7 @@ using static NewKOF.BattleCore.Input.InputBits;
 namespace NewKOF.BattleCore.Tests;
 
 /// <summary>Two local clients driven by a controlled 60 Hz packet clock. No socket or player data.</summary>
-public sealed class RollbackContactTests(ITestOutputHelper output)
+public sealed partial class RollbackContactTests(ITestOutputHelper output)
 {
     private const int Delay = 2, Window = 8;
     private const string Example = "docs/examples/SegmentedStrike.fighter.json";
@@ -170,13 +170,14 @@ public sealed class RollbackContactTests(ITestOutputHelper output)
         Assert.Equal(MatchPhase.MatchFinished, reference.State.Phase);
         Assert.Equal(attacker == 0 ? (2, 0) : (0, 2), (reference.State.P1Wins, reference.State.P2Wins));
         Assert.True(seen[0].SetEquals(seen[1]));
-        var left = PersistAndReplay(recordings[0], expected);
-        var right = PersistAndReplay(recordings[1], expected);
+        var left = PersistAndReplay(recordings[0], expected, Header, Match);
+        var right = PersistAndReplay(recordings[1], expected, Header, Match);
         Assert.Equal(left, right);
         output.WriteLine($"NKMR v1 frames={expected.Count} events={seen[0].Count} sha256={Convert.ToHexString(SHA256.HashData(left))}");
     }
 
-    private static byte[] PersistAndReplay(LocalMatchTimeline recording, List<Entry> expected)
+    private static byte[] PersistAndReplay(LocalMatchTimeline recording, List<Entry> expected,
+        LocalMatchHeader header, Func<Action<PresentationFrame>, MatchSession> create)
     {
         var directory = Directory.CreateTempSubdirectory("contact-l8-");
         try
@@ -184,10 +185,10 @@ public sealed class RollbackContactTests(ITestOutputHelper output)
             Assert.IsType<LocalMatchFile>(recording.Completed).Save(directory.FullName);
             var name = Assert.Single(LocalMatchFile.List(directory.FullName));
             var file = LocalMatchFile.Load(directory.FullName, name);
-            Assert.Equal(Header, file.Header);
-            var replay = new LocalMatchTimeline(Header, file);
+            Assert.Equal(header, file.Header);
+            var replay = new LocalMatchTimeline(header, file);
             MatchSession player = null!;
-            player = Match(frame =>
+            player = create(frame =>
             {
                 var row = expected[replay.Total];
                 var step = player.CurrentRound!.LastCommittedStep!;
@@ -225,8 +226,10 @@ public sealed class RollbackContactTests(ITestOutputHelper output)
         public readonly DuelChannels[] Links;
         public long Now => _tick * 1000L / BattleCoreInfo.LogicFrameRate;
 
-        public Cable()
+        private readonly Func<int, int, int>? _release;
+        public Cable(Func<int, int, int>? release = null)
         {
+            _release = release;
             Links = [new(DuelTransport.Redundant, (c, p) => Queue(0, c, p)),
                      new(DuelTransport.Redundant, (c, p) => Queue(1, c, p))];
             for (int seat = 0; seat < 2; seat++)
@@ -250,14 +253,24 @@ public sealed class RollbackContactTests(ITestOutputHelper output)
             var decoded = DuelPacket.Decode(packet.Encode());
             if (packet.Op is DuelOp.Hello or DuelOp.Open or DuelOp.Seal) return;
             int due = _tick + 1;
-            // Delay every delivery of this guard, including overlapping copies and repairs.
-            if (from != _attacker && (packet.Op == DuelOp.Input && packet.Frame == Guard ||
-                packet.Op == DuelOp.InputBundle && packet.Frame >= Guard && packet.Frame < Guard + DuelPacket.BundleSize))
-                due = Math.Max(due, Guard + Window);
+            // Hold every path carrying the chosen input, including repairs
+            // and older samples repeated in the four-frame bundle.
+            if (packet.Op is DuelOp.Input or DuelOp.InputBundle)
+            {
+                int count = packet.Op == DuelOp.Input ? 1 : DuelPacket.BundleSize;
+                for (int age = 0; age < count && packet.Frame - age >= Delay; age++)
+                {
+                    int frame = packet.Frame - age;
+                    int release = _release?.Invoke(from, frame) ??
+                        (from != _attacker && frame == Guard ? Guard + Window : 0);
+                    due = Math.Max(due, release);
+                }
+            }
             // Keep channel 0 ordered. Allow recovery on the locked hit and the terminal suffix.
             if (channel == DuelChannels.Control)
             {
-                if (_tick >= 57) due = Math.Max(due, 83);
+                if (_release == null && _tick >= 57) due = Math.Max(due, 83);
+                if (_release != null && _tick >= 3) due = Math.Max(due, 29);
                 if (_tick >= _terminal - 15) due = Math.Max(due, _terminal + 22);
             }
             if (packet.Op == DuelOp.HashRequest) Requests++;
@@ -266,6 +279,8 @@ public sealed class RollbackContactTests(ITestOutputHelper output)
             if ((packet.Op == DuelOp.InputBundle && packet.Frame % 11 == 0) || packet.Op == DuelOp.HashCopy)
                 _wire.Enqueue((1 - from, channel, decoded), (due + 1, _order++));
         }
+
+        private readonly List<RemoteSample>[] _pending = [[], []];
 
         public void Poll(int tick, RollbackSession[] sessions)
         {
@@ -277,17 +292,32 @@ public sealed class RollbackContactTests(ITestOutputHelper output)
                 Assert.True(Links[transit.To].Receive(transit.Channel, transit.Packet, packet => packet.Op switch
                 {
                     DuelOp.Hash => s.ReceiveHash(packet.Frame, packet.Value),
-                    DuelOp.Input => s.ReceiveInput(packet.Frame, (InputBits)packet.Value),
+                    DuelOp.Input => QueueInput(transit.To, packet),
                     _ => throw new InvalidDataException("Unexpected duel message.")
                 }), s.Error);
             }
+            // Like FriendRoom, flush all samples from one Poll before deciding
+            // which speculative suffix needs correction. Copies can overlap.
+            for (int seat = 0; seat < sessions.Length; seat++)
+            {
+                if (_pending[seat].Count == 0) continue;
+                Assert.True(sessions[seat].ReceiveInputs(_pending[seat].ToArray()), sessions[seat].Error);
+                _pending[seat].Clear();
+            }
+        }
+
+        private bool QueueInput(int seat, DuelPacket packet)
+        {
+            _pending[seat].Add(new RemoteSample(packet.Frame, (InputBits)packet.Value));
+            return true;
         }
     }
 
     private const int Guard = 88;
 
     private void RunRound(Cable cable, int round, int attacker, List<Entry> rows, MatchSession[] clients,
-        LocalMatchTimeline[] recordings, List<PresentationFrame>[] published, HashSet<(int, int)>[] seen)
+        LocalMatchTimeline[] recordings, List<PresentationFrame>[] published, HashSet<(int, int)>[] seen,
+        Action<int, RollbackSession[], bool>? inspect = null)
     {
         int terminal = rows.Count - 1;
         int offset = published[0].Count;
@@ -314,6 +344,8 @@ public sealed class RollbackContactTests(ITestOutputHelper output)
                 Assert.Equal(row.Step.Input, c.Step.Input);
                 Assert.Equal(row.Step.Events, c.Step.Events);
                 Assert.Equal(row.Step.Events, presentation.Events);
+                Assert.Equal(row.Step.ContactBoxes, c.Step.ContactBoxes);
+                Assert.Equal(row.Step.EventAnchors, c.Step.EventAnchors);
                 Assert.Equal(row.Hash, c.Hash);
                 Assert.Equal(BattleCheckpoint.Write(row.Step.State), BattleCheckpoint.Write(c.Step.State));
                 foreach (var e in c.Step.Events) Assert.True(seen[seat].Add((round, e.EventId)));
@@ -325,7 +357,8 @@ public sealed class RollbackContactTests(ITestOutputHelper output)
         for (int tick = 0; tick <= terminal + 24; tick++)
         {
             var p = sessions[attacker];
-            if (tick == Guard + Window)
+            inspect?.Invoke(tick, sessions, false);
+            if (inspect == null && tick == Guard + Window)
             {
                 Assert.Equal(Guard - 1, p.ConfirmedFrame);
                 Assert.Equal(Guard + Window, p.NextFrame);
@@ -338,14 +371,15 @@ public sealed class RollbackContactTests(ITestOutputHelper output)
                 Assert.True(clients[attacker].State.IsRoundLive);
             }
             cable.Poll(tick, sessions);
-            if (tick == Guard + Window)
+            inspect?.Invoke(tick, sessions, true);
+            if (inspect == null && tick == Guard + Window)
             {
                 Assert.Equal(Window, p.LastRollbackLength);
                 Assert.False(p.CurrentState.RoundOutro.IsActive);
                 Assert.Equal(8, p.ConfirmedState.Fighter(1 - attacker).Health);
                 Assert.True(clients[attacker].State.IsRoundLive);
             }
-            if (tick == 82 || tick == terminal + 15)
+            if ((inspect == null && tick == 82) || tick == terminal + 15)
                 Assert.All(links, link =>
                 {
                     Assert.Equal(tick == 82 ? 56 : terminal - 16, link.ReliableHashFrame);
@@ -358,7 +392,8 @@ public sealed class RollbackContactTests(ITestOutputHelper output)
                 if (s.CanAdvance)
                 {
                     int frame = s.NextFrame + Delay;
-                    var bits = Input(frame, attacker).ForPlayer(seat);
+                    var bits = frame < rows.Count ? rows[frame].Submitted.ForPlayer(seat) :
+                            seat == attacker ? HeavyPunch : None;
                     Assert.True(s.TryAdvance(bits), s.Error);
                     links[seat].Send(new(DuelOp.Input, round, frame, (ushort)bits), cable.Now);
                 }
@@ -367,6 +402,7 @@ public sealed class RollbackContactTests(ITestOutputHelper output)
             }
         }
         Assert.Equal(Window, sessions[attacker].MaxRollbackLength);
+        Assert.True(cable.Requests > 0 && cable.Copies > 0);
         Assert.All(sessions, s =>
         {
             Assert.True(s.ConfirmedState.Round.IsFinished);

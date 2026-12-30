@@ -617,7 +617,9 @@ public static partial class FighterDataLoader
             RequiredInt(dto.TargetHitstop, source, path + ".targetHitstop"),
             dto.ProjectileResponse is { } response
                 ? ParseEnum<ProjectileResponse>(response, source, path + ".projectileResponse")
-                : ProjectileResponse.LegacyReversal);
+                : ProjectileResponse.LegacyReversal,
+            dto.ReflectionDamageMultiplier.ValueKind == JsonValueKind.Undefined ? null :
+                ReadMultiplier(dto.ReflectionDamageMultiplier, source, path + ".reflectionDamageMultiplier"));
 
     private static MovePositionStep BuildMovePositionStep(MovePositionStepDto dto, string source, string path) =>
         new(RequiredInt(dto.Frame, source, path + ".frame"), Fraction(dto.X, source, path + ".x"));
@@ -872,14 +874,23 @@ public static partial class FighterDataLoader
             edgeBound: dto.EdgeBound is { } edge ? Fraction(edge, source, path + ".edgeBound") : null,
             interaction: dto.Interaction is { } interaction ? new ProjectileInteractionProfile(
                 interaction.Reflectable, interaction.DestructibleByStrikes, interaction.ClashesWithProjectiles,
-                interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause) : null,
+                interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause,
+                interaction.ClashHitbox is { } box ? BuildHurtbox(box, source, path + ".interaction.clashHitbox") : null,
+                interaction.MaxReflections) : null,
             reflectionHelper: dto.ReflectionHelper is { } helper ? new ReflectionHelperProfile(
                 BuildHurtbox(helper.Sensor ?? throw Fail(source, path + ".reflectionHelper.sensor", "Missing sensor."),
                     source, path + ".reflectionHelper.sensor"),
                 RequiredInt(helper.ListeningFrames, source, path + ".reflectionHelper.listeningFrames"),
                 RequiredInt(helper.ReturnFrames, source, path + ".reflectionHelper.returnFrames"),
                 helper.SensorTimeline is null ? null : BuildArray(helper.SensorTimeline, source,
-                    path + ".reflectionHelper.sensorTimeline", BuildMoveHurtboxSpan)) : null),
+                    path + ".reflectionHelper.sensorTimeline", BuildMoveHurtboxSpan)) : null,
+            sourceProjectileId: dto.SourceProjectileId,
+            sourcePriorityPoints: dto.SourcePriorityPoints,
+            spawnWhenEmpty: dto.SpawnWhenEmpty is { } rule
+                ? Enum.IsDefined(typeof(ProjectileSpawnGate), rule)
+                    ? ParseEnum<ProjectileSpawnGate>(rule, source, path + ".spawnWhenEmpty")
+                    : throw Fail(source, path + ".spawnWhenEmpty", "Unknown projectile count rule.")
+                : null),
         source, path);
 
     private static ProjectileHitSpan BuildProjectileHitSpan(ProjectileHitSpanDto dto, string source, string path) => Guard(

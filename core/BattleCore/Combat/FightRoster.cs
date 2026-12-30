@@ -83,13 +83,21 @@ public sealed class FightRoster
     /// 计算原生整数伤害经过双方平衡倍率后的值，尚未按剩余体力截断。
     /// 合乘后只四舍五入一次，正伤害在 1..Int32.MaxValue 内。零伤害和自损原样返回。
     /// </summary>
-    public int ScaleAttackDamage(int attacker, int defender, int damage)
+    public int ScaleAttackDamage(int attacker, int defender, int damage) =>
+        ScaleAttackDamage(attacker, defender, damage, null);
+
+    private int ScaleAttackDamage(int attacker, int defender, int damage, int? reflectionDamageUnits)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
         int outgoing = Fighter(attacker).OutgoingDamageUnits;
         int incoming = Fighter(defender).IncomingDamageUnits;
-        const long divisor = (long)FighterDefinition.MultiplierScale * FighterDefinition.MultiplierScale;
-        long product = (long)outgoing * incoming;
+        Int128 divisor = (long)FighterDefinition.MultiplierScale * FighterDefinition.MultiplierScale;
+        Int128 product = (long)outgoing * incoming;
+        if (reflectionDamageUnits is { } scale)
+        {
+            product *= scale;
+            divisor *= FighterDefinition.MultiplierScale;
+        }
         if (attacker == defender || product == divisor || damage == 0)
             return damage;
 
@@ -103,10 +111,10 @@ public sealed class FightRoster
     /// 先缩放再按当前体力算实扣；训练保护与回合裁决在本帧全部攻击结算后处理。
     /// </summary>
     internal (int HealthAfter, int AppliedDamage) SettleAttackDamage(
-        int attacker, int defender, int currentHealth, int nativeDamage)
+        int attacker, int defender, int currentHealth, int nativeDamage, int? reflectionDamageUnits = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(currentHealth);
-        int applied = Math.Min(currentHealth, ScaleAttackDamage(attacker, defender, nativeDamage));
+        int applied = Math.Min(currentHealth, ScaleAttackDamage(attacker, defender, nativeDamage, reflectionDamageUnits));
         return (currentHealth - applied, applied);
     }
 

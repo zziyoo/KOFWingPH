@@ -25,6 +25,20 @@ public readonly record struct RollbackCheckpoint(BattleState State)
         ArgumentNullException.ThrowIfNull(state);
         using var buffer = new HashBuffer();
         buffer.Word(ProtocolVersion);
+        // Only non-default reflection metadata extends the v2 stream. Records
+        // are fixed-width and keyed by the same unique ID as the legacy body.
+        // PRJ1, SEG1 and the root presence word (1) are distinct.
+        var shots = state.Projectiles;
+        for (int i = 0; i < shots.Count; i++)
+        {
+            var shot = shots[i];
+            if (!shot.ReflectionDamageUnits.HasValue && !shot.IsUnscaledEntitySample) continue;
+            buffer.Word(0x314A5250UL); // PRJ1, little endian
+            buffer.Word((ulong)shot.ProjectileId);
+            buffer.Word(shot.ReflectionDamageUnits.HasValue ? 1UL : 0UL);
+            buffer.Word((ulong)shot.ReflectionDamageUnits.GetValueOrDefault());
+            buffer.Word(shot.IsUnscaledEntitySample ? 1UL : 0UL);
+        }
         // L8's unsegmented v2 stream begins with the non-null BattleState
         // marker (1). Only segmented states carry this disjoint extension.
         // BattleState reserves zero for an absent seat, never a spent mask.
@@ -100,18 +114,20 @@ public readonly record struct RollbackCheckpoint(BattleState State)
                 throw new NotSupportedException($"Unsupported checkpoint type: {type}");
 
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-            IEnumerable<FieldInfo> fields = type.GetFields(flags);
+            var fields = type.GetFields(flags).ToList();
+            // These exact fields are emitted in the prefix above. Require a
+            // unique match so that layout drift cannot silently drop state.
+            void PrefixField(string property, Type fieldType) =>
+                fields.Remove(fields.Single(f => f.Name == $"<{property}>k__BackingField" && f.FieldType == fieldType));
             if (type == typeof(FighterState))
+                PrefixField(nameof(FighterState.SettledContactSegments), typeof(uint?));
+            if (type == typeof(ProjectileState))
             {
-                // Handled above. Even a null presence word here changes every
-                // historical hash. Fail on layout drift instead of dropping any
-                // other private state or silently encoding this field twice.
-                var segments = fields.Single(f => f.Name == $"<{nameof(FighterState.SettledContactSegments)}>k__BackingField"
-                    && f.FieldType == typeof(uint?));
-                fields = fields.Where(f => f != segments);
+                PrefixField(nameof(ProjectileState.ReflectionDamageUnits), typeof(int?));
+                PrefixField(nameof(ProjectileState.IsUnscaledEntitySample), typeof(bool));
             }
-            fields = fields.OrderBy(f => f.Name, StringComparer.Ordinal);
-            contents = Expression.Block(fields.Select(f => Visit(buffer, Expression.Field(value, f))));
+            contents = Expression.Block(fields.OrderBy(f => f.Name, StringComparer.Ordinal)
+                .Select(f => Visit(buffer, Expression.Field(value, f))));
         }
         return type.IsValueType ? contents :
             Optional(Expression.ReferenceNotEqual(value, Expression.Constant(null, type)), contents);

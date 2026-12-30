@@ -262,6 +262,7 @@ public sealed partial class BattleSimulation
             if (owner.Sequence != null && peer.Sequence == null && !peer.SequenceProbeOpponent)
                 throw new NotSupportedException("Only the verified mirror or its native trial may enter.");
         }
+        _sourcePriority = UsesSourcePriority(_roster);
         _hasReflection = _roster.Player1.HasReflectionSensor || _roster.Player2.HasReflectionSensor;
         if (_hasReflection && (recordTargetAcquisitions || manageSourceTargets == true || manageSourceTargetSelection ||
             sourceObjects != null || training != null || experimentalLiteralRoot ||
@@ -335,6 +336,7 @@ public sealed partial class BattleSimulation
         }
     }
 
+    private readonly bool _sourcePriority;
     private readonly bool _hasReflection;
 
     /// <summary>对局双方的角色配置。</summary>
@@ -3640,9 +3642,9 @@ public sealed partial class BattleSimulation
     /// 飞行道具阶段（阶段 08D，D99）。顺序固定：
     /// <list type="number">
     /// <item>已有实体按速度和寿命更新；普通投掷物越界移除，带时间线实体按寿命移除。</item>
-    /// <item>不同发射者的普通投掷物正面积重叠时互相抵消。</item>
+    /// <item>先处理反射和消波，再按当前归属、优先级和耐久处理对撞。</item>
     /// <item>每名目标每帧至多结算一个实体接触；带时间线的实体记录一次接触后继续演出。</item>
-    /// <item>新生成的带时间线实体在出生帧推进一次位移；双方均从下一帧开始判定。</item>
+    /// <item>普通配置在对撞后出生。审核过的单击优先点模式在对撞前出生，按出生帧位置参与判定。</item>
     /// </list>
     ///
     /// <para>每枚实体最多结算一次，动作切换与打断独立于已生成实体的寿命。
@@ -3652,23 +3654,41 @@ public sealed partial class BattleSimulation
         FighterCandidate[] candidates, HitDefDefenseFrame hitDefense, bool[]? throwImmune = null, bool resolveFighterContacts = true)
     {
         IReadOnlyList<ProjectileState> incoming = before.Projectiles;
+        // Normal frames already have monotonic IDs. Restores can supply an unordered array.
+        for (int i = 1; i < incoming.Count; i++)
+            if (incoming[i - 1].ProjectileId > incoming[i].ProjectileId)
+            {
+                incoming = incoming.OrderBy(p => p.ProjectileId).ToArray();
+                break;
+            }
         int nextProjectileId = before.NextProjectileId;
         // A reflection helper can expire or spawn a return even with empty
         // projectile storage and two inactive roots. Preserve the full main
         // lifecycle for those rosters, including the previous-frame sensor.
-        if (!_hasReflection && incoming.Count == 0 && fighters[0].LogicState != FighterLogicState.Active &&
-            fighters[1].LogicState != FighterLogicState.Active)
+        // SameIdUntilExit can refill an empty field during recovery, even
+        // when both of the previous tick's newborn projectiles cancelled.
+        if (!_hasReflection && incoming.Count == 0 &&
+            fighters[0].LogicState is not (FighterLogicState.Active or FighterLogicState.Recovery) &&
+            fighters[1].LogicState is not (FighterLogicState.Active or FighterLogicState.Recovery))
             return new ProjectileStep(Array.Empty<ProjectileState>(), new(), nextProjectileId);
         var events = new List<ProjectileEvent>(4);
         var alive = new List<ProjectileState>(incoming.Count);
         var definitions = new List<ProjectileDefinition>(incoming.Count);
         var frozenInteractionEntities = new HashSet<int>();
+        HashSet<int>? pausedLegacyEntities = null;
 
         // ① 运动 + 寿命 + 出界。
         for (int i = 0; i < incoming.Count; i++)
         {
             ProjectileState projectile = incoming[i];
             ProjectileDefinition incomingDefinition = ResolveProjectile(projectile);
+            if (incomingDefinition.SourcePriorityPoints is int initial &&
+                projectile.RemainingClashHits is int remaining && remaining >= initial)
+                throw new InvalidOperationException("A source projectile stores only a strictly reduced priority balance.");
+            if (projectile.IsUnscaledEntitySample &&
+                (incomingDefinition.Timeline is not { LatchesDynamicDamageAtSpawn: false } clock ||
+                 clock.HitAt(incomingDefinition.LifetimeFrames - projectile.RemainingLifetime)?.DynamicDamage is null))
+                throw new InvalidOperationException("Unscaled reflection sample requires an active dynamic entity HitDef.");
             if (projectile.IsHelperReturn != (incomingDefinition.ReflectionHelper is not null) ||
                 projectile.IsHelperReturn && (projectile.VelocityX != (projectile.SpawnFacing == Facing.Right
                     ? incomingDefinition.SpeedX : -incomingDefinition.SpeedX) ||
@@ -3687,29 +3707,36 @@ public sealed partial class BattleSimulation
             {
                 if (incomingDefinition.Interaction is not null)
                     frozenInteractionEntities.Add(projectile.ProjectileId);
+                else
+                    (pausedLegacyEntities ??= new()).Add(projectile.ProjectileId);
                 alive.Add(projectile with
                 {
                     EntityHitstopRemainingFrames = projectile.EntityHitstopRemainingFrames - 1,
                 });
-                definitions.Add(ResolveProjectile(projectile));
+                definitions.Add(incomingDefinition);
                 continue;
             }
             int life = projectile.RemainingLifetime - 1;
             if (life <= 0)
                 continue;
-            // A verified sensor also needs the incoming ordinary shot's facing.
-            // Only timelines use the timeline movement and retirement clock.
-            if (projectile.SpawnFacing is not null && (!_hasReflection || incomingDefinition.Timeline != null))
+            // Ordinary shots can also carry a facing for asymmetric interaction boxes or a sensor.
+            if (incomingDefinition.Timeline is { } timeline)
             {
-                ProjectileDefinition definition = ResolveProjectile(projectile);
-                ProjectileTimeline timeline = definition.Timeline ??
-                    throw new InvalidOperationException($"实体 {projectile.ProjectileId} 携带时间线状态但缺少时间线定义。");
+                ProjectileDefinition definition = incomingDefinition;
+                if (projectile.SpawnFacing is null)
+                    throw new InvalidOperationException($"实体 {projectile.ProjectileId} 的时间线快照缺少出生朝向。");
                 // Native projremovetime=1: a contacted entity survives its contact tick, then leaves.
                 if (projectile.HasContact && timeline.RemoveAfterFirstContact)
                     continue;
                 if (projectile.RemainingLifetime > definition.LifetimeFrames)
                     throw new InvalidOperationException($"实体 {projectile.ProjectileId} 的剩余寿命超过定义。");
                 int age = definition.LifetimeFrames - life;
+                // A reflection-time sample belongs to its HitDef only. A native spawn latch
+                // belongs to the whole projectile, including subsequent animation spans.
+                if (projectile.ReflectionCount > 0 && projectile.DynamicDamagePayload.HasValue &&
+                    !timeline.LatchesDynamicDamageAtSpawn && timeline.HitAt(age - 1) != timeline.HitAt(age))
+                    projectile = projectile with
+                        { DynamicDamagePayload = null, DynamicCounterHit = false, IsUnscaledEntitySample = false };
                 FixedPoint speedX = age < timeline.MovementFrames ? projectile.VelocityX : FixedPoint.Zero;
                 FixedPoint speedY = age < timeline.MovementFrames ? projectile.VelocityY : FixedPoint.Zero;
                 FixedPoint movedX = projectile.PositionX + speedX;
@@ -3730,6 +3757,8 @@ public sealed partial class BattleSimulation
                 definitions.Add(definition);
                 continue;
             }
+            if (projectile.SpawnFacing.HasValue && !_hasReflection && incomingDefinition.Interaction?.ClashHitbox is null)
+                throw new InvalidOperationException($"实体 {projectile.ProjectileId} 携带时间线状态但缺少时间线定义。");
             FixedPoint x = projectile.PositionX + projectile.VelocityX;
             FixedPoint y = projectile.PositionY + projectile.VelocityY;
             if (x < _stage.MinX || x > _stage.MaxX)
@@ -3738,16 +3767,24 @@ public sealed partial class BattleSimulation
                 continue;
 
             alive.Add(projectile with { PositionX = x, PositionY = y, RemainingLifetime = life });
-            ProjectileDefinition ordinary = ResolveProjectile(projectile);
-            if (ordinary.Timeline is not null)
-                throw new InvalidOperationException($"实体 {projectile.ProjectileId} 的时间线快照缺少出生朝向。");
-            definitions.Add(ordinary);
+            definitions.Add(incomingDefinition);
         }
 
-        // ② 投掷物 × 投掷物：不同发射者、正面积重叠 → 同归于尽。
+        // Only the reviewed single-hit mode participates in birth-tick trades.
+        // Keep NewKOF response windows limited to already flying entities.
+        int existing = alive.Count;
+        if (_sourcePriority)
+        {
+            EmitProjectiles(before, fighters, incoming, alive, false, ref nextProjectileId, sourcePass: true);
+            for (int i = existing; i < alive.Count; i++)
+                definitions.Add(ResolveProjectile(alive[i]));
+        }
+
+        // ② 每枚实体每帧至多响应一次。反射后的归属和朝向立即参与后续判定。
         var destroyed = new bool[alive.Count];
         var redirected = new HashSet<int>();
-        bool InteractionLive(int index) => !frozenInteractionEntities.Contains(alive[index].ProjectileId) &&
+        bool InteractionLive(int index) => index < existing && !frozenInteractionEntities.Contains(alive[index].ProjectileId) &&
+            pausedLegacyEntities?.Contains(alive[index].ProjectileId) != true &&
             HasInteractionHitbox(alive[index], definitions[index]);
         bool canReflect = resolveFighterContacts && fighters[0].Health > 0 && fighters[1].Health > 0;
         if (canReflect && (fighters[0].ReflectionHelper is not null || fighters[1].ReflectionHelper is not null))
@@ -3774,7 +3811,8 @@ public sealed partial class BattleSimulation
                         ProjectileInteractionProfile? policy = definition.Interaction;
                         if (destroyed[index] || redirected.Contains(entity.ProjectileId) ||
                             entity.OwnerFighterId == source || policy is null ||
-                            response.ProjectileResponse == ProjectileResponse.Reflect && !policy.Reflectable ||
+                            response.ProjectileResponse == ProjectileResponse.Reflect &&
+                                (!policy.Reflectable || entity.ReflectionCount >= (policy.MaxReflections ?? ProjectileDefinition.MaxLifetimeFrames)) ||
                             response.ProjectileResponse == ProjectileResponse.Destroy && !policy.DestructibleByStrikes ||
                             !InteractionLive(index)) continue;
                         var contact = MoveReversalResolver.DetectProjectile(actor, [response],
@@ -3787,18 +3825,27 @@ public sealed partial class BattleSimulation
                         {
                             long? payload = entity.DynamicDamagePayload;
                             bool counter = entity.DynamicCounterHit;
+                            bool unscaled = entity.IsUnscaledEntitySample;
                             int origin = entity.DefinitionOwner;
-                            if (payload is null && definition.Timeline?.HitSpans.FirstOrDefault(s => s.DynamicDamage is not null)
+                            if (payload is null && definition.Timeline?.HitAt(definition.LifetimeFrames - entity.RemainingLifetime)
                                 ?.DynamicDamage is { } dynamic)
                             {
-                                payload = _roster.Fighter(origin).DamageRules!.EvaluatePayload(dynamic, before.Fighter(origin).DamageScript);
-                                counter = before.Fighter(origin).DamageScript.CounterAge > 0;
+                                var rules = _roster.Fighter(origin).DamageRules!;
+                                var script = before.Fighter(origin).DamageScript;
+                                // Entity HitDefs floor after BOTH source factors. Preserve the old wire
+                                // format where no fractional factor can change the rounding order.
+                                unscaled = before.StateVersion >= 30 && !definition.Timeline.LatchesDynamicDamageAtSpawn &&
+                                    (rules.BaseScale.Denominator != 1 || rules.AttackMultiplier.Denominator != 1);
+                                payload = unscaled ? DynamicDamageRules.SampleEntity(dynamic, script)
+                                    : rules.EvaluatePayload(dynamic, script);
+                                counter = script.CounterAge > 0;
                             }
                             alive[index] = entity with { OwnerFighterId = source, DefinitionOwnerFighterId = origin,
                                 VelocityX = -entity.VelocityX, SpawnFacing = entity.SpawnFacing is { } facing
                                     ? facing == Facing.Left ? Facing.Right : Facing.Left : null,
                                 ReflectionCount = checked(entity.ReflectionCount + 1),
-                                DynamicDamagePayload = payload, DynamicCounterHit = counter,
+                                ReflectionDamageUnits = response.ReflectionDamageUnits,
+                                DynamicDamagePayload = payload, DynamicCounterHit = counter, IsUnscaledEntitySample = unscaled,
                                 EntityHitstopRemainingFrames = response.TargetHitstop };
                         }
                         ApplyRemoteHitstop(fighters, source, response.SourceHitstop);
@@ -3821,44 +3868,53 @@ public sealed partial class BattleSimulation
                     }
             }
         }
-        for (int i = 0; i < alive.Count; i++)
+        if (_sourcePriority)
+            TradeSourceProjectiles(alive, definitions, destroyed, frozenInteractionEntities, events);
+        else
         {
-            for (int j = i + 1; j < alive.Count; j++)
+            for (int i = 0; i < alive.Count; i++)
             {
-                if (destroyed[i] || destroyed[j])
-                    continue;
-                if (alive[i].OwnerFighterId == alive[j].OwnerFighterId)
-                    continue;
-                if (!ClashEligible(definitions[i]) || !ClashEligible(definitions[j]))
-                    continue;
-                if (definitions[i].Interaction is not null && !InteractionLive(i) ||
-                    definitions[j].Interaction is not null && !InteractionLive(j))
-                    continue;
+                for (int j = i + 1; j < alive.Count; j++)
+                {
+                    if (destroyed[i] || destroyed[j])
+                        continue;
+                    if (alive[i].OwnerFighterId == alive[j].OwnerFighterId)
+                        continue;
+                    if (!ClashEligible(definitions[i]) || !ClashEligible(definitions[j]))
+                        continue;
+                    // A newly authored box cannot collide with a spent, paused or absent legacy HitDef.
+                    // Keep the old endpoint-only pairing when neither side uses the new geometry.
+                    bool explicitBox = definitions[i].Interaction?.ClashHitbox is not null ||
+                        definitions[j].Interaction?.ClashHitbox is not null;
+                    if ((explicitBox || definitions[i].Interaction is not null) && !InteractionLive(i) ||
+                        (explicitBox || definitions[j].Interaction is not null) && !InteractionLive(j))
+                        continue;
 
-                if (!ClashBox(alive[i], definitions[i]).Overlaps(ClashBox(alive[j], definitions[j])))
-                    continue;
+                    if (!TryProjectileClash(alive[i], definitions[i], alive[j], definitions[j], explicitBox, redirected,
+                        out var anchorX, out var anchorY))
+                        continue;
 
-                int priorityI = definitions[i].Interaction?.Priority ?? 0;
-                int priorityJ = definitions[j].Interaction?.Priority ?? 0;
-                int hitsI = alive[i].RemainingClashHits ?? definitions[i].Interaction?.ClashHits ?? 1;
-                int hitsJ = alive[j].RemainingClashHits ?? definitions[j].Interaction?.ClashHits ?? 1;
-                if (priorityI <= priorityJ) hitsI--;
-                if (priorityJ <= priorityI) hitsJ--;
-                destroyed[i] = hitsI == 0;
-                destroyed[j] = hitsJ == 0;
-                if (!destroyed[i] && definitions[i].Interaction is not null)
-                    alive[i] = alive[i] with { RemainingClashHits = hitsI };
-                if (!destroyed[j] && definitions[j].Interaction is not null)
-                    alive[j] = alive[j] with { RemainingClashHits = hitsJ };
-                events.Add(new ProjectileEvent(
-                    BattleEventType.ProjectileClash,
-                    Math.Min(alive[i].OwnerFighterId, alive[j].OwnerFighterId),
-                    Math.Max(alive[i].OwnerFighterId, alive[j].OwnerFighterId),
-                    MoveId: null,
-                    Amount: 0,
-                    AnchorX: (alive[i].PositionX + alive[j].PositionX) / FixedPoint.FromInt(2),
-                    AnchorY: (alive[i].PositionY + alive[j].PositionY) / FixedPoint.FromInt(2),
-                    ProjectileId: alive[i].ProjectileId, OtherProjectileId: alive[j].ProjectileId));
+                    int priorityI = definitions[i].Interaction?.Priority ?? 0;
+                    int priorityJ = definitions[j].Interaction?.Priority ?? 0;
+                    int hitsI = alive[i].RemainingClashHits ?? definitions[i].Interaction?.ClashHits ?? 1;
+                    int hitsJ = alive[j].RemainingClashHits ?? definitions[j].Interaction?.ClashHits ?? 1;
+                    if (priorityI <= priorityJ) hitsI--;
+                    if (priorityJ <= priorityI) hitsJ--;
+                    destroyed[i] = hitsI == 0;
+                    destroyed[j] = hitsJ == 0;
+                    if (!destroyed[i] && definitions[i].Interaction is not null)
+                        alive[i] = alive[i] with { RemainingClashHits = hitsI };
+                    if (!destroyed[j] && definitions[j].Interaction is not null)
+                        alive[j] = alive[j] with { RemainingClashHits = hitsJ };
+                    events.Add(new ProjectileEvent(
+                        BattleEventType.ProjectileClash,
+                        Math.Min(alive[i].OwnerFighterId, alive[j].OwnerFighterId),
+                        Math.Max(alive[i].OwnerFighterId, alive[j].OwnerFighterId),
+                        MoveId: null,
+                        Amount: 0,
+                        AnchorX: anchorX, AnchorY: anchorY,
+                        ProjectileId: alive[i].ProjectileId, OtherProjectileId: alive[j].ProjectileId));
+                }
             }
         }
 
@@ -3956,6 +4012,8 @@ public sealed partial class BattleSimulation
 
             ProjectileDefinition definition = definitions[i];
             ProjectileHitSpan? span = definition.Timeline?.HitAt(definition.LifetimeFrames - projectile.RemainingLifetime);
+            if (i >= existing)
+                span = definition.Timeline!.HitSpans[0];
             // The source controller reads the reaction before this tick's landing transition.
             if (definition.Timeline is { } timeline && (projectile.HasContact || span is null ||
                 (timeline.RespectsAirFollowupRestriction &&
@@ -3991,14 +4049,61 @@ public sealed partial class BattleSimulation
                     SpawnReturn(fighters[seat], helper, survivors, ref nextProjectileId);
 
         int spawnedStart = survivors.Count;
+        EmitProjectiles(before, fighters, incoming, survivors, canReflect, ref nextProjectileId, sourcePass: false);
+
+        // ④b Opt-in native spawn-tick contact: State 1070's Projectile is hit-checked on the
+        // same tick it is created (and already advanced by its velocity).
+        for (int i = spawnedStart; i < survivors.Count; i++)
+        {
+            ProjectileState projectile = survivors[i];
+            ProjectileDefinition definition = ResolveProjectile(projectile);
+            ProjectileTimeline? timeline = definition.Timeline;
+            if (timeline is null || !timeline.ContactOnSpawnFrame)
+                continue;
+            int target = 1 - projectile.OwnerFighterId;
+            if (projectile.Reversed || projectile.EntityHitstopRemainingFrames > 0 ||
+                alreadyHit[target] || candidates[target].ProtectsAgainstStrike(fighters[target], _roster.UsePlayerRecoveryRules) ||
+                IsMoveInvulnerable(_roster.Fighter(target), fighters[target], HitImmunity.Projectile))
+                continue;
+            if (timeline.RespectsAirFollowupRestriction &&
+                before.Fighter(target).LaunchReaction?.RestrictsAirFollowupFrom(projectile.OwnerFighterId) == true)
+                continue;
+
+            ProjectileHitSpan span = timeline.HitSpans[0];
+            FixedRect box = EntityHitbox(projectile, span);
+            FighterState defender = waveInputs![target];
+            if (!SpanAllowsTarget(projectile, span, waveInputs[projectile.OwnerFighterId], defender) ||
+                !HitDetection.CanHitTarget(span.Hit, defender, _roster.UsePlayerRecoveryRules) ||
+                !FighterBoxes.GetHurtboxes(defender, _roster.Fighter(target)).Any(
+                    span.ContactOnEdge ? box.IntersectsOrTouches : box.Overlaps))
+                continue;
+
+            alreadyHit[target] = true;
+            ApplyProjectileHit(fighters, projectile, definition, candidates[target].BackHeld, candidates[target].DownHeld,
+                events, span, waveInputs,hitDefense.For(target));
+            survivors[i] = projectile with { HasContact = true };
+        }
+
+        return new ProjectileStep(survivors, events, nextProjectileId);
+    }
+
+    private void EmitProjectiles(BattleState before, FighterState[] fighters,
+        IReadOnlyList<ProjectileState> incoming, List<ProjectileState> survivors,
+        bool canReflect, ref int nextProjectileId, bool sourcePass)
+    {
+        int spawnedStart = survivors.Count;
         for (int i = 0; i < fighters.Length; i++)
         {
             FighterState fighter = fighters[i];
-            if (fighter.LogicState != FighterLogicState.Active || fighter.MoveId is null)
+            if (fighter.LogicState is not (FighterLogicState.Active or FighterLogicState.Recovery) ||
+                fighter.MoveId is null)
                 continue;
 
             MoveDefinition? move = _roster.Fighter(i).FindMoveById(fighter.MoveId);
             if (move is null || move.Projectiles.Count == 0)
+                continue;
+            if (fighter.LogicState == FighterLogicState.Recovery &&
+                !move.Projectiles.Any(p => p.SpawnWhenEmpty == ProjectileSpawnGate.SameIdUntilExit))
                 continue;
 
             int elapsed = move.ActiveFrames - fighter.PhaseRemainingFrames;
@@ -4021,9 +4126,18 @@ public sealed partial class BattleSimulation
             for (int k = 0; k < move.Projectiles.Count; k++)
             {
                 ProjectileDefinition definition = move.Projectiles[k];
-                if (elapsed != definition.SpawnAtActiveFrame)
+                if (definition.SourcePriorityPoints.HasValue != sourcePass)
                     continue;
-                if ((mask & (1 << k)) != 0)
+                bool repeat = definition.SpawnWhenEmpty == ProjectileSpawnGate.SameIdUntilExit;
+                if (repeat ? fighter.MoveElapsedFrames < move.StartupFrames + definition.SpawnAtActiveFrame
+                           : fighter.LogicState != FighterLogicState.Active || elapsed != definition.SpawnAtActiveFrame)
+                    continue;
+                if (!repeat && (mask & (1 << k)) != 0)
+                    continue;
+                // During a personal hitstop the old projectile can expire while
+                // its controller's clock stands still. Do not retry on that tick.
+                if (definition.SpawnWhenEmpty.HasValue && before.Fighter(i).MoveStartedFrame == fighter.MoveStartedFrame &&
+                    before.Fighter(i).MoveElapsedFrames == fighter.MoveElapsedFrames)
                     continue;
 
                 // 无论是否因数量上限被拒绝，都要标记「本次发动已经处理过这一条」——
@@ -4040,6 +4154,10 @@ public sealed partial class BattleSimulation
                 }
                 mask |= 1 << k;
 
+                if (definition.SpawnWhenEmpty is { } gate &&
+                    (Occupied(incoming, 0, i, gate, definition) ||
+                     Occupied(survivors, spawnedStart, i, gate, definition)))
+                    continue;
                 if (CountAlive(survivors, i, definition.ProjectileTypeId) >= definition.MaxAlive)
                     continue;
 
@@ -4095,7 +4213,7 @@ public sealed partial class BattleSimulation
                     VelocityX: velocityX,
                     VelocityY: definition.SpeedY,
                     RemainingLifetime: definition.LifetimeFrames,
-                    SpawnFacing: usesTimeline || _hasReflection
+                    SpawnFacing: usesTimeline || _hasReflection || definition.Interaction?.ClashHitbox != null
                         ? fighter.Facing : null,
                     DynamicDamagePayload: dynamicPayload,
                     DynamicCounterHit: dynamicCounter));
@@ -4103,41 +4221,24 @@ public sealed partial class BattleSimulation
 
             fighters[i] = fighter with { ProjectileSpawnMask = mask };
         }
+    }
 
-        // ④b Opt-in native spawn-tick contact: State 1070's Projectile is hit-checked on the
-        // same tick it is created (and already advanced by its velocity).
-        for (int i = spawnedStart; i < survivors.Count; i++)
+    // Read frame-start ownership, plus already executed root controllers in
+    // source order. Old entities are never counted a second time as survivors.
+    // Reflection changes the owner but the source definition supplies projid.
+    private bool Occupied(IReadOnlyList<ProjectileState> entities, int start, int owner,
+        ProjectileSpawnGate gate, ProjectileDefinition firing)
+    {
+        for (int i = start; i < entities.Count; i++)
         {
-            ProjectileState projectile = survivors[i];
-            ProjectileDefinition definition = ResolveProjectile(projectile);
-            ProjectileTimeline? timeline = definition.Timeline;
-            if (timeline is null || !timeline.ContactOnSpawnFrame)
-                continue;
-            int target = 1 - projectile.OwnerFighterId;
-            if (projectile.Reversed || projectile.EntityHitstopRemainingFrames > 0 ||
-                alreadyHit[target] || candidates[target].ProtectsAgainstStrike(fighters[target], _roster.UsePlayerRecoveryRules) ||
-                IsMoveInvulnerable(_roster.Fighter(target), fighters[target], HitImmunity.Projectile))
-                continue;
-            if (timeline.RespectsAirFollowupRestriction &&
-                before.Fighter(target).LaunchReaction?.RestrictsAirFollowupFrom(projectile.OwnerFighterId) == true)
-                continue;
-
-            ProjectileHitSpan span = timeline.HitSpans[0];
-            FixedRect box = EntityHitbox(projectile, span);
-            FighterState defender = waveInputs![target];
-            if (!SpanAllowsTarget(projectile, span, waveInputs[projectile.OwnerFighterId], defender) ||
-                !HitDetection.CanHitTarget(span.Hit, defender, _roster.UsePlayerRecoveryRules) ||
-                !FighterBoxes.GetHurtboxes(defender, _roster.Fighter(target)).Any(
-                    span.ContactOnEdge ? box.IntersectsOrTouches : box.Overlaps))
-                continue;
-
-            alreadyHit[target] = true;
-            ApplyProjectileHit(fighters, projectile, definition, candidates[target].BackHeld, candidates[target].DownHeld,
-                events, span, waveInputs,hitDefense.For(target));
-            survivors[i] = projectile with { HasContact = true };
+            ProjectileState current = entities[i];
+            if (current.OwnerFighterId != owner) continue;
+            if (gate == ProjectileSpawnGate.Owner) return true;
+            int? id = ResolveProjectile(current).SourceProjectileId;
+            // An untagged legacy or foreign return cannot prove absence.
+            if (!id.HasValue || id == firing.SourceProjectileId) return true;
         }
-
-        return new ProjectileStep(survivors, events, nextProjectileId);
+        return false;
     }
 
     /// <summary>场上属于该发射者的实体数量（原版 `NumProj` / CMD `!NumProj` 的求值相位）。</summary>
@@ -4208,8 +4309,11 @@ public sealed partial class BattleSimulation
             if (span is null)
                 return new FixedRect(projectile.PositionX, projectile.PositionX + FixedPoint.One,
                     projectile.PositionY, projectile.PositionY + FixedPoint.One);
-            return EntityHitbox(projectile, span.ClashHitbox ?? span.LocalHitbox);
+            return EntityHitbox(projectile, span.ClashHitbox ?? definition.Interaction?.ClashHitbox ?? span.LocalHitbox);
         }
+        if (definition.Interaction?.ClashHitbox is { } box)
+            return box.ToWorld(projectile.PositionX, projectile.PositionY,
+                projectile.SpawnFacing ?? (projectile.VelocityX < FixedPoint.Zero ? Facing.Left : Facing.Right));
         return ProjectileBox(projectile, definition);
     }
 
@@ -4348,8 +4452,11 @@ public sealed partial class BattleSimulation
             if (projectile.DynamicDamagePayload is { } latched)
             {
                 counterHit = projectile.DynamicCounterHit;
-                damage = rules.ApplyPayload(latched, _roster.Fighter(target).DamageRules,
-                    HasHitMoveType(waveInputs![target].LogicState),sourceHitDefense);
+                var defenderRules = _roster.Fighter(target).DamageRules;
+                bool inReaction = HasHitMoveType(waveInputs![target].LogicState);
+                damage = projectile.IsUnscaledEntitySample
+                    ? rules.ApplyEntitySample(checked((int)latched), defenderRules, inReaction, sourceHitDefense)
+                    : rules.ApplyPayload(latched, defenderRules, inReaction, sourceHitDefense);
             }
             else
             {
@@ -4362,7 +4469,8 @@ public sealed partial class BattleSimulation
         if(span?.DynamicDamage is null)damage=DynamicDamageRules.ApplyFixedHitDefDefense(damage,sourceHitDefense);
         // 反射保留原始脚本定义，最终输出倍率取命中时的实际归属。
         var (healthAfter, appliedDamage) = _roster.SettleAttackDamage(
-            projectile.OwnerFighterId, target, defender.Health, bonus?.ApplyDamage(damage) ?? damage);
+            projectile.OwnerFighterId, target, defender.Health, bonus?.ApplyDamage(damage) ?? damage,
+            projectile.ReflectionDamageUnits);
         if (projectile.IsHelperReturn)
         {
             defender = defender with { PendingReturn = new PendingReturnDamage(projectile.OwnerFighterId,

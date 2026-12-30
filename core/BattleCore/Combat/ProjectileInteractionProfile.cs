@@ -38,12 +38,18 @@ public sealed record ProjectileInteractionProfile
 {
     public ProjectileInteractionProfile(bool reflectable = false, bool destructibleByStrikes = false,
         bool clashesWithProjectiles = true, int clashHits = 1, int priority = 0,
-        bool freezeDuringSuperPause = false)
+        bool freezeDuringSuperPause = false, FixedRect? clashHitbox = null, int? maxReflections = null)
     {
         if (clashHits is < 1 or > 64)
             throw new ArgumentOutOfRangeException(nameof(clashHits));
         if (priority is < 0 or > 64)
             throw new ArgumentOutOfRangeException(nameof(priority));
+        if (maxReflections.HasValue && (!reflectable || maxReflections is < 1 or > ProjectileDefinition.MaxLifetimeFrames))
+            throw new ArgumentOutOfRangeException(nameof(maxReflections),
+                "Only reflectable shots can specify a limit of 1..1200.");
+        if (clashHitbox is { } local)
+            ClashHitbox = GroundHurtboxes.CopyLocalBoxes([local], nameof(clashHitbox))[0];
+        MaxReflections = maxReflections;
         Reflectable = reflectable;
         DestructibleByStrikes = destructibleByStrikes;
         ClashesWithProjectiles = clashesWithProjectiles;
@@ -58,6 +64,14 @@ public sealed record ProjectileInteractionProfile
     public int ClashHits { get; }
     public int Priority { get; }
     public bool FreezeDuringSuperPause { get; }
+
+    /// <summary>Facing-relative interaction box. An active span can override it. Never used to hit a fighter.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FixedRect? ClashHitbox { get; }
+
+    /// <summary>Optional lifetime ownership-transfer limit. Reaching it leaves the shot in flight.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? MaxReflections { get; }
 }
 
 public enum ProjectileResponse { LegacyReversal, Destroy, Reflect }
