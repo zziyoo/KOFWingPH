@@ -1,0 +1,283 @@
+{
+  "replaySha256": {
+    "60": "6eb7372a1065b7800d82d4be86efd31a08d99fb317f799e116758880e1042617",
+    "165": "f33a9a97f6ed57508061db4e566976c6674d7e0c274dc28a77c99bd67c5cc666"
+  },
+  "traceGzipSha256": {
+    "60": "86141e7b7239a92482915b08bfb7a0292e4f1dfe9ad9fb5e712ed1a12a8fa901",
+    "165": "2b3a0de811051a252d6ff46cc7133b5157af695caed2de7a3a7625a8dee9d1bf"
+  },
+  "matchedRelativeInputsAndPoses": 2457,
+  "commonDrawsPerRun": {
+    "60": 2761,
+    "165": 7593
+  },
+  "results": {
+    "60": {
+      "left": {
+        "first": 140,
+        "last": 291,
+        "atLimit": 236,
+        "draws": 152,
+        "sameTickCameraMoves": 0,
+        "contact": 246,
+        "travelPx": 300.2469077917966,
+        "maxStepPx": 7.596675258897497,
+        "maxStepChangePx": 2.525029077917961,
+        "reversals": 0,
+        "contactToEndDriftPx": 0.0
+      },
+      "right": {
+        "first": 450,
+        "last": 617,
+        "atLimit": 563,
+        "draws": 168,
+        "sameTickCameraMoves": 0,
+        "contact": 595,
+        "travelPx": 300.2469077917968,
+        "maxStepPx": 9.168774928774928,
+        "maxStepChangePx": 2.8651670962782383,
+        "reversals": 0,
+        "contactToEndDriftPx": 0.0
+      },
+      "ko": [
+        {
+          "round": 1,
+          "zeroHp": 1556,
+          "end": 1592,
+          "outroDraws": 36,
+          "drawsAtEnd": 163,
+          "driftPx": 0.0
+        },
+        {
+          "round": 2,
+          "zeroHp": 851,
+          "end": 887,
+          "outroDraws": 36,
+          "drawsAtEnd": 145,
+          "driftPx": 0.0
+        }
+      ],
+      "minFighterOriginMarginPx": 109.98056,
+      "maxCanvasVsLensPx": 9.261520001294557e-05,
+      "maxGroundErrorPx": 5.99999999622014e-05,
+      "follow": {
+        "maxResidualPx": 0.005329374402643988,
+        "samples": 605,
+        "unclampedSamples": 232,
+        "maxUnclampedMidpointErrorPx": 18.399864999999977
+      }
+    },
+    "165": {
+      "left": {
+        "first": 139,
+        "last": 290,
+        "atLimit": 235,
+        "draws": 418,
+        "sameTickCameraMoves": 134,
+        "contact": 245,
+        "travelPx": 300.2469077917966,
+        "maxStepPx": 3.2685005200560697,
+        "maxStepChangePx": 0.9730790033012207,
+        "reversals": 0,
+        "contactToEndDriftPx": 0.0
+      },
+      "right": {
+        "first": 449,
+        "last": 616,
+        "atLimit": 562,
+        "draws": 462,
+        "sameTickCameraMoves": 93,
+        "contact": 594,
+        "travelPx": 300.24690779179684,
+        "maxStepPx": 3.3341299687966415,
+        "maxStepChangePx": 0.440336091891675,
+        "reversals": 0,
+        "contactToEndDriftPx": 0.0
+      },
+      "ko": [
+        {
+          "round": 1,
+          "zeroHp": 1555,
+          "end": 1591,
+          "outroDraws": 99,
+          "drawsAtEnd": 446,
+          "driftPx": 0.0
+        },
+        {
+          "round": 2,
+          "zeroHp": 850,
+          "end": 886,
+          "outroDraws": 99,
+          "drawsAtEnd": 397,
+          "driftPx": 0.0
+        }
+      ],
+      "minFighterOriginMarginPx": 109.98056,
+      "maxCanvasVsLensPx": 9.261520001294557e-05,
+      "maxGroundErrorPx": 5.99999999622014e-05,
+      "follow": {
+        "maxResidualPx": 0.005387037479846025,
+        "samples": 1665,
+        "unclampedSamples": 638,
+        "maxUnclampedMidpointErrorPx": 21.04995000000008
+      }
+    }
+  },
+  "midpointOffsetPx60": {
+    "32": -4.999999998744897e-05,
+    "174": -15.217219999999998,
+    "180": -1.3450249999999642,
+    "186": -0.1189200000000028,
+    "191": -0.01576000000000022,
+    "291": -2.0000000063191692e-05,
+    "536": 18.399369999999976,
+    "595": 478.44335
+  },
+  "runs": {
+    "matrix/forward_plus/wing-twin-dragon-tower": {
+      "renderSamples": 2763,
+      "subviewport": [
+        0,
+        0
+      ],
+      "maxProjectionErrorPx": 0.0,
+      "cameraCsvSha256": "4c46e4ed92a0bf358a50fa9222a6cb8d7c4c1103433042cdc66278b37fd70de9"
+    },
+    "matrix/forward_plus/stage3d-alley": {
+      "renderSamples": 2763,
+      "subviewport": [
+        1280,
+        720
+      ],
+      "maxProjectionErrorPx": 0.0002516544,
+      "cameraCsvSha256": "1d57b01b857358670e8edb86e7ed9adabc9b45b2fe2fec8309105b0ee18dd8b5"
+    },
+    "matrix/forward_plus/stage3d-forest": {
+      "renderSamples": 2763,
+      "subviewport": [
+        1280,
+        720
+      ],
+      "maxProjectionErrorPx": 0.0002516544,
+      "cameraCsvSha256": "fd1d8325e3d0e4c871b50fded41f72b665bbac6e928f0c97329fc9e809c00dee"
+    },
+    "matrix/forward_plus/stage3d-third-heights": {
+      "renderSamples": 2763,
+      "subviewport": [
+        1280,
+        720
+      ],
+      "maxProjectionErrorPx": 0.00013647876,
+      "cameraCsvSha256": "18a0d84147a4207589d63c805330a70e835f89c8e548ce2949f48e5a3d9ef640"
+    },
+    "low/forward_plus/stage3d-alley": {
+      "renderSamples": 2763,
+      "subviewport": [
+        800,
+        450
+      ],
+      "maxProjectionErrorPx": 0.00013647876,
+      "cameraCsvSha256": "75a61d787b7120e18b7d48aba7ec4fe1b88a17568953a1e7d945fed523d63c0b"
+    },
+    "low/forward_plus/stage3d-forest": {
+      "renderSamples": 2763,
+      "subviewport": [
+        800,
+        450
+      ],
+      "maxProjectionErrorPx": 0.0002516544,
+      "cameraCsvSha256": "3caa154f9188f9333b51f6382dcc43b13d3a5130db45bd61296f162f5e0f4c0b"
+    },
+    "low/forward_plus/stage3d-third-heights": {
+      "renderSamples": 2763,
+      "subviewport": [
+        800,
+        450
+      ],
+      "maxProjectionErrorPx": 0.00013647876,
+      "cameraCsvSha256": "f394ba825718d675ab11e51a3750fa18a1192c03debf358b95ec120e918f22de"
+    },
+    "fast/forward_plus/stage3d-alley": {
+      "renderSamples": 7593,
+      "subviewport": [
+        1280,
+        720
+      ],
+      "maxProjectionErrorPx": 0.0002516544,
+      "cameraCsvSha256": "f6cd0b1bfdb0e01e050f8bfd7a4c44bf21dd05638701ed0ed85d21c72824621a"
+    },
+    "matrix/gl_compatibility/wing-twin-dragon-tower": {
+      "renderSamples": 2763,
+      "subviewport": [
+        0,
+        0
+      ],
+      "maxProjectionErrorPx": 0.0,
+      "cameraCsvSha256": "4c46e4ed92a0bf358a50fa9222a6cb8d7c4c1103433042cdc66278b37fd70de9"
+    },
+    "matrix/gl_compatibility/stage3d-alley": {
+      "renderSamples": 2763,
+      "subviewport": [
+        1280,
+        720
+      ],
+      "maxProjectionErrorPx": 0.0002516544,
+      "cameraCsvSha256": "1d57b01b857358670e8edb86e7ed9adabc9b45b2fe2fec8309105b0ee18dd8b5"
+    },
+    "matrix/gl_compatibility/stage3d-forest": {
+      "renderSamples": 2763,
+      "subviewport": [
+        1280,
+        720
+      ],
+      "maxProjectionErrorPx": 0.0002516544,
+      "cameraCsvSha256": "fd1d8325e3d0e4c871b50fded41f72b665bbac6e928f0c97329fc9e809c00dee"
+    },
+    "matrix/gl_compatibility/stage3d-third-heights": {
+      "renderSamples": 2763,
+      "subviewport": [
+        1280,
+        720
+      ],
+      "maxProjectionErrorPx": 0.00013647876,
+      "cameraCsvSha256": "18a0d84147a4207589d63c805330a70e835f89c8e548ce2949f48e5a3d9ef640"
+    },
+    "low/gl_compatibility/stage3d-alley": {
+      "renderSamples": 2763,
+      "subviewport": [
+        800,
+        450
+      ],
+      "maxProjectionErrorPx": 0.00013647876,
+      "cameraCsvSha256": "75a61d787b7120e18b7d48aba7ec4fe1b88a17568953a1e7d945fed523d63c0b"
+    },
+    "low/gl_compatibility/stage3d-forest": {
+      "renderSamples": 2763,
+      "subviewport": [
+        800,
+        450
+      ],
+      "maxProjectionErrorPx": 0.0002516544,
+      "cameraCsvSha256": "3caa154f9188f9333b51f6382dcc43b13d3a5130db45bd61296f162f5e0f4c0b"
+    },
+    "low/gl_compatibility/stage3d-third-heights": {
+      "renderSamples": 2763,
+      "subviewport": [
+        800,
+        450
+      ],
+      "maxProjectionErrorPx": 0.00013647876,
+      "cameraCsvSha256": "f394ba825718d675ab11e51a3750fa18a1192c03debf358b95ec120e918f22de"
+    },
+    "fast/gl_compatibility/stage3d-alley": {
+      "renderSamples": 7593,
+      "subviewport": [
+        1280,
+        720
+      ],
+      "maxProjectionErrorPx": 0.0002516544,
+      "cameraCsvSha256": "f6cd0b1bfdb0e01e050f8bfd7a4c44bf21dd05638701ed0ed85d21c72824621a"
+    }
+  }
+}

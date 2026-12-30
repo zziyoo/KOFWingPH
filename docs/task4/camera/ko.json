@@ -1,0 +1,65 @@
+{
+  "runs": {
+    "vk-alley-realtime": "4ff386a47e9513a3a346340ad81b9118f835034332af81bbfeb0a1df0889f3c4",
+    "vk-alley-slow": "4e0e8bbc9d90b108394a485e2c50e90dfea827a9992ffaceb10de22a9b1e8ce8",
+    "vk-forest-realtime": "4ff386a47e9513a3a346340ad81b9118f835034332af81bbfeb0a1df0889f3c4",
+    "vk-forest-slow": "4e0e8bbc9d90b108394a485e2c50e90dfea827a9992ffaceb10de22a9b1e8ce8",
+    "gl-alley-realtime": "4ff386a47e9513a3a346340ad81b9118f835034332af81bbfeb0a1df0889f3c4",
+    "gl-alley-slow": "4e0e8bbc9d90b108394a485e2c50e90dfea827a9992ffaceb10de22a9b1e8ce8",
+    "gl-forest-realtime": "4ff386a47e9513a3a346340ad81b9118f835034332af81bbfeb0a1df0889f3c4",
+    "gl-forest-slow": "4e0e8bbc9d90b108394a485e2c50e90dfea827a9992ffaceb10de22a9b1e8ce8"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "zeroHpState": 44,
+      "endState": 72,
+      "samplesAfterHit": 191,
+      "terminalSamples": 163,
+      "center": [
+        161.58398,
+        55.4915
+      ],
+      "spanXY": [
+        0,
+        0
+      ]
+    },
+    {
+      "round": 2,
+      "zeroHpState": 44,
+      "endState": 72,
+      "samplesAfterHit": 115,
+      "terminalSamples": 87,
+      "center": [
+        161.58398,
+        55.4915
+      ],
+      "spanXY": [
+        0,
+        0
+      ]
+    }
+  ],
+  "samplesPerRun": 557,
+  "envelopeOnlyChanges": [
+    49,
+    50,
+    51,
+    52,
+    53,
+    59,
+    60,
+    61,
+    65,
+    49,
+    50,
+    51,
+    52,
+    53,
+    59,
+    60,
+    61,
+    65
+  ]
+}

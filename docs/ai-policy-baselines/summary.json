@@ -1,0 +1,994 @@
+{
+  "train": {
+    "modelSha256": "8080CDC55950C1C4BB248423A560C1E07A179390E3C41E7566389C11C8804D13",
+    "imitationSeeds": [
+      101,
+      102,
+      103,
+      104
+    ],
+    "teachers": {
+      "wins": 0,
+      "draws": 0,
+      "losses": 8,
+      "matches": 8,
+      "rounds": 20,
+      "frames": 6000,
+      "restoredFrames": 4800,
+      "restores": 20,
+      "dealt": 1460,
+      "taken": 5615,
+      "attackFrames": 86
+    },
+    "samples": 12000,
+    "attacks": 321,
+    "curve": [
+      {
+        "seed": 201,
+        "epsilon": 60,
+        "batch": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 8,
+          "frames": 2400,
+          "restoredFrames": 1920,
+          "restores": 8,
+          "dealt": 100,
+          "taken": 2540,
+          "attackFrames": 96
+        },
+        "reward": -4040,
+        "updates": 400
+      },
+      {
+        "seed": 202,
+        "epsilon": 50,
+        "batch": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 8,
+          "frames": 2400,
+          "restoredFrames": 1920,
+          "restores": 8,
+          "dealt": 0,
+          "taken": 3510,
+          "attackFrames": 48
+        },
+        "reward": -5110,
+        "updates": 400
+      },
+      {
+        "seed": 203,
+        "epsilon": 40,
+        "batch": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 8,
+          "frames": 2400,
+          "restoredFrames": 1920,
+          "restores": 8,
+          "dealt": 300,
+          "taken": 2250,
+          "attackFrames": 72
+        },
+        "reward": -3550,
+        "updates": 400
+      },
+      {
+        "seed": 204,
+        "epsilon": 30,
+        "batch": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 8,
+          "frames": 2400,
+          "restoredFrames": 1920,
+          "restores": 8,
+          "dealt": 280,
+          "taken": 1680,
+          "attackFrames": 68
+        },
+        "reward": -3000,
+        "updates": 400
+      },
+      {
+        "seed": 205,
+        "epsilon": 20,
+        "batch": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 8,
+          "frames": 2400,
+          "restoredFrames": 1920,
+          "restores": 8,
+          "dealt": 260,
+          "taken": 1660,
+          "attackFrames": 108
+        },
+        "reward": -3000,
+        "updates": 400
+      },
+      {
+        "seed": 206,
+        "epsilon": 10,
+        "batch": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 8,
+          "frames": 2400,
+          "restoredFrames": 1920,
+          "restores": 8,
+          "dealt": 0,
+          "taken": 1060,
+          "attackFrames": 48
+        },
+        "reward": -2660,
+        "updates": 400
+      }
+    ],
+    "nonNeutralBins": 45,
+    "nonzeroQ": 217
+  },
+  "evaluate": {
+    "modelSha256": "8080CDC55950C1C4BB248423A560C1E07A179390E3C41E7566389C11C8804D13",
+    "development": false,
+    "seeds": [
+      18001,
+      18002,
+      18003
+    ],
+    "teachers": {
+      "wins": 0,
+      "draws": 0,
+      "losses": 6,
+      "matches": 6,
+      "rounds": 12,
+      "frames": 3600,
+      "restoredFrames": 2880,
+      "restores": 12,
+      "dealt": 290,
+      "taken": 4310,
+      "attackFrames": 39
+    },
+    "majority": {
+      "samples": 7200,
+      "correct": 5696,
+      "nonNeutral": 2464,
+      "correctNonNeutral": 1593,
+      "teacherAttacks": 189,
+      "correctAttacks": 0,
+      "predictedAttacks": 0
+    },
+    "agreement": {
+      "samples": 7200,
+      "correct": 4823,
+      "nonNeutral": 2464,
+      "correctNonNeutral": 731,
+      "teacherAttacks": 189,
+      "correctAttacks": 126,
+      "predictedAttacks": 1492
+    },
+    "evaluations": [
+      {
+        "mode": "rules",
+        "total": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 12,
+          "matches": 12,
+          "rounds": 24,
+          "frames": 7200,
+          "restoredFrames": 5760,
+          "restores": 24,
+          "dealt": 580,
+          "taken": 8620,
+          "attackFrames": 78
+        },
+        "seats": [
+          {
+            "wins": 0,
+            "draws": 0,
+            "losses": 6,
+            "matches": 6,
+            "rounds": 12,
+            "frames": 3600,
+            "restoredFrames": 2880,
+            "restores": 12,
+            "dealt": 290,
+            "taken": 4310,
+            "attackFrames": 39
+          },
+          {
+            "wins": 0,
+            "draws": 0,
+            "losses": 6,
+            "matches": 6,
+            "rounds": 12,
+            "frames": 3600,
+            "restoredFrames": 2880,
+            "restores": 12,
+            "dealt": 290,
+            "taken": 4310,
+            "attackFrames": 39
+          }
+        ],
+        "unique": 12,
+        "duelsSha256": "DD8C4419C82E01BF1A5F467E527E70B63F386094C96CC561A5A0598594E2FA4C"
+      },
+      {
+        "mode": "untrained",
+        "total": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 12,
+          "matches": 12,
+          "rounds": 24,
+          "frames": 7200,
+          "restoredFrames": 5760,
+          "restores": 24,
+          "dealt": 0,
+          "taken": 11240,
+          "attackFrames": 0
+        },
+        "seats": [
+          {
+            "wins": 0,
+            "draws": 0,
+            "losses": 6,
+            "matches": 6,
+            "rounds": 12,
+            "frames": 3600,
+            "restoredFrames": 2880,
+            "restores": 12,
+            "dealt": 0,
+            "taken": 5620,
+            "attackFrames": 0
+          },
+          {
+            "wins": 0,
+            "draws": 0,
+            "losses": 6,
+            "matches": 6,
+            "rounds": 12,
+            "frames": 3600,
+            "restoredFrames": 2880,
+            "restores": 12,
+            "dealt": 0,
+            "taken": 5620,
+            "attackFrames": 0
+          }
+        ],
+        "unique": 12,
+        "duelsSha256": "48FBA42DFCE6B422CB75E291C5D347399FF806953CE09724C8EE7BFD52B6CD74"
+      },
+      {
+        "mode": "random",
+        "total": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 12,
+          "matches": 12,
+          "rounds": 24,
+          "frames": 7200,
+          "restoredFrames": 5760,
+          "restores": 24,
+          "dealt": 750,
+          "taken": 7980,
+          "attackFrames": 564
+        },
+        "seats": [
+          {
+            "wins": 0,
+            "draws": 0,
+            "losses": 6,
+            "matches": 6,
+            "rounds": 12,
+            "frames": 3600,
+            "restoredFrames": 2880,
+            "restores": 12,
+            "dealt": 375,
+            "taken": 3990,
+            "attackFrames": 282
+          },
+          {
+            "wins": 0,
+            "draws": 0,
+            "losses": 6,
+            "matches": 6,
+            "rounds": 12,
+            "frames": 3600,
+            "restoredFrames": 2880,
+            "restores": 12,
+            "dealt": 375,
+            "taken": 3990,
+            "attackFrames": 282
+          }
+        ],
+        "unique": 12,
+        "duelsSha256": "C23550807CC3BEB089484E8C4B522644707D6A7C3C50676C39F092A486E8927C"
+      },
+      {
+        "mode": "majority",
+        "total": {
+          "wins": 0,
+          "draws": 12,
+          "losses": 0,
+          "matches": 12,
+          "rounds": 60,
+          "frames": 18000,
+          "restoredFrames": 14400,
+          "restores": 60,
+          "dealt": 0,
+          "taken": 0,
+          "attackFrames": 0
+        },
+        "seats": [
+          {
+            "wins": 0,
+            "draws": 6,
+            "losses": 0,
+            "matches": 6,
+            "rounds": 30,
+            "frames": 9000,
+            "restoredFrames": 7200,
+            "restores": 30,
+            "dealt": 0,
+            "taken": 0,
+            "attackFrames": 0
+          },
+          {
+            "wins": 0,
+            "draws": 6,
+            "losses": 0,
+            "matches": 6,
+            "rounds": 30,
+            "frames": 9000,
+            "restoredFrames": 7200,
+            "restores": 30,
+            "dealt": 0,
+            "taken": 0,
+            "attackFrames": 0
+          }
+        ],
+        "unique": 12,
+        "duelsSha256": "072BDBDE5B77ED1D74CB1EFCBCFAE7C472C0E7F25185E3FE0A9E599B05731B83"
+      },
+      {
+        "mode": "imitation",
+        "total": {
+          "wins": 12,
+          "draws": 0,
+          "losses": 0,
+          "matches": 12,
+          "rounds": 44,
+          "frames": 13200,
+          "restoredFrames": 10560,
+          "restores": 44,
+          "dealt": 1200,
+          "taken": 0,
+          "attackFrames": 748
+        },
+        "seats": [
+          {
+            "wins": 6,
+            "draws": 0,
+            "losses": 0,
+            "matches": 6,
+            "rounds": 22,
+            "frames": 6600,
+            "restoredFrames": 5280,
+            "restores": 22,
+            "dealt": 600,
+            "taken": 0,
+            "attackFrames": 374
+          },
+          {
+            "wins": 6,
+            "draws": 0,
+            "losses": 0,
+            "matches": 6,
+            "rounds": 22,
+            "frames": 6600,
+            "restoredFrames": 5280,
+            "restores": 22,
+            "dealt": 600,
+            "taken": 0,
+            "attackFrames": 374
+          }
+        ],
+        "unique": 12,
+        "duelsSha256": "2DD9632CB9541164C5D5FBF44F06E0A857DC6306851718012CBFF695F37FCDC4"
+      },
+      {
+        "mode": "reinforcement",
+        "total": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 12,
+          "matches": 12,
+          "rounds": 34,
+          "frames": 10200,
+          "restoredFrames": 8160,
+          "restores": 34,
+          "dealt": 1420,
+          "taken": 3510,
+          "attackFrames": 248
+        },
+        "seats": [
+          {
+            "wins": 0,
+            "draws": 0,
+            "losses": 6,
+            "matches": 6,
+            "rounds": 17,
+            "frames": 5100,
+            "restoredFrames": 4080,
+            "restores": 17,
+            "dealt": 710,
+            "taken": 1755,
+            "attackFrames": 124
+          },
+          {
+            "wins": 0,
+            "draws": 0,
+            "losses": 6,
+            "matches": 6,
+            "rounds": 17,
+            "frames": 5100,
+            "restoredFrames": 4080,
+            "restores": 17,
+            "dealt": 710,
+            "taken": 1755,
+            "attackFrames": 124
+          }
+        ],
+        "unique": 12,
+        "duelsSha256": "AB33723E72D595D32C292537DB59BD56B329EFD2A2B435442B4AB29E1F899E75"
+      },
+      {
+        "mode": "head-to-head",
+        "total": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "matches": 4,
+          "rounds": 8,
+          "frames": 2400,
+          "restoredFrames": 1920,
+          "restores": 8,
+          "dealt": 0,
+          "taken": 3200,
+          "attackFrames": 0
+        },
+        "seats": [
+          {
+            "wins": 0,
+            "draws": 0,
+            "losses": 2,
+            "matches": 2,
+            "rounds": 4,
+            "frames": 1200,
+            "restoredFrames": 960,
+            "restores": 4,
+            "dealt": 0,
+            "taken": 1600,
+            "attackFrames": 0
+          },
+          {
+            "wins": 0,
+            "draws": 0,
+            "losses": 2,
+            "matches": 2,
+            "rounds": 4,
+            "frames": 1200,
+            "restoredFrames": 960,
+            "restores": 4,
+            "dealt": 0,
+            "taken": 1600,
+            "attackFrames": 0
+          }
+        ],
+        "unique": 4,
+        "duelsSha256": "9FBCE5F0A3FEE9F642442FE54227486CE62A8A451C230B8F52549AA105E5932D"
+      }
+    ]
+  },
+  "duration": {
+    "modelSha256": "8080CDC55950C1C4BB248423A560C1E07A179390E3C41E7566389C11C8804D13",
+    "seed": 18001,
+    "pairs": [
+      {
+        "mode": "rules",
+        "fighter": "Kai",
+        "seat": 1,
+        "seconds": 5,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 600,
+          "restoredFrames": 480,
+          "restores": 2,
+          "dealt": 80,
+          "taken": 880,
+          "attackFrames": 8
+        },
+        "sha256": "D4FF81DE12DA28B9735BD66560B82E03A6E5CF0F4AF00DFD113E13429C542708"
+      },
+      {
+        "mode": "rules",
+        "fighter": "Kai",
+        "seat": 1,
+        "seconds": 15,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 1096,
+          "restoredFrames": 976,
+          "restores": 5,
+          "dealt": 80,
+          "taken": 2000,
+          "attackFrames": 14
+        },
+        "sha256": "08543A47816004D8695CA1E2D541814876E7F0ACA5332EAEC8F895D4C079D11C"
+      },
+      {
+        "mode": "rules",
+        "fighter": "Kai",
+        "seat": 2,
+        "seconds": 5,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 600,
+          "restoredFrames": 480,
+          "restores": 2,
+          "dealt": 80,
+          "taken": 880,
+          "attackFrames": 8
+        },
+        "sha256": "2BEA829DD80695DBF9C5FB7F84F47A97341E904833AE8989636E69C2585EE075"
+      },
+      {
+        "mode": "rules",
+        "fighter": "Kai",
+        "seat": 2,
+        "seconds": 15,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 1096,
+          "restoredFrames": 976,
+          "restores": 5,
+          "dealt": 80,
+          "taken": 2000,
+          "attackFrames": 14
+        },
+        "sha256": "45414E34273398F84090AEE6A9F1684C95CE880D711659201AE3F7545DF94A9B"
+      },
+      {
+        "mode": "rules",
+        "fighter": "Rei",
+        "seat": 1,
+        "seconds": 5,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 600,
+          "restoredFrames": 480,
+          "restores": 2,
+          "dealt": 0,
+          "taken": 695,
+          "attackFrames": 5
+        },
+        "sha256": "10D83EC786F351474CE89BD0F31DD30719E454326F2E9CA278D4E037C3D5A3AA"
+      },
+      {
+        "mode": "rules",
+        "fighter": "Rei",
+        "seat": 1,
+        "seconds": 15,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 1364,
+          "restoredFrames": 1244,
+          "restores": 6,
+          "dealt": 40,
+          "taken": 2000,
+          "attackFrames": 12
+        },
+        "sha256": "F58DF642A23F8A70724E741D13FBB3D13108A54B0FA95A5A0D7545881159903C"
+      },
+      {
+        "mode": "rules",
+        "fighter": "Rei",
+        "seat": 2,
+        "seconds": 5,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 600,
+          "restoredFrames": 480,
+          "restores": 2,
+          "dealt": 0,
+          "taken": 695,
+          "attackFrames": 5
+        },
+        "sha256": "0B7C0F546F468408438F0B543095AF16FECCB221E7CF59CBC78B601DB5A30F41"
+      },
+      {
+        "mode": "rules",
+        "fighter": "Rei",
+        "seat": 2,
+        "seconds": 15,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 1364,
+          "restoredFrames": 1244,
+          "restores": 6,
+          "dealt": 40,
+          "taken": 2000,
+          "attackFrames": 12
+        },
+        "sha256": "1F4896EA5ED711E820AE544038953D64A1A215D2827C91BEB225E3F921C17BD8"
+      },
+      {
+        "mode": "imitation",
+        "fighter": "Kai",
+        "seat": 1,
+        "seconds": 5,
+        "scores": {
+          "wins": 1,
+          "draws": 0,
+          "losses": 0,
+          "matches": 1,
+          "rounds": 5,
+          "frames": 1500,
+          "restoredFrames": 1200,
+          "restores": 5,
+          "dealt": 40,
+          "taken": 0,
+          "attackFrames": 85
+        },
+        "sha256": "68F0246975A1F1C2939DF0C4D59576E4BD5809CF420B8BEE3576713F4E4410E1"
+      },
+      {
+        "mode": "imitation",
+        "fighter": "Kai",
+        "seat": 1,
+        "seconds": 15,
+        "scores": {
+          "wins": 1,
+          "draws": 0,
+          "losses": 0,
+          "matches": 1,
+          "rounds": 5,
+          "frames": 4500,
+          "restoredFrames": 4200,
+          "restores": 15,
+          "dealt": 80,
+          "taken": 0,
+          "attackFrames": 250
+        },
+        "sha256": "5D9E4AD3E1E83907564E7E1AA36A73425C7E2A0B043030D30E67485869CBB018"
+      },
+      {
+        "mode": "imitation",
+        "fighter": "Kai",
+        "seat": 2,
+        "seconds": 5,
+        "scores": {
+          "wins": 1,
+          "draws": 0,
+          "losses": 0,
+          "matches": 1,
+          "rounds": 5,
+          "frames": 1500,
+          "restoredFrames": 1200,
+          "restores": 5,
+          "dealt": 40,
+          "taken": 0,
+          "attackFrames": 85
+        },
+        "sha256": "82A1AF84832EC8FBC511EC1F822BB35FB3088E1784A85BE501161FE0C1139353"
+      },
+      {
+        "mode": "imitation",
+        "fighter": "Kai",
+        "seat": 2,
+        "seconds": 15,
+        "scores": {
+          "wins": 1,
+          "draws": 0,
+          "losses": 0,
+          "matches": 1,
+          "rounds": 5,
+          "frames": 4500,
+          "restoredFrames": 4200,
+          "restores": 15,
+          "dealt": 80,
+          "taken": 0,
+          "attackFrames": 250
+        },
+        "sha256": "A1D10C66DE173797705F021D3D2E6D4112A1C142751B31951F2CAA99B8FBC882"
+      },
+      {
+        "mode": "imitation",
+        "fighter": "Rei",
+        "seat": 1,
+        "seconds": 5,
+        "scores": {
+          "wins": 1,
+          "draws": 0,
+          "losses": 0,
+          "matches": 1,
+          "rounds": 4,
+          "frames": 1200,
+          "restoredFrames": 960,
+          "restores": 4,
+          "dealt": 80,
+          "taken": 0,
+          "attackFrames": 68
+        },
+        "sha256": "BB598FE9825D3442FE8958FEE2EF2CB1D81AD4F287ACB2018BD247BC589A5205"
+      },
+      {
+        "mode": "imitation",
+        "fighter": "Rei",
+        "seat": 1,
+        "seconds": 15,
+        "scores": {
+          "wins": 1,
+          "draws": 0,
+          "losses": 0,
+          "matches": 1,
+          "rounds": 4,
+          "frames": 3600,
+          "restoredFrames": 3360,
+          "restores": 12,
+          "dealt": 120,
+          "taken": 0,
+          "attackFrames": 200
+        },
+        "sha256": "64F308FDCCE18F19F0679F6B6A8F40B8AD837CA5688E3DA77252DFABB43A6301"
+      },
+      {
+        "mode": "imitation",
+        "fighter": "Rei",
+        "seat": 2,
+        "seconds": 5,
+        "scores": {
+          "wins": 1,
+          "draws": 0,
+          "losses": 0,
+          "matches": 1,
+          "rounds": 4,
+          "frames": 1200,
+          "restoredFrames": 960,
+          "restores": 4,
+          "dealt": 80,
+          "taken": 0,
+          "attackFrames": 68
+        },
+        "sha256": "A9D5231F889AA34E3E49F8114DA4A8D7DB5A8D90A7FCC4936FDA249AB01EBDD2"
+      },
+      {
+        "mode": "imitation",
+        "fighter": "Rei",
+        "seat": 2,
+        "seconds": 15,
+        "scores": {
+          "wins": 1,
+          "draws": 0,
+          "losses": 0,
+          "matches": 1,
+          "rounds": 4,
+          "frames": 3600,
+          "restoredFrames": 3360,
+          "restores": 12,
+          "dealt": 120,
+          "taken": 0,
+          "attackFrames": 200
+        },
+        "sha256": "5F4F2A461BBCB4E78305A54717FA3263A6A211D01C95A76741FBF000A2A9AA7C"
+      },
+      {
+        "mode": "reinforcement",
+        "fighter": "Kai",
+        "seat": 1,
+        "seconds": 5,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 3,
+          "frames": 900,
+          "restoredFrames": 720,
+          "restores": 3,
+          "dealt": 200,
+          "taken": 400,
+          "attackFrames": 22
+        },
+        "sha256": "56B78D75AB69111FB60D59402F441AC3F26534A2AEF04A91791E8E877A4EFDFA"
+      },
+      {
+        "mode": "reinforcement",
+        "fighter": "Kai",
+        "seat": 1,
+        "seconds": 15,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 1800,
+          "restoredFrames": 1680,
+          "restores": 6,
+          "dealt": 1350,
+          "taken": 1440,
+          "attackFrames": 75
+        },
+        "sha256": "41678FABDA1082ED79B036846AD46C599EB39B4D402C2CE88D74B53CD9B30520"
+      },
+      {
+        "mode": "reinforcement",
+        "fighter": "Kai",
+        "seat": 2,
+        "seconds": 5,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 3,
+          "frames": 900,
+          "restoredFrames": 720,
+          "restores": 3,
+          "dealt": 200,
+          "taken": 400,
+          "attackFrames": 22
+        },
+        "sha256": "008F0FB76603CE9726AD19810C06C32C7187BC3831A2EC4B2C7F03C1273BC29D"
+      },
+      {
+        "mode": "reinforcement",
+        "fighter": "Kai",
+        "seat": 2,
+        "seconds": 15,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 1800,
+          "restoredFrames": 1680,
+          "restores": 6,
+          "dealt": 1350,
+          "taken": 1440,
+          "attackFrames": 75
+        },
+        "sha256": "BC242379D26E0CA97B74E782A9AA3269D3612B81A9848A9AC4FAE0CEECDE5A7D"
+      },
+      {
+        "mode": "reinforcement",
+        "fighter": "Rei",
+        "seat": 1,
+        "seconds": 5,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 600,
+          "restoredFrames": 480,
+          "restores": 2,
+          "dealt": 0,
+          "taken": 200,
+          "attackFrames": 13
+        },
+        "sha256": "EC34F4A32AD9A6B494153872E823908A694A7141847D1A8697DE3E02089E93DE"
+      },
+      {
+        "mode": "reinforcement",
+        "fighter": "Rei",
+        "seat": 1,
+        "seconds": 15,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 1633,
+          "restoredFrames": 1513,
+          "restores": 6,
+          "dealt": 40,
+          "taken": 2000,
+          "attackFrames": 65
+        },
+        "sha256": "69D74FDE514177507F1B2D00A95ACE000CBF42198CD79D5CC3FFFD1C0858D9AE"
+      },
+      {
+        "mode": "reinforcement",
+        "fighter": "Rei",
+        "seat": 2,
+        "seconds": 5,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 600,
+          "restoredFrames": 480,
+          "restores": 2,
+          "dealt": 0,
+          "taken": 200,
+          "attackFrames": 13
+        },
+        "sha256": "C0B4F7FF7A9932306E336B9D345EE1F97DDE6ABBADFC7E98A9A81E6C65F60394"
+      },
+      {
+        "mode": "reinforcement",
+        "fighter": "Rei",
+        "seat": 2,
+        "seconds": 15,
+        "scores": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 1,
+          "matches": 1,
+          "rounds": 2,
+          "frames": 1633,
+          "restoredFrames": 1513,
+          "restores": 6,
+          "dealt": 40,
+          "taken": 2000,
+          "attackFrames": 65
+        },
+        "sha256": "CAE9B97898B2FC37D6424409B684504D4B7879D0F9D18957096FA9D9533A8D9C"
+      }
+    ]
+  }
+}

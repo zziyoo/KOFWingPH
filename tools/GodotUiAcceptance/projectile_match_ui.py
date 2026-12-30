@@ -36,7 +36,7 @@ def fighter(fid, points):
     return base
 
 
-def record_keys(actor, reflect):
+def record_keys(actor, reflect, *, finish=None):
     taps = [(12, "Enter"), (40, "Enter"), (76, "J"), (97, "Comma"), (125, "F7"),
             (160, "Enter"), (2150, "F7"), (2180, "F7")]
     down, forward, punch, away, response, kick = (("Down", "Left", "Comma", "A", "I", "Slash")
@@ -44,7 +44,7 @@ def record_keys(actor, reflect):
     moves = [(22, "K"), (22, "Period"), (26, down, 2), (28, forward, 2), (29, punch), (32, away)]
     if reflect:
         moves.extend([(26, response), (56, "K"), (56, "Period")])
-    moves.extend((frame, kick, 2) for frame in range(77, 580, 14))
+    moves.extend(finish if finish is not None else ((frame, kick, 2) for frame in range(77, 580, 14)))
     return ["--ui-quit-frame=2240", *keys(taps), *keys(sorted(moves), "ui-logic-key")]
 
 
@@ -55,18 +55,19 @@ def play_keys():
     return ["--ui-quit-frame=1340", *keys(taps)]
 
 
-def run(engine, project, folder, flags, archive=None, reject=False):
+def run(engine, project, folder, flags, archive=None, reject=False, *, blur=False, preload=False):
     home = folder / "XDG_DATA_HOME/godot/app_userdata/NewKOF"
     home.mkdir(parents=True)
     settings = home / "settings.json"
-    settings.write_text('{"language":"en"}', encoding="utf8")
+    settings.write_text('{"language":"en","runBlurPercent":100,"hyperJumpBlurPercent":100}' if blur
+                        else '{"language":"en"}', encoding="utf8")
     initial = settings.read_bytes()
     library = home / "match_replays"
     if archive is not None:
         library.mkdir()
         (library / "test.nkmr").write_bytes(archive)
     cmd = [str(engine), "--headless", "--path", str(project), "--fixed-fps", "60",
-           "--log-file", str(folder / "engine.log"), "--", "--no-preload", "--ui-flow-audit",
+           "--log-file", str(folder / "engine.log"), "--", *([] if preload else ["--no-preload"]), "--ui-flow-audit",
            "--move-audit", "--local-match-audit", "--ui-menu-audit", *flags]
     env = dict(os.environ, **{key: str(folder / key) for key in
                             ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
@@ -94,13 +95,14 @@ def run(engine, project, folder, flags, archive=None, reject=False):
     return data, log, states
 
 
-def exercise(engine, project, folder, actor, reflect):
+def exercise(engine, project, folder, actor, reflect, *, cross_blur=None):
     points = [1, 1]
     if reflect:
         points[actor] = 3
     for seat, fid in enumerate(IDS[:2]):
         (project / f"data/{fid}.json").write_text(json.dumps(fighter(fid, points[seat])), encoding="utf8")
-    data, log, flow = run(engine, project, folder / "record", record_keys(actor, reflect))
+    data, log, flow = run(engine, project, folder / "record", record_keys(actor, reflect),
+                          blur=cross_blur == "on-to-off", preload=cross_blur is not None)
     assert not flow[120]["matchArmed"] and flow[150]["matchArmed"]
     assert flow[2100]["screen"] == "Results" and not flow[2100]["matchSaved"] and flow[2220]["matchSaved"]
     result = {k: flow[2100][k] for k in RESULT}
@@ -127,7 +129,8 @@ def exercise(engine, project, folder, actor, reflect):
         found = [line for line in log.splitlines() if line.startswith(f"[StrikeAudit] logic={frame} fighter={actor} ")
                  and f"mode=HitOnly group=0 segment={segment} status={status} groups={group} segments={mask}" in line]
         assert len(found) == 2, (frame, found)
-    playback, log, flow = run(engine, project, folder / "play", play_keys(), data)
+    playback, log, flow = run(engine, project, folder / "play", play_keys(), data,
+                              blur=cross_blur == "off-to-on", preload=cross_blur is not None)
     assert flow[150]["matchPaused"] and not flow[180]["matchPaused"]
     paused = log.split("frame=136 key=F3 up\n")[1].split("frame=175 key=F3 down\n")[0]
     assert [row[:2] for row in steps(paused)] == [(1, 44)]
@@ -148,6 +151,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--godot", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--cross-blur", choices=("off-to-on", "on-to-off"),
+                   help="Use normal preloading and opposite local blur settings for recording and playback.")
     args = p.parse_args()
     if not __debug__ or sys.platform != "linux":
         p.error("Use regular assertions and isolated Linux profiles.")
@@ -158,7 +163,8 @@ def main():
         builds = make_project(ROOT, project, fighter(IDS[0], 1))
         result = dict(builds=builds)
         for name, actor, reflect in (("first", 0, True), ("swapped", 1, True), ("equal", 0, False)):
-            result[name] = exercise(args.godot.resolve(), project, out / name, actor, reflect)
+            result[name] = exercise(args.godot.resolve(), project, out / name, actor, reflect,
+                                    cross_blur=args.cross_blur)
             (out / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf8")
             print(name, result[name], flush=True)
 

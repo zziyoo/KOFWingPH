@@ -482,6 +482,14 @@ public sealed partial class GameRoot
             _regular, GameUi.Muted, HorizontalAlignment.Center);
     }
 
+    private static readonly string[] SettingsLabels =
+    {
+        "settings.language", "settings.master", "settings.bgm", "settings.sfx", "settings.rounds",
+        "settings.roundTime", "settings.ai", "settings.p1device", "settings.p2device", "settings.deadzone",
+        "settings.window", "settings.keybind", "settings.padbind", "settings.inputTest", "settings.quality3d",
+        "settings.runBlur", "settings.hyperJumpBlur", "settings.reset", "settings.back",
+    };
+
     private void BuildSettings()
     {
         _backdrop.Dimmed = true;
@@ -490,15 +498,7 @@ public sealed partial class GameRoot
         AddCentered(L10n.T("settings.title"), 22, 40, _extra, Colors.White);
         var panel = AddPanel(new Rect2(170, 78, 940, 584), new Color(0.02f, 0.02f, 0.06f, 0.82f),
             new Color(0.85f, 0.68f, 0.25f, 0.28f), 12);
-        string[] labels =
-        {
-            L10n.T("settings.language"), L10n.T("settings.master"), L10n.T("settings.bgm"),
-            L10n.T("settings.sfx"), L10n.T("settings.rounds"), L10n.T("settings.roundTime"),
-            L10n.T("settings.ai"), L10n.T("settings.p1device"), L10n.T("settings.p2device"),
-            L10n.T("settings.deadzone"), L10n.T("settings.window"), L10n.T("settings.keybind"),
-            L10n.T("settings.padbind"), L10n.T("settings.inputTest"), L10n.T("settings.quality3d"), L10n.T("settings.reset"),
-            L10n.T("settings.back"),
-        };
+        static string BlurValue(int percent) => percent == 0 ? L10n.T("off") : $"{percent}%";
         string[] values =
         {
             L10n.Chinese ? L10n.T("language.zh") : L10n.T("language.en"),
@@ -507,22 +507,25 @@ public sealed partial class GameRoot
             AiName(_settings.AiDifficulty), _bindings.PadLabel(0), _bindings.PadLabel(1),
             $"{_bindings.PadDeadzonePercent}%", $"{_settings.WindowWidth}x{_settings.WindowHeight}",
             L10n.T("settings.edit"), L10n.T("settings.edit"), L10n.T("settings.open"),
-            L10n.T(_settings.LowStageQuality ? "settings.qualityLow" : "settings.qualityFull"), "", "",
+            L10n.T(_settings.LowStageQuality ? "settings.qualityLow" : "settings.qualityFull"),
+            BlurValue(_settings.RunBlurPercent), BlurValue(_settings.HyperJumpBlurPercent), "", "",
         };
-        for (int i = 0; i < labels.Length; i++)
+        const float top = 12, helpY = 546;
+        float rowHeight = MathF.Floor((helpY - top) / SettingsLabels.Length);
+        for (int i = 0; i < SettingsLabels.Length; i++)
         {
             bool selected = i == _settingsIndex;
-            float y = 12 + i * 31;
-            AddLabel(panel, (selected ? "▶  " : "    ") + labels[i],
-                new Vector2(28, y), new Vector2(470, 30), selected ? 22 : 19,
+            float y = top + i * rowHeight;
+            AddLabel(panel, (selected ? "▶  " : "    ") + L10n.T(SettingsLabels[i]),
+                new Vector2(28, y), new Vector2(470, rowHeight), selected ? 20 : 18,
                 selected ? _extra : _bold, selected ? GameUi.Gold : GameUi.Text);
             if (!string.IsNullOrEmpty(values[i]))
-                AddLabel(panel, values[i], new Vector2(500, y), new Vector2(400, 30),
-                    selected ? 21 : 18, selected ? _extra : _bold,
+                AddLabel(panel, values[i], new Vector2(500, y), new Vector2(400, rowHeight),
+                    selected ? 20 : 18, selected ? _extra : _bold,
                     selected ? Colors.White : GameUi.Muted, HorizontalAlignment.Right);
         }
-        AddLabel(panel, L10n.T("settings.help"),
-            new Vector2(28, 546), new Vector2(884, 22), 13, _regular, GameUi.Muted,
+        AddLabel(panel, L10n.T(_settingsIndex is 15 or 16 ? "settings.blurHelp" : "settings.help"),
+            new Vector2(28, helpY), new Vector2(884, 22), 13, _regular, GameUi.Muted,
             HorizontalAlignment.Center);
     }
 
@@ -955,7 +958,7 @@ public sealed partial class GameRoot
 
     private void MoveSettings(int delta)
     {
-        const int count = 17;
+        int count = SettingsLabels.Length;
         _settingsIndex = (_settingsIndex + delta + count) % count;
         _audio.Move();
         Rebuild();
@@ -973,6 +976,7 @@ public sealed partial class GameRoot
 
     private void AdjustSetting(int delta)
     {
+        int BlurLevel(int current) => delta == 0 ? (current == 0 ? 60 : 0) : current + delta * 10;
         switch (_settingsIndex)
         {
             case 0:
@@ -996,6 +1000,8 @@ public sealed partial class GameRoot
             case 9: _bindings.PadDeadzonePercent = Math.Clamp(_bindings.PadDeadzonePercent + delta * 5, 5, 95); _bindings.Save(); break;
             case 10: CycleWindow(delta); break;
             case 14: _settings.LowStageQuality = !_settings.LowStageQuality; break;
+            case 15: _settings.RunBlurPercent = BlurLevel(_settings.RunBlurPercent); break;
+            case 16: _settings.HyperJumpBlurPercent = BlurLevel(_settings.HyperJumpBlurPercent); break;
             default: return;
         }
         _settings.Save();
@@ -1058,6 +1064,10 @@ public sealed partial class GameRoot
                 AdjustSetting(1);
                 break;
             case 15:
+            case 16:
+                AdjustSetting(0);
+                break;
+            case 17:
                 _settings.ResetDefaults();
                 _settings.Save();
                 _audio.ApplyVolumes();
@@ -1066,7 +1076,7 @@ public sealed partial class GameRoot
                 _audio.Confirm();
                 Rebuild();
                 break;
-            case 16:
+            case 18:
                 _audio.Back();
                 _settings.Save();
                 ShowMainMenu();

@@ -1,0 +1,141 @@
+[
+  {
+    "second": 1,
+    "godot": 0,
+    "cpuPct": 92.8,
+    "gpuPct": 0
+  },
+  {
+    "second": 2,
+    "godot": 0,
+    "cpuPct": 97.7,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 3,
+    "godot": 0,
+    "cpuPct": 94.6,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 4,
+    "godot": 0,
+    "cpuPct": 91.7,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 5,
+    "godot": 0,
+    "cpuPct": 88.8,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 6,
+    "godot": 0,
+    "cpuPct": 82.8,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 7,
+    "godot": 0,
+    "cpuPct": 85.6,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 8,
+    "godot": 0,
+    "cpuPct": 88.4,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 9,
+    "godot": 0,
+    "cpuPct": 86.7,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 10,
+    "godot": 0,
+    "cpuPct": 86.3,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 11,
+    "godot": 0,
+    "cpuPct": 76.6,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 12,
+    "godot": 0,
+    "cpuPct": 89.8,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 13,
+    "godot": 0,
+    "cpuPct": 86.2,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 14,
+    "godot": 0,
+    "cpuPct": 94.8,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 15,
+    "godot": 0,
+    "cpuPct": 84.8,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 16,
+    "godot": 0,
+    "cpuPct": 82.1,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 17,
+    "godot": 0,
+    "cpuPct": 77.5,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 18,
+    "godot": 0,
+    "cpuPct": 89.2,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 19,
+    "godot": 0,
+    "cpuPct": 88.3,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  },
+  {
+    "second": 20,
+    "godot": 0,
+    "cpuPct": 92.7,
+    "gpuPct": null,
+    "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999"
+  }
+]

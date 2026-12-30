@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Match Core's existing friend test assembly for WriteHistorical. -->
+    <AssemblyName>BattleCore.Tests</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="NewKOF.BattleCore" HintPath="$(RollbackCore)" Condition="'$(RollbackCore)' != ''" />
+    <ProjectReference Include="../../core/BattleCore/BattleCore.csproj" Condition="'$(RollbackCore)' == ''" />
+  </ItemGroup>
+</Project>

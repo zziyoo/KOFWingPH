@@ -1,0 +1,11 @@
+{
+  "acceptedCopies": 6,
+  "uniqueMatches": 3,
+  "testSamples": 6456,
+  "groups": 1,
+  "groupSha256": "7561445D638547A9C9A2BCC92871182A1D20DD41B69CA90C0F5A3B849898A592",
+  "indexSha256": "B823DCDCE3AAC5C53A025431C0F2CB28EB5B6C86350F36D8BB0BB62854897FCF",
+  "rejectedMotionReads": 2,
+  "rejectedMixedIndices": 2,
+  "rejectedCrossPartitions": 2
+}

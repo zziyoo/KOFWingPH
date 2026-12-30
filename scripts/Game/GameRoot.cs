@@ -1157,6 +1157,11 @@ public sealed partial class GameRoot : Control
     private void StartVersus()
     {
         WarmBattleResources();
+        // Selection is final. Only the opening pair can contribute to the cold path.
+        var first = _mode == MatchMode.Team ? Selectable[_p1Team[0]] : P1Entry;
+        var second = _mode == MatchMode.Team ? Selectable[_p2Team[0]] : P2Entry;
+        ResourceWarmup.WarmFirstMove(first.CatalogEntry.Definition, second.CatalogEntry.Definition,
+            Stage.Definition, Stage.StartHalfDistance);
         // Do not retain optional decor when the primary set fails validation.
         if (Stage.Scene3D is { } set)
             ResourceWarmup.Request(set.Scene, "PackedScene");
@@ -1285,6 +1290,7 @@ public sealed partial class GameRoot : Control
                 _mode == MatchMode.Cpu, rules);
             _hud.BindFighters(P1Entry, P2Entry);
         }
+        scene.WarmCombatShaders();
         PerfProbe.End("battle-managed-start-bind", perfStep);
         scene.EffectSound = (path, gain) => _audio.Sfx(path, gain);
         scene.ChannelEffectSound = (seat, path, gain, channel) => _audio.ChannelSfx(seat, channel, path, gain);

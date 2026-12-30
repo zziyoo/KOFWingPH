@@ -97,6 +97,9 @@ public partial class BattleScene
         bool frozen = MaxActivationScreenFrozen(prediction);
         if (speculative)
         {
+            // The fork shares both drawing targets. Detach the last confirmed
+            // shutter before moving either target to an unconfirmed pose.
+            ClearMotion();
             Draw(_fighter1Node!, first, prediction.Fighter(0));
             Draw(_fighter2Node!, second, prediction.Fighter(1));
         }

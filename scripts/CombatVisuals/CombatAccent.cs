@@ -110,7 +110,7 @@ internal sealed class CombatAccent
         mat.SetShaderParameter("local_origin", local.Origin);
     }
 
-    private static readonly Lazy<Shader> Light = new(() => new Shader
+    internal static readonly Lazy<Shader> Light = new(() => new Shader
     {
         Code = """
             shader_type canvas_item;
@@ -129,7 +129,7 @@ internal sealed class CombatAccent
             """
     });
 
-    private static readonly Lazy<Shader> Fire = new(() => new Shader
+    internal static readonly Lazy<Shader> Fire = new(() => new Shader
     {
         Code = """
             shader_type canvas_item;
