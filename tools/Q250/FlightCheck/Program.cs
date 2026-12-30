@@ -3,8 +3,9 @@ using NewKOF.BattleCore.Input;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-if(args.Length!=11)throw new ArgumentException("flight source, push source, native flight, native push, prep source, native prep, detector, command, body, physical, opening geometry");
+if(args.Length is not (11 or 13))throw new ArgumentException("flight source, push source, native flight, native push, prep source, native prep, detector, command, body, physical, opening geometry; optional idle source and native idle bank pair");
 var bytes=args.Select(File.ReadAllBytes).ToArray();
+var landingSuite=args.Length==13?new Q252LandingSuite(bytes[0],bytes[2],bytes[11],bytes[12]):null;
 int checks=0,rejections=0,restores=0,ticks=0,floors=0,pushes=0,normal=0,shorts=0,prepTicks=0;
 string Hash(byte[] x)=>Convert.ToHexString(SHA256.HashData(x)).ToLowerInvariant();
 int N(JsonElement e,string k)=>e.GetProperty(k).GetInt32();
@@ -93,8 +94,11 @@ foreach(var c in native.RootElement.GetProperty("cases").EnumerateArray()){
    Eq(N(t.GetProperty("transitions")[0],"rng"),N(b,"rng"),tag+" no local RNG");Eq(s.FloorEntry!.State,52,tag+" floor transition state");floors++;
    if(route.EndsWith("shortjump"))shorts++;else normal++;
    Refuse(()=>flight.Step(cursor,input with{Peer=frontier}),tag+" no after-floor collision authority");
+   landingSuite?.Run(c,s,physical);
   }
  }
 }
 Eq(prepTicks,24,"actual prior preparation integration");Eq(ticks,130,"actual flight updates");Eq(restores,130,"actual restores");Eq(pushes,14,"seven push frames mirrored");Eq(floors,4,"all floor entries");Eq(normal,2,"normal route mirrors");Eq(shorts,2,"short route mirrors");
 Console.WriteLine($"Q250 FLIGHT PASS: {prepTicks} preparation ticks, {ticks} actual flight ticks/{restores} restores, {pushes} original air-ground push updates, {floors} floor entries, {normal} held and {shorts} tap routes; {checks} checks, {rejections} refusals. Landing body, peer body and full negative-state scheduler remain outside scope.");
+
+landingSuite?.Finish();
