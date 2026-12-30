@@ -105,6 +105,15 @@ internal sealed class MugenSpriteVisual
 
     public bool HasClip(string clip) => _clips.ContainsKey(clip);
 
+    // Never substitute the fighter's fallback, a loop, or a retimed clip for an imported removal.
+    internal bool HasProjectileAnimation(string clip, ProjectileAnimation animation) =>
+        _clips.TryGetValue(clip, out var mapped) && mapped.Clip.Action == animation.Action &&
+        mapped.Clip is { StartTick: 0, FirstFrame: 0, LastFrame: null, Loop: false, FrameSchedule: null,
+            OffsetX: 0, OffsetY: 0, SilhouetteColor: null, Layer: 0 } &&
+        !mapped.Action.HasExplicitLoopStart && !mapped.Action.Ambiguous &&
+        mapped.Action.Frames.All(f => f.GetProperty("time").GetInt32() > 0) &&
+        ClipDuration(clip) == animation.Frames;
+
     // The explicit isolated root plan must agree with the actual loaded manifest and atlas.
     // A generic fallback, retime, cropped/looping clip or blank sprite cannot pass as the source pose.
     internal void ValidateWinnerRoot(SourceWinnerRootBranch branch)

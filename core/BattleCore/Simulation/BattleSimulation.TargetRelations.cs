@@ -21,7 +21,7 @@ public sealed partial class BattleSimulation
         var rows=(before.SourceTargets??[]).Where(r=>!Disappeared(before,scoped,r.Attacker) && !Disappeared(before,scoped,r.Target));
         var state=InstallTargets(scoped,rows);
         return new(step.FrameBefore,step.FrameAfter,step.Input,state,step.Contacts,step.Events,step.EventAnchors,
-            step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions);
+            step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions, step.ProjectileRemovals);
     }
     private static bool Disappeared(BattleState before,BattleState after,SourceTargetIdentity identity)=>
         SourceTargetRelations.Resolve(before,identity) is not null && SourceTargetRelations.Resolve(after,identity) is null;

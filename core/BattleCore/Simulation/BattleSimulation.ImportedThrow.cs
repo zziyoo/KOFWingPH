@@ -50,7 +50,7 @@ public sealed partial class BattleSimulation
         else next = next with { ImportedThrow = match };
         next.ImportedThrow!.Validate(next);
         return new(result.FrameBefore, result.FrameAfter, input, next, result.Contacts, result.Events,
-            result.EventAnchors, result.ContactBoxes, result.ObjectContacts, result.TargetAcquisitions);
+            result.EventAnchors, result.ContactBoxes, result.ObjectContacts, result.TargetAcquisitions, result.ProjectileRemovals);
     }
 
     private BattleStepResult StepBorrowed(BattleState state, FrameInput input, ImportedThrowRound match,

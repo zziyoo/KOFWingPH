@@ -45,6 +45,8 @@ public sealed record BattleStepResult
     public IReadOnlyList<SourceObjectContact> ObjectContacts { get; }
     /// <summary>New accepted-contact facts this step, never a live Target collection.</summary>
     public IReadOnlyList<State.TargetAcquisition> TargetAcquisitions { get; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ProjectileRemoval>? ProjectileRemovals { get; }
 
     public BattleStepResult(
         int frameBefore,
@@ -56,8 +58,10 @@ public sealed record BattleStepResult
         IReadOnlyList<EventAnchor>? eventAnchors = null,
         IReadOnlyList<AttackContactBox>? contactBoxes = null,
         IReadOnlyList<SourceObjectContact>? objectContacts = null,
-        IReadOnlyList<State.TargetAcquisition>? targetAcquisitions = null)
+        IReadOnlyList<State.TargetAcquisition>? targetAcquisitions = null,
+        IReadOnlyList<ProjectileRemoval>? projectileRemovals = null)
     {
+        ProjectileRemovals = projectileRemovals is { Count: > 0 } ? Array.AsReadOnly(projectileRemovals.ToArray()) : null;
         TargetAcquisitions = targetAcquisitions is { Count: > 0 }
             ? Array.AsReadOnly(targetAcquisitions.ToArray()) : Array.Empty<State.TargetAcquisition>();
         ContactBoxes = contactBoxes is { Count: > 0 }

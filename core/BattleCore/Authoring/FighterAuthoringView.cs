@@ -267,7 +267,8 @@ public sealed record FighterAuthoringView(
             span.ClashHitbox is { } box ? ToBox(box) : null, span.RequiresTargetAheadOfOwner)).ToArray() ?? [])
         {
             SourceProjectileId = projectile.SourceProjectileId, SpawnWhenEmpty = projectile.SpawnWhenEmpty?.ToString(),
-            SourcePriorityPoints = projectile.SourcePriorityPoints
+            SourcePriorityPoints = projectile.SourcePriorityPoints,
+            RemovalAnimations = projectile.RemovalAnimations
         };
 
     private static AuthoringBox ToBox(FixedRect rect) => new(
@@ -447,6 +448,8 @@ public sealed record AuthoringProjectile(
     public string? SpawnWhenEmpty { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? SourcePriorityPoints { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ProjectileRemovalAnimations? RemovalAnimations { get; init; }
 }
 
 public sealed record AuthoringProjectileSpan(int FirstFrame, int LastFrame, AuthoringBox LocalHitbox,

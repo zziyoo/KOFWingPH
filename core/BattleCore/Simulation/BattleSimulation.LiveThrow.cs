@@ -245,7 +245,7 @@ public sealed partial class BattleSimulation
         }
         next=next with { RootThrow=round, SourceGameTimeBase=s.SourceGameTimeBase };
         return new(s.Frame,next.Frame,input,next,step.Contacts,step.Events,step.EventAnchors,
-            step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions);
+            step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions, step.ProjectileRemovals);
     }
 
     private static BattleState Project(int frame,FighterState[] fighters,BattleState incoming,RootThrowRound round,
@@ -343,6 +343,6 @@ public sealed partial class BattleSimulation
                 BattleEventType.ThrowRelease,a,b,"capture",0) {ThrowId="touch"});
         var state=Project(s.Frame+1,next,s,round,e,s.Round);
         return new(s.Frame,state.Frame,input,state,step.Contacts,events.AsReadOnly(),step.EventAnchors,
-            step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions);
+            step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions, step.ProjectileRemovals);
     }
 }

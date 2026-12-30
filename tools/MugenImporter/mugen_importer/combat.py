@@ -689,7 +689,7 @@ value=0
                         if previous is not None and previous.get('action') != anim:
                             raise ValueError('projectile clip would overwrite another AIR action for the same projid')
                         review.projectile(file, number_, controller, row, pid, at, projectile_action,
-                                          flat_projectile, local_boxes, shot, rectangle)
+                                          flat_projectile, local_boxes, shot, rectangle, actions, binding)
                     move['projectiles'].append(shot)
                     binding['clips']['projectile_'+type_id]={'action':anim,'loop':False,'offsetX':0,'offsetY':0}
                     attr=row.get('attr','').split(',')[-1].strip().upper()

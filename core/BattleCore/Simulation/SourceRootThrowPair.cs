@@ -81,6 +81,6 @@ public sealed partial class SourceRootThrowPair
             SourceTargetedBy = SourceTargetRelations.Reverse([link]) };
         SourceTargetRelations.Validate(next);
         return new(result.FrameBefore,result.FrameAfter,result.Input,next,result.Contacts,result.Events,
-            result.EventAnchors,result.ContactBoxes,result.ObjectContacts,result.TargetAcquisitions);
+            result.EventAnchors,result.ContactBoxes,result.ObjectContacts,result.TargetAcquisitions, result.ProjectileRemovals);
     }
 }

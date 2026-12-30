@@ -39,7 +39,8 @@ internal static class ReplayV29
             "WinnerTick", "WinnerBranch", "SelectorRound", "KnockoutWaitSourceId", "SourceExit"],
         [typeof(ScriptedPauseState)] = ["BufferSourceCommandsThisTick"],
         [typeof(SuperPauseState)] = ["EndCommandBufferFrames"],
-        [typeof(BattleStepResult)] = ["RootTraces", "ReceiverObservation", "ObjectContacts", "TargetAcquisitions"],
+        [typeof(BattleStepResult)] = ["RootTraces", "ReceiverObservation", "ObjectContacts", "TargetAcquisitions",
+            "ProjectileRemovals"],
         [typeof(BattleEvent)] = ["SourceObjectId", "CounterPhase"],
         [typeof(AttackContactBox)] = ["SourceObjectId"],
         [typeof(EventAnchor)] = ["SourceObjectId"]

@@ -1310,8 +1310,32 @@ public sealed class ReflectionHelperDto
     public int? ReturnFrames { get; set; }
 }
 
+public sealed class ProjectileAnimationDto
+{
+    [JsonPropertyName("action")]
+    public int? Action { get; set; }
+    [JsonPropertyName("frames")]
+    public int? Frames { get; set; }
+}
+
+public sealed class ProjectileRemovalAnimationsDto
+{
+    [JsonPropertyName("flight")]
+    public ProjectileAnimationDto? Flight { get; set; }
+    [JsonPropertyName("hit")]
+    public ProjectileAnimationDto? Hit { get; set; }
+    [JsonPropertyName("remove")]
+    public ProjectileAnimationDto? Remove { get; set; }
+    [JsonPropertyName("cancel")]
+    public ProjectileAnimationDto? Cancel { get; set; }
+}
+
 public sealed class ProjectileDto
 {
+    [JsonPropertyName("removalAnimations")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ProjectileRemovalAnimationsDto? RemovalAnimations { get; set; }
+
     [JsonPropertyName("sourcePriorityPoints")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? SourcePriorityPoints { get; set; }

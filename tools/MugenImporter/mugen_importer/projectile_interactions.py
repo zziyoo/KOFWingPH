@@ -67,10 +67,11 @@ def fixed_margin(row):
     return int(values[0])
 
 
-def p1_fields(row, mode):
+def p1_fields(row, mode, finite=False):
     """Lower only a unit-scale, stationary P1 launch on a fixed screen."""
     require(row.get('postype', 'p1').lower() == 'p1', 'expected literal postype=P1 or its default')
-    require(row.get('projhitanim', '-1') == '-1', 'expected literal projhitanim=-1 or its default')
+    if not finite:
+        require(row.get('projhitanim', '-1') == '-1', 'expected literal projhitanim=-1 or its default')
     if mode == 'ikemenDefault40':
         require(not (FIXED_BOUND_FIELDS | {'edgebound'}) & row.keys(),
                 'ikemenDefault40 requires omitted edge and stage bounds')
@@ -97,6 +98,9 @@ def p1_fields(row, mode):
     # Keep all other fields for normal validation, including cancel/removal
     # overrides and sparkno, which is independent of the projectile animation.
     consumed = FIXED_BOUND_FIELDS | {'postype', 'projhitanim'}
+    if finite:
+        # Validated against the untouched section and AIR by link_removal.
+        consumed |= {'projremanim', 'projcancelanim', 'guard.dist'}
     return {**{k: v for k, v in row.items() if k not in consumed}, 'edgebound': str(margin)}
 
 
@@ -142,7 +146,10 @@ def priority_kind(values):
 
 def validate_shot(entry):
     keys(entry, ('state', 'projId', 'projAnim', 'clashBoxSource', 'interaction'),
-         ('edgeBoundSource', 'countSource', 'prioritySource', 'flightSource'))
+         ('edgeBoundSource', 'countSource', 'prioritySource', 'flightSource', 'removalSource'))
+    if 'removalSource' in entry:
+        require(entry['removalSource'] == 'ikemenFinite' and 'flightSource' in entry,
+                'ikemenFinite requires the reviewed P1 flight profile')
     if 'countSource' in entry:
         require(entry['countSource'] == 'ownerAtFrameStart', 'unsupported countSource')
         bounded(entry, 'projId', 1)
@@ -249,6 +256,17 @@ class ProjectileReview:
             check_p1_sections(sources)
         self.linked = receipt['linked']
         self.air = source_lines(air)
+        if any('removalSource' in e for e in self.shots.values()):
+            # The pinned reader uses SectionName + Atoi, keeps the first
+            # definition and stops at an unknown section. A skipped +302
+            # alias could hide a live attack in a seemingly empty action.
+            require('\r' not in air.replace('\r\n', ''), 'finite AIR requires LF or CRLF')
+            for number, line in enumerate(self.air, 1):
+                row = line.partition(';')[0].strip()
+                if row.startswith('['):
+                    header = re.fullmatch(r'\[begin action (-?[0-9]{1,10})\]', row, re.ASCII | re.I)
+                    require(header and -2147483648 <= int(header[1]) <= 2147483647,
+                            f'ikemenFinite requires canonical AIR headers at line {number}')
 
     def projectile_fields(self, state, row, integer):
         if state not in self.fixed_states:
@@ -259,7 +277,7 @@ class ProjectileReview:
         # fields() has already rejected duplicates. The original section stays
         # intact for the source digest, diagnostics and receipt.
         if 'flightSource' in entry:
-            return p1_fields(row, entry['edgeBoundSource'])
+            return p1_fields(row, entry['edgeBoundSource'], 'removalSource' in entry)
         margin = fixed_margin(row)
         return {**{k: v for k, v in row.items() if k not in FIXED_BOUND_FIELDS}, 'edgebound': str(margin)}
 
@@ -324,7 +342,54 @@ class ProjectileReview:
                                 windows=[[w['firstFrame'], w['lastFrame']] for w in windows]))
         return windows
 
-    def projectile(self, file, state, section, row, pid, at, action, flat, attacks, shot, rectangle):
+    def link_removal(self, original, shot, link, actions, binding):
+        require(1 <= link['action'] <= 999999999, 'expected a positive flight action')
+
+        def sprite_keys(action):
+            # Ikemen skips -1 and wraps other values to uint16 in UpdateSprite.
+            require(all(-1 <= f[k] <= 65535 for f in action['frames'] for k in ('group', 'image')),
+                    'expected sprite group and image in -1..65535')
+
+        sprite_keys(actions[link['action']])
+
+        def read(key, default):
+            if key not in original:
+                return default
+            raw = original[key]
+            require(re.fullmatch(r'-1|[1-9][0-9]{0,8}', raw), f'{key} needs -1 or a positive action literal')
+            return int(raw)
+
+        hit = read('projhitanim', -1)
+        remove = read('projremanim', hit)
+        cancel = read('projcancelanim', remove)
+        require(max(hit, remove, cancel) > 0, 'ikemenFinite requires a positive ending action')
+        # ProjRem retains hits even though NumProj is zero. With no Clsn1 it
+        # can still assert InGuardDist. Require an explicitly empty open interval.
+        if remove > 0 or 'guard.dist' in original:
+            require(re.fullmatch(r'0\s*,\s*0', original.get('guard.dist', '')),
+                    'positive removal or inherited hit animation requires explicit guard.dist=0,0')
+        profile = {'flight': dict(action=link['action'], frames=link['airFrames'])}
+        for name, index in [('hit', hit), ('remove', remove), ('cancel', cancel)]:
+            if index == -1:
+                continue
+            require(index != link['action'] and index in actions,
+                    f'{name} needs a separate existing AIR action')
+            action = actions[index]
+            self.validate_action(action)
+            sprite_keys(action)
+            duration = sum(f['time'] for f in action['frames'])
+            require(not action['collisions'] and action['loop_start'] is None and 1 <= duration <= 600,
+                    f'{name} needs a finite 1..600 tick action with no collision directives')
+            profile[name] = dict(action=index, frames=duration)
+            clip = f"projectile{name.title()}_{shot['projectileTypeId']}"
+            mapped = dict(action=index, loop=False, offsetX=0, offsetY=0)
+            require(binding['clips'].setdefault(clip, mapped) == mapped, 'projectile ending clip conflict')
+        shot['removalAnimations'] = profile
+        link.update(removalSource='ikemenFinite', projhitanim=hit, projremanim=remove, projcancelanim=cancel,
+                    defaultRemoveAnim='projremanim' not in original, defaultCancelAnim='projcancelanim' not in original,
+                    zeroGuardDistance='guard.dist' in original)
+
+    def projectile(self, file, state, section, row, pid, at, action, flat, attacks, shot, rectangle, actions, binding):
         entry = self.shots.pop((state, pid), None)
         if entry is None:
             return  # Unselected shots retain the old collision contract.
@@ -394,6 +459,8 @@ class ProjectileReview:
                                    projhitanim=-1, defaultHitAnim='projhitanim' not in original,
                                    projremanim=-1, projcancelanim=-1, contactOnEdge=True,
                                    requiresFixedScreenAtStageEdges=True, requiredLocalcoord=[320, 240])
+            if 'removalSource' in entry:
+                self.link_removal(original, shot, self.linked[-1], actions, binding)
 
     def finish(self, fighter, binding, report):
         for move in fighter['moves']:

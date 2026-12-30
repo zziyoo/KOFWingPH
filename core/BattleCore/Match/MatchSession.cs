@@ -386,7 +386,7 @@ public sealed class MatchSession
         {
             _framePresented?.Invoke(new PresentationFrame(
                 roundNumber, stateBefore.Frame, stateBefore, current, events, _roundSession.LastCommittedStep?.EventAnchors,
-                _roundSession.LastCommittedStep?.ObjectContacts));
+                _roundSession.LastCommittedStep?.ObjectContacts, _roundSession.LastCommittedStep?.ProjectileRemovals));
 
             if (_eventsCommitted is not null)
                 for (int i = 0; i < wrapped.Length; i++)

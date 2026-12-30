@@ -24,7 +24,7 @@ def check(ok, message):
         raise ValueError(message)
 
 
-def build(args):
+def build(args, *, removal=False):
     ref, work, root, cache = args.public_native, args.work, args.sysroot, args.cache
     for file, digest in HELPERS.items():
         check(sha256((ref / file).read_bytes()).hexdigest() == digest, 'Unexpected helper ' + file)
@@ -41,8 +41,9 @@ def build(args):
     # Reuse the pinned empty screen, round setup and native action clock only.
     helper = (ref / 'probe_test.go.in').read_text(encoding='utf8')
     setup = helper[helper.index('func setupActionScreen'):helper.index('func probeSetting')]
-    probe = (HERE / 'p1_test.go.in').read_bytes() + b'\n' + setup.encode()
-    name = 'src/public_p1_test.go'
+    label = 'removal' if removal else 'p1'
+    probe = (HERE / f'{label}_test.go.in').read_bytes() + b'\n' + setup.encode()
+    name = f'src/public_{label}_test.go'
     with (source / name).open('xb') as f:
         f.write(probe)
     cache.mkdir(mode=0o700, exist_ok=True)
@@ -67,7 +68,7 @@ def build(args):
     go('mod', 'verify')
     check_sources()
     env['GOPROXY'] = 'off'
-    binary = work / 'p1.test'
+    binary = work / f'{label}.test'
     go('test', '-p', '4', '-trimpath', '-buildvcs=false', '-mod=readonly', '-vet=off', '-c',
        '-o', binary, './src')
     check_sources()
@@ -75,7 +76,7 @@ def build(args):
     return binary, env, receipt
 
 
-def write_actor(folder, seat, text, air):
+def write_actor(folder, seat, text, air, *, removal=False):
     actor = folder / f'actor{seat}'
     actor.mkdir()
     (actor / 'probe.def').write_text(f"""[Info]
@@ -121,22 +122,22 @@ physics = N
 anim = 0
 ctrl = 0
 [Statedef 200]""" + state)
+    extra = '' if removal else '[Begin Action 301]\n-1, 0, 0, 0, 3\n'
     (actor / 'probe.air').write_text("""[Begin Action 0]
 Clsn2Default: 1
 Clsn2[0] = -10, -80, 10, 0
 -1, 0, 0, 0, -1
-[Begin Action 301]
--1, 0, 0, 0, 3
-""" + air)
+""" + extra + air)
 
 
-def run_case(binary, env, fire, texts, air):
+def run_case(binary, env, fire, texts, air, *, removal=False):
     with TemporaryDirectory(dir=binary.parent) as tmp:
         folder = Path(tmp)
         shutil.copytree(binary.parent / 'source/data', folder / 'data')
         for i, text in enumerate(texts):
-            write_actor(folder, i, text, air)
-        result = subprocess.run([binary, '-test.run=^TestPublicP1$', '-test.timeout=20s'],
+            write_actor(folder, i, text, air, removal=removal)
+        name = 'TestPublicRemoval' if removal else 'TestPublicP1'
+        result = subprocess.run([binary, f'-test.run=^{name}$', '-test.timeout=20s'],
                                 cwd=folder, env={**env, 'FIRE': fire}, timeout=30, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         lines = result.stdout.splitlines()
@@ -240,14 +241,14 @@ def suite(binary, env):
     return dict(cases=list(cases), seats=2, runs=2 * len(cases), fixtureSha256=fingerprint)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(description=__doc__, cases=suite, *, removal=False):
+    parser = argparse.ArgumentParser(description=description)
     for key in ('engine', 'public-native', 'work', 'cache', 'go', 'sysroot'):
         parser.add_argument('--' + key, required=True, type=lambda p: Path(p).resolve())
     os.umask(0o077)
     args = parser.parse_args()
-    binary, env, receipt = build(args)
-    receipt.update(suite(binary, env))
+    binary, env, receipt = build(args, removal=removal)
+    receipt.update(cases(binary, env))
     print(json.dumps(receipt, sort_keys=True))
 
 

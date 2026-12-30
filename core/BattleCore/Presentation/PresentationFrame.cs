@@ -45,6 +45,9 @@ public readonly record struct PresentationFrame
 
     public IReadOnlyList<SourceObjectContact> ObjectContacts { get; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ProjectileRemoval>? ProjectileRemovals { get; }
+
     /// <summary>该帧是否产生了事件。</summary>
     public bool HasEvents => Events.Count > 0;
 
@@ -63,7 +66,8 @@ public readonly record struct PresentationFrame
         BattleState stateAfter,
         IReadOnlyList<BattleEvent>? events = null,
         IReadOnlyList<EventAnchor>? eventAnchors = null,
-        IReadOnlyList<SourceObjectContact>? objectContacts = null)
+        IReadOnlyList<SourceObjectContact>? objectContacts = null,
+        IReadOnlyList<ProjectileRemoval>? projectileRemovals = null)
     {
         ArgumentNullException.ThrowIfNull(stateBefore);
         ArgumentNullException.ThrowIfNull(stateAfter);
@@ -93,6 +97,7 @@ public readonly record struct PresentationFrame
 
         EventAnchors = Array.AsReadOnly((eventAnchors ?? Array.Empty<EventAnchor>()).ToArray());
         ObjectContacts = objectContacts is { Count: >0 } ? Array.AsReadOnly(objectContacts.ToArray()) : Array.Empty<SourceObjectContact>();
+        ProjectileRemovals = projectileRemovals is { Count: > 0 } ? Array.AsReadOnly(projectileRemovals.ToArray()) : null;
         Scope = scope;
         LogicFrame = logicFrame;
         StateBefore = stateBefore;

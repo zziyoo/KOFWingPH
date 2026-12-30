@@ -271,7 +271,8 @@ public sealed class TeamMatchSession
         try
         {
             _framePresented?.Invoke(new PresentationFrame(
-                boutNumber, stateBefore.Frame, stateBefore, current, events, _boutSession.LastCommittedStep?.EventAnchors));
+                boutNumber, stateBefore.Frame, stateBefore, current, events, _boutSession.LastCommittedStep?.EventAnchors,
+                projectileRemovals: _boutSession.LastCommittedStep?.ProjectileRemovals));
 
             if (_eventsCommitted is not null)
                 for (int i = 0; i < wrapped.Length; i++)

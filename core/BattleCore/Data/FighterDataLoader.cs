@@ -850,6 +850,17 @@ public static partial class FighterDataLoader
             Fraction(dto.DeltaX, source, path + ".deltaX")),
         source, path);
 
+    private static ProjectileRemovalAnimations BuildRemovalAnimations(
+        ProjectileRemovalAnimationsDto dto, string source, string path)
+    {
+        ProjectileAnimation? Clip(ProjectileAnimationDto? clip, string name) => clip is null ? null : new(
+            RequiredInt(clip.Action, source, path + name + ".action"),
+            RequiredInt(clip.Frames, source, path + name + ".frames"));
+        return Guard(() => new ProjectileRemovalAnimations(
+            Clip(dto.Flight, ".flight") ?? throw Fail(source, path + ".flight", "Missing flight action."),
+            Clip(dto.Hit, ".hit"), Clip(dto.Remove, ".remove"), Clip(dto.Cancel, ".cancel")), source, path);
+    }
+
     private static ProjectileDefinition BuildProjectile(
         ProjectileDto dto, string source, string path) => Guard(
         () => new ProjectileDefinition(
@@ -886,6 +897,8 @@ public static partial class FighterDataLoader
                     path + ".reflectionHelper.sensorTimeline", BuildMoveHurtboxSpan)) : null,
             sourceProjectileId: dto.SourceProjectileId,
             sourcePriorityPoints: dto.SourcePriorityPoints,
+            removalAnimations: dto.RemovalAnimations is { } clips
+                ? BuildRemovalAnimations(clips, source, path + ".removalAnimations") : null,
             spawnWhenEmpty: dto.SpawnWhenEmpty is { } rule
                 ? Enum.IsDefined(typeof(ProjectileSpawnGate), rule)
                     ? ParseEnum<ProjectileSpawnGate>(rule, source, path + ".spawnWhenEmpty")

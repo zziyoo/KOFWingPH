@@ -53,7 +53,8 @@ public sealed class ProjectileDefinition
         ReflectionHelperProfile? reflectionHelper = null,
         int? sourceProjectileId = null,
         ProjectileSpawnGate? spawnWhenEmpty = null,
-        int? sourcePriorityPoints = null)
+        int? sourcePriorityPoints = null,
+        ProjectileRemovalAnimations? removalAnimations = null)
     {
         ArgumentNullException.ThrowIfNull(hit);
         if (hit.HitPriority.HasValue)
@@ -133,6 +134,15 @@ public sealed class ProjectileDefinition
              timeline.HitSpans[0].FirstFrame != 1 || timeline.HitSpans[0].ClashHitbox != interaction.ClashHitbox))
             throw new ArgumentException("Source priority requires a single-contact, identified Clsn2 projectile without fixed priority.", nameof(sourcePriorityPoints));
         SourcePriorityPoints = sourcePriorityPoints;
+        if (removalAnimations is not null &&
+            (sourcePriorityPoints is null || spawnWhenEmpty.HasValue || edgeBound is null ||
+             interaction is not { Reflectable: false, DestructibleByStrikes: false } ||
+             speedX <= FixedPoint.Zero || speedY != FixedPoint.Zero ||
+             timeline is not { GuardThreatFrames: null, RequestPauseOnHit: false } ||
+             timeline.MovementFrames != lifetimeFrames || lifetimeFrames > removalAnimations.Flight.Frames ||
+             timeline.HitSpans.Any(s => !s.ContactOnEdge)))
+            throw new ArgumentException("Finite endings require a reviewed single-hit P1 flight.", nameof(removalAnimations));
+        RemovalAnimations = removalAnimations;
         if (reflectionHelper is not null)
         {
             // This is a replacement shot with one uninterrupted flight, never a generic reflector.
@@ -182,6 +192,9 @@ public sealed class ProjectileDefinition
     /// <summary>Initial expendable points for explicitly reviewed, single-hit projectile trades.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? SourcePriorityPoints { get; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ProjectileRemovalAnimations? RemovalAnimations { get; }
 
     public ProjectileTimeline? Timeline { get; }
 

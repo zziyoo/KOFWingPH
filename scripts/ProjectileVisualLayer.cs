@@ -16,6 +16,9 @@ internal sealed partial class ProjectileVisualLayer : Node2D
     private readonly List<Ending> _endings = new();
     private readonly Dictionary<int, PendingEnd> _pendingEnds = new();
     private readonly ProjectileVisuals _clock = new();
+    private readonly ProjectileRemovalTimeline _removals = new();
+    private sealed record Picture(Node2D Root, MugenSpriteVisual Sprite);
+    private readonly Dictionary<(int Id, string Clip), Picture> _pictures = new();
     private int _effectTick;
     private readonly bool _projectileBoxAudit = OS.GetCmdlineUserArgs().Contains("--projectile-box-audit");
 
@@ -23,10 +26,12 @@ internal sealed partial class ProjectileVisualLayer : Node2D
     {
         if (!maxFrozen) _effectTick++;
         _clock.Observe(frame.StateAfter);
+        _removals.Observe(frame, maxFrozen);
         var clashes = frame.EventAnchors.SelectMany(a => new[] {a.ProjectileId, a.OtherProjectileId})
             .Where(id => id is not null).ToHashSet();
         foreach (var entity in frame.StateBefore.Projectiles)
             if (!frame.StateAfter.Projectiles.Any(p => p.ProjectileId == entity.ProjectileId) &&
+                frame.ProjectileRemovals?.Any(r => r.ProjectileId == entity.ProjectileId) != true &&
                 (entity.HasContact || clashes.Contains(entity.ProjectileId)))
                 _pendingEnds[entity.ProjectileId] = new PendingEnd(entity, _effectTick);
     }
@@ -37,7 +42,7 @@ internal sealed partial class ProjectileVisualLayer : Node2D
         if (audit)
             SpriteAuditCost.Print($"[ProjectileSetAudit] state={state.Frame} count={state.Projectiles.Count}");
         // Observe every committed tick, so low render rates cannot lose contact/despawn cues.
-        // Expiry, board exit, KO and reset do not create a contact-ending animation.
+        // Legacy contact endings stay independent of reviewed source actions.
         foreach (var pending in _pendingEnds.Values)
         {
                 var entity = pending.Entity;
@@ -66,6 +71,7 @@ internal sealed partial class ProjectileVisualLayer : Node2D
         _pendingEnds.Clear();
         foreach (int id in _entries.Keys.ToArray())
             if (!state.Projectiles.Any(p => p.ProjectileId == id)) Remove(id);
+        ApplyRemovals(state.Frame, p1, p2, origin);
 
         foreach (var ending in _endings.ToArray())
         {
@@ -110,6 +116,51 @@ internal sealed partial class ProjectileVisualLayer : Node2D
         }
     }
 
+    private void ApplyRemovals(int frame, FighterVisual? p1, FighterVisual? p2, Vector2 origin)
+    {
+        if (_pictures.Count > 0)
+            foreach (var key in _pictures.Keys.ToArray())
+                if (!_removals.Poses.Any(p => p.Cue.ProjectileId == key.Id && p.Clip == key.Clip))
+                    RemovePicture(key);
+
+        foreach (var pose in _removals.Poses)
+        {
+            var cue = pose.Cue;
+            var key = (cue.ProjectileId, pose.Clip);
+            if (!_pictures.TryGetValue(key, out var picture))
+            {
+                var source = (cue.DefinitionOwner == 0 ? p1 : p2)?.SpriteSource;
+                if (source?.HasProjectileAnimation(pose.Clip, pose.Animation) == true)
+                {
+                    var root = new Node2D();
+                    AddChild(root);
+                    picture = new Picture(root, source.CreateCompanion(root));
+                    picture.Sprite.ConfigureBlend(Plan, pose.Clip);
+                    _pictures.Add(key, picture);
+                }
+            }
+            bool visible = false;
+            if (picture is not null)
+            {
+                picture.Root.Position = origin + new Vector2((float)cue.X.ToDouble(), -(float)cue.Y.ToDouble());
+                visible = picture.Sprite.Apply(pose.Clip, pose.Age, 0, false, cue.Left) &&
+                    picture.Sprite.VisibleWorldRect.HasValue;
+            }
+            if (_projectileBoxAudit)
+                GD.Print($"[ProjectileRemovalAudit] state={frame} id={cue.ProjectileId} owner={cue.DefinitionOwner} " +
+                    $"reason={cue.Reason} action={pose.Animation.Action} age={pose.Age} left={cue.Left} " +
+                    $"x={cue.X.RawValue} y={cue.Y.RawValue} sprite={visible}");
+        }
+    }
+
+    private void RemovePicture((int Id, string Clip) key)
+    {
+        var root = _pictures[key].Root;
+        root.Hide();
+        root.QueueFree();
+        _pictures.Remove(key);
+    }
+
     private Entry Create(ProjectileState projectile, MugenSpriteVisual? source)
     {
         var root = new Node2D();
@@ -142,6 +193,8 @@ internal sealed partial class ProjectileVisualLayer : Node2D
         foreach (var ending in _endings) ending.Entry.Root.QueueFree();
         _endings.Clear();
         _pendingEnds.Clear();
+        _removals.Clear();
+        foreach (var key in _pictures.Keys.ToArray()) RemovePicture(key);
         _effectTick = 0;
         _clock.Reset();
     }

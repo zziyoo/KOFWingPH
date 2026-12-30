@@ -494,12 +494,12 @@ public sealed partial class BattleSimulation
             SourceOpening=nativeOpening??result.State.SourceOpening};
         next.ValidateSourceGameTime();
         return new(result.FrameBefore,result.FrameAfter,result.Input,next,result.Contacts,result.Events,result.EventAnchors,
-            result.ContactBoxes,result.ObjectContacts,result.TargetAcquisitions);
+            result.ContactBoxes,result.ObjectContacts,result.TargetAcquisitions, result.ProjectileRemovals);
     }
 
     private static BattleStepResult CommitSourceRandom(BattleStepResult result,SourceRandomFrame? random)=>
         random is null?result:new(result.FrameBefore,result.FrameAfter,result.Input,result.State with {SourceRandom=random.State},
-            result.Contacts,result.Events,result.EventAnchors,result.ContactBoxes,result.ObjectContacts,result.TargetAcquisitions);
+            result.Contacts,result.Events,result.EventAnchors,result.ContactBoxes,result.ObjectContacts,result.TargetAcquisitions, result.ProjectileRemovals);
 
     private BattleStepResult StepWithSourceRandom(BattleState state,FrameInput input,SourceRandomFrame? random)
     {
@@ -576,7 +576,7 @@ public sealed partial class BattleSimulation
         archive.Validate(step.State.Frame);
         var committed=step.State with {TargetAcquisitions=archive};
         return new(step.FrameBefore,step.FrameAfter,step.Input,committed,step.Contacts,step.Events,
-            step.EventAnchors,step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions);
+            step.EventAnchors,step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions, step.ProjectileRemovals);
     }
 
     private BattleStepResult StepCore(BattleState state, FrameInput input,SourceTargetFrame? targets,SourceRandomFrame? random,SourceRootNeutralState?[]? nativeBoundarySeeds)
@@ -2289,7 +2289,8 @@ public sealed partial class BattleSimulation
             if (stepEvent.ContactBox is { } hit)
                 (contactBoxes ??= new()).Add(hit);
         return new BattleStepResult(state.Frame, frameAfter, input, nextState, contacts, events, anchors, contactBoxes,
-            objectCombat?.Receipts, _recordTargetAcquisitions ? CaptureRootAcquisitions(state,outcomes,objectCombat) : null)
+            objectCombat?.Receipts, _recordTargetAcquisitions ? CaptureRootAcquisitions(state,outcomes,objectCombat) : null,
+            projectileStep.Removals)
             { ReceiverObservation=receiver, RootTraces = roots?.Select(root => root.Trace).ToArray() };
     }
 
@@ -3664,6 +3665,14 @@ public sealed partial class BattleSimulation
         var definitions = new List<ProjectileDefinition>(incoming.Count);
         var frozenInteractionEntities = new HashSet<int>();
         HashSet<int>? pausedLegacyEntities = null;
+        List<ProjectileRemoval>? removals = null;
+        void End(ProjectileState p, ProjectileDefinition definition, ProjectileRemovalReason reason)
+        {
+            if (definition.RemovalAnimations is not { } clips) return;
+            (removals ??= new()).Add(new ProjectileRemoval(p.ProjectileId, p.DefinitionOwner, p.TypeId,
+                p.PositionX, p.PositionY, p.SpawnFacing == Facing.Left, reason,
+                definition.LifetimeFrames - p.RemainingLifetime, definition.Interaction!.FreezeDuringSuperPause, clips));
+        }
 
         // ① 运动 + 寿命 + 出界。
         for (int i = 0; i < incoming.Count; i++)
@@ -3705,17 +3714,19 @@ public sealed partial class BattleSimulation
                 continue;
             }
             int life = projectile.RemainingLifetime - 1;
-            if (life <= 0)
+            // On a last-tick hit the contact was already settled. Its picture wins over natural expiry.
+            if (life <= 0 || projectile.HasContact && incomingDefinition.Timeline?.RemoveAfterFirstContact == true)
+            {
+                End(projectile, incomingDefinition, projectile.HasContact
+                    ? ProjectileRemovalReason.Hit : ProjectileRemovalReason.Expired);
                 continue;
+            }
             // Ordinary shots can also carry a facing for asymmetric interaction boxes or a sensor.
             if (incomingDefinition.Timeline is { } timeline)
             {
                 ProjectileDefinition definition = incomingDefinition;
                 if (projectile.SpawnFacing is null)
                     throw new InvalidOperationException($"实体 {projectile.ProjectileId} 的时间线快照缺少出生朝向。");
-                // Native projremovetime=1: a contacted entity survives its contact tick, then leaves.
-                if (projectile.HasContact && timeline.RemoveAfterFirstContact)
-                    continue;
                 if (projectile.RemainingLifetime > definition.LifetimeFrames)
                     throw new InvalidOperationException($"实体 {projectile.ProjectileId} 的剩余寿命超过定义。");
                 int age = definition.LifetimeFrames - life;
@@ -3733,7 +3744,10 @@ public sealed partial class BattleSimulation
                 // so a projectile that crosses the bound still exists for one audit tick.
                 if (definition.EdgeBound is { } bound &&
                     (projectile.PositionX > _stage.MaxX + bound || projectile.PositionX < _stage.MinX - bound))
+                {
+                    End(projectile, definition, ProjectileRemovalReason.Boundary);
                     continue;
+                }
                 alive.Add(projectile with
                 {
                     PositionX = movedX,
@@ -3974,7 +3988,11 @@ public sealed partial class BattleSimulation
         for (int i = 0; i < alive.Count; i++)
         {
             if (destroyed[i])
+            {
+                // Sample each cancelled projectile, including same-tick births absent from both states.
+                End(alive[i], definitions[i], ProjectileRemovalReason.Cancel);
                 continue;
+            }
             if (!resolveFighterContacts)
             {
                 // KO 已成立：实体只继续飞行/寿命/表现，不再产生新的伤害或受击结算。
@@ -4072,7 +4090,7 @@ public sealed partial class BattleSimulation
             survivors[i] = projectile with { HasContact = true };
         }
 
-        return new ProjectileStep(survivors, events, nextProjectileId);
+        return new ProjectileStep(survivors, events, nextProjectileId, removals);
     }
 
     private void EmitProjectiles(BattleState before, FighterState[] fighters,
@@ -4910,7 +4928,8 @@ public sealed partial class BattleSimulation
     private readonly record struct ProjectileStep(
         IReadOnlyList<ProjectileState> Projectiles,
         List<ProjectileEvent> Events,
-        int NextProjectileId);
+        int NextProjectileId,
+        List<ProjectileRemoval>? Removals);
 
     /// <summary>本帧投技的最终仲裁结果（D97）。</summary>
     private readonly record struct ThrowResolution(

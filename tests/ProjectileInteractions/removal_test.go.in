@@ -1,0 +1,84 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"testing"
+)
+
+func writeProbeActor(t *testing.T, seat, scale int) string {
+	if scale != 1 {
+		t.Fatal("expected localcoord 320,240")
+	}
+	return fmt.Sprintf("actor%d/probe.def", seat)
+}
+
+func TestPublicRemoval(t *testing.T) {
+	fire := os.Getenv("FIRE")
+	if fire != "10" && fire != "01" && fire != "11" {
+		t.Fatal("expected a single or simultaneous launch")
+	}
+	setupProbe(t, -1, 600, 1000, true)
+	fx := sys.ffx["f"]
+	fx.animTable = ReadAnimationTable("blank.air", fx.sff, &fx.sff.palList,
+		"[Begin Action 2]\n-1, 0, 0, 0, 3\n", true)
+	out := json.NewEncoder(os.Stdout)
+	id := BytecodeInt(9)
+	for n := 0; n <= 42; n++ {
+		var input [2]InputBits
+		for i := range input {
+			if n == 5 && fire[i] == '1' {
+				input[i] = IB_A
+			}
+		}
+		if os.Getenv("GUARD") == "1" && n >= 8 && n < 18 {
+			if fire == "10" {
+				input[1] = IB_PR
+			} else {
+				input[0] = IB_PL
+			}
+		}
+		probeTick(n, input, true)
+		var rows [2]map[string]any
+		for i := range rows {
+			c := sys.chars[i][0]
+			r := map[string]any{
+				"tick": n, "seat": i, "life": c.life, "power": c.getPower(), "pending": c.ghv.damage,
+				"guard": c.inguarddist, "count": c.numProj(), "countID": c.numProjID(id).ToI(),
+				"hit": c.projHitTime(id).ToI(), "contact": c.projContactTime(id).ToI(),
+				"guarded": c.projGuardedTime(id).ToI(), "state": c.ss.no,
+				"cancel": c.projCancelTime(id).ToI(),
+			}
+			if len(sys.projs[i]) > 1 {
+				t.Fatal("unexpected duplicate spawn")
+			}
+			for _, p := range sys.projs[i] {
+				a := p.anim
+				if a == nil || a.CurrentFrame() == nil {
+					t.Fatal("retained row without animation")
+				}
+				r["shot"] = map[string]any{
+					"dist": p.hitdef.guard_dist_x, "ttl": p.removetime,
+					"id": p.id, "status": p.status, "active": p.isActive(), "hits": p.hits,
+					"pos": p.pos, "face": p.facing, "v": p.velocity, "removing": p.removeDone,
+					"after": []int32{p.hitanim, p.remanim, p.cancelanim}, "action": a.actionNumber,
+					"elapsed": a.curtime, "duration": a.totaltime, "element": a.curelem,
+					"boxes": []int{len(a.CurrentFrame().Clsn1), len(a.CurrentFrame().Clsn2)},
+				}
+			}
+			rows[i] = r
+		}
+		// Cue the draw queue at the native point in the loop. The AIR element
+		// selected for drawing is independent of the next collision element.
+		sys.cueDraw()
+		for i, row := range rows {
+			for _, p := range sys.projs[i] {
+				row["draw"] = []int32{p.anim.actionNumber, p.anim.drawidx, p.anim.curtime}
+			}
+			if err := out.Encode(row); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
