@@ -33,10 +33,10 @@ internal sealed class Q256PairPrepSuite
         Eq(_cases.Count,4,"four mirrored pair routes");
         _program=SourceTerryPairPreparationProgram.Parse(b[4],b[0],b[1],b[10],b[13]);
     }
-    public (SourceTerryJumpPrepStep Launch,SourceTerryJumpPose Peer) Run(string route,int jumper,InputBits[] physical,Dictionary<int,string[]> active,SourceTerryJumpPrepStep oldLaunch)
+    public (SourceTerryJumpPrepStep Launch,SourceTerryJumpPose Peer) Run(string route,int jumper,InputBits[] physical,Dictionary<int,string[]> active,SourceTerryJumpPrepStep oldLaunch,(SourceTerryJumpPose Jump,SourceTerryJumpPose Peer)? computed=null)
     {
         var c=_cases[route];Eq(N(c,"subject"),1-jumper,route+" physical seat");
-        var frontier=c.GetProperty("frontier");var initialJump=Pose(frontier.GetProperty("jump"));var initialPeer=Pose(frontier.GetProperty("peer"));
+        var frontier=c.GetProperty("frontier");var initialJump=computed?.Jump??Pose(frontier.GetProperty("jump"));var initialPeer=computed?.Peer??Pose(frontier.GetProperty("peer"));
         var cursor=_program.Begin(initialJump,initialPeer);
         Refuse(()=>_program.Begin(initialJump,initialPeer with{Time=21}),"unproved peer initial clock");
         Refuse(()=>_program.Begin(initialJump,initialPeer with{X=initialPeer.X+1}),"unproved initial gap");
