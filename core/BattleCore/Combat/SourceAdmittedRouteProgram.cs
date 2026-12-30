@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace NewKOF.BattleCore.Combat;
@@ -25,6 +26,8 @@ public sealed class SourceAdmittedRouteProgram
     private static readonly string[] Products=["body.json","chain.json","contact.json","gate.json","launchpair.json","pair.json","wake.json"];
     private readonly SourceGroundedFollowupPair _front;
     private readonly SourceOwnedWakeProgram _wake;
+    private sealed record CertifiedRoot(SourceAdmittedRouteEntry Root,int First,string Identity);
+    private readonly ConditionalWeakTable<SourceAdmittedRouteSnapshot,CertifiedRoot> _authenticated=new();
     public string Archive {get;}
     public string Identity {get;}
     private static uint B(float x)=>BitConverter.SingleToUInt32Bits(x);
@@ -86,8 +89,24 @@ public sealed class SourceAdmittedRouteProgram
         var prefix=Decode(root.PhysicalPrefix,120,false);
         var initial=_front.Enter(root.Facing,prefix,root.AttackerX,root.ReceiverX,root.ReceiverTime);
         string rootIdentity=Digest(JsonSerializer.SerializeToUtf8Bytes(root));
-        return new(_front,_wake,root,prefix[^1],new(Identity,rootIdentity,"",0,initial,null));
+        var certificate=new CertifiedRoot(root,prefix[^1],rootIdentity);
+        var snapshot=new SourceAdmittedRouteSnapshot(Identity,rootIdentity,"",0,initial,null);
+        _authenticated.Add(snapshot,certificate);
+        return FromCertified(certificate,snapshot);
     }
+    private SourceAdmittedRouteSession FromCertified(CertifiedRoot certificate,SourceAdmittedRouteSnapshot snapshot)=>
+        new(_front,_wake,certificate.Root,certificate.First,snapshot,next=>_authenticated.Add(next,certificate));
+
+    // Only the exclusive simulation host uses this optimization. Unknown,
+    // copied, deserialized or foreign receipt objects still require replay.
+    internal SourceAdmittedRouteSession Resume(SourceAdmittedRouteEntry root,SourceAdmittedRouteSnapshot receipt)
+    {
+        if(_authenticated.TryGetValue(receipt,out var certificate)&&certificate.Root==root&&
+            receipt.RootIdentity==certificate.Identity&&receipt.PackageIdentity==Identity)
+            return FromCertified(certificate,receipt);
+        return Restore(root,receipt);
+    }
+
     public SourceAdmittedRouteSession Restore(SourceAdmittedRouteEntry root,SourceAdmittedRouteSnapshot receipt)
     {
         ArgumentNullException.ThrowIfNull(receipt);
@@ -107,10 +126,11 @@ public sealed class SourceAdmittedRouteSession
     private readonly SourceOwnedWakeProgram _wake;
     private readonly SourceAdmittedRouteEntry _root;
     private readonly int _first;
+    private readonly Action<SourceAdmittedRouteSnapshot> _certify;
     public SourceAdmittedRouteSnapshot Snapshot {get;private set;}
     internal SourceAdmittedRouteSession(SourceGroundedFollowupPair front,SourceOwnedWakeProgram wake,
-        SourceAdmittedRouteEntry root,int first,SourceAdmittedRouteSnapshot snapshot)
-    {_front=front;_wake=wake;_root=root;_first=first;Snapshot=snapshot;}
+        SourceAdmittedRouteEntry root,int first,SourceAdmittedRouteSnapshot snapshot,Action<SourceAdmittedRouteSnapshot> certify)
+    {_front=front;_wake=wake;_root=root;_first=first;Snapshot=snapshot;_certify=certify;}
 
     public SourceAdmittedRouteSnapshot Step(int attackerRaw,int receiverRaw)
     {
@@ -129,8 +149,10 @@ public sealed class SourceAdmittedRouteSession
             if(front.Borrowed==null)throw new ArgumentException("Missing source contact handoff.");
             tail=_wake.Step(new(front.Borrowed,_root.ReceiverMode,_root.WakeSysvar),tail);
         }
-        Snapshot=before with{History=before.History+attackerRaw.ToString("X2",System.Globalization.CultureInfo.InvariantCulture),
+        var next=before with{History=before.History+attackerRaw.ToString("X2",System.Globalization.CultureInfo.InvariantCulture),
             Frame=before.Frame+1,Front=front,Tail=tail};
-        return Snapshot;
+        _certify(next);
+        Snapshot=next;
+        return next;
     }
 }

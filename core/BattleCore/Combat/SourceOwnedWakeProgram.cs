@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace NewKOF.BattleCore.Combat;
@@ -13,6 +14,7 @@ public sealed class SourceOwnedWakeProgram
 {
     private readonly SourceBorrowedPairProgram _pair;
     private readonly string _identity;
+    private readonly ConditionalWeakTable<SourceOwnedRecoveryCursor,SourceOwnedWakeEntry> _authenticated=new();
     private readonly int _wake,_idle,_prior,_mode,_sysvar,_wakeAnim,_idleAnim,_wakePosture,_idlePosture,
         _bodyMask,_bodyTime,_exitBodyTime,_throwMask,_throwTime;
     private readonly SourcePushRect _size;
@@ -77,7 +79,7 @@ public sealed class SourceOwnedWakeProgram
         ArgumentNullException.ThrowIfNull(e);
         Need(e.ReceiverMode==_mode&&e.WakeSysvar==_sysvar&&e.Pair.ReceiverAlive,"Unproved receiver owner mode/branch.");
         var pair=_pair.Enter(e.Pair);
-        return new(_identity,pair,pair.Peer,null,0,0,0);
+        return Certify(e,new(_identity,pair,pair.Peer,null,0,0,0));
     }
     private SourceOwnedRecoveryCursor Advance(SourceOwnedRecoveryCursor c)
     {
@@ -101,10 +103,20 @@ public sealed class SourceOwnedWakeProgram
         return c with{Pair=pair,Peer=peer with{X=push.FirstX},Owned=owned with{X=push.SecondX},Ticks=c.Ticks+1,
             Pushes=c.Pushes+(push.Overlap!=0?1:0),Overlap=push.Overlap};
     }
+    private SourceOwnedRecoveryCursor Certify(SourceOwnedWakeEntry entry,SourceOwnedRecoveryCursor cursor)
+    {
+        // All reachable cursor/entry records have scalar or immutable record
+        // fields. Only exact object identity, not structural equality, is
+        // memoized. The key is weak and the value never refers to that key.
+        _authenticated.Add(cursor,entry);
+        return cursor;
+    }
     public SourceOwnedRecoveryCursor Step(SourceOwnedWakeEntry trustedEntry,SourceOwnedRecoveryCursor receipt)
     {
         ArgumentNullException.ThrowIfNull(receipt);
         Need(receipt.Identity==_identity&&receipt.Owned?.Complete!=true&&receipt.Ticks is >=0 and <600,"Invalid owned recovery receipt.");
+        if(_authenticated.TryGetValue(receipt,out var entry)&&entry==trustedEntry)
+            return Certify(trustedEntry,Advance(receipt));
         var expected=Enter(trustedEntry);
         for(int i=0;i<receipt.Ticks;i++)
         {
@@ -112,6 +124,6 @@ public sealed class SourceOwnedWakeProgram
             expected=Advance(expected);
         }
         Need(expected==receipt,"Owned recovery replay mismatch.");
-        return Advance(receipt);
+        return Certify(trustedEntry,Advance(expected));
     }
 }
