@@ -37,12 +37,20 @@ public sealed partial class SourceActualNeutralProgram
             {
                 var x=actor.OwnedRound!;
                 var y=target.OwnedRound!;
+                if(Ground?.Moves.SweepOwner!=null)ValidateSweepHistory(Ground.Moves,actor,target);
+                if(x.Sweep is {} sweep&&
+                   (Ground?.Moves.SweepOwner==null||sweep.ContactFrame!=y.LastContact||
+                    y.Match?.Normals?.Contacts.LastOrDefault() is not {Guarded:false} sr||
+                    sr.Frame!=sweep.ContactFrame||sr.State!=sweep.State||
+                    !Ground.Moves.IsSweep(!y.Foreign,sweep.State)||
+                    x.Duel?.StruckVelocityX!=sweep.OriginVelocityX))
+                    throw new ArgumentException("Sweep receiver lost directed contact authority.");
                 if((Ground!=null)!=(x.Match?.Normals!=null)||(Ground!=null)!=(y.Match?.Normals!=null)||
                    Ground!=null&&(x.Match!.Normals!.Moves!=Ground.Moves.Identity||y.Match!.Normals!.Moves!=Ground.Moves.Identity))
                     throw new ArgumentException("Ground command and receipt libraries must match the session.");
                 var own=Contact.Hit(!x.Foreign);
                 var other=Contact.Hit(x.Foreign);
-                int Hits(SourceOwnedRound d)=>d.Received-(d.Foreign?caught:grabs)-(d.Reaction is {ActiveTicks:0}||d.Match?.Lethal is {ActiveTicks:0}?1:0);
+                int Hits(SourceOwnedRound d)=>d.Received-(d.Foreign?caught:grabs)-(d.Reaction is {ActiveTicks:0}||d.Sweep is {ActiveTicks:0}||d.Match?.Lethal is {ActiveTicks:0}?1:0);
                 int Blocks(SourceOwnedRound d)=>d.Blocked-(d.Foreign?0:guards)-(d.GuardHit is {ActiveTicks:0}&&d.Duel!.OriginState!=1010?1:0);
                 int power=(x.Match?.OpeningPower??0)+own.AttackPower*Hits(y)+own.GuardAttackPower*Blocks(y)+
                     other.ReceivePower*Hits(x)+other.GuardReceivePower*Blocks(x);
@@ -199,16 +207,17 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
-    private static string Posture(SourceOwnedRound data)=>data.Match?.Special?.Recovery!=null?"L":
+    private static string Posture(SourceOwnedRound data)=>data.Sweep is {} sweep?(sweep.ActiveTicks==0?(data.Duel!.StruckState is 10 or 11 or 12 or 130 or 131?"C":"S"):sweep.Cursor.State is 5070 or 5071?"A":"L"):data.Match?.Special?.Recovery!=null?"L":
         data.Foreign&&data.Match?.Capture is {BorrowedTicks:>0,Landing:-1}&&data.Match.Special is {} b&&b.StateOwner!=b.Seat&&b.AirOwner==b.Seat?"A":data.Match?.Jump?.Posture??data.Match?.Lethal?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??data.Match?.Normals?.Posture??"S";
     private static string MoveType(SourceActualNeutralFrame f)=>f.State==100 && f.Pursuit?.Run!=null || f.Attack!=null||f.State is 600 or 1010 or 1012 or 1500 or 1501?"A":
-        f.State is 1013 or 1014 or 1502 or 1406 or 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
+        f.State is 1013 or 1014 or 1502 or 1406 or 5000 or 5001 or 5070 or 5071 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
 
     private void ValidateDuelCursor(SourceActualNeutralHostState host)
     {
         var s=_session!;
         var d=host.OwnedRound!;
         var f=host.Root;
+        ValidateSweep(host);
         bool normal=s.Ground?.Moves.Supports(!d.Foreign,f.State)==true;
         if(d.Match?.Normals is {} bank)
         {
@@ -331,9 +340,9 @@ public sealed partial class SourceActualNeutralProgram
         var horizontal=raw&~InputBits.Down;
         int dir=horizontal==InputBits.Right?f.Facing:horizontal==InputBits.Left?-f.Facing:0;
         bool posture=data.Guard!=null||data.GuardHit!=null;
-        bool struckBack=data.Reaction!=null&&dir==-1&&!down&&host.LastDirection==-1&&
+        bool struckBack=(data.Reaction!=null||data.Sweep!=null)&&dir==-1&&!down&&host.LastDirection==-1&&
             _session.Ground?.Incoming(data.Foreign,s)?.GuardFlag=="l"&&s.StruckState is 120 or 130;
-        if(raw!=0&&!struckBack && (phase!=2||data.Match?.Lethal!=null||opponent.OwnedRound?.Match?.Lethal!=null||data.Reaction!=null||f.ContactFreeze>0||
+        if(raw!=0&&!struckBack && (phase!=2||data.Match?.Lethal!=null||opponent.OwnedRound?.Match?.Lethal!=null||(data.Reaction!=null||data.Sweep!=null)||f.ContactFreeze>0||
             !punch&&dir==0||down&&dir!=-1||posture&&dir!=-1||
             !posture&&dir!=0&&(!data.Control&&data.Countdown==0||f.State is not (0 or 20))||
             punch&&(f.State is not (0 or 200 or 201 or 205)||host.LastDirection!=0||

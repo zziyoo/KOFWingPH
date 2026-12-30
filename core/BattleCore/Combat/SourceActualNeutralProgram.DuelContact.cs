@@ -44,13 +44,16 @@ public sealed partial class SourceActualNeutralProgram
         var target=roots[j];
         bool owned=!pass[i].Data.Foreign;
         float gap=(F(target.PositionX)-F(src.PositionX))*src.Facing;
+        var protection=ProjectSweepProtection(lib.Ground?.Moves,pass[j].Data,pass[i].Data,frame);
         if(owned&&lib.Capture!=null&&src.State is 1500 or 1501)
         {
+            if(protection.Throw)throw new ArgumentException("Unlinked throw during sweep getup protection.");
             CaptureContact(lib.Capture.Body,i,j,roots,pass,frame,gap);
             return;
         }
         if(!owned&&lib.Special!=null&&src.State is 1010 or 1012)
         {
+            if(protection.Throw)throw new ArgumentException("Unlinked special capture during sweep getup protection.");
             SpecialContact(i,j,roots,pass,cmd,frame,requests,gap);
             return;
         }
@@ -73,7 +76,7 @@ public sealed partial class SourceActualNeutralProgram
         var activation=src.Attack;
         if(src.State==600)
         {
-            if(lib.Air==null||!lib.Air.Contact(src,jump!,target))return;
+            if(protection.Body||lib.Air==null||!lib.Air.Contact(src,jump!,target))return;
             if(pass[i].Data.Match!.AirHitFrame!=-1||!defender.Control||defender.Guard!=null)
                 throw new ArgumentException("Unlinked repeat or guarded aerial attack.");
             h=lib.Air.Hit(src);
@@ -81,12 +84,12 @@ public sealed partial class SourceActualNeutralProgram
         }
         else
         {
-            if(activation is not {HitDefActive:true})return;
+            if(activation is not {HitDefActive:true}||protection.Body)return;
             if(target.Attack!=null)throw new ArgumentException("Simultaneous attacks require a priority transaction.");
             if(normal!=null)
             {
                 if(!lib.Ground!.Moves.Contact(owned,src,target,BufferedNormal(src,pass[i].Data,src.Attack!.EntryFrame)))return;
-                if(normal.Fall||normal.P2State!=0)
+                if(normal.Fall&&!lib.Ground!.Moves.IsSweep(owned,src.State)||normal.P2State!=0)
                     throw new ArgumentException("Unlinked fall or custom victim state.");
                 h=lib.Ground.Moves.Hit(owned,src.State,activation.HitDefSite).Payment;
             }
@@ -129,7 +132,8 @@ public sealed partial class SourceActualNeutralProgram
             if(target.State!=0&&!opened&&!rehit && !(normal==null&&target.State==5001 && defender.Reaction!=null &&
                 pass[i].Data.LastContact<activation!.EntryFrame))
                 throw new ArgumentException("Unlinked interruption or guard release at contact.");
-            roots[j]=target with{State=5000,PreviousState=target.State,Time=0};
+            bool sweep=normal?.Fall==true;
+            roots[j]=target with{State=sweep?5070:5000,PreviousState=target.State,Time=0};
             var receipt=defender with{Control=false,Guard=null,Received=defender.Received+1,Duel=origin};
             if(!owned&&defender.Match is {FinalDefense:not 0x3f800000})
                 throw new ArgumentException("No linked payment against an active damage multiplier.");
@@ -141,6 +145,12 @@ public sealed partial class SourceActualNeutralProgram
                 pass[j].Data=receipt with{Match=owned?
                     match with{Knockout=_match.Knockout.Enter(roots[j],h)}:
                     match with{OwnedKnockout=_match.OwnedKo!.Enter(roots[j],h)}};
+            }
+            else if(sweep)
+            {
+                var clock=lib.Ground!.Moves.SweepReaction(owned);
+                pass[j].Data=receipt with{Sweep=new(frame,src.State,target.PositionX,target.VelocityX,
+                    target.Animation,target.Facing,0,clock.Enter(target.PositionX,target.VelocityX,target.Facing,target.Animation))};
             }
             else
             {

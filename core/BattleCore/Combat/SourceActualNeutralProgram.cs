@@ -676,13 +676,16 @@ public sealed partial class SourceActualNeutralProgram
                             f.State==400 && f.Time==1 && lastSite is 3109 or 3143;
                         bool airVoice=launch?.AirHit!=null && HasQuietRecovery && HasQuietSource &&
                             f.State==5020 && state==-2 && f.Time==1 && lastSite is 604 or 614 or 624 or 635 or 645;
-                        if(!airVoice && !lowVoice && !landingVoice && (!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1)))throw new ArgumentException("Unlinked source sound request.");
+                        bool sweepVoice=prelude?.Round?.Data.Sweep is {ActiveTicks:0}&&
+                            f.State==5070&&state==-3&&effect.GetProperty("group").GetInt32()==10&&
+                            effect.GetProperty("channel").GetInt32()==0;
+                        if(!sweepVoice&&!airVoice && !lowVoice && !landingVoice && (!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1)))throw new ArgumentException("Unlinked source sound request.");
                         int sample=effect.GetProperty("sample").GetInt32();
                         if(HasQuietAttack&&effect.TryGetProperty("randomModulo",out _))throw new ArgumentException("Unproved quiet sound randomness.");
                         if(!airVoice&&!landingVoice&&HasQuietAttack&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1&&effect.GetProperty("channel").GetInt32()==-1&&(effect.GetProperty("group").GetInt32()==5000&&sample is >=0 and <=3||effect.GetProperty("group").GetInt32()==0&&sample==99))&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");
                         if(effect.TryGetProperty("randomModulo",out var mod))
                         {
-                            if(f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||mod.GetInt32()!=2)throw new ArgumentException("Unproved receiver voice.");
+                            if(!sweepVoice&&f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||mod.GetInt32()!=2)throw new ArgumentException("Unproved receiver voice.");
                             trace.draws++;sample+=random.Next()%mod.GetInt32();
                         }
                         int group=effect.GetProperty("group").GetInt32();
@@ -732,6 +735,11 @@ public sealed partial class SourceActualNeutralProgram
         }
         if(prelude?.Round is {} round)
         {
+            if(round.Data.Sweep!=null)
+            {
+                f=round.AdvanceSweep(f);
+                if(f.State!=0)return f;
+            }
             if(round.Borrowed||round.Data.Match?.Special?.Recovery!=null)
             {
                 f=round.AdvanceCaptured(f,enemy,trace.requests);

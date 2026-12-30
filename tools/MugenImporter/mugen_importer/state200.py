@@ -91,7 +91,7 @@ def timeline(action, first_element, next_element):
     return (sum(times[:first_element-1]), sum(times[first_element-1:next_element-1]), sum(times[next_element-1:]))
 
 
-def collision_boxes(action, number, *, normalize_edges=False):
+def collision_boxes(action, number, *, normalize_edges=False, allow_degenerate=False):
     declaration = re.compile(rf'Clsn{number}(Default)?\s*:\s*(\d+)', re.I)
     box = re.compile(rf'Clsn{number}\[\s*(\d+)\s*\]\s*=\s*(.*)', re.I)
     groups, last_declaration, current = {}, {}, None
@@ -120,8 +120,13 @@ def collision_boxes(action, number, *, normalize_edges=False):
             left, right = sorted(values[::2])
             top, bottom = sorted(values[1::2])
             values = [left, top, right, bottom]
-        require(len(values) == 4 and values[0] < values[2] and values[1] < values[3],
-                f'Clsn{number} must have positive area on element {element+1}')
+        # Native inclusive AABB allows a point or a line to intersect a box.
+        # Keep the older positive-area scope by default; only a linked native
+        # geometry consumer may explicitly admit degenerate dimensions.
+        valid = len(values) == 4 and (
+            values[0] <= values[2] and values[1] <= values[3] if allow_degenerate
+            else values[0] < values[2] and values[1] < values[3])
+        require(valid, f'Clsn{number} must have positive area on element {element+1}')
         target.append(values)
     result, default_boxes = [], []
     for (element, _), (count, boxes) in groups.items():

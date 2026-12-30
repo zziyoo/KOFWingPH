@@ -201,7 +201,7 @@ public sealed partial class SourceActualNeutralProgram
                 }
                 if(g.Moves.Ordered(own,state)&&(enemy.Attack!=null||peer().Match!.Jump!=null||
                    peer().Match!.Special!.AllImmune!=0||peer().Match!.Special!.Recovery!=null||
-                   enemy.State is not (0 or 20 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153 or 5000 or 5001)))
+                   enemy.State is not (0 or 20 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153 or 5000 or 5001)&&!(g.Moves.IsSweep(own,state)&&peer().Sweep!=null)))
                     throw new ArgumentException("Unproved exchange opponent.");
                 if(!g.Moves.Step(own,ref f,frame,seat,gap,random,output,Data.MoveContact,Data.Guarded,
                     BufferedNormal(f,Data,f.Attack?.EntryFrame??frame),Posture(peer()),Apply))
@@ -242,6 +242,8 @@ public sealed partial class SourceActualNeutralProgram
             if(IsNormal(f.State)&&f.Time>0)return g.Moves.AnimTime(!Data.Foreign,f.State,f.AirTime);
             if(IsNormal(f.PreviousState)&&f.Time==0&&f.Animation==g.Moves.Animation(!Data.Foreign,f.PreviousState))
                 return g.Moves.AnimTime(!Data.Foreign,f.PreviousState,f.AirTime);
+            if(Data.Sweep is {} sweep&&f.Animation>=5000)
+                return g.Moves.SweepReaction(Data.Foreign).AnimTime(sweep.Cursor);
             if(f.Animation>=5000&&Data.Reaction!=null&&GroundIncoming!=null)
                 return g.Receiver.AnimTime(Data.Foreign,f.Animation,f.AirTime);
             return null;

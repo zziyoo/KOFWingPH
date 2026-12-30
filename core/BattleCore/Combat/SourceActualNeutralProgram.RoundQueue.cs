@@ -163,7 +163,7 @@ public sealed partial class SourceActualNeutralProgram
                 // action, before the queued meter reads its owner's power.
                 var own=previous[i].OwnedRound!;
                 var other=previous[j].OwnedRound!;
-                if(own.Reaction is {ActiveTicks:0} || own.GuardHit is {ActiveTicks:0} || own.Match?.Lethal is {ActiveTicks:0})
+                if(own.Reaction is {ActiveTicks:0} || own.Sweep is {ActiveTicks:0} || own.GuardHit is {ActiveTicks:0} || own.Match?.Lethal is {ActiveTicks:0})
                 {
                     bool guarded=own.GuardHit!=null;
                     var hit=_session?.Incoming(own)??lib.Normal.HitFor(previous[j].Root.PreviousState);
@@ -189,7 +189,7 @@ public sealed partial class SourceActualNeutralProgram
                     p.Data=p.Data with{Damage=p.Data.Damage+damage};
                     requests.Add(new(j,own.Duel?.OriginState??hit.Id,0,guarded?"block":"payment",damage));
                 }
-                if(other.Reaction is {ActiveTicks:0} || other.GuardHit is {ActiveTicks:0} || other.Match?.Lethal is {ActiveTicks:0})
+                if(other.Reaction is {ActiveTicks:0} || other.Sweep is {ActiveTicks:0} || other.GuardHit is {ActiveTicks:0} || other.Match?.Lethal is {ActiveTicks:0})
                 {
                     var hit=_session?.Incoming(other)??lib.Normal.HitFor(previous[i].Root.PreviousState);
                     roots[i]=roots[i] with{Power=roots[i].Power+(other.GuardHit!=null?hit.GuardAttackPower:hit.AttackPower)};

@@ -25,7 +25,7 @@ internal sealed partial class SourceGroundNormals
     internal const string MultiDigest="07BB40F39756D9DF92EDC55C4C81B1B31B3A01D05C6FF2978B6398903950AFA7";
     internal string Identity {get;private set;}
     private readonly float _attackMul,_receiveMul;
-    private readonly int _peerDistance;
+    private readonly int _peerDistance,_ownedDistance;
     private static int Int(JsonElement o,string key)=>o.GetProperty(key).GetInt32();
     private static string Text(JsonElement o,string key)=>o.GetProperty(key).GetString()!;
     private static float Float(uint bits)=>BitConverter.UInt32BitsToSingle(bits);
@@ -79,7 +79,7 @@ internal sealed partial class SourceGroundNormals
         using var doc=JsonDocument.Parse(wire);
         var d=doc.RootElement;
         float attack=d.GetProperty("attackPowerMul").GetSingle(),receive=d.GetProperty("receivePowerMul").GetSingle();
-        _attackMul=attack;_receiveMul=receive;_peerDistance=Int(d.GetProperty("peer"),"attackDistance");
+        _attackMul=attack;_receiveMul=receive;_peerDistance=Int(d.GetProperty("peer"),"attackDistance");_ownedDistance=Int(d.GetProperty("owned"),"attackDistance");
         int gap=1;
         foreach(bool zero in new[]{true,false})
         {
@@ -174,7 +174,7 @@ internal sealed partial class SourceGroundNormals
     private sealed class Move
     {
         internal readonly int State,Entry,Action,Site,Activation,Juggle,Priority,Return,MultiGap;
-        internal readonly bool Ordered;
+        internal readonly bool Ordered, Sweep;
         internal readonly Dictionary<int,SourceGroundHit> Sites=new();
         internal readonly (int Site,int Tick)[] Activations;
         internal readonly string Type;
@@ -185,10 +185,11 @@ internal sealed partial class SourceGroundNormals
         internal readonly JsonElement Rows;
 
         internal Move(bool zero,JsonElement body,int action,Track air,int distance,float attack,float receive,
-            int multiGap=0,bool ordered=false)
+            int multiGap=0,bool ordered=false,bool sweep=false)
         {
             State=Int(body,"state");
             Ordered=ordered;
+            Sweep=sweep;
             var header=body.GetProperty("header");
             int Header(string key)=>header.TryGetProperty(key,out var value)
                 ?int.Parse(value.GetString()!,CultureInfo.InvariantCulture):0;
@@ -201,14 +202,14 @@ internal sealed partial class SourceGroundNormals
             Rows=body.GetProperty("controllers").Clone();
             MultiGap=multiGap;
             var hitRows=Rows.EnumerateArray().Where(c=>Text(c,"kind")=="hitdef").ToArray();
-            if(!ordered&&MultiGap==0&&hitRows.Length!=1||(ordered||MultiGap>0)&&(zero||hitRows.Length<2))
+            if(sweep?hitRows.Length!=1:!ordered&&MultiGap==0&&hitRows.Length!=1||(ordered||MultiGap>0)&&(zero||hitRows.Length<2))
                 throw new ArgumentException("Unproved ground activations.");
             var hit=hitRows[0];
             Site=Int(hit,"line");
-            Hit=Payload(zero,hit.GetProperty("effect"),attack,receive);
+            Hit=sweep?SweepPayload(zero,hit.GetProperty("effect"),attack,receive):Payload(zero,hit.GetProperty("effect"),attack,receive);
             if(ordered)
                 foreach(var row in hitRows)
-                    Sites.Add(Int(row,"line"),Payload(zero,row.GetProperty("effect"),attack,receive)
+                    Sites.Add(Int(row,"line"),(sweep?SweepPayload(zero,row.GetProperty("effect"),attack,receive):Payload(zero,row.GetProperty("effect"),attack,receive))
                         with{ControllerLine=Int(row,"line")});
             // Identify candidate animation sites with neutral observations.
             // Real activation still evaluates every predicate at execution.
@@ -300,6 +301,33 @@ internal sealed partial class SourceGroundNormals
             throw new ArgumentException("Unlinked ground expression.");
         }
 
+        private SourceGroundHit SweepPayload(bool zero,JsonElement p,float attack,float receive)
+        {
+            float Value(string key,int fallback=0)=>p.TryGetProperty(key,out var e)?Eval(e,0,0,1,null):fallback;
+            int N(string key,int fallback=0)=>checked((int)Value(key,fallback));
+            int Pair(string key,int i)=>checked((int)Eval(p.GetProperty(key)[i],0,0,1,null));
+            float PairFloat(string key,int i)=>Eval(p.GetProperty(key)[i],0,0,1,null);
+            int[] Sound(string key)=>Text(p,key)[1..].Split(',').Select(x=>int.Parse(x,CultureInfo.InvariantCulture)).ToArray();
+            int Spark(string key)=>int.Parse(Text(p,key)[1..],CultureInfo.InvariantCulture);
+            if(Text(p,"ground.type")!="Trip"||N("fall")!=1||Text(p,"guardflag")!="L")
+                throw new ArgumentException("Unproved sweep HitDef.");
+            int damage=N("damage"),slide=N("guard.slidetime",N("ground.slidetime"));
+            int attackPower=zero?Pair("getpower",0):(int)(damage*attack);
+            int receivePower=zero?Pair("givepower",0):(int)(damage*receive);
+            var sound=Sound("hitsound");var guard=Sound("guardsound");
+            float vx=Value("guard.velocity");
+            // Actual launch is independent of guard push and belongs to the
+            // authenticated sweep reaction profile, never the guard clock.
+            var payment=new SourceOwnedHitDef(N("id"),zero?int.Parse(Text(p,"priority").Split(',')[0]):4,damage,
+                Pair("pausetime",0),Pair("pausetime",1),N("ground.hittime"),slide,vx,
+                attackPower,receivePower,sound[0],sound[1],Spark("sparkno"),Pair("sparkxy",0),Pair("sparkxy",1),
+                Pair(zero?"guard.pausetime":"pausetime",0),Pair(zero?"guard.pausetime":"pausetime",1),
+                N("guard.ctrltime",slide),zero?Pair("getpower",1):attackPower/2,zero?Pair("givepower",1):receivePower/2,
+                guard[0],guard[1],Spark("guard.sparkno"),N("air.hittime",20),int.MinValue,int.MinValue,Value("yaccel"));
+            return new(payment,PairFloat("ground.velocity",0),PairFloat("ground.velocity",1),"trip","light","l",true,0,0,60,-4)
+                {CornerPush=zero?Value("guard.cornerpush.veloff"):vx*1.3f};
+        }
+
         private SourceGroundHit Payload(bool zero,JsonElement p,float attack,float receive)
         {
             int Q(string key,int index)=>p.GetProperty(key)[index].GetInt32();
@@ -332,13 +360,13 @@ internal sealed partial class SourceGroundNormals
         f.Owner==SourceActualNeutralProgram.BattleDigest&&f.Owned!=null:
         f.Owner==SourceActualNeutralProgram.ForeignReceiverOwner&&f.Owned==null;
 
-    private static void CheckBank(bool zero,SourceActualNeutralFrame f,bool buffered)
+    private static void CheckBank(bool zero,SourceActualNeutralFrame f,bool buffered,bool sweep=false)
     {
         var b=f.Variables;
         if(!Owner(zero,f)||f.PreviousState!=(buffered?200:f.State>=400?11:0)||
            f.Facing is not (-1 or 1)||f.VelocityX!=0||!float.IsFinite(Float(f.PositionX))||
            f.Hit!=null||b.Count!=60||f.ContactFreeze<0||
-           (zero?(b[5]!=0||b[9]!=0||b[12]!=0||b[13]!=0||b[59]!=0||f.Owned!.Float1!=0x3f800000):b[20]!=0))
+           (zero?(b[5]!=0||b[9]!=0&&!(sweep&&b[9]==1&&f.Attack is {ActivatedFrame:not null,HitDefActive:false})||b[12]!=0||b[13]!=0||b[59]!=0||f.Owned!.Float1!=0x3f800000):b[20]!=0))
             throw new ArgumentException("Unsupported stationary attack bank.");
     }
 
@@ -378,7 +406,7 @@ internal sealed partial class SourceGroundNormals
     internal void Validate(bool zero,SourceActualNeutralFrame f,int frame,int frozenTicks=0,bool? guarded=null,bool buffered=false)
     {
         var m=Body(zero,f.State);
-        CheckBank(zero,f,buffered);
+        CheckBank(zero,f,buffered,m.Sweep);
         Cursor(m,f);
         var a=f.Attack!;
         if(m.Ordered)
@@ -407,11 +435,11 @@ internal sealed partial class SourceGroundNormals
         ArgumentNullException.ThrowIfNull(random);
         ArgumentNullException.ThrowIfNull(requests);
         var m=Body(zero,f.State);
-        CheckBank(zero,f,buffered);
+        CheckBank(zero,f,buffered,m.Sweep);
         if(seat is not (0 or 1)||frame<0||!float.IsFinite(distance)||distance<=0||
            f.ContactFreeze!=0||moveContact<0||guarded&&moveContact==0||
            m.MultiGap>0&&(moveContact!=0||guarded||buffered||distance<m.MultiGap)||
-           m.Ordered&&(buffered||posture is not("S" or "C")||effect==null))
+           m.Ordered&&(buffered||posture is not("S" or "C")&&!(m.Sweep&&moveContact>0&&!guarded&&posture is "A" or "L")||effect==null))
             throw new ArgumentException("Unproved ground normal execution.");
         if(f.Time==0)
         {
@@ -490,7 +518,7 @@ internal sealed partial class SourceGroundNormals
     {
         if(attacker.Attack is not {HitDefActive:true})return false;
         var m=Body(zero,attacker.State);
-        CheckBank(zero,attacker,buffered);
+        CheckBank(zero,attacker,buffered,m.Sweep);
         Cursor(m,attacker);
         bool pose=target.State switch
         {

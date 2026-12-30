@@ -35,6 +35,16 @@ public sealed partial record SourceOwnedRound(
                 Duel!=null&&(Guard?.Posture=="C"||Match?.Normals?.Posture=="C")?FighterLogicState.Crouching:FighterLogicState.Standing,
             StunRemainingFrames=GuardHit is {} guard?2+guard.Shake+Math.Max(0,guard.Hit):Reaction is {} hit?2+hit.Shake+Math.Max(0,hit.Hit):0
         };
+        if(Sweep is {} sweep)
+        {
+            var c=sweep.Cursor;
+            var y=SourceFloat32.Project(SourceFloat32.Negate(c.PositionY));
+            projected=projected with{PositionY=y<FixedPoint.Zero?FixedPoint.Zero:y,
+                VelocityY=SourceFloat32.Project(SourceFloat32.Negate(c.VelocityY)),
+                LogicState=c.State==5070?FighterLogicState.Hitstun:c.State==5071?FighterLogicState.AirHitstun:
+                    c.State==5110?FighterLogicState.Knockdown:FighterLogicState.Wakeup,
+                StunRemainingFrames=c.State==5071?0:Math.Max(1,c.State==5110?c.Down:c.Shake+Math.Max(0,c.Hit))};
+        }
         return Match?.Project(projected)??projected;
     }
 
@@ -48,7 +58,7 @@ public sealed partial record SourceOwnedRound(
             CheckMixedSeat(host,fighter);
             return;
         }
-        if(Foreign || f is null || f.Owned is not {} o || f.Owner!=SourceActualNeutralProgram.BattleDigest ||
+        if(Sweep!=null||Foreign || f is null || f.Owned is not {} o || f.Owner!=SourceActualNeutralProgram.BattleDigest ||
             n is <0 or >600 || f.Facing!=(fighter.Id==0?1:-1) || f.Time<0 || f.Time>n ||
             !SourceFloat32.Finite(f.PositionX)||!SourceFloat32.Finite(f.VelocityX)||
             f.State is not (5900 or 190 or 0 or 20 or 120 or 130 or 140 or 150 or 151 or 200 or 5000 or 5001) ||
@@ -75,7 +85,7 @@ public sealed partial record SourceOwnedRound(
     {
         int n=host.Frame;
         var f=host.Root;
-        if(MixedOwner!=SourceActualNeutralProgram.MixedBattleDigest || f==null || f.Owner is not {Length:64} ||
+        if(Sweep!=null||MixedOwner!=SourceActualNeutralProgram.MixedBattleDigest || f==null || f.Owner is not {Length:64} ||
             n is <0 or >600 || f.Facing!=(fighter.Id==0?1:-1) || f.Time<0 || f.Time>n ||
             !SourceFloat32.Finite(f.PositionX)||!SourceFloat32.Finite(f.VelocityX)||
             f.Hit!=null||f.Session!=null||f.ContactFreeze!=0||f.Variables.Count!=60||

@@ -124,7 +124,7 @@ def _body(ir, prov, n, sounds, sparks, owned):
                 entryOwner=ir['sourceFiles'][entry['file']])
 
 
-def _track(ir, sprites, action, *, spark=False):
+def _track(ir, sprites, action, *, spark=False, allow_degenerate=False):
     a, = [r for r in ir['actions'] if r['action'] == action]
     frames = a['frames']
     times = [f['time'] for f in frames]
@@ -142,10 +142,11 @@ def _track(ir, sprites, action, *, spark=False):
         require(not a['collisions'] and (not missing or missing == images[-1:]),
                 'unproved spark or missing nonterminal frame')
         return row
-    attack, hurt = (collision_boxes(a, i, normalize_edges=True) for i in (1, 2))
+    attack, hurt = (collision_boxes(a, i, normalize_edges=True, allow_degenerate=allow_degenerate) for i in (1, 2))
     require(len(attack) == len(hurt) == len(times) and all(hurt)
             and any(attack) == (action not in POSES) and
-            all(-320 <= l < r <= 320 and -320 <= t < b <= 320
+            all((-320 <= l <= r <= 320 and -320 <= t <= b <= 320 if allow_degenerate
+                 else -320 <= l < r <= 320 and -320 <= t < b <= 320)
                 for layer in (attack, hurt) for frame in layer for l, t, r, b in frame),
             'unproved ground AIR collision layer')
     return dict(row, attack=attack, hurt=hurt)

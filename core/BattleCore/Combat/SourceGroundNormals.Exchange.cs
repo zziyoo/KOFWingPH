@@ -107,7 +107,7 @@ internal sealed partial class SourceGroundNormals
         if(!Ordered(false,actor.State)||!Owner(false,actor)||!Owner(true,target)||
            target.Facing!=-sign||target.State is not(0 or 20 or 120 or 130 or 131)||
            target.Attack!=null||actor.Attack?.ActivatedFrame!=null||
-           (y-x)*sign<=Math.Max(reach,_ownedFront)||Math.Abs(x)+reach>=160||Math.Abs(y)+_ownedFront>=160)
+           (IsSweep(false,actor.State)?(y-x)*sign<MinimumGap:(y-x)*sign<=Math.Max(reach,_ownedFront))||Math.Abs(x)+reach>=160||Math.Abs(y)+_ownedFront>=160)
             throw new ArgumentException("Unproved width, wall or competing body.");
         float overlap=((x+sign*reach)-(y-sign*_ownedFront))*sign;
         if(overlap<=0)return;

@@ -60,6 +60,12 @@ public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint St
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceNormalBank? Normals {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? SweepOwner {get;init;}
+    private IReadOnlyList<SourceSweepReceipt>? _sweepHistory;
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SourceSweepReceipt>? SweepHistory
+    {get=>_sweepHistory;init=>_sweepHistory=value==null?null:Array.AsReadOnly(value.ToArray());}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? AirOwner {get;init;}
     // Null denotes the legacy authority. The contact library admits a
     // single airborne payment per round, retaining it after landing.
@@ -147,6 +153,9 @@ public sealed partial record SourceOwnedRound
         if(own.Match is not {} x||peer.Match is not {} y||x.Clock is not {} c||y.Clock!=c||
            x.Owner!=SourceActualNeutralProgram.MatchDigest||x.Owner!=y.Owner||
            own.Duel?.RollOwner==null||peer.Duel?.RollOwner==null||x.Knockout!=null||y.FlashTime!=-1||y.Jump!=null||
+           x.SweepOwner!=y.SweepOwner||x.SweepOwner is not(null or SourceGroundNormals.SweepDigest)||
+           x.SweepOwner==null&&(x.SweepHistory!=null||y.SweepHistory!=null)||
+           x.SweepHistory is {} sh&&sh.Count>50||y.SweepHistory is {} ph&&ph.Count>50||
            x.PeerVictoryOwner!=y.PeerVictoryOwner||x.PeerVictoryOwner is not(null or SourcePeerVictory.Digest)||
            x.OwnedKoOwner!=y.OwnedKoOwner||x.OwnedKoOwner!=(x.PeerVictoryOwner==null?null:SourceOwnedKnockout.Digest)||
            x.PeerVictoryOwner==null&&(c.PeerWins!=0||c.PastSkippedDraws!=0||x.OwnedKnockout!=null)||

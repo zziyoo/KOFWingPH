@@ -38,6 +38,11 @@ public sealed partial record SourceOwnedRound
         bool captured=!Foreign&&special!=null&&f.State==1013;
         bool throwing=!Foreign&&Match?.Capture?.Receipt!=null&&f.State is 1500 or 1501;
         bool borrowed=Foreign&&Match?.Capture!=null&&f.State is 1502 or 1406;
+        bool swept=Sweep!=null;
+        // 5110 and 5120 are also used by other state-owning libraries.
+        if(swept&&(Match?.SweepOwner!=SourceGroundNormals.SweepDigest||f.State is not(5070 or 5071 or 5110 or 5120))||
+           !swept&&f.State is 5070 or 5071)
+            throw new ArgumentException("Unowned sweep projection.");
         bool recovering=special?.Recovery!=null&&(!Foreign||Match?.Capture is {Landing:>=0});
         // The owner keeps the host frame origin while the meter continues
         // to tick during a global pause. Only the root loses these actions.
@@ -101,7 +106,7 @@ public sealed partial record SourceOwnedRound
             throw new ArgumentException("Invalid mixed session root or input projection.");
         if(Foreign)
         {
-            if(f.Owned!=null||f.Variables[20]!=0||(win?f.State!=184:!ko&&!normal&&!casting&&!borrowed&&!recovering&&f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 850 or 5000 or 5001
+            if(f.Owned!=null||f.Variables[20]!=0||(win?f.State!=184:!ko&&!normal&&!casting&&!borrowed&&!recovering&&!swept&&f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 850 or 5000 or 5001
                 or 10 or 11 or 12 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153))||
                 f.ContactFreeze>0&&f.Attack==null&&!(casting&&f.State==1010))
                 throw new ArgumentException("Public pose or attack ownership drift.");
@@ -109,7 +114,7 @@ public sealed partial record SourceOwnedRound
         else if(f.Owned is not {} o||f.Variables[59]!=0||f.ContactFreeze!=0&&!normal&&Match?.Jump?.Connected!=true||
             d.FrozenTicks!=0&&bank==null&&Match?.AirHitFrame is not >=0||
             (!ko&&(win?f.State is not(181 or 182):Match?.Jump!=null?
-                f.State is not(40 or 50 or 52)&&!(f.State==600&&(Match.Jump.HitDefActive||Match.Jump.Connected)):!normal&&!free&&!captured&&!recovering&&!throwing&&f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153)))||
+                f.State is not(40 or 50 or 52)&&!(f.State==600&&(Match.Jump.HitDefActive||Match.Jump.Connected)):!normal&&!free&&!captured&&!recovering&&!swept&&!throwing&&f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153)))||
             o.Ticks!=actorTicks||o.HelperId!=(n<=birth?0:8000)||o.HelperTime!=Math.Max(0,n-birth)||
             o.DisplayIds.Count!=(Match!=null?(Match.Clock.Phase==2?2+f.Power/1000:0):Countdown==0?2:0)||
             o.DisplayIds.Count>0&&(o.DisplayIds[0]!=4000+100*fighter.Id||o.DisplayIds[1]!=o.DisplayIds[0]+2||

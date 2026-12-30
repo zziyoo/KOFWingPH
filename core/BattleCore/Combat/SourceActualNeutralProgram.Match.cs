@@ -151,7 +151,7 @@ public sealed partial class SourceActualNeutralProgram
             var d=winner.OwnedRound!;
             var c=d.Match!.Clock;
             var k=loser.OwnedRound!.Match!.Knockout;
-            if((Ground!=null)!=(d.Match.Normals!=null))
+            if((Ground!=null)!=(d.Match.Normals!=null)||d.Match.SweepOwner!=Ground?.Moves.SweepOwner)
                 throw new ArgumentException("Mismatched normal authority.");
             if(d.Match.PeerVictoryOwner!=(PeerVictory==null?null:SourcePeerVictory.Digest))
                 throw new ArgumentException("Mismatched victory authority.");
@@ -212,10 +212,11 @@ public sealed partial class SourceActualNeutralProgram
         {
             // A collision already queued the new state, but its first action
             // and the on-hit defence update have not run at that boundary.
-            bool incoming=d.Reaction is {ActiveTicks:0}||d.GuardHit is {ActiveTicks:0}||
+            bool incoming=d.Reaction is {ActiveTicks:0}||d.Sweep is {ActiveTicks:0}||d.GuardHit is {ActiveTicks:0}||
                 d.Match!.OwnedKnockout is {ActiveTicks:0};
             var owner=f.Owned!;
-            uint fall=d.Match!.Special?.Recovery?.FallCount==1?Special!.Landing.FallDefense:
+            uint fall=d.Sweep?.Cursor.FallCount==1?OwnedKo!.FallDefense:
+                d.Match!.Special?.Recovery?.FallCount==1?Special!.Landing.FallDefense:
                 d.Match!.OwnedKnockout!=null&&f.State is 5100 or 5101 or 5110 or 5150
                 ?OwnedKo!.FallDefense:Bits(1);
             float active=!owner.DefenseMulDelay||!incoming&&MoveType(f)=="H"?F(owner.CustomDefense):1;
