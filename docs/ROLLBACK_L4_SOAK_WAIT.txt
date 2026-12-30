@@ -1,0 +1,28 @@
+cursor-Soak-jitter-2-none R7 F591 P1 -> P2  t0 QPC=35668074209 Hz=10000000
+Same Windows host only. # = per-process application trace ordinal, not a packet ID.
+tx before ENet send, rx after ENet read. Repeated bundles cannot be paired uniquely.
+~ = mapped between QPC and process-local Godot time using median wire offset.
+P1 Godot @t0 ~142754.784 ms, paired clock residual p99/max 0.0027/0.0677 ms
+P2 Godot @t0 ~138288.922 ms, paired clock residual p99/max 0.0026/0.0175 ms
+   QPC (ms)     Godot (ms)  observation
+     +0.000  P1   142754.784  #37556 tx ch1 bundle end F591 slot=0 original bits=0004
+    +16.621  P1   142771.405  #37563 tx ch1 bundle end F592 slot=1 copy bits=0004
+    +33.397  P1   142788.181  #37585 tx ch0 hash F591=9C541DFD9A3F9A2B
+    +33.408  P1   142788.191  #37586 tx ch1 bundle end F593 slot=2 copy bits=0004
+    +33.550  P1  ~142788.333  update exit confirmed through F591: next=592 confirmed=591 verified=588
+    +49.941  P1   142804.724  #37589 tx ch1 bundle end F594 slot=3 copy bits=0004
+    +66.736  P1   142821.520  #37594 tx ch1 bundle end F591 slot=0 repeat bits=0004
+   +100.115  P1   142854.899  #37604 tx ch1 bundle end F593 slot=2 repeat bits=0004
+   +122.248  P2  ~138411.171  window at entry: next=599 confirmed=590 verified=588 waiting F591
+   +332.752  P1  ~143087.536  window at entry: next=609 confirmed=600 verified=590 waiting F601
+   +333.185  P1   143087.969  #37644 tx ch0 reliable repair F591 bits=0004
+   +389.108  P2   138678.031  #37787 rx ch0 hash F591=9C541DFD9A3F9A2B
+   +389.144  P2   138678.067  #37797 rx ch0 reliable repair F591 bits=0004 FIRST COVERING RX
+   +389.392  P2   138678.315  #37799 tx ch0 hash F591=9C541DFD9A3F9A2B
+   +390.057  P2  ~138678.979  last blocked poll: 17 entries, sum(period)=283.3238 ms pollConfirmed=598 unblocked=1 repairFirst=1 copyFirst=0
+   +390.205  P2  ~138679.127  update exit confirmed,verified through F591: next=599 confirmed=598 verified=598
+   +466.257  P1   143221.041  #37665 rx ch0 hash F591=9C541DFD9A3F9A2B
+   +466.850  P1  ~143221.634  last blocked poll: 9 entries, sum(period)=149.9974 ms pollConfirmed=603 unblocked=1 repairFirst=0 copyFirst=1
+   +467.035  P1  ~143221.819  update exit verified through F591: next=609 confirmed=603 verified=599
+No paired subsequent feedback PostDraw.
+Window sum uses entry intervals including a possible resolving poll, distinct from TrackWait.

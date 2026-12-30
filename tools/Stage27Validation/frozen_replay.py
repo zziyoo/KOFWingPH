@@ -207,7 +207,7 @@ def replay_headless(options, stage, saved, archived, folder):
     args[marker:marker] = ['--headless', *(['--max-fps', '0'] if options.unthrottled_headless else []),
                            '--quit-after', str(quit_after), '--log-file',
                            (options.output / 'godot-engine.log').as_posix()]
-    args.append('--frozen-default-bindings')
+    args.extend(('--frozen-default-bindings', '--frozen-stage26-inputs'))
     command = [str(options.godot), *args]
     log.with_suffix('.args.txt').write_text(subprocess.list2cmdline(command) + '\n', encoding='utf-8')
     data = run_logged(command, log)
@@ -255,7 +255,8 @@ def resume_headless_log(options, stage, scene, variant, saved, archived):
         tokens = shlex.split(log.with_suffix('.args.txt').read_text(encoding='utf-8-sig'), posix=False)
         args = [token.strip('"') for token in tokens]
         marker = args.index('--fixed-fps') if '--fixed-fps' in args else len(args)
-        if '--headless' not in args or args[marker + 1:marker + 2] != ['60']:
+        if ('--headless' not in args or args[marker + 1:marker + 2] != ['60']
+                or '--frozen-stage26-inputs' not in args or '--frozen-default-bindings' not in args):
             raise ValueError(f'invalid resumed headless replay arguments: {log}')
         verify_headless_keys(saved, archived, data.splitlines(), args)
         return log, data
@@ -306,7 +307,7 @@ def replay_stage(options, stage, output):
                 else:
                     folder = output / scene / variant
                     comparison = SimpleNamespace(godot=options.godot, resolution='320x180')
-                    log, data = sweep_history.candidate(comparison, saved, folder)
+                    log, data = sweep_history.candidate(comparison, saved, folder, frozen_inputs=True)
                 sweep_history.require_same(expected, filtered(log, data)[1], f'{scene} current {variant}')
             print(f'{scene.as_posix()}/{variant} <- {saved}', flush=True)
     total = (len(scenes), frames, records)

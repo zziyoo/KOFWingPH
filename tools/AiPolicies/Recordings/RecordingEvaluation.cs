@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using NewKOF.AiExchange;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Match;
@@ -11,13 +12,16 @@ public sealed record RecordingSetup(string P1, string P1Sha256, string P2, strin
     int Wins, int MaxRounds, int Seconds, int? ActionBuffer);
 public sealed record RoundSummary(int Round, int OpeningInputs, int Frames, int MaskedFrames,
     int Restores, int P1Wins, int P2Wins, string Reason, string LastWitness);
+public sealed record PrioritySummary(int Version, int Clashes, int Reflections, string Sha256);
 public sealed record RecordingReport(RecordingSetup Setup, IReadOnlyList<RoundSummary> Rounds,
     string Outcome, RewardReport Rewards)
 {
     public int Version => 1;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PrioritySummary? Priority { get; internal init; }
     public int RecordingVersion => LocalMatchFile.Schema;
     public string InputSource => "local-1v1/submitted-world-bits";
-    public string Profile => "public-examples/v1";
+    public string Profile => Setup.Stage == RecordingProfile.Tower ? "public-examples/v1" : "public-priority/v1";
     public string ConfirmationHistory => "unavailable";
     public string ActorIdentity => "unknown";
 }
@@ -29,6 +33,7 @@ public sealed record RecordingSample(string FileSha256, int Seat, Observation Be
     InputBits Submitted, InputBits Effective, bool InOutro, RoundEndReason Reason, MatchOutcome Outcome,
     string StateBeforeSha256, string StateAfterSha256, string WitnessSha256, IReadOnlyList<RewardFact> Facts)
 {
+    public IReadOnlyList<PriorityFact> Priority { get; internal init; } = Array.Empty<PriorityFact>();
     public string? PlayerActionLabel => null;
     public bool RoundEnded => Reason != RoundEndReason.None;
     public bool MatchEnded => Outcome != MatchOutcome.None;
@@ -38,7 +43,7 @@ public sealed record RecordingSample(string FileSha256, int Seat, Observation Be
 public sealed class RecordingEvaluation
 {
     private sealed record Tick(int Round, FrameInput Submitted, FrameInput Effective, Views Before, Views After,
-        bool InOutro, RoundEndReason Reason, MatchOutcome Outcome, string Pre, string Post, string Witness);
+        bool InOutro, RoundEndReason Reason, MatchOutcome Outcome, string Pre, string Post, string Witness, PriorityFact[] Priority);
 
     private readonly Tick[] _ticks;
     private readonly RecordingReport _report;
@@ -54,9 +59,17 @@ public sealed class RecordingEvaluation
         Ledger = ledger;
         OpeningInputs = openings.AsReadOnly();
         var h = profile.Header;
+        PrioritySummary? priority = null;
+        if (profile.UsesPriority)
+        {
+            var facts = _ticks.SelectMany(t => t.Priority.Select(f => new { t.Round, Fact = f })).ToArray();
+            int clashes = facts.Count(x => x.Fact.Type == BattleEventType.ProjectileClash && x.Fact.Seat == 0);
+            int turns = facts.Count(x => x.Fact.Type == BattleEventType.ProjectileReflected);
+            priority = new(1, clashes, turns, Wire.Hash(Wire.Json(new { Version = 1, ledger.Source, facts })));
+        }
         _report = new(new(h.Player1, profile.FirstHash, h.Player2, profile.SecondHash, h.Stage,
             h.Wins, h.MaxRounds, h.Seconds, h.ActionBuffer), rounds.AsReadOnly(),
-            _ticks[^1].Outcome.ToString(), Ledger.Evaluate());
+            _ticks[^1].Outcome.ToString(), Ledger.Evaluate()) { Priority = priority };
     }
 
     public IEnumerable<RecordingSample> Samples(int seat)
@@ -76,7 +89,11 @@ public sealed class RecordingEvaluation
             }
             yield return new(Ledger.Source.Sha256, seat, t.Before.For(seat, t.Round, frame),
                 t.After.For(seat, t.Round, frame + 1), t.Submitted.ForPlayer(seat), t.Effective.ForPlayer(seat),
-                t.InOutro, t.Reason, t.Outcome, t.Pre, t.Post, t.Witness, facts.AsReadOnly());
+                t.InOutro, t.Reason, t.Outcome, t.Pre, t.Post, t.Witness, facts.AsReadOnly())
+            {
+                Priority = t.Priority.Length == 0 ? Array.Empty<PriorityFact>() :
+                    Array.AsReadOnly(t.Priority.Where(f => f.Seat == seat).ToArray())
+            };
         }
     }
 
@@ -120,7 +137,7 @@ public sealed class RecordingEvaluation
         {
             if (round > 1) match.StartNextRound();
             var session = match.CurrentRound!;
-            var credit = new CreditRound(profile.Roster, reflections: true);
+            var credit = new CreditRound(profile);
             timeline.BeginRound(round, saved.Opening);
             session.Scheduler.Pause();
             session.PrimeOpeningInputs(saved.Opening, match.RoundInputBuffer);
@@ -157,7 +174,8 @@ public sealed class RecordingEvaluation
                 var after = Views.From(step.State, match.State);
                 string post = Wire.Hash(BattleCheckpoint.Write(step.State));
                 ticks.Add(new(round, row.Input, step.Input, views, after, before.RoundOutro.IsActive,
-                    step.State.Round.Reason, match.State.Outcome, pre, post, Convert.ToHexString(witness)));
+                    step.State.Round.Reason, match.State.Outcome, pre, post, Convert.ToHexString(witness),
+                    credit.PriorityFacts.ToArray()));
                 (pre, views) = (post, after);
             }
             if (timeline.RemainingInRound != 0 || match.State.RoundsPlayed != round ||

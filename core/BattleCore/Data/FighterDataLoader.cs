@@ -883,7 +883,14 @@ public static partial class FighterDataLoader
                 RequiredInt(helper.ListeningFrames, source, path + ".reflectionHelper.listeningFrames"),
                 RequiredInt(helper.ReturnFrames, source, path + ".reflectionHelper.returnFrames"),
                 helper.SensorTimeline is null ? null : BuildArray(helper.SensorTimeline, source,
-                    path + ".reflectionHelper.sensorTimeline", BuildMoveHurtboxSpan)) : null),
+                    path + ".reflectionHelper.sensorTimeline", BuildMoveHurtboxSpan)) : null,
+            sourceProjectileId: dto.SourceProjectileId,
+            sourcePriorityPoints: dto.SourcePriorityPoints,
+            spawnWhenEmpty: dto.SpawnWhenEmpty is { } rule
+                ? Enum.IsDefined(typeof(ProjectileSpawnGate), rule)
+                    ? ParseEnum<ProjectileSpawnGate>(rule, source, path + ".spawnWhenEmpty")
+                    : throw Fail(source, path + ".spawnWhenEmpty", "Unknown projectile count rule.")
+                : null),
         source, path);
 
     private static ProjectileHitSpan BuildProjectileHitSpan(ProjectileHitSpanDto dto, string source, string path) => Guard(

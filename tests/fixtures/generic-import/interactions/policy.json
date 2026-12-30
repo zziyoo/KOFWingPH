@@ -1,0 +1,87 @@
+{
+  "buttons": {
+    "x": "LightPunch",
+    "y": "HeavyPunch",
+    "a": "LightKick",
+    "b": "HeavyKick"
+  },
+  "fighter": {
+    "movement": {
+      "walkForwardSpeed": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "walkBackwardSpeed": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "preJumpFrames": {
+        "numerator": 3,
+        "denominator": 1
+      },
+      "shortHopInitialVelocity": {
+        "numerator": 4,
+        "denominator": 1
+      },
+      "highJumpInitialVelocity": {
+        "numerator": 6,
+        "denominator": 1
+      },
+      "jumpGravity": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "horizontalJumpSpeed": {
+        "numerator": 2,
+        "denominator": 1
+      }
+    }
+  },
+  "attack": {
+    "groundKnockbackFriction": {
+      "numerator": 1,
+      "denominator": 1
+    },
+    "launchVelocityX": {
+      "numerator": 0,
+      "denominator": 1
+    },
+    "launchVelocityY": {
+      "numerator": 0,
+      "denominator": 1
+    },
+    "knockdownFrames": 0,
+    "wakeupFrames": 0,
+    "hitstopFrames": 0
+  },
+  "projectileMaxAlive": 1,
+  "projectileInteractions": {
+    "schemaVersion": 1,
+    "reviewedSourceSha256": "7066e2d0cf0c7f152f397d0616e79a6691eb4c6ab2ef64ada36465b9658c588c",
+    "projectiles": [
+      {
+        "state": 200,
+        "projId": 9,
+        "projAnim": 300,
+        "clashBoxSource": "airClsn2",
+        "interaction": {
+          "reflectable": true,
+          "destructibleByStrikes": true,
+          "clashesWithProjectiles": true,
+          "priority": 1,
+          "clashHits": 1,
+          "freezeDuringSuperPause": true,
+          "maxReflections": 2
+        }
+      }
+    ],
+    "responses": [
+      {
+        "state": 210,
+        "action": 210,
+        "projectileResponse": "Reflect",
+        "reflectionDamageMultiplier": 1.5
+      }
+    ]
+  }
+}

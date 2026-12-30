@@ -79,7 +79,8 @@ internal sealed partial class CreditRound
         _inputs.Add(step.Input);
         foreach (var e in step.Events.Where(e => e.Type == BattleEventType.MoveStarted))
             Start(before, step.State, e);
-        RetireAndBind(before, step);
+        if (_priority) AuditPriority(before, step);
+        else RetireAndBind(before, step);
         for (int target = 0; target < 2; target++)
             Reconcile(before, step, target);
         foreach (var p in before.Projectiles)

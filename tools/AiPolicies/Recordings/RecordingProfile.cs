@@ -12,26 +12,27 @@ using NewKOF.Game;
 namespace NewKOF.AiPolicies;
 
 // Only the named public examples. Never resolve a path or a roster from imported data.
-internal sealed class RecordingProfile
+internal sealed partial class RecordingProfile
 {
     internal const string Tower = "wing-twin-dragon-tower";
     // Pinned StageCatalog projection: ±75 camera + 320/2, worldScale 1.
-    private const int HalfDistance = 70;
+    private readonly int _halfDistance = 70;
     internal StageDefinition Stage { get; } = StageDefinition.CreatePlayerArena(-235, 235, 60, scroll: true);
     internal FightRoster Roster { get; }
     internal LocalMatchHeader Header { get; }
     internal string FirstHash { get; }
     internal string SecondHash { get; }
 
+    private static string Resource(Type owner, string name)
+    {
+        using var stream = owner.Assembly.GetManifestResourceStream(name)
+            ?? throw new InvalidDataException("Missing bundled fighter.");
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
+
     private static (FighterDefinition Fighter, string Digest) Load(string id)
     {
-        static string Resource(Type owner, string name)
-        {
-            using var stream = owner.Assembly.GetManifestResourceStream(name)
-                ?? throw new InvalidDataException("Missing bundled fighter.");
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            return reader.ReadToEnd();
-        }
         string json = id switch
         {
             "SegmentedStrike" or "ContactGroupExample" => Resource(typeof(RecordingProfile), $"audit.{id}.fighter.json"),
@@ -47,12 +48,20 @@ internal sealed class RecordingProfile
 
     internal RecordingProfile(LocalMatchHeader h)
     {
+        if (h.Stage == PriorityArena)
+        {
+            (_halfDistance, Stage) = (30, StageDefinition.CreatePlayerArena(-250, 250, 60, scroll: true));
+            (FirstHash, SecondHash, Roster) = PriorityPair(h);
+            Header = h.Bind(FirstHash, SecondHash, Roster, _halfDistance, Stage);
+            if (Header != h) throw new InvalidDataException("Priority configuration mismatch.");
+            return;
+        }
         if (h.Stage != Tower) throw new InvalidDataException("Unrecognized stage.");
         var first = Load(h.Player1);
         var second = Load(h.Player2);
         (FirstHash, SecondHash) = (first.Digest, second.Digest);
         Roster = new(first.Fighter, second.Fighter, h.ActionBuffer, usePlayerRecoveryRules: true);
-        Header = h.Bind(FirstHash, SecondHash, Roster, HalfDistance, Stage);
+        Header = h.Bind(FirstHash, SecondHash, Roster, _halfDistance, Stage);
     }
 
     // Managed local 1v1 has KO outro, full HP and carry power. The clock
@@ -62,7 +71,7 @@ internal sealed class RecordingProfile
         MatchSession match = null!;
         BattleState Initial(MatchRules rules)
         {
-            var distance = FixedPoint.FromInt(HalfDistance);
+            var distance = FixedPoint.FromInt(_halfDistance);
             FighterState Start(int seat)
             {
                 var fighter = FighterState.Create(seat, 1000, 0, seat == 0 ? Facing.Right : Facing.Left) with

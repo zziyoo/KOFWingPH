@@ -1312,6 +1312,18 @@ public sealed class ReflectionHelperDto
 
 public sealed class ProjectileDto
 {
+    [JsonPropertyName("sourcePriorityPoints")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SourcePriorityPoints { get; set; }
+
+    [JsonPropertyName("sourceProjectileId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SourceProjectileId { get; set; }
+
+    [JsonPropertyName("spawnWhenEmpty")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SpawnWhenEmpty { get; set; }
+
     [JsonPropertyName("reflectionHelper")]
     public ReflectionHelperDto? ReflectionHelper { get; set; }
     [JsonPropertyName("interaction")]

@@ -94,9 +94,13 @@ internal sealed class TrainingMeterHistory
 
         bool sameMove = actor.IsInMove && actor.MoveStartedFrame == old.MoveStartedFrame;
         // ProjectileSpawnMask also marks rejected attempts at the per-type cap.
-        // A new entity id provides evidence that a shot was actually emitted.
+        // A source-priority trade can remove a shot on its birth tick. Its
+        // anchor pairs the P1 and P2 ids in seat order. New shots cannot yet
+        // reflect, and legacy trades only involve ids from before this tick.
         bool emitted = after.NextProjectileId > before.NextProjectileId &&
-            after.Projectiles.Any(p => p.ProjectileId >= before.NextProjectileId && p.DefinitionOwner == seat);
+            (after.Projectiles.Any(p => p.ProjectileId >= before.NextProjectileId && p.DefinitionOwner == seat) ||
+             frame.EventAnchors.Any(a => a.ProjectileId is int p1 && a.OtherProjectileId is int p2 &&
+                 (seat == 0 ? p1 : p2) >= before.NextProjectileId));
         // A techable grab consumes the box immediately. Its hit or escape comes later.
         bool grabbed = after.PendingThrow is { } pending && pending.Thrower == seat &&
             pending.StartedFrame == frame.LogicFrame;

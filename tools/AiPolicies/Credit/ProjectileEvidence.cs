@@ -151,7 +151,7 @@ internal sealed partial class CreditRound
             step.ContactBoxes.Count(b => b.ProjectileId == id) != 1 ||
             boxes[0].SourceObjectId != null || hit.ProjectileId is int explicitId && explicitId != id ||
             !_shots.TryGetValue(id, out var shot) || shot.Born >= hit.Frame ||
-            step.State.Projectiles.Any(p => p.ProjectileId == id) ||
+            step.State.Projectiles.Any(p => p.ProjectileId == id) != _priority ||
             shot.Consumed != null || (shot.LastReflect ?? shot.Origin).Move.Seat != hit.SourceFighterId || shot.Type != hit.MoveId ||
             shot.Origin.Move.Id != boxes[0].MoveId ||
             shot.Verified is { } incoming && !ContactFits(incoming, boxes[0]))

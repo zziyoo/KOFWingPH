@@ -10,6 +10,7 @@
     <ProjectReference Include="../AiExchange/AiExchange.csproj" />
     <InternalsVisibleTo Include="AiPolicies.Tests" />
     <InternalsVisibleTo Include="BattleCore.Tests" Condition="'$(WithCreditAudit)' == 'true'" />
+    <EmbeddedResource Include="../../tests/fixtures/contact-projectile/actions.json" LogicalName="audit.priority.json" />
     <EmbeddedResource Include="../../docs/examples/R17EditorExample.fighter.json" LogicalName="audit.R17.json" />
     <EmbeddedResource Include="../../docs/examples/SegmentedStrike.fighter.json;../../docs/examples/ContactGroupExample.fighter.json"
                       LogicalName="audit.%(Filename)%(Extension)" />

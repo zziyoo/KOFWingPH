@@ -1,0 +1,30 @@
+cursor-Grid-jitter-0-none R2 F806 P1 -> P2  t0 QPC=32775301514 Hz=10000000
+Same Windows host only. # = per-process application trace ordinal, not a packet ID.
+tx before ENet send, rx after ENet read. Repeated bundles cannot be paired uniquely.
+~ = mapped between QPC and process-local Godot time using median wire offset.
+P1 Godot @t0 ~46973.626 ms, paired clock residual p99/max 0.0020/0.0168 ms
+P2 Godot @t0 ~41929.031 ms, paired clock residual p99/max 0.0021/0.0542 ms
+   QPC (ms)     Godot (ms)  observation
+     +0.000  P1    46973.626  #9698 tx ch1 bundle end F806 slot=0 original bits=0000
+    +16.758  P1    46990.384  #9699 tx ch1 bundle end F807 slot=1 copy bits=0000
+    +33.306  P1    47006.932  #9701 tx ch1 bundle end F808 slot=2 copy bits=0000
+    +50.482  P1    47024.108  #9705 tx ch0 hash F806=66ED63CCFC621936
+    +50.923  P1    47024.549  #9709 tx ch1 bundle end F809 slot=3 copy bits=0000
+    +51.083  P1   ~47024.709  update exit confirmed through F806: next=810 confirmed=809 verified=800
+    +83.695  P1    47057.321  #9713 tx ch1 bundle end F807 slot=1 repeat bits=0000
+    +94.175  P2   ~42023.206  window at entry: next=814 confirmed=805 verified=804 waiting F806
+   +117.366  P1    47090.992  #9720 tx ch1 bundle end F809 slot=3 repeat bits=0000
+   +266.430  P1   ~47240.056  window at entry: next=822 confirmed=813 verified=800 waiting F814
+   +283.405  P1    47257.031  #9747 tx ch0 reliable repair F806 bits=0000
+   +383.495  P1    47357.121  #9767 tx ch1 bundle end F809 slot=3 repeat bits=0000
+   +394.384  P2    42323.415  #9995 rx ch0 hash F806=66ED63CCFC621936
+   +427.764  P2    42356.795  #10010 rx ch0 reliable repair F806 bits=0000 FIRST COVERING RX
+   +428.054  P2    42357.085  #10015 tx ch0 hash F806=66ED63CCFC621936
+   +428.737  P2   ~42357.768  last blocked poll: 21 entries, sum(period)=349.9817 ms pollConfirmed=813 unblocked=1 repairFirst=2 copyFirst=0
+   +428.937  P2   ~42357.968  update exit confirmed,verified through F806: next=814 confirmed=813 verified=813
+   +444.468  P2    42373.500  #10023 rx ch1 bundle end F809 slot=3 bits=0000
+   +483.644  P1   ~47457.270  last blocked poll: 14 entries, sum(period)=233.3317 ms pollConfirmed=814 unblocked=1 repairFirst=0 copyFirst=0
+   +499.982  P1    47473.609  #9788 rx ch0 hash F806=66ED63CCFC621936
+   +500.624  P1   ~47474.250  update exit verified through F806: next=824 confirmed=815 verified=815
+No paired subsequent feedback PostDraw.
+Window sum uses entry intervals including a possible resolving poll, distinct from TrackWait.

@@ -55,7 +55,7 @@
 - 复用原 HitDef、CounterHit、防御和资源支付。只有实际命中才把窗口倍率与当前所有者的输出倍率、受击方的承伤倍率合乘，统一取整一次再按剩余体力截断。零伤保持零。防御削血、双方回气、硬直和停顿取原规则。伤害事件、连段与 KO 使用当前所有者。
 - 出生锁存的动态伤害在整个实体寿命内保留。非出生锁存的动态波在反射时采样原定义所属角色的**当前有效段**，切段时丢弃该次采样，避免下一段误用。带分数基础或攻击倍率的动态波保存缩放前的样本，命中时与普通动态波按相同次序计算，避免提前截断。旧快照载荷仍按已应用基础倍率解释。以上修复覆盖旧实现可能取错段或重复取整的场景。
 - 旧 LegacyReversal 标记并冻结 Helper，不改主。专用 ReflectionHelper 只接收其原先许可的普通来波，消耗选中的一枚并由自己的定义另发返波，保留 PendingReturn 延迟支付。不得对该专用返波叠加通用窗口倍率。通用 Reflect 原地改主，未创建另一套返波。
-- [导入器](../../tools/MugenImporter/mugen_importer/combat.py)的通用 Projectile 路径仅接受单次接触与移除等受限参数。仓库已有 [E5 脚本](../../tools/MvpEValidation/apply_e5_player_controls.py)能为特定时间线生成分段抵消框。本次不从 AIR、Clsn2 或 projpriority 猜测新策略，不扩展源导入、正式角色或编辑器 UI。
+- [导入器](../../tools/MugenImporter/mugen_importer/combat.py)的通用 Projectile 路径仅接受单次接触与移除等受限参数。仓库已有 [E5 脚本](../../tools/MvpEValidation/apply_e5_player_controls.py)能为特定时间线生成分段抵消框。通用静态路径可选[逐招审核的导入策略](PROJECTILE_IMPORT.md)，缺省不从 AIR、Clsn2 或 projpriority 猜测新策略。
 - 保持角色 schema、BattleState 版本与事件编号不变。新增可选的 `ProjectileState.ReflectionDamageUnits`（百万分制）与 `IsUnscaledEntitySample` 在默认值时不写出。版本 30 以下的状态拒绝这两种扩展。两个当前快照写法均可恢复，历史 O2 v29 投影只允许省去非活动字段，遇到活动扩展显式拒绝。老程序可能拒读带新字段的角色或快照。回放和联机双方需要一致的程序和配置。
 - `ProjectileInteractionProfile` 和 `MoveReversal` 构造函数追加可选参数，旧源码可重编译，二进制引用需重建。FighterAuthoringView 增加窗口倍率并暴露策略。导出视图内的策略沿用运行时类型，框坐标为定点原值，写回角色 JSON 须用上面的分数格式。集成时关注共享的 BattleSimulation、FightRoster、DynamicDamageRules、数据加载器、状态字段和 O2 布局白名单。没有修改 L8、训练、渲染或选人逻辑。
 - 每帧仍受 `BattleEvent.MaxEventsPerFrame = 16` 限制，包含同帧其他事件。例如两方各五枚高耐久波全重叠时可能需要 25 条抵消事件，超限按现有协议报错。未扩展事件编号或截断超限事件。设计多波招式时需保留事件预算。
@@ -98,6 +98,8 @@ dotnet run -c Release --project tests/MechanicsRollback
 相关 128 项全通过。[碰撞与伤害测试](../../tests/BattleCore.Tests/ProjectileReflectClashTests.cs)覆盖非对称框、贴边、交叉、混合空档和冻结、互反、同帧多波、优先级、墙角、寿命、动态伤害与实际支付。[录制和回滚测试](../../tests/BattleCore.Tests/ProjectileMatchReplayTests.cs)通过 MatchSession 的输入缓冲和 DummyRecorder 录放 60 帧，重启后逐帧比较输入、事件、锚点、接触框和检查点字节。延迟补入反射时撤销原预测扣血，并分别从补入前、已反射飞行中的两个写法恢复。MechanicsRollback 通过 16 个场景，共 768 个确认帧和 232 个重演帧。未运行 L8 实际网络同步或训练界面。
 
 ### 历史回放
+
+复跑 N2 时请一并准备同一 L2 提交的 `core/BattleCore/State/BattleCheckpoint.cs`，供离线 Protocol 工程编译。见[两文件准备命令与联合验收](../CONTACT_PROJECTILE_INTEGRATION.md#复跑)。
 
 仓库内的 [N / N2 记录](../feature-o-stage-lighting/results/replay.json)和 [K 记录](../integration-q2/exact.json)提供历史摘要。N2 的离线输入使用 `338caaad3128935817ea2b2597fe750ad1aa7d56` 的 `core/BattleCore/Netplay/TerryDemo.cs`，按原相对路径放在 `$L2ROOT` 下。当前项目的 O2 协议负责旧版投影。以下命令从仓库根目录运行。
 

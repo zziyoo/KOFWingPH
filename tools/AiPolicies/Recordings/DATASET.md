@@ -62,9 +62,13 @@ foreach (var row in rows)
     var effective = row.Effective;
     var next = row.After;
     var terms = row.Facts;
+    var priority = row.Priority;
 }
 ```
 
 引用 `tools/AiPolicies`。首次读取可省略第二个参数。索引按训练、验证、测试固定顺序输出，每个分区按文件 SHA-256 升序。每个战斗提交连续放入 0 席和 1 席。分区内某席的样本下标为 `firstSample + 2 × (前面各局 frames 之和 + 当前帧号 − firstFrame) + seat`。局号从 1 开始，`firstFrame` 保留本局开场偏移。每局结束后截断时序，不把下一局首帧当作当前局最后一步的后继。KO 演出时提交位和生效位可能不同。返回对象只保留已验证的只读内存快照，不会在遍历时重新打开文件。
 
 `indexSha256` 是将同名字段置空后，按原字段顺序、无多余空白序列化的 UTF-8 索引 SHA-256。包含版本、种子、分区、分组、内容与配置、奖励证据和零权重评价摘要。操作者未知，动作标签为 null，网络确认历史不可用。该入口不调用训练器，也不把物理按键或招式转换为意图标签。
+
+
+[优先点联合样例](../../../docs/AI_L8_PRIORITY.md)复用相同清单和分区规则。只对 `public-priority/v1` 增加每场的 `prioritySha256`，与单场 `priority.sha256` 相同，也参与整份索引摘要。该值校验版本、账本来源以及按提交顺序排列的局号和优先点事实，旧档的摘要不变。样例中两份换席镜像会自动合组。已知同源但改了几帧输入的等点对照要用 `groupWith` 显式关联，不应拿来充当独立留出组。

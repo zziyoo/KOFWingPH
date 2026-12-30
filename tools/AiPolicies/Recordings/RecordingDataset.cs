@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using NewKOF.AiExchange;
 using NewKOF.BattleCore;
 using NewKOF.BattleCore.State;
@@ -10,7 +11,11 @@ public sealed class DatasetConflictException(string reason) : Exception(reason);
 
 public sealed record IndexedRound(int Round, int FirstFrame, int Frames, int MaskedFrames);
 public sealed record IndexedMatch(string FileSha256, string SetupSha256, string GroupSha256, uint DamageSeed,
-    string EvidenceSha256, string EvaluationSha256, int FirstSample, int Frames, IReadOnlyList<IndexedRound> Rounds);
+    string EvidenceSha256, string EvaluationSha256, int FirstSample, int Frames, IReadOnlyList<IndexedRound> Rounds)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PrioritySha256 { get; internal init; }
+}
 public sealed record DatasetPartition(string Split, int Groups, int Samples, IReadOnlyList<IndexedMatch> Matches);
 public sealed record DatasetIndex(int Version, uint? Seed, IReadOnlyList<DatasetPartition> Partitions,
     string IndexSha256)
@@ -116,7 +121,8 @@ public sealed class RecordingDataset
                 var rounds = game.Report.Rounds.Select(x =>
                     new IndexedRound(x.Round, x.OpeningInputs, x.Frames, x.MaskedFrames)).ToArray();
                 matches.Add(new(sha, r.Source.SetupSha256, group, r.Source.DamageSeed!.Value,
-                    r.EvidenceSha256, r.EvaluationSha256, samples.Count, r.Frames, Array.AsReadOnly(rounds)));
+                    r.EvidenceSha256, r.EvaluationSha256, samples.Count, r.Frames, Array.AsReadOnly(rounds))
+                    { PrioritySha256 = game.Report.Priority?.Sha256 });
                 samples.AddRange(game.Rows);
             }
             _samples[(int)split] = samples.AsReadOnly();

@@ -23,6 +23,11 @@ internal sealed partial class CreditRound
     private bool ContactFits(ProjectileState incoming, AttackContactBox contact)
     {
         var definition = _roster.Fighter(incoming.DefinitionOwner).FindMoveById(incoming.SourceMoveId)!.Projectiles[0];
+        // Single-contact timelines keep the consumed entity in this tick's
+        // snapshot. Its committed position already includes movement.
+        if (_priority)
+            return incoming.HasContact &&
+                BattleSimulation.ProjectileHitboxForDisplay(incoming with { HasContact = false }, definition) == contact.Box;
         var moved = incoming with
         {
             PositionX = incoming.PositionX + incoming.VelocityX,
@@ -68,10 +73,7 @@ internal sealed partial class CreditRound
         // Recompute contact against the moved incoming box, before its facing is reversed.
         if (policy.ClashHitbox is not { } local) return false;
         bool right = p.SpawnFacing == Facing.Right;
-        var world = new FixedRect(
-            moved.PositionX + (right ? local.MinX : -local.MaxX),
-            moved.PositionX + (right ? local.MaxX : -local.MinX),
-            moved.PositionY + local.MinY, moved.PositionY + local.MaxY);
+        var world = World(moved, local);
         var candidate = new ProjectileReversalCandidate(p.ProjectileId, world);
         var move = _roster.Fighter(seat).FindMoveById(actor.MoveId)!;
         var matches = move.Reversals.Where(w => w.ProjectileResponse == ProjectileResponse.Reflect &&
@@ -88,6 +90,9 @@ internal sealed partial class CreditRound
             ReflectionCount = p.ReflectionCount + 1,
             ReflectionDamageUnits = factor == 1m ? null : checked((int)(factor * 1_000_000m))
         };
+        // Priority contact can settle immediately AFTER this response.
+        // AuditPriority checks its unique box, event order and owner separately.
+        if (_priority && after.HasContact) expected = expected with { HasContact = true };
         if (after != expected) return false;
         ConfirmedTurns++;
         Seats[seat].OwnershipChanges++;

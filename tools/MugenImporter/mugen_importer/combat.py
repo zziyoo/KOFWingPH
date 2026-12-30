@@ -16,7 +16,21 @@ import re
 import zipfile
 
 from .air import parse_air
+from . import projectile_interactions as interactions
+from .projectile_timing import counted_launch, finite_prefix, launch_tick
 from .state200 import read_sections, collision_boxes
+
+# Shared by static lowering and the read-only source inventory. Keep the
+# Projectile payload whitelist identical to the recursive HitDef compiler.
+HITDEF_FIELDS = frozenset({
+    'attr', 'damage', 'guardflag', 'hitflag', 'pausetime', 'guard.pausetime',
+    'ground.hittime', 'guard.hittime', 'ground.velocity', 'guard.velocity',
+    'air.velocity', 'getpower', 'givepower', 'fall', 'animtype',
+})
+PROJECTILE_FIELDS = HITDEF_FIELDS | {
+    'projid', 'projanim', 'projremovetime', 'projhits', 'projremove',
+    'velocity', 'offset', 'edgebound',
+}
 
 
 class ContactGroupOverflow(ValueError):
@@ -260,7 +274,7 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=(), 
 def compile_character(sources, air_text, policy, fighter_id, visual_id, *, source_domain=None):
     if source_domain is None and getattr(sources,'_archive_common',None) is not None:
         raise ValueError('external common states require the unified source domain')
-    if source_domain is not None:
+    if source_domain is not None and interactions.KEY not in policy:
         from .whole_registry import compile_registered_character
         return compile_registered_character(sources, air_text, policy, source_domain, fighter_id, visual_id)
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]*', fighter_id):
@@ -269,6 +283,21 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
         raise ValueError('invalid visual ID')
     report = {'format': 1, 'fighterId': fighter_id, 'sourceFiles': {}, 'gaps': [],
               'convertedStates': [], 'policyFieldsUsed': sorted(policy), 'releaseAccepted': False}
+    review = None
+    if interactions.KEY in policy:
+        # The recursive projectile payload compiler receives only the underlying
+        # HitDef policy. It cannot consume a character-level selector.
+        policy = dict(policy)
+        spec = policy.pop(interactions.KEY)
+        receipt = report[interactions.KEY] = dict(schemaVersion=1, linked=[],
+            sourceSha256=interactions.source_digest(sources, air_text))
+        try:
+            review = interactions.ProjectileReview(spec, sources, air_text, receipt, source_domain)
+        except ValueError as error:
+            interactions.issue(report, error)
+            fighter, binding = {}, {}
+            interactions.reject(fighter, binding, report)
+            return fighter, binding, report
     def gap(file, section, field, expression, reason):
         if isinstance(reason,KeyError):reason='missing required source/configuration item: '+str(reason.args[0])
         report['gaps'].append({'file': file, 'line': section.line, 'section': section.title,
@@ -375,6 +404,8 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
             boxes = {n: collision_boxes(action, n, normalize_edges=True) for n in (1, 2)}
             durations = [f['time'] for f in action['frames']]
             attack_rows, steps, sounds, effects, transitions, projectile_rows = [], [], [], [], [], []
+            shared_cues = []
+            response_rows = []
             velocity = [Fraction(0), Fraction(0)]
             gravity = Fraction(0)
             velocity_events = {}
@@ -386,7 +417,32 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                 try:
                     row = fields(controller)
                     kind = row['type'].lower()
-                    at = tick(controller, action, total)
+                    selector = None
+                    count_gate = None
+                    if review is not None and kind == 'projectile':
+                        pid = integer(row['projid'])
+                        selector = review.shots.get((number_, pid))
+                        if review.track_ids and (not re.fullmatch('[0-9]{1,10}', row['projid']) or
+                                                 not 1 <= pid <= 2147483647):
+                            if review.uses_priority:
+                                raise ValueError('source priority needs positive literal IDs for every Projectile')
+                            raise ValueError('counted fighters need positive literal IDs for every Projectile')
+                    # Repeated trigger keys are conjunctive. Keep the original
+                    # entries and resolve the firing clock before computing Active.
+                    if selector is not None and 'countSource' in selector:
+                        at, count_gate = counted_launch(controller.entries, action, pid)
+                    elif selector is not None:
+                        at = launch_tick(controller.entries, action)
+                    else:
+                        try:
+                            at = tick(controller, action, total)
+                        except ValueError:
+                            if review is None or number_ not in review.states or kind not in ('playsnd', 'explod'):
+                                raise
+                            # A cue can precede its shot in the source. Check
+                            # their common instant after reading the whole body.
+                            at = launch_tick(controller.entries, action)
+                            shared_cues.append((at, controller))
                     constant_trigger=any(k.startswith('trigger') and v.strip()=='1' for k,v in controller.entries)
                     if constant_trigger and kind!='null' and row.get('persistent','1')!='0':
                         raise ValueError('repeated per-tick controller requires a repeated schedule; not converted to a one-shot')
@@ -395,18 +451,24 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                     if not 0 <= at <= total: raise ValueError('controller outside AIR duration')
                     metadata = {'type','persistent','ignorehitpause', *[k for k in row if k.startswith('trigger')]}
                     supported = {
-                        'hitdef': {'attr','damage','guardflag','hitflag','pausetime','guard.pausetime','ground.hittime','guard.hittime','ground.velocity','guard.velocity','air.velocity','getpower','givepower','fall','animtype'},
+                        'hitdef': HITDEF_FIELDS, 'projectile': PROJECTILE_FIELDS,
                         'velset': {'x','y'}, 'veladd': {'x','y'}, 'posadd': {'x','y'},
                         'gravity': set(), 'playsnd': {'value','channel'},
                         'changestate': {'value','ctrl'}, 'explod': {'anim','pos','bindtime','sprpriority','removetime'},
                         'null': set(),
                     }
-                    supported['projectile']=supported['hitdef']|{'projid','projanim','projremovetime','projhits','projremove','velocity','offset','edgebound'}
+                    if review is not None:
+                        supported['reversaldef'] = {'reversal.attr', 'numhits', 'pausetime'}
+                        if kind == 'projectile':
+                            row = review.projectile_fields(number_, row, integer)
+                            if selector is not None and 'prioritySource' in selector:
+                                supported['projectile'] = PROJECTILE_FIELDS | {'projpriority'}
                     if kind not in supported: raise ValueError('unmapped controller: ' + kind)
                     unknown = set(row) - supported[kind] - metadata
                     if unknown: raise ValueError('unmapped controller fields: ' + ','.join(sorted(unknown)))
                     if kind == 'hitdef': attack_rows.append((at,row,controller))
-                    elif kind == 'projectile':projectile_rows.append((at,row,controller,supported['hitdef']))
+                    elif kind == 'reversaldef': response_rows.append((at,row,controller))
+                    elif kind == 'projectile':projectile_rows.append((at,row,controller,selector is not None,count_gate))
                     elif kind in ('velset','veladd'):
                         if at in velocity_events: raise ValueError('multiple velocity controllers in one tick need ordering translation')
                         velocity_events[at] = (kind, {key: number(row[key]) for key in ('x','y') if key in row})
@@ -441,14 +503,36 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                 hurt.append({'frames':duration,'boxes':[rectangle(b) for b in boxes[2][i]]})
             flat = [frame for i,duration in enumerate(durations) for frame in [i]*duration]
             attack_ticks = [t for t,i in enumerate(flat) if boxes[1][i] and any(at<=t for at,_,_ in attack_rows)]
-            active_ticks=sorted(set(attack_ticks)|{at for at,_,_,_ in projectile_rows})
+            active_ticks=sorted(set(attack_ticks)|{row[0] for row in projectile_rows})
+            windows = []
+            if review is not None and number_ in review.states:
+                review.validate_owner(head, action, transitions, total)
+            if review is not None and len(projectile_rows) > 31:
+                raise ValueError('projectile spawn mask supports at most 31 slots in a move')
+            for cue_tick, cue in shared_cues:
+                if not any(selected and not gate and at == cue_tick for at, _, _, selected, gate in projectile_rows):
+                    gap(file, cue, 'controller', str(cue.entries), 'cue needs a reviewed projectile on the same tick')
+            if response_rows:
+                if len(response_rows) != 1 or projectile_rows or attack_rows:
+                    raise ValueError('reviewed ReversalDef needs a dedicated state without competing HitDefs')
+                at, row, controller = response_rows[0]
+                try:
+                    windows = review.response(file, number_, controller, row, at, action, boxes[1], flat, rectangle, integer)
+                except (ValueError, KeyError, SyntaxError, ZeroDivisionError) as error:
+                    gap(file, controller, 'reversaldef', str(controller.entries), error)
+                    continue
+                active_ticks = [windows[0]['firstFrame'], windows[-1]['lastFrame']]
             first,last = (active_ticks[0],active_ticks[-1]) if active_ticks else (0,-1)
+            if review is not None and (response_rows or projectile_rows) and not 0 < first <= last < total-1:
+                raise ValueError('projectile and reversal states require positive startup, activity and recovery')
             move_id = f'{fighter_id}State{number_}'
             move = {'moveId':move_id,'commandId':move_id,'displayName':f'State {number_}',
                     'allowedFrom':{'S':'Standing','C':'Crouching','A':'Airborne'}[head['type'].upper()],
                     'startupFrames':first,'activeFrames':last-first+1,'recoveryFrames':total-last-1,
                     'attacks':[],'throws':[],'projectiles':[],'cancels':[],'hurtboxTimeline':hurt,
                     'powerGainOnStart':max(0,gain)}
+            if windows:
+                move['reversals'] = windows
             if gain<0:move['powerCost']=-gain
             if head.get('physics','N').upper() != 'N':
                 raise ValueError('automatic source physics requires explicit friction/gravity integration')
@@ -512,16 +596,18 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                     move['attacks'].append(a)
                 if attr=='NA': move['actionBufferFrames']=11
                 elif attr=='SA': move['actionBufferFrames']=5
-            for at,row,controller,hit_fields in projectile_rows:
+            for at,row,controller,selected,count_gate in projectile_rows:
                 try:
                     anim=integer(row['projanim']);pid=integer(row['projid']);lifetime=integer(row['projremovetime'])
                     if row.get('projhits','1')!='1' or row.get('projremove','1')!='1':raise ValueError('multi-contact projectile requires contact-reset translation')
                     projectile_action=actions[anim]
-                    if any(f['time']<=0 for f in projectile_action['frames']) or lifetime!=sum(f['time'] for f in projectile_action['frames']):
+                    prefix = selected and finite_prefix(row['projremovetime'], projectile_action)
+                    if not prefix and (any(f['time']<=0 for f in projectile_action['frames']) or
+                                       lifetime!=sum(f['time'] for f in projectile_action['frames'])):
                         raise ValueError('projectile lifetime/AIR loop requires extended entity timeline translation')
                     maximum=policy.get('projectileMaxAlive')
                     if type(maximum) is not int:raise ValueError('explicit shared projectileMaxAlive policy required; no inferred concurrency cap')
-                    hit_values={k:v for k,v in row.items() if k in hit_fields}
+                    hit_values={k:v for k,v in row.items() if k in HITDEF_FIELDS}
                     attr=hit_values.get('attr','').split(',')[-1].strip().upper()
                     if attr not in ('NP','SP','HP'):raise ValueError('projectile attr requires NP/SP/HP')
                     hit_values['attr']=hit_values['attr'].rsplit(',',1)[0]+', '+attr[0]+'A'
@@ -567,7 +653,9 @@ value=0
                     # The entity's header uses the legacy symmetric field; the
                     # timeline spans below carry actual hit/guard defender pauses.
                     hit['hitstopFrames']=hit.pop('hitstopByOutcome')['hit']['defenderFrames']
-                    flat_projectile=[i for i,f in enumerate(projectile_action['frames']) for _ in range(f['time'])]
+                    # The complete AIR and payload were checked above. Expiry
+                    # cuts the entity age domain only, never the source clip.
+                    flat_projectile=[i for i,f in enumerate(projectile_action['frames']) for _ in range(f['time'])][:lifetime]
                     local_boxes=collision_boxes(projectile_action,1,normalize_edges=True)
                     # Core uses the first span for native spawn-tick contact and
                     # starts explicit entity ages at 1. Preserve that contract;
@@ -584,9 +672,22 @@ value=0
                         for box in local_boxes[i]:spans.append({'firstFrame':age,'lastFrame':age,'localHitbox':rectangle(box),'hit':entity_hit,
                             'guardDamage':entity_hit.get('guardDamage',0),'contactOnEdge':False})
                     type_id=f'{fighter_id}Projectile{pid}'
-                    move['projectiles'].append({'projectileTypeId':type_id,'hit':hit,'speedX':frac(velocity[0]),'speedY':frac(-velocity[1]),
+                    shot = {'projectileTypeId':type_id,'hit':hit,'speedX':frac(velocity[0]),'speedY':frac(-velocity[1]),
                         'lifetimeFrames':lifetime,'maxAlive':maximum,'spawnAtActiveFrame':at-first,'edgeBound':frac(number(row['edgebound'])),
-                        'timeline':{'movementFrames':lifetime,'hitSpans':spans,'contactOnSpawnFrame':True,'removeAfterFirstContact':True}})
+                        'timeline':{'movementFrames':lifetime,'hitSpans':spans,'contactOnSpawnFrame':True,'removeAfterFirstContact':True}}
+                    if review is not None:
+                        if review.track_ids:
+                            shot['sourceProjectileId'] = pid
+                        if count_gate:
+                            shot['spawnWhenEmpty'] = count_gate
+                        if any(p['projectileTypeId'] == type_id for p in move['projectiles']):
+                            raise ValueError('duplicate projectile ID in one state')
+                        previous = binding['clips'].get('projectile_' + type_id)
+                        if previous is not None and previous.get('action') != anim:
+                            raise ValueError('projectile clip would overwrite another AIR action for the same projid')
+                        review.projectile(file, number_, controller, row, pid, at, projectile_action,
+                                          flat_projectile, local_boxes, shot, rectangle)
+                    move['projectiles'].append(shot)
                     binding['clips']['projectile_'+type_id]={'action':anim,'loop':False,'offsetX':0,'offsetY':0}
                     attr=row.get('attr','').split(',')[-1].strip().upper()
                     if attr=='NP':move['actionBufferFrames']=11
@@ -710,6 +811,8 @@ value=0
             break
     report['unroutedStates']=sorted(set(states)-{v['state'] for v in report['convertedStates']})
     report['status']='incomplete' if report['gaps'] or report['unroutedStates'] else 'converted-pending-runtime-validation'
+    if review is not None:
+        review.finish(fighter, binding, report)
     return fighter,binding,report
 
 
@@ -719,6 +822,9 @@ def apply_archive_gaps(fighter, binding, report, missing):
         return
     report['gaps'].extend(missing)
     report['status']='incomplete'
+    if interactions.KEY in report:
+        interactions.reject(fighter, binding, report)
+        return
     if 'coverage' not in report:
         return  # preserve legacy partial audit semantics
     report['coverage']['dependencyClosed']=[]
@@ -792,7 +898,7 @@ def main():
     a.act_occupied=[int(n) for n in a.act_occupied]
     if a.act_occupied and a.act_selection!='def-default':
         p.error('ACT occupied slots apply only to def-default and must be 1..12')
-    policy=json.loads(decode(a.policy.read_bytes()))
+    policy, duplicate_fields = interactions.read_policy(decode(a.policy.read_bytes()))
     if a.archive:
         try:
             sources,air,missing,provenance=archive_inputs(a.archive,a.def_file,act_request=a.act_selection,act_occupied=a.act_occupied,ikemen_root=a.ikemen_root)
@@ -804,6 +910,9 @@ def main():
         provenance={'inputByteSha256':{str(path):hashlib.sha256(path.read_bytes()).hexdigest() for path in [*a.source,a.air]}}
     domain = json.loads(decode(a.source_domain.read_bytes())) if a.source_domain else None
     f,b,r=compile_character(sources,air,policy,a.fighter_id,a.visual_id,source_domain=domain)
+    if duplicate_fields:
+        interactions.issue(r, 'duplicate policy fields: ' + ', '.join(duplicate_fields))
+        interactions.reject(f, b, r)
     if a.source_domain:
         r['sourceDomainSha256']=hashlib.sha256(a.source_domain.read_bytes()).hexdigest()
     r.update(provenance,policySha256=hashlib.sha256(a.policy.read_bytes()).hexdigest())
@@ -813,6 +922,11 @@ def main():
     apply_archive_gaps(f,b,r,missing)
     from .source_ir import build_ir, summarize_gaps
     a.output.mkdir(parents=True)
+    if interactions.KEY in r and r['gaps']:
+        r['gapSummary'] = summarize_gaps(r['gaps'])
+        (a.output/'import-report.json').write_text(json.dumps(r,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        print(f"{len(r['gaps'])} gaps. Reviewed projectile import rejected. See import-report.json.")
+        return 1
     rejected_pair=r.get('targetStatePairing')=='rejected-source-domain'
     if a.load_resources and (r.get('objectBirthProducts') or r.get('nativeCommon')) and r['gaps']:
         # The character-wide export cannot start until the upstream root

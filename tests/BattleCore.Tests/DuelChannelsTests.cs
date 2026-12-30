@@ -1,0 +1,527 @@
+using System.Runtime.CompilerServices;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Data;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Netplay;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+using Xunit;
+using Xunit.Abstractions;
+using static NewKOF.BattleCore.Netplay.DuelChannels;
+
+namespace NewKOF.BattleCore.Tests;
+
+public sealed class DuelChannelsTests(ITestOutputHelper output)
+{
+    private static readonly byte[] Digest = new byte[32];
+    private static DuelPacket Open(int round = 1) => new(DuelOp.Open, round, Digest: Digest);
+    private static DuelPacket Hello(DuelTransport transport, int delay = 0) =>
+        DuelPacket.Hello(0, 0, 0, delay, 8, transport);
+
+    private sealed class Endpoint
+    {
+        public readonly List<(int Channel, DuelPacket Packet)> Sent = [];
+        public readonly List<DuelPacket> Delivered = [];
+        public readonly DuelChannels Link;
+
+        public Endpoint(DuelTransport mode = DuelTransport.Redundant, int delay = 0, bool opened = true)
+        {
+            Link = new DuelChannels(mode, (channel, packet) =>
+                Sent.Add((channel, DuelPacket.Decode(packet.Encode()))));
+            Link.Send(Hello(mode, delay), 0);
+            Link.Send(Open(), 0);
+            if (opened) Receive(Control, Open());
+            Sent.Clear();
+            Delivered.Clear();
+        }
+
+        public void Sample(int frame, ulong value, long now = 0) =>
+            Link.Send(new(DuelOp.Input, 1, frame, value), now);
+
+        public void Receive(int channel, DuelPacket packet) =>
+            Assert.True(Link.Receive(channel, DuelPacket.Decode(packet.Encode()), p => { Delivered.Add(p); return true; }));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void RefreshCoversOldestHoleAfterInitialBurstDuringProgress(int delay)
+    {
+        const int gap = 769;
+        var sender = new Endpoint(delay: delay);
+        var hits = new List<int>();
+        for (int f = delay; f <= gap + 14; f++)
+        {
+            // As in L6 R6, ack 768 at +6 samples. No later hash reaches the sender.
+            long now = f * 1000L / 60;
+            if (f - 7 >= delay && f - 7 < gap)
+                sender.Receive(Control, new(DuelOp.Hash, 1, f - 7));
+            sender.Sent.Clear();
+            sender.Sample(f, (ushort)(f & 255), now);
+            sender.Link.Repair(now, 130);
+            Assert.InRange(sender.Sent.Count(p => p.Channel == Inputs), 1, 2);
+            foreach (var (channel, packet) in sender.Sent)
+            {
+                int age = packet.Frame - gap;
+                if (channel != Inputs || age is < 0 or >= DuelPacket.BundleSize) continue;
+                Assert.Equal((ushort)(gap & 255), (ushort)(packet.Value >> (16 * age)));
+                hits.Add(f - gap);
+            }
+        }
+        output.WriteLine($"F769 coverage by offset: {string.Join(",", hits)}");
+        Assert.Contains(hits, offset => offset is >= 7 and <= 12);
+        Assert.Equal(0, sender.Link.RepairsSent);
+    }
+
+    [Fact]
+    public void TransportNegotiatedBeforePlayingAndEachOpcodeHasOneChannel()
+    {
+        var split = new Endpoint();
+        var original = new Endpoint(DuelTransport.Reliable);
+        Assert.Equal(DuelTransport.Redundant, DuelPacket.Decode(Hello(DuelTransport.Redundant).Encode()).Transport);
+        Assert.Throws<InvalidDataException>(() => split.Receive(Control, Hello(DuelTransport.Reliable)));
+        Assert.Throws<InvalidDataException>(() => original.Receive(Control, Hello(DuelTransport.Redundant)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Hello((DuelTransport)2));
+        byte[] bytes = Hello(DuelTransport.Redundant).Encode();
+        bytes[^1] = 2;
+        Assert.Throws<InvalidDataException>(() => DuelPacket.Decode(bytes));
+
+        var batch = new DuelPacket(DuelOp.InputBundle, 1, 0, 3);
+        Assert.Throws<InvalidDataException>(() => original.Receive(Inputs, batch));
+        Assert.Throws<InvalidDataException>(() => split.Receive(Control, batch));
+        Assert.Throws<InvalidDataException>(() => split.Receive(Inputs, new(DuelOp.Hash, 1)));
+        Assert.Throws<InvalidDataException>(() => split.Receive(Inputs, new(DuelOp.Input, 1)));
+        original.Sample(0, 1);
+        original.Link.Repair(2000, 30);
+        Assert.Equal((Control, new DuelPacket(DuelOp.Input, 1, 0, 1)), Assert.Single(original.Sent));
+    }
+
+    [Fact]
+    public void BundlePreservesPhysicalBitsAndCoversThreeConsecutiveLosses()
+    {
+        var sender = new Endpoint(delay: 2);
+        var receiver = new Endpoint(delay: 2);
+        for (int f = 2; f <= 5; f++) sender.Sample(f, (ulong)(f * 100));
+        var last = sender.Sent[^1];
+        Assert.Equal(Inputs, last.Channel);
+        Assert.Equal(DuelOp.InputBundle, last.Packet.Op);
+        Assert.Equal(17, last.Packet.Encode().Length);
+        receiver.Receive(last.Channel, last.Packet);
+        Assert.Equal(new[] { 2, 3, 4, 5 }, receiver.Delivered.Select(p => p.Frame));
+        Assert.Equal(new ulong[] { 200, 300, 400, 500 }, receiver.Delivered.Select(p => p.Value));
+        receiver.Receive(Inputs, sender.Sent[0].Packet);
+        Assert.Equal(2, receiver.Delivered[^1].Frame);
+        sender.Sample(5, 500);
+        Assert.Equal(last, sender.Sent[^1]);
+        Assert.Throws<InvalidOperationException>(() => sender.Sample(5, 499));
+        Assert.Throws<InvalidOperationException>(() => sender.Sample(7, 1));
+        Assert.Equal(5, sender.Link.UnreliableSent);
+    }
+
+    [Fact]
+    public void DeliverySeparatesFirstCopyRepairAndStaleOverlapWithoutFiltering()
+    {
+        var link = new Endpoint(delay: 2);
+        for (int f = 2; f <= 5; f++) link.Sample(f, 0);
+        var last = link.Sent[^1].Packet;
+        link.Receive(Inputs, last); // first inputs 2..5, including three older slots
+        link.Receive(Inputs, link.Sent[0].Packet);
+        link.Receive(Inputs, last);
+        link.Receive(Control, new(DuelOp.Input, 1, 6));
+        link.Receive(Control, new(DuelOp.Input, 1, 5));
+        link.Receive(Inputs, new(DuelOp.InputBundle, 1, 6));
+        link.Receive(Control, new(DuelOp.Hash, 1, 1));
+        var d = link.Link.Delivery;
+        Assert.Equal(5, d.FreshInputs);
+        Assert.Equal(3, d.CopyFirst);
+        Assert.Equal(1, d.RepairFirst);
+        Assert.Equal(1, d.DuplicateRepairs);
+        Assert.Equal(10, d.DuplicateInputs);
+        Assert.Equal(2, d.LateInputs); // four samples, frames 2 and 3 already simulated
+        Assert.Equal(2, d.MaxLateFrames);
+        Assert.Equal(2, d.MaxHashLagFrames);
+        Assert.Equal(1, d.OutOfOrderBundles);
+        Assert.Equal(3, d.MaxReorderFrames);
+        Assert.Equal(1, d.DuplicateBundles);
+        Assert.Equal(15, link.Delivered.Count(p => p.Op == DuelOp.Input));
+        // Observing a repeated frame must not hide a conflict from RollbackSession.
+        link.Receive(Control, new(DuelOp.Input, 1, 6, 1));
+        Assert.Equal(1UL, link.Delivered[^1].Value);
+        Assert.Equal(5, d.FreshInputs);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void MidRoundHoleRecoversWithoutWaitingForReliableChannel(int delay)
+    {
+        const int missing = 553;
+        var sender = new Endpoint(delay: delay);
+        var receiver = new Endpoint(delay: delay);
+        int recoveredAt = -1;
+        for (int frame = delay; frame <= missing + 8; frame++)
+        {
+            sender.Sent.Clear();
+            long ms = frame * 1000L / 60;
+            receiver.Sample(frame, 0, ms); // both peers keep sampling until the window fills
+            sender.Sample(frame, (ulong)(frame % 64), ms);
+            sender.Link.Repair(ms, 120);
+            if (frame < missing)
+            {
+                sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, frame));
+                receiver.Receive(Control, new DuelPacket(DuelOp.Hash, 1, frame));
+            }
+            if (frame >= missing && frame < missing + 5) continue; // all channel-1 copies in burst
+            foreach (var packet in sender.Sent.Where(x => x.Channel == Inputs))
+                receiver.Receive(Inputs, packet.Packet);
+            if (receiver.Delivered.Any(x => x.Frame == missing))
+            {
+                recoveredAt = frame;
+                break;
+            }
+            receiver.Delivered.Clear();
+        }
+        Assert.InRange(recoveredAt, missing + 5, missing + 7);
+        Assert.Equal(0, sender.Link.RepairsSent);
+        Assert.All(receiver.Delivered, p => Assert.Equal((ulong)(p.Frame % 64), p.Value));
+    }
+
+    [Fact]
+    public void BackToBackSixAndFourStepFlushesDoNotSkipTheOldestUnacknowledgedBlock()
+    {
+        var link = new Endpoint(delay: 4);
+        for (int i = 4; i <= 246; i++)
+        {
+            link.Sample(i, (ulong)i, 0);
+            link.Receive(Control, new DuelPacket(DuelOp.Hash, 1, i));
+            link.Link.Repair(0, 120);
+        }
+        // R1 P2 of the first jitter D4 trial. Simulate the 152 ms draw gap
+        // and lose the burst carrying F248; neither flush ends on an odd frame.
+        for (int i = 247; i <= 252; i++) link.Sample(i, (ulong)i, 152);
+        link.Link.Repair(152, 120);
+        for (int i = 253; i <= 256; i++) link.Sample(i, (ulong)i, 163);
+        link.Link.Repair(163, 120);
+        link.Receive(Control, new DuelPacket(DuelOp.Hash, 1, 247));
+        link.Sent.Clear();
+        for (int i = 257; i <= 260; i++)
+        {
+            int now = 185 + 17 * (i - 257);
+            link.Sample(i, (ulong)i, now);
+            link.Link.Repair(now, 120);
+        }
+        var copies = link.Sent.Where(p => p.Channel == Inputs && p.Packet.Frame is >= 248 and <= 251).ToArray();
+        Assert.Equal(new[] { 249, 251 }, copies.Select(p => p.Packet.Frame));
+        foreach (var (_, packet) in copies)
+            Assert.Equal(248, (ushort)(packet.Value >> ((packet.Frame - 248) * 16)));
+        Assert.Equal(0, link.Link.RepairsSent);
+    }
+
+    [Fact]
+    public void PausedSweepIsBoundedAndReliableHandoffDoesNotStopCopies()
+    {
+        var link = new Endpoint(delay: 2);
+        for (int f = 2; f <= 11; f++)
+        {
+            link.Sample(f, (ulong)f, f * 16);
+            link.Link.Repair(f * 16, 120);
+        }
+        link.Sent.Clear();
+        link.Link.Repair(177, 120);
+        Assert.Empty(link.Sent);
+        foreach (long time in new long[] { 400, 401, 425, 426, 450 })
+            link.Link.Repair(time, 0);
+        Assert.Equal(new[] { 11, 7, 3 }, link.Sent.Where(p => p.Channel == Inputs).Select(p => p.Packet.Frame));
+        Assert.Equal(10, link.Link.RepairsSent);
+        link.Receive(Control, new DuelPacket(DuelOp.Hash, 1, 11));
+        link.Sent.Clear();
+        link.Link.Repair(500, 0);
+        Assert.Empty(link.Sent);
+        link.Link.Send(new DuelPacket(DuelOp.Seal, 1, Digest: Digest), 501);
+        link.Link.Repair(1000, 0);
+        Assert.Single(link.Sent);
+    }
+
+    [Fact]
+    public void RepairAgeMeasuresTimeUntilSubmissionToReliableChannel()
+    {
+        var endpoint = new Endpoint();
+        endpoint.Sample(0, 1, 100);
+        endpoint.Sample(1, 2, 120);
+        endpoint.Sample(2, 3, 150);
+        endpoint.Link.Repair(230, 0); // ages 130, 110, 80
+        endpoint.Link.Repair(260, 0); // last is now 110
+        endpoint.Link.Repair(970, 0);
+        Assert.Equal(3, endpoint.Link.RepairsSent);
+        var d = endpoint.Link.Delivery;
+        Assert.Equal(3, d.MaxPendingRepairs);
+        Assert.Equal(2, d.MaxRepairBurst);
+        Assert.Equal(130L, d.RepairAgeMaxMs);
+        Assert.Equal(350d / 3, d.RepairAgeMeanMs);
+    }
+
+    [Fact]
+    public void OldCopiesCannotEvictCurrentStampsAndNewRoundsReuseFrameZero()
+    {
+        var endpoint = new Endpoint();
+        int ring = RollbackSession.History + RollbackSession.MaxLead + 1;
+        for (int frame = 0; frame <= ring; frame++)
+        {
+            endpoint.Sample(frame, 0);
+            endpoint.Receive(Inputs, endpoint.Sent[^1].Packet);
+            endpoint.Receive(Control, new(DuelOp.Hash, 1, frame));
+        }
+        endpoint.Receive(Inputs, endpoint.Sent[0].Packet);
+        endpoint.Receive(Inputs, endpoint.Sent[^1].Packet);
+        var d = endpoint.Link.Delivery;
+        Assert.Equal(ring + 1, d.FreshInputs);
+        Assert.Equal(1, d.ExpiredInputs);
+        Assert.Equal(1, d.DuplicateBundles);
+        Assert.Equal(0, d.OutOfOrderBundles);
+
+        endpoint.Link.Send(new(DuelOp.Seal, 1, Digest: Digest), 50);
+        endpoint.Link.Send(Open(2), 100);
+        endpoint.Receive(Inputs, endpoint.Sent[0].Packet); // old round
+        endpoint.Receive(Inputs, new(DuelOp.InputBundle, 2, 0));
+        Assert.Equal(ring + 1, d.FreshInputs); // not published until the agreed Open
+        endpoint.Receive(Control, Open(2));
+        Assert.Equal(ring + 2, d.FreshInputs);
+        Assert.Equal(1, endpoint.Link.StaleBundles);
+        Assert.Equal(1, d.DuplicateBundles);
+        Assert.Equal(0, d.OutOfOrderBundles);
+    }
+
+    [Fact]
+    public void OrderedModeDoesNotCountOrdinaryInputAsAnApplicationRepair()
+    {
+        var endpoint = new Endpoint(DuelTransport.Reliable, delay: 4);
+        for (int frame = 4; frame <= 8; frame++) endpoint.Sample(frame, 0);
+        endpoint.Receive(Control, endpoint.Sent[0].Packet);
+        var d = endpoint.Link.Delivery;
+        Assert.Equal(1, d.FreshInputs);
+        Assert.Equal(1, d.MaxLateFrames);
+        Assert.Equal(0, d.RepairFirst);
+        Assert.Equal(0, d.MaxPendingRepairs);
+        Assert.Equal(0d, d.RepairAgeMeanMs);
+    }
+
+    [Fact]
+    public void BundleChecksEveryMaskAndNeutralPaddingBeforeDelivery()
+    {
+        var endpoint = new Endpoint(delay: 2);
+        for (int age = 0; age < DuelPacket.BundleSize; age++)
+        {
+            var illegal = new DuelPacket(DuelOp.InputBundle, 1, 7, 0x200UL << (age * 16));
+            Assert.Throws<InvalidDataException>(() => endpoint.Receive(Inputs, illegal));
+        }
+        foreach (var message in new DuelPacket[]
+        {
+            new(DuelOp.InputBundle, 1, 1),
+            new(DuelOp.InputBundle, 1, 2, 0x10001),
+            new(DuelOp.InputBundle, 1, 0, 0x10000),
+            new(DuelOp.InputBundle, 1, RollbackSession.MaxLead + 1),
+            new(DuelOp.InputBundle, 2, 2)
+        }) Assert.Throws<InvalidDataException>(() => endpoint.Receive(Inputs, message));
+        Assert.Empty(endpoint.Delivered);
+    }
+
+    [Fact]
+    public void MissingTailWithoutLaterSamplesGetsOneReliableRepairPerUnacknowledgedFrame()
+    {
+        var endpoint = new Endpoint();
+        for (int f = 0; f < 20; f++) endpoint.Sample(f, (ulong)f, 100);
+        endpoint.Receive(Control, new(DuelOp.Hash, 1, 16, 123));
+        endpoint.Link.Repair(299, 80); // threshold = 200 ms
+        Assert.Equal(0, endpoint.Link.RepairsSent);
+        endpoint.Link.Repair(300, 80);
+        endpoint.Link.Repair(1000, 80);
+        Assert.Equal(3, endpoint.Link.RepairsSent);
+        var repairs = endpoint.Sent.Where(item => item.Channel == Control).ToArray();
+        Assert.Equal(new[] { 17, 18, 19 }, repairs.Select(p => p.Packet.Frame));
+        foreach (var (channel, packet) in repairs)
+        {
+            Assert.Equal(new DuelPacket(DuelOp.Input, 1, packet.Frame, (ulong)packet.Frame), packet);
+            endpoint.Receive(channel, packet);
+        }
+        Assert.Equal(3, endpoint.Link.RepairsReceived);
+    }
+
+    [Fact]
+    public void IntentionalDelayDoesNotForceReliableResendAtZeroRtt()
+    {
+        var endpoint = new Endpoint(delay: 8);
+        endpoint.Sample(8, 2);
+        endpoint.Link.Repair(134, 0);
+        Assert.DoesNotContain(endpoint.Sent, p => p.Channel == Control);
+        endpoint.Receive(Control, new(DuelOp.Hash, 1, 8));
+        endpoint.Link.Repair(500, 0);
+        Assert.Equal(0, endpoint.Link.RepairsSent);
+    }
+
+    [Fact]
+    public void ExcessiveGapCannotOverwritePendingSamplesAndRepairBudgetIsBounded()
+    {
+        var endpoint = new Endpoint(delay: 8);
+        int end = 8 + RollbackSession.History + RollbackSession.MaxInputDelay;
+        for (int i = 8; i < end; i++) endpoint.Sample(i, (ulong)i);
+        Assert.Throws<InvalidOperationException>(() => endpoint.Sample(end, 4));
+        endpoint.Link.Repair(1000, 0);
+        Assert.Equal(8, endpoint.Link.RepairsSent);
+        endpoint.Sample(end, 4);
+        Assert.Single(endpoint.Sent, packet => packet.Packet.Op == DuelOp.Input
+            && packet.Packet.Frame == 8 && packet.Packet.Value == 8);
+    }
+
+    [Fact]
+    public void LateBundlesCannotEnterNextRoundAndEarlyOnesWaitForOpen()
+    {
+        var endpoint = new Endpoint(opened: false);
+        DuelPacket first = new(DuelOp.InputBundle, 1, 0, 1);
+        endpoint.Receive(Inputs, first);
+        endpoint.Receive(Inputs, first);
+        Assert.Empty(endpoint.Delivered);
+        Assert.Throws<InvalidDataException>(() => endpoint.Receive(Inputs, first with { Value = 2 }));
+        endpoint.Receive(Control, Open());
+        Assert.Equal(new[] { DuelOp.Open, DuelOp.Input }, endpoint.Delivered.Select(p => p.Op));
+        endpoint.Sample(0, 7);
+        endpoint.Link.Send(new(DuelOp.Seal, 1, Digest: Digest), 50);
+        endpoint.Receive(Inputs, first);
+        endpoint.Link.Repair(3000, 0);
+        Assert.Equal(0, endpoint.Link.RepairsSent);
+        for (int round = 2; round <= DuelPacket.MaxRound; round++)
+        {
+            endpoint.Link.Send(Open(round), round * 100L);
+            endpoint.Receive(Inputs, first);
+            endpoint.Receive(Inputs, first with { Round = round, Value = (ulong)round });
+            endpoint.Receive(Control, Open(round));
+            Assert.Equal(new DuelPacket(DuelOp.Input, round, 0, (ulong)round), endpoint.Delivered[^1]);
+            endpoint.Link.Send(new(DuelOp.Seal, round, Digest: Digest), round * 100L + 50);
+        }
+        Assert.Equal(DuelPacket.MaxRound, endpoint.Link.StaleBundles);
+        Assert.Equal(DuelPacket.MaxRound + 1, endpoint.Link.BufferedBundles);
+        Assert.Throws<InvalidOperationException>(() => endpoint.Link.Send(Open(1), 0));
+        Assert.Throws<InvalidOperationException>(() => endpoint.Link.Send(Open(251), 0));
+    }
+
+    [Fact]
+    public void OrderedHeadOfLineWaitAndSplitRecoveryUseTheSameFaultSchedule()
+    {
+        var reliable = Run(DuelTransport.Reliable);
+        var split = Run(DuelTransport.Redundant);
+        Assert.True(reliable.Stalls > split.Stalls);
+        Assert.True(split.Repairs > 0);
+        Assert.Equal(0, reliable.Repairs);
+    }
+
+    private static BattleSimulation Terry([CallerFilePath] string source = "")
+    {
+        string path = Path.Combine(Path.GetDirectoryName(source)!,
+            "../../data/characters/terry98-mvp-d-default/default.fighter.json");
+        var terry = FighterDataLoader.Load(File.ReadAllText(path), path);
+        return new BattleSimulation(new FightRoster(terry, terry, usePlayerRecoveryRules: true),
+            StageDefinition.CreatePlayerArena(-365, 365, 60, scroll: true), playRoundEndOutro: true);
+    }
+
+    private static BattleState Initial() => new(0, [
+        FighterState.Create(0, 1000, -70, Facing.Right) with
+        { DamageScript = DamageScriptState.FromSeed(DamageScriptState.DefaultSeed, 0) },
+        FighterState.Create(1, 1000, 70, Facing.Left) with
+        { DamageScript = DamageScriptState.FromSeed(DamageScriptState.DefaultSeed, 1) }
+    ], BattleState.CurrentStateVersion, roundTimerRemainingFrames: 99 * BattleCoreInfo.LogicFrameRate);
+
+    // Controlled application-message model, separate from ENet measurements. A reliable loss
+    // delays the whole channel until retry. Unsequenced loss discards the datagram outright.
+    private (int Stalls, int Repairs) Run(DuelTransport mode)
+    {
+        const int frames = 240;
+        var pending = new PriorityQueue<(int To, int Channel, DuelPacket Packet), (int Due, int Order)>();
+        int tick = 0, sequence = 0, stalls = 0, reordered = 0;
+        int[] previousDue = [0, 0], newest = [-1, -1];
+        long Now() => tick * 1000L / 60;
+
+        void Queue(int seat, int channel, DuelPacket packet)
+        {
+            if (packet.Op is DuelOp.Hello or DuelOp.Open) return;
+            var parsed = DuelPacket.Decode(packet.Encode());
+            int f = packet.Frame;
+            int due = tick + 1 + (f * 17 + seat * 3) % 6;
+            if (packet.Op is DuelOp.Input or DuelOp.InputBundle &&
+                (mode == DuelTransport.Reliable || channel == Inputs) &&
+                (f is 3 or >= 38 and <= 46 or 239 || f % 29 == 16))
+            {
+                if (channel == Inputs) return;
+                due += 18;
+            }
+            if (channel == Control)
+            {
+                if (packet.Op == DuelOp.Hash && f % 70 == 15) due += 10;
+                due = previousDue[seat] = Math.Max(previousDue[seat], due);
+            }
+            pending.Enqueue((1 - seat, channel, parsed), (due, sequence++));
+            if (channel == Inputs && f % 31 == 12)
+                pending.Enqueue((1 - seat, channel, parsed), (due + 6, sequence++));
+        }
+
+        var sessions = new RollbackSession[2];
+        var channels = new DuelChannels[2];
+        for (int i = 0; i < 2; i++)
+        {
+            int seat = i;
+            channels[i] = new DuelChannels(mode, (channel, packet) => Queue(seat, channel, packet));
+            channels[i].Send(Hello(mode), Now());
+            channels[i].Send(Open(), Now());
+            channels[i].Receive(Control, Open(), _ => true);
+            var offline = Terry();
+            var state = Initial();
+            sessions[i] = new RollbackSession(Terry(), Initial(),
+                i, inputDelay: 0, requirePeerHashes: true);
+            sessions[i].Confirmed += c =>
+            {
+                var expected = new FrameInput(c.Frame, TerryDemo.Input(c.Frame, 0), TerryDemo.Input(c.Frame, 1));
+                Assert.Equal(expected, c.Input);
+                state = offline.Step(state, expected).State;
+                Assert.Equal(RollbackCheckpoint.ComputeHash(state), c.Hash);
+                if (c.Frame == 196) Assert.NotNull(state.ThrowLock);
+                channels[seat].Send(new(DuelOp.Hash, 1, c.Frame, c.Hash), Now());
+            };
+        }
+
+        for (; tick < 3000 && sessions.Any(s => s.VerifiedFrame < frames - 1); tick++)
+        {
+            while (pending.TryPeek(out var item, out var due) && due.Due <= tick)
+            {
+                pending.Dequeue();
+                int to = item.To;
+                if (item.Packet.Op == DuelOp.InputBundle)
+                {
+                    if (item.Packet.Frame < newest[to]) reordered++;
+                    newest[to] = Math.Max(newest[to], item.Packet.Frame);
+                }
+                bool ok = channels[to].Receive(item.Channel, item.Packet, p => p.Op == DuelOp.Hash
+                    ? sessions[to].ReceiveHash(p.Frame, p.Value)
+                    : sessions[to].ReceiveInput(p.Frame, (InputBits)p.Value));
+                Assert.True(ok, sessions[to].Error);
+            }
+            for (int seat = 0; seat < 2; seat++)
+            {
+                var session = sessions[seat];
+                int f = session.NextFrame;
+                if (f < frames)
+                {
+                    InputBits bits = TerryDemo.Input(f, seat);
+                    if (session.TryAdvance(bits))
+                        channels[seat].Send(new(DuelOp.Input, 1, f, (ushort)bits), Now());
+                    else stalls++;
+                }
+                channels[seat].Repair(Now(), 70);
+            }
+        }
+        Assert.All(sessions, s => Assert.Equal(frames - 1, s.VerifiedFrame));
+        if (mode == DuelTransport.Redundant) Assert.True(reordered > 0);
+        int repairs = channels.Sum(c => c.RepairsSent);
+        output.WriteLine($"{mode} ticks={tick} waitingSeatTicks={stalls} repairs={repairs} reordered={reordered}");
+        return (stalls, repairs);
+    }
+}
