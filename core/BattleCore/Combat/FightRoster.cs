@@ -34,6 +34,14 @@ public sealed class FightRoster
         _p2AirTechAnimationFrames = p2AirTechAnimationFrames ?? PlayerHitRecovery.AutomaticAirTechFallbackFrames;
     }
 
+    // Stages 14–26 predate both directional C+D exclusivity and spending the
+    // tech trigger. This is fixed match configuration, never a mutable global
+    // or a player preference, and cannot be combined with live recovery rules.
+    public static FightRoster ForFrozenReplay(FighterDefinition player1, FighterDefinition player2) =>
+        new(player1, player2) { FrozenReplayInputs = true };
+
+    internal bool FrozenReplayInputs { get; private init; }
+
     /// <summary>P1 侧角色配置。</summary>
     public FighterDefinition Player1 { get; }
 

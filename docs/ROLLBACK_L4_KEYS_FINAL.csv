@@ -1,0 +1,8 @@
+kind,edges,unmatched,measured,corrected,eventToPostP50Ms,eventToPostP95Ms,eventToPostP99Ms,eventToPostMaxMs
+all,97,50,47,0,39.255,135.63,226.848,226.848
+attack,35,13,22,0,68.341,152.11,226.848,226.848
+jump,4,1,3,0,35.415,39.255,39.255,39.255
+crouch,14,9,5,0,35.048,35.734,35.734,35.734
+right,23,7,16,0,35.283,101.973,101.973,101.973
+left,1,0,1,0,35.207,35.207,35.207,35.207
+other,20,20,0,0,,,,

@@ -22,6 +22,31 @@ public sealed partial class ContactProjectileIntegrationTests
         return doc;
     }
 
+    private static JsonNode ReflectingCaster()
+    {
+        var caster = Priority(3);
+        var shot = Shots(caster)[0]!;
+        // Keep the orb near the caster, with only the trade box reaching the
+        // reflector. Its high damage box leaves the return alive for the recast.
+        shot["speedX"]!["numerator"] = 0;
+        shot["hit"]!["offsetForward"]!["numerator"] = 10;
+        var box = shot["interaction"]!["clashHitbox"]!;
+        box["maxX"]!["numerator"] = 34;
+        Span(shot)["clashHitbox"] = box.DeepClone();
+        var hurt = Span(shot)["localHitbox"]!;
+        hurt["minY"]!["numerator"] = 80;
+        hurt["maxY"]!["numerator"] = 90;
+        return caster;
+    }
+
+    internal static (JsonNode Caster, JsonNode Rival) RollbackFixtures(string scenario) => scenario switch
+    {
+        "retry" => (Retry(1, 60), Retry(1, 60)),
+        "reflect" => (ReflectingCaster(), Priority(1, legacy: true)),
+        "guard" => (Priority(3, together: true), Priority(1, legacy: true)),
+        _ => throw new ArgumentOutOfRangeException(nameof(scenario))
+    };
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -52,18 +77,7 @@ public sealed partial class ContactProjectileIntegrationTests
     [InlineData(1)]
     public void LateReflectTransfersASpentShotAndChangesWhichControllerCanFire(int seat)
     {
-        var caster = Priority(3);
-        var shot = Shots(caster)[0]!;
-        // Keep the orb near the caster, with only the trade box reaching the
-        // reflector. Its high damage box leaves the return alive for the recast.
-        shot["speedX"]!["numerator"] = 0;
-        shot["hit"]!["offsetForward"]!["numerator"] = 10;
-        var box = shot["interaction"]!["clashHitbox"]!;
-        box["maxX"]!["numerator"] = 34;
-        Span(shot)["clashHitbox"] = box.DeepClone();
-        var hurt = Span(shot)["localHitbox"]!;
-        hurt["minY"]!["numerator"] = 80;
-        hurt["maxY"]!["numerator"] = 90;
+        var caster = ReflectingCaster();
         Duel Play(bool reflect) => new(caster, seat, block: true, reflect: reflect, recast: true,
             both: true, opponent: Priority(1, legacy: true));
 

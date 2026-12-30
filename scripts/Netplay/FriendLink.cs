@@ -1,0 +1,161 @@
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using Godot;
+using NewKOF.BattleCore.Netplay;
+
+namespace NewKOF.Netplay;
+
+/// <summary>Low-level Godot ENet, one peer. DuelChannels owns input redundancy and repairs.</summary>
+internal sealed class FriendLink : IDisposable
+{
+    private readonly DuelChannels _channels;
+    public DuelTransport Transport => _channels.Transport;
+    public DuelDelivery Delivery => _channels.Delivery;
+    public int UnreliableSent => _channels.UnreliableSent;
+    public int RefreshSent => _channels.RefreshSent;
+    public int RepairsSent => _channels.RepairsSent;
+    public int ReconciliationYields { get; private set; }
+    public int RepairsReceived => _channels.RepairsReceived;
+    public int RedundantReceived => _channels.RedundantReceived;
+    public int StaleBundles => _channels.StaleBundles;
+    public int BufferedBundles => _channels.BufferedBundles;
+    private readonly ENetConnection _host = new();
+    private readonly string _local;
+    private readonly string? _target;
+    private ENetPacketPeer? _peer;
+    private bool _disposed;
+    // Application handoff only. UDP datagrams, ACKs and retries are ENet internals.
+    public Action<bool, int, DuelPacket>? Trace { get; set; }
+    public bool Connected => _peer != null;
+    public double Rtt => _peer?.GetStatistic(ENetPacketPeer.PeerStatistic.RoundTripTime) ?? 0;
+    public long Sent { get; private set; }
+    public long Received { get; private set; }
+
+    public FriendLink(bool host, string address, int port, DuelTransport transport = DuelTransport.Reliable)
+    {
+        if (port is < 1024 or > 65535) throw new ArgumentException("Port must be 1024–65535.");
+        _channels = new DuelChannels(transport, SendWire);
+        int channelCount = transport == DuelTransport.Redundant ? 2 : 1;
+        _local = LocalAddress(address, host);
+        _target = host ? null : address;
+        Error status = _host.CreateHostBound(_local, host ? port : 0, 1, channelCount);
+        if (status != Error.Ok) throw new IOException($"ENet bind failed ({status}).");
+        if (!host && _host.ConnectToHost(address, port, channelCount) is null)
+        {
+            Dispose();
+            throw new IOException("ENet connection failed.");
+        }
+    }
+
+    // Never bind a wildcard, resolve a hostname, use an Internet fallback or change firewall rules.
+    private static string LocalAddress(string address, bool host)
+    {
+        if (address == "127.0.0.1") return address;
+        if (!IPAddress.TryParse(address, out var target) || target.AddressFamily != AddressFamily.InterNetwork
+            || target.ToString() != address) throw new ArgumentException("Use a numeric local IPv4 address.");
+        var ip = target.GetAddressBytes();
+        if (!(ip[0] == 10 || ip[0] == 172 && ip[1] is >= 16 and <= 31 || ip[0] == 192 && ip[1] == 168))
+            throw new ArgumentException("Only loopback and private LAN addresses are allowed.");
+        foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
+        {
+            if (adapter.OperationalStatus != OperationalStatus.Up) continue;
+            foreach (var local in adapter.GetIPProperties().UnicastAddresses)
+            {
+                if (local.Address.AddressFamily != AddressFamily.InterNetwork) continue;
+                if (host && !target.Equals(local.Address)) continue;
+                var bytes = local.Address.GetAddressBytes();
+                var mask = local.IPv4Mask.GetAddressBytes();
+                if (local.PrefixLength is < 8 or > 30 ||
+                    !Enumerable.Range(0, 4).All(i => (bytes[i] & mask[i]) == (ip[i] & mask[i]))) continue;
+                if (Enumerable.Range(0, 4).All(i => (ip[i] & ~mask[i]) == 0) ||
+                    Enumerable.Range(0, 4).All(i => (ip[i] | mask[i]) == 255)) continue;
+                return local.Address.ToString();
+            }
+        }
+        throw new ArgumentException("Choose your LAN IP to host, or a host on the same LAN to join.");
+    }
+
+    public void Poll(Action connected, Func<DuelPacket, bool> received)
+    {
+        const int eventLimit = 256;
+        int reconciled = 0;
+        for (int count = 0; count < eventLimit; count++)
+        {
+            using var ev = _host.Service(0);
+            var kind = (ENetConnection.EventType)ev[0].AsInt32();
+            if (kind == ENetConnection.EventType.None) return;
+            if (kind == ENetConnection.EventType.Error) throw new IOException("ENet service failed.");
+            if (kind == ENetConnection.EventType.Disconnect) throw new IOException("Peer disconnected.");
+            var peer = ev[1].As<ENetPacketPeer>();
+            if (kind == ENetConnection.EventType.Connect)
+            {
+                string remote = IPAddress.Parse(peer.GetRemoteAddress()).MapToIPv4().ToString();
+                if (Connected || (_target != null && remote != _target) || LocalAddress(remote, false) != _local)
+                    throw new InvalidDataException("Unexpected peer.");
+                _peer = peer;
+                _host.RefuseNewConnections(true);
+                connected();
+            }
+            else if (kind == ENetConnection.EventType.Receive && peer == _peer)
+            {
+                int channel = ev[3].AsInt32();
+                var packet = DuelPacket.Decode(peer.GetPacket());
+                Trace?.Invoke(false, channel, packet);
+                bool alreadyVerified = packet.Op == DuelOp.Hash && packet.Frame <= _channels.VerifiedHashFrame;
+                if (!_channels.Receive(channel, packet, received)) return;
+                // A reliable gap may release both 128 verified originals and a full
+                // live window at once. Yield after matching half a ledger. ENet
+                // retains the rest in order. The hard event limit still applies.
+                if (alreadyVerified && ++reconciled == RollbackSession.History / 2 && count + 1 < eventLimit)
+                {
+                    ReconciliationYields++;
+                    return;
+                }
+            }
+            else throw new InvalidDataException("Unexpected ENet event.");
+        }
+        throw new InvalidDataException("Packet budget exceeded.");
+    }
+
+    public int ReliableHashFrame => _channels.ReliableHashFrame;
+    public void OpenRound(DuelPacket opening, RollbackSession session) => _channels.OpenRound(opening, session);
+
+    public void Send(DuelPacket message) => _channels.Send(message, (long)Time.GetTicksMsec());
+
+    // Local diagnostic injection for the out-of-range frame check.
+    public void SendProbe(DuelPacket message) => SendWire(DuelChannels.Control, message);
+
+    private void SendWire(int channel, DuelPacket message)
+    {
+        Trace?.Invoke(true, channel, message);
+        int flags = channel == DuelChannels.Control
+            ? (int)ENetPacketPeer.FlagReliable : (int)ENetPacketPeer.FlagUnsequenced;
+        if (_peer?.Send(channel, message.Encode(), flags) != Error.Ok)
+            throw new IOException("ENet send failed.");
+    }
+
+    public void Flush()
+    {
+        if (Transport == DuelTransport.Redundant && Connected)
+            _channels.Repair((long)Time.GetTicksMsec(), Rtt);
+        _host.Flush();
+        Sent += (long)_host.PopStatistic(ENetConnection.HostStatistic.SentData);
+        Received += (long)_host.PopStatistic(ENetConnection.HostStatistic.ReceivedData);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_peer?.GetState() == ENetPacketPeer.PeerState.Connected)
+        {
+            _peer.Send(0, new DuelPacket(DuelOp.Leave).Encode(), (int)ENetPacketPeer.FlagReliable);
+            _host.Flush();
+            _peer.PeerDisconnectNow();
+        }
+        _peer = null;
+        _host.Destroy();
+        _host.Dispose();
+    }
+}

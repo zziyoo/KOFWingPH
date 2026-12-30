@@ -164,6 +164,7 @@ public sealed partial class GameRoot
             new Vector2(20, 360), new Vector2(290, 24), 15, _bold, GameUi.Text,
             HorizontalAlignment.Center);
 
+        AddMatchButton(_ui, "replays.title", Key.F11, 72, 618, 350, () => OpenMatchReplays());
         var foot = GameUi.Label(L10n.T("menu.help"), 17, _regular,
             new Color(0.82f, 0.85f, 0.92f));
         foot.Position = new Vector2(72, 660);
@@ -358,6 +359,9 @@ public sealed partial class GameRoot
             _regular, GameUi.Muted);
         AddLabel(detail, string.IsNullOrEmpty(sel.Author) ? "" : L10n.T("stage.author") + "  " + sel.Author,
             new Vector2(24, 86), new Vector2(600, 24), 14, _bold, GameUi.Text);
+        if (_mode == MatchMode.Duel)
+            AddMatchButton(detail, _matchArmed ? "replays.on" : "replays.off", Key.F7,
+                24, 109, 514, ToggleMatchRecording, _matchArmed);
         AddLabel(detail, L10n.T("stage.choose"), new Vector2(560, 112), new Vector2(356, 24), 14,
             _bold, GameUi.Gold, HorizontalAlignment.Right);
     }
@@ -465,6 +469,14 @@ public sealed partial class GameRoot
             AddLabel(panel, (selected ? "▶  " : "    ") + items[i], new Vector2(190, 220 + i * 62),
                 new Vector2(360, 46), selected ? 30 : 26, selected ? _extra : _bold,
                 selected ? GameUi.Gold : GameUi.Text, HorizontalAlignment.Left);
+        }
+        if (_matchArmed && _mode == MatchMode.Duel)
+        {
+            if (_matchSaved || _battle?.FinalRecording is null)
+                AddLabel(panel, L10n.T(_matchSaved ? "replays.saved" : "replays.failed"),
+                    new(20, 398), new(700, 30), 18, _bold, GameUi.Cyan, HorizontalAlignment.Center);
+            else
+                AddMatchButton(panel, _matchError ?? "replays.save", Key.F7, 75, 396, 590, SaveMatch);
         }
         AddLabel(panel, L10n.T("result.help"), new Vector2(30, 440), new Vector2(680, 24), 14,
             _regular, GameUi.Muted, HorizontalAlignment.Center);
@@ -1324,6 +1336,16 @@ public sealed partial class GameRoot
         BattleScene? battle = _battle;
         if (battle is null || _resultsShown)
             return;
+        if (battle.IsMatchPlayback)
+        {
+            TickMatchPlayback(battle);
+            return;
+        }
+        if (_matchBar is not null)
+        {
+            _matchBar.Visible = !_pauseOpen;
+            if (battle.LocalMatchError) _matchBar.Text = L10n.T("replays.failed");
+        }
         if (_pauseOpen)
             return;
 

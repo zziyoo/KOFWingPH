@@ -1,5 +1,7 @@
 # 训练重置、反射和角色模糊联合验收
 
+本页原始对照基于 `374691e7a9c2712ea158f83ef86288307101a1a4`。接入完整比赛录像和网络预测之后的验收见[双席回滚与表现](../../docs/ROLLBACK_L8_RENDER.md)。
+
 ## 复现和修复
 
 训练中让两枚同点数波在出生时抵消，打开暂停菜单重置，用相同输入再发一次。第一次有火花。第二次战斗仍提交对撞，帧表两席均显示生效，画面却少了 9 帧火花。换边重练也可能漏掉防御或命中反馈。
@@ -83,7 +85,7 @@ done
 
 `off` 使用缺省设置，`cold` 另外关闭首招预热，`on` 保留预热并将两项模糊设为 100%。每种组合使用独立 Godot 用户目录，输出不能复用已有路径。脚本在结束后比对[逐帧记录和图像](run.py)。引擎固定步长只负责控制输入和读回顺序。
 
-如需负向对照，先把上面命令中的 `git archive HEAD` 换成 `git archive HEAD^1` 或 `git archive "$(git merge-tree --write-tree HEAD^1 HEAD^2)"`。在进入临时游戏目录前复制本版的 `tools/ContactRender` 和 `tools/ContactGroup/ProjectileContactProbe.cs` 到对应路径。在该副本执行构建、导入和 `headless off`，预期进程失败并留下 `result.json`。只有测试工具需要复制。
+如需重现旧训练漏火花，设 `c=374691e7a9c2712ea158f83ef86288307101a1a4`。先把上面命令中的 `git archive HEAD` 换成 `git archive "$c^1"` 或 `git archive "$(git merge-tree --write-tree "$c^1" "$c^2")"`。在进入临时游戏目录前执行 `git archive "$c" tools/ContactRender tools/ContactGroup/ProjectileContactProbe.cs | tar -x -C "$work/game"`，使用当时的探针。执行构建、导入和 `headless off` 后，预期进程失败并留下 `result.json`。
 
 普通入口不编入上述探针。两父其他命令见[预热](../../docs/first-move/README.md)、[模糊](../MotionBlur/README.md)、[接触和优先点](../../docs/r17/PROJECTILE_PRIORITY_CONTACT.md)及[训练和离线回放](../../docs/CONTACT_PROJECTILE_INTEGRATION.md#复跑)。
 

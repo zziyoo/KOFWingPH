@@ -1,0 +1,244 @@
+"""Loopback-only loss fixture for uncompressed, checksum-free Godot ENet.
+
+Host listens on PORT and guest joins PORT+1. Start with an empty evidence
+directory, wait for shaper.json, then touch finish after both peers stop.
+By default isolate P1 -> P2 R1 F2 ch0 reliable Hash until 2265 ms after
+first observation. Drop earlier copies and release the newest original
+command with its original ENet timestamp. --once drops only the first copy.
+--delay-ms adds fixed delay to both directions, including the release.
+Times are local perf_counter seconds. A relay send is not a peer receipt.
+"""
+import argparse
+import heapq
+import json
+from pathlib import Path
+import select
+import socket
+import struct
+import sys
+from time import perf_counter
+
+# ENet protocol command header + fixed fields, then any variable payload.
+SIZE = (0, 8, 48, 44, 8, 4, 6, 8, 24, 8, 12, 16, 24)
+LENGTH_OFFSET = {6: 4, 7: 6, 8: 6, 9: 6, 12: 6}
+LOOPBACK = '127.0.0.1'
+
+
+def commands(data):
+    if len(data) < 2 or data[0] & 0x40:
+        raise ValueError('Short or compressed ENet datagram')
+    pos = 4 if data[0] & 0x80 else 2
+    if pos >= len(data):
+        raise ValueError('Empty ENet datagram')
+    header, parts = data[:pos], []
+    while pos < len(data):
+        op = data[pos] & 15
+        if not 0 < op < len(SIZE) or pos + SIZE[op] > len(data):
+            raise ValueError(f'Unknown or short ENet command {op} at {pos}')
+        end = pos + SIZE[op]
+        if op in LENGTH_OFFSET:
+            end += struct.unpack_from('!H', data, pos + LENGTH_OFFSET[op])[0]
+        if end > len(data):
+            raise ValueError('Short ENet payload')
+        parts.append(data[pos:end])
+        pos = end
+    return header, parts
+
+
+def describe(cmd):
+    op, channel, seq = struct.unpack_from('!BBH', cmd)
+    op &= 15
+    if op == 1:
+        return f'ack ch{channel} #{int.from_bytes(cmd[4:6], "big")}'
+    payload = cmd[SIZE[op]:]
+    label = f'enet{op} ch{channel} #{seq}'
+    if len(payload) >= 9 and payload[:2] == b'NK':
+        frame = int.from_bytes(payload[5:9], 'little')
+        label += f' v{payload[2]} op{payload[3]} R{payload[4]} F{frame}'
+    return label
+
+
+class Relay:
+    def __init__(self, args):
+        self.a = args
+        self.targets = {seat: dict(attempts=[]) for seat in (1, 2)
+                        if args.to in ('both', str(seat))}
+        self.counts = {seat: dict(received=0, forwarded=0, split=0, dropped=0) for seat in (1, 2)}
+        self.flight = []
+        self.pending = {}
+        self.serial = 0
+
+    def queue(self, due, seat, data):
+        self.serial += 1
+        heapq.heappush(self.flight, (due, self.serial, seat, data))
+
+    def receive(self, seat, data, now):
+        counts = self.counts[seat]
+        counts['received'] += 1
+        header, parts = commands(data)
+        kept = []
+        for cmd in parts:
+            other = self.targets.get(3 - seat)
+            if cmd[:2] == b'\x01\x00' and other and other.get('sequence') == int.from_bytes(cmd[4:6], 'big'):
+                other.setdefault('ackS', now)
+            # Negative control: suppress only unsequenced HashCopy, never inputs.
+            if (self.a.drop_copies and seat in self.targets and len(cmd) == 25 and
+                    cmd[:2] == b'\x49\x01' and cmd[8:12] == b'NK\x03\x0b' and cmd[12] == self.a.round):
+                target = self.targets[seat]
+                target['copiesDropped'] = target.get('copiesDropped', 0) + 1
+                continue
+            # Match only SEND_RELIABLE | ACKNOWLEDGE, ch0, 17-byte NK Hash.
+            if (seat not in self.targets or len(cmd) != 23 or cmd[:2] != b'\x86\x00'
+                    or cmd[6:8] != b'NK' or cmd[8] not in (2, 3) or cmd[9] != 6
+                    or cmd[10] != self.a.round or int.from_bytes(cmd[11:15], 'little') != self.a.frame):
+                kept.append(cmd)
+                continue
+            target = self.targets[seat]
+            seq = int.from_bytes(cmd[2:4], 'big')
+            value = f'{int.from_bytes(cmd[15:], "little"):016X}'
+            if not target['attempts']:
+                target.update(sequence=seq, hash=value, version=cmd[8], firstS=now)
+            if (target['sequence'], target['hash'], target['version']) != (seq, value, cmd[8]):
+                raise ValueError('Conflicting reliable Hash identity')
+            event = dict(datagram=counts['received'], arrivalS=now, bytes=len(data),
+                         coalesced=[describe(c) for c in parts if c is not cmd])
+            target['attempts'].append(event)
+            deadline = target['firstS'] + self.a.hold_ms / 1000
+            if self.a.once and len(target['attempts']) == 1:
+                event['action'] = 'drop'
+            elif not self.a.once and now < deadline:
+                if seat not in self.pending:
+                    self.queue(deadline + self.a.delay_ms / 1000, seat, None)
+                else:
+                    self.pending[seat][1]['action'] = 'drop'
+                event['action'] = 'hold'
+                self.pending[seat] = header + cmd, event
+            else:
+                event['action'] = 'pass'
+                target.setdefault('passS', now)
+                kept.append(cmd)
+        # Original command bytes, ordering and ACKs survive even on aggregates.
+        if kept:
+            counts['split'] += int(len(kept) != len(parts))
+            self.queue(now + self.a.delay_ms / 1000, seat,
+                       data if len(kept) == len(parts) else header + b''.join(kept))
+        else:
+            counts['dropped'] += 1
+
+    def drain(self, now, send):
+        while self.flight and self.flight[0][0] <= now:
+            due, _, seat, data = heapq.heappop(self.flight)
+            if data is None:
+                data, event = self.pending.pop(seat)
+                event.update(action='release', dueS=due, releaseS=now)
+            send(seat, data)
+            self.counts[seat]['forwarded'] += 1
+
+    def save(self, done):
+        a = self.a
+        verified = all('ackS' in t and ('passS' in t or any(e['action'] == 'release' for e in t['attempts']))
+                       for t in self.targets.values())
+        info = dict(profile='hash-once' if a.once else 'hash-hold', round=a.round, frame=a.frame,
+                    holdMs=0 if a.once else a.hold_ms, delayMs=a.delay_ms, targets=self.targets,
+                    toHost=self.counts[1], toGuest=self.counts[2], done=done, ackObserved=verified)
+        (a.folder / 'shaper.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf8')
+        if done and a.drop_copies and not all(t.get('copiesDropped') for t in self.targets.values()):
+            raise ValueError('No fallback copies dropped')
+        if done and not verified:
+            raise ValueError('Target or corresponding ENet ACK missing. See shaper.json')
+
+
+def run(a):
+    a.folder.mkdir(parents=True, exist_ok=True)
+    stop = a.folder / 'finish'
+    if stop.exists() or (a.folder / 'shaper.json').exists():
+        raise ValueError('Use a fresh evidence directory')
+    r = Relay(a)
+    address = {1: (LOOPBACK, a.port)}
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+        udp.bind((LOOPBACK, a.port + 1))
+        udp.setblocking(False)
+        r.save(False)
+        check = perf_counter()
+        while True:
+            now = perf_counter()
+            if now >= check:
+                if stop.exists():
+                    break
+                check = now + .1
+            r.drain(now, lambda seat, data: udp.sendto(data, address[seat]))
+            timeout = min(.05, max(0., r.flight[0][0] - now)) if r.flight else .05
+            if not select.select([udp], [], [], timeout)[0]:
+                continue
+            try:
+                data, source = udp.recvfrom(65535)
+            except (ConnectionResetError, BlockingIOError):
+                continue
+            if source[0] != LOOPBACK:
+                continue
+            if source != address[1]:
+                address.setdefault(2, source)
+            if len(address) == 2 and source in address.values():
+                r.receive(2 if source == address[1] else 1, data, perf_counter())
+        r.save(True)
+
+
+def self_test():
+    # A fake Hash marker inside a different payload and the actual secondary
+    # Hash must both pass. The original ACK must not be replayed on release.
+    h = b'\x80\x00\x02\x90'
+    ack = bytes.fromhex('0100001000100290')
+    for version in (2, 3):
+        body = struct.pack('<2sBBBIQ', b'NK', version, 6, 1, 2, 123)
+        hashed = bytes.fromhex('860000100011') + body
+        backup = bytes.fromhex('860100100011') + body
+        other = bytes.fromhex('4901000000060012') + b'0' + body
+        args = argparse.Namespace(to='both', frame=2, round=1, hold_ms=2400, delay_ms=0, once=False, drop_copies=False)
+        r, sent = Relay(args), []
+        def send(seat, data):
+            sent.append((seat, data))
+        r.receive(2, h + ack + hashed + other + backup, 0.)
+        r.receive(1, h + hashed, .1)
+        retry = b'\x80\x00\x03\x01' + hashed
+        r.receive(2, retry, 1.)
+        r.drain(2.399, send)
+        assert sent == [(2, h + ack + other + backup)]
+        r.drain(2.5, send)
+        assert sent[1:] == [(2, retry), (1, h + hashed)]
+        r.receive(1, b'\x00\x00' + ack, 2.6)
+        assert r.targets[2]['ackS'] == 2.6
+        args.once = True
+        r, sent = Relay(args), []
+        r.receive(2, h + hashed, 0.)
+        r.receive(2, retry, .2)
+        r.drain(.2, send)
+        assert sent == [(2, retry)]
+    args.drop_copies = True
+    r, sent = Relay(args), []
+    copy = bytes.fromhex('4901000000060011') + body[:3] + bytes([11]) + body[4:]
+    r.receive(2, h + copy + ack + other, .1)
+    r.drain(.2, send)
+    assert sent == [(2, h + ack + other)] and r.targets[2]['copiesDropped'] == 1
+    print('PASS v2/v3 direction, aggregation, ACK, retry, backup and one-shot controls')
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--self-test']:
+        self_test()
+    else:
+        p = argparse.ArgumentParser(description=__doc__)
+        p.add_argument('port', type=int)
+        p.add_argument('folder', type=Path)
+        p.add_argument('--round', type=int, default=1)
+        p.add_argument('--frame', type=int, default=2)
+        p.add_argument('--to', choices=['1', '2', 'both'], default='2')
+        p.add_argument('--delay-ms', type=float, default=0)
+        p.add_argument('--drop-copies', action='store_true')
+        mode = p.add_mutually_exclusive_group()
+        mode.add_argument('--hold-ms', type=float, default=2265)
+        mode.add_argument('--once', action='store_true')
+        args = p.parse_args()
+        if not (1024 <= args.port < 65535 and 1 <= args.round <= 250 and 0 <= args.frame <= 1000000
+                and 0 <= args.hold_ms <= 8000 and 0 <= args.delay_ms <= 500):
+            p.error('Invalid loopback fixture settings')
+        run(args)

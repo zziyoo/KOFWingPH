@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/Game.tscn" id="1_game"]
+[ext_resource type="Script" path="res://tools/ContactGroup/ContactMatchProbe.cs" id="2_probe"]
+
+[node name="Game" instance=ExtResource("1_game")]
+
+[node name="ContactMatchProbe" type="Node" parent="."]
+script = ExtResource("2_probe")

@@ -1,0 +1,37 @@
+fix-gap R1 F553 P2 -> P1  t0 QPC=13709984770 Hz=10000000
+Same Windows host only. # = per-process application trace ordinal, not a packet ID.
+tx before ENet send, rx after ENet read. Repeated bundles cannot be paired uniquely.
+~ = mapped between QPC and process-local Godot time using median wire offset.
+P1 Godot @t0 ~28359.854 ms, paired clock residual p99/max 0.0021/0.0197 ms
+P2 Godot @t0 ~16321.253 ms, paired clock residual p99/max 0.0018/0.0812 ms
+   QPC (ms)     Godot (ms)  observation
+     +0.000  P2    16321.253  #2743 tx ch1 bundle end F553 slot=0 original bits=0000
+    +16.844  P2    16338.097  #2749 tx ch1 bundle end F554 slot=1 copy bits=0000
+    +33.328  P2    16354.581  #2753 tx ch1 bundle end F555 slot=2 copy bits=0000
+    +50.083  P2    16371.335  #2762 tx ch1 bundle end F556 slot=3 copy bits=0000
+    +66.584  P2    16387.837  #2766 tx ch0 hash F553=917FB0033471C8F7
+    +66.897  P2    16388.150  #2768 tx ch1 bundle end F553 slot=0 repeat bits=0000
+    +66.974  P2   ~16388.227  update exit confirmed through F553: next=556 confirmed=553 verified=550
+   +100.200  P2    16421.453  #2778 tx ch1 bundle end F555 slot=2 repeat bits=0000
+   +166.403  P1    28526.257  #2771 rx ch1 bundle end F555 slot=2 bits=0000 FIRST COVERING RX
+   +166.626  P1    28526.481  #2772 tx ch0 hash F553=917FB0033471C8F7
+  ~+167.271  P1    28527.125  key-probe input event id=16
+  ~+167.327  P1    28527.181  key-probe sample F560 -> target F562 (attack)
+   +167.731  P1   ~28527.585  update exit confirmed through F553: next=561 confirmed=559 verified=547
+  ~+216.355  P1    28576.209  target confirmed, sample +49.028 ms
+   +233.018  P2    16554.273  #2804 rx ch0 hash F553=917FB0033471C8F7
+  ~+233.639  P1    28593.493  submitted F564 TerryStandHeavyPunch215, sample +66.312 ms
+   +234.102  P2   ~16555.355  update exit verified through F553: next=566 confirmed=562 verified=559
+  ~+235.711  P1    28595.565  PostDraw corrected=0, sample +68.384 ms, event +68.440 ms
+   +649.706  P1    29009.560  #2921 rx ch0 hash F553=917FB0033471C8F7
+   +650.438  P1   ~29010.293  update exit verified through F553: next=590 confirmed=589 verified=584
+No blocked input window at update entry waiting for F553 on P1.
+Window sum uses entry intervals including a possible resolving poll, distinct from TrackWait.
+Fixture log (independent clock, relay ordinal, relative to first fixture action):
+  +0.0 ms relay 980 drop F553
+  +16.0 ms relay 982 drop F554
+  +32.0 ms relay 984 drop F555
+  +47.0 ms relay 986 drop F556
+  +63.0 ms relay 988 drop F557
+  +235.0 ms relay 1003 hold-hash F553 due +640.0 ms
+  +547.0 ms relay 1039 hold-hash F553 due +640.0 ms
