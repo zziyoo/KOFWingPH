@@ -57,17 +57,30 @@ def _power_charge(archive, engine):
 
 REGISTRY={PROFILE:(ARCHIVE,_power_charge,PRODUCTS)}
 
-def compile_route(archive,engine,output,profile):
-    _need(profile in REGISTRY,'unsupported admitted route profile')
-    expected,compile_products,pins=REGISTRY[profile]
-    archive=Path(archive).resolve();engine=Path(engine).resolve();output=Path(output).resolve()
-    _need(not output.is_relative_to(ROOT) and not output.exists(),'private new output directory required')
-    _need(archive.is_file() and archive.stat().st_size<=128*1024*1024,'invalid authorized archive')
+def archive_digest(archive,*,max_bytes=128*1024*1024):
+    archive=Path(archive).resolve()
+    _need(archive.is_file() and archive.stat().st_size<=max_bytes,'invalid authorized archive')
+    digest=sha256()
     with archive.open('rb') as f:
-        digest=sha256()
         for chunk in iter(lambda:f.read(1024*1024),b''):
             digest.update(chunk)
-    _need(digest.hexdigest()==expected,'archive not admitted for this route; use ordinary source inventory')
+    return digest.hexdigest()
+
+def matching_profiles(digest):
+    return sorted(name for name,(identity,_,_) in REGISTRY.items() if identity==digest)
+
+
+def compile_route(archive,engine,output,profile):
+    archive=Path(archive).resolve();engine=Path(engine).resolve();output=Path(output).resolve()
+    _need(not output.is_relative_to(ROOT) and not output.exists(),'private new output directory required')
+    digest=archive_digest(archive)
+    if profile=='auto':
+        matches=matching_profiles(digest)
+        _need(len(matches)==1,'auto selection requires exactly one certified source route; use the whole-character diagnosis')
+        profile=matches[0]
+    _need(profile in REGISTRY,'unsupported admitted route profile')
+    expected,compile_products,pins=REGISTRY[profile]
+    _need(digest==expected,'archive not admitted for this route; use ordinary source inventory')
     previous_path=sys.path[:]
     try:
         products=compile_products(archive,engine)
@@ -94,11 +107,12 @@ def main():
     parser=ArgumentParser(description=__doc__)
     parser.add_argument('zip_path',type=Path)
     parser.add_argument('output',type=Path)
-    parser.add_argument('--admitted-route',choices=sorted(REGISTRY),required=True)
+    parser.add_argument('--admitted-route',choices=['auto',*sorted(REGISTRY)],required=True)
     parser.add_argument('--engine',type=Path,required=True)
     a=parser.parse_args()
     try:
         digest=compile_route(a.zip_path,a.engine,a.output,a.admitted_route)
     except (ValueError,KeyError,OSError) as error:
         parser.exit(1,'Admitted route refused: '+str(error)+'\n')
-    print('Admitted route package',a.admitted_route,digest,'wholeRole=false')
+    selected=json.loads((a.output/'manifest.json').read_bytes())['profile']
+    print('Admitted route package',selected,digest,'wholeRole=false')

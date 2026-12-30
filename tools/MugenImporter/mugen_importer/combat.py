@@ -769,7 +769,16 @@ def main():
     p.add_argument('--load-resources',action='store_true',help='decode and verify all whole-character resources from the same DEF archive')
     p.add_argument('--emit-source-ir',action='store_true',help='retain inert AST, source locations and all controller dependencies in the private output')
     p.add_argument('--source-domain', type=Path, help='character-level native terminals and entry poses; use the unified capability registry')
+    p.add_argument('--admitted-routes',choices=['diagnose','compile'],help='identify isolated runtime proof profiles; optionally compile their private packages')
+    p.add_argument('--route-engine',type=Path,help='pinned runtime engine for admitted route package compilation')
     a=p.parse_args()
+    if a.admitted_routes:
+        from .admitted_route import ROOT as repository_root
+        if not a.source_domain:p.error('admitted route diagnosis requires the whole-character source domain')
+        if a.output.resolve().is_relative_to(repository_root):p.error('admitted route diagnosis requires private output outside the repository')
+        if a.admitted_routes=='compile' and (not a.archive or not a.route_engine):
+            p.error('route package compilation requires an authorized archive and --route-engine')
+    if a.route_engine and a.admitted_routes!='compile':p.error('--route-engine requires --admitted-routes compile')
     if a.output.exists():p.error('output must be new; official configurations are never overwritten')
     if bool(a.archive)==bool(a.source) or (not a.archive and a.air is None):p.error('choose archive or source files plus AIR')
     if a.load_resources and not (a.archive and a.source_domain):p.error('resource closure requires an archive and the unified character domain')
@@ -813,6 +822,10 @@ def main():
         except (ValueError,KeyError) as error:
             apply_archive_gaps(f,b,r,[{'file':'resources','line':None,'field':'resourceClosure','reason':str(error)}])
     r['gapSummary']=summarize_gaps(r['gaps'])
+    route_ok=True
+    if a.admitted_routes:
+        from .route_audit import integrate
+        route_ok=integrate(r,a.archive,a.admitted_routes,a.route_engine,a.output)
     for name,value in [('fighter.json',f),('binding.json',b),('import-report.json',r)]:
         (a.output/name).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     if 'sourceObjectPlan' in r:
@@ -822,7 +835,10 @@ def main():
     print(f'{len(f["moves"])} moves; {len(r["gaps"])} explicit gaps; {r["status"]}. No roster changed.')
 
 
-    return 1 if rejected_pair else 0
+    if a.admitted_routes:
+        route=r['sourceRouteAudit']['runtime']
+        print(f"{route['matchedProfileCount']} certified isolated route profiles; package={route['packageStatus']}; wholeRole=false")
+    return 1 if rejected_pair or not route_ok else 0
 
 
 if __name__=='__main__':raise SystemExit(main())

@@ -14,7 +14,7 @@ class AdmittedRouteTests(unittest.TestCase):
             archive=root/'unknown.zip'
             with zipfile.ZipFile(archive,'w') as z:
                 z.writestr('unknown.def','[Info]\nname=Unknown\n')
-            for route in (PROFILE,'unproved'):
+            for route in (PROFILE,'unproved','auto'):
                 with self.assertRaises(ValueError):
                     compile_route(archive,root,root/'out',route)
                 self.assertFalse((root/'out').exists())
