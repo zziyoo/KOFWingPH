@@ -37,8 +37,17 @@ public sealed class SourceTerryGroundDetector
         Need(tick<309?keys0==0&&keys1==0&&roundPhase is 0 or 1 or 2:
             roundPhase==2&&(keys0 is 0 or 2 or 8)&&(keys1 is 0 or 2 or 4)&&(keys0==0||keys1==0),
             "Unproved grounded physical detector input");
+        return Advance(c,keys0,keys1,roundPhase,1,-1);
+    }
+    internal SourceTerryGroundDetectorStep StepCrossed(SourceTerryGroundDetectorCursor c,int keys0,int keys1,int face0,int face1)
+    {
+        int tick=c.Commands.Tick;Need(tick is >=309 and <=490&&tick==c.Queue.Tick&&face0 is 1 or -1&&face1 is 1 or -1&&keys0 is 0 or 2 or 8 or 9&&keys1 is 0 or 2 or 4 or 5,"Unproved crossed physical detector boundary");
+        return Advance(c,keys0,keys1,2,face0,face1);
+    }
+    SourceTerryGroundDetectorStep Advance(SourceTerryGroundDetectorCursor c,int keys0,int keys1,int roundPhase,int face0,int face1)
+    {
         var q=New();q.Restore(c.Queue);
-        var next=_commands.Sample(c.Commands,keys0,keys1,1,-1);
+        var next=_commands.Sample(c.Commands,keys0,keys1,face0,face1);
         string[][] names=[_commands.Active(next,0),_commands.Active(next,1)];
         int[] before=[q.Root(0).Var59,q.Root(1).Var59];int?[] writes=[null,null];
         q.Execute((a,actor)=>{
