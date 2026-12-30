@@ -3,10 +3,11 @@ using NewKOF.BattleCore.Input;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-if(args.Length is not (11 or 13 or 15))throw new ArgumentException("flight source, push source, native flight, native push, prep source, native prep, detector, command, body, physical, opening geometry; optional idle source and native idle bank pair; optional posture source and paired native peer");
+if(args.Length is not (11 or 13 or 15 or 16))throw new ArgumentException("flight source, push source, native flight, native push, prep source, native prep, detector, command, body, physical, opening geometry; optional idle source and native idle bank pair; optional posture source and paired native peer; optional paired preparation projection");
 var bytes=args.Select(File.ReadAllBytes).ToArray();
 var landingSuite=args.Length>=13?new Q252LandingSuite(bytes[0],bytes[2],bytes[11],bytes[12]):null;
-var crossingSuite=args.Length==15?new Q254CrossingSuite(bytes):null;
+var crossingSuite=args.Length>=15?new Q254CrossingSuite(bytes):null;
+var pairPrepSuite=args.Length==16?new Q256PairPrepSuite(bytes):null;
 int checks=0,rejections=0,restores=0,ticks=0,floors=0,pushes=0,normal=0,shorts=0,prepTicks=0;
 string Hash(byte[] x)=>Convert.ToHexString(SHA256.HashData(x)).ToLowerInvariant();
 int N(JsonElement e,string k)=>e.GetProperty(k).GetInt32();
@@ -56,7 +57,8 @@ foreach(var c in native.RootElement.GetProperty("cases").EnumerateArray()){
   var f=new SourceTerryJumpPrepInput(names.Contains("holdfwd"),names.Contains("holdback"),names.Contains("holdup"),names.Contains("holddown"),names.Contains("jump"),true,N(t,"human"),peer.X,peer.Facing);
   jc??=prep.Begin(frontier,f);launch=prep.Step(jc,f);Observe(launch.End,t.GetProperty("end"),route+" prep "+ti);jc=launch.Next;prepTicks++;
  }
- crossingSuite?.Run(c,launch!,physical);
+ if(pairPrepSuite!=null){var pair=pairPrepSuite.Run(route,seat,physical,active,launch!);crossingSuite!.Run(c,pair.Launch,physical,pair.Peer);}
+ else crossingSuite?.Run(c,launch!,physical);
  var cursor=flight.Begin(launch!);Observe(cursor.Pose,c.GetProperty("frontier"),route+" computed F371 launch");
  Refuse(()=>flight.Begin(launch! with{SystemDirection=1}),route+" unproved launch bank");
  Refuse(()=>flight.Begin(launch! with{End=launch!.End with{Vx=0}}),route+" corrupt launch speed");
@@ -106,3 +108,4 @@ Console.WriteLine($"Q250 FLIGHT PASS: {prepTicks} preparation ticks, {ticks} act
 landingSuite?.Finish();
 
 crossingSuite?.Finish();
+pairPrepSuite?.Finish();

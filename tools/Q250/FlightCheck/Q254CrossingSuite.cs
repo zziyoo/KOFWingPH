@@ -43,7 +43,7 @@ internal sealed class Q254CrossingSuite
         var mut=(byte[])b[13].Clone();mut[0]^=1;
         Refuse(()=>SourceTerryCrossingPairProgram.Parse(b[0],b[1],b[10],b[11],mut),"unreviewed peer source");
     }
-    public void Run(JsonElement route,SourceTerryJumpPrepStep launch,InputBits[] jumperPhysical)
+    public void Run(JsonElement route,SourceTerryJumpPrepStep launch,InputBits[] jumperPhysical,SourceTerryJumpPose? computedPeer=null)
     {
         string name=S(route,"route");int start=N(route,"landing"),last=N(route,"endTick");
         var pr=_peers[name];var bank=_banks[name];var nt=pr.GetProperty("ticks").EnumerateArray().ToDictionary(x=>N(x,"tick"));
@@ -51,7 +51,7 @@ internal sealed class Q254CrossingSuite
         Eq(N(pr,"subject"),1-N(route,"jumper"),name+" exact mirrored other root");
         Eq(N(bank,"tick"),last,name+" external bank only at neutral return");
         var key=pr.GetProperty("physical").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
-        var peer=Pose(pr.GetProperty("frontier"));var c=_program.Begin(launch,peer);
+        var peer=computedPeer??Pose(pr.GetProperty("frontier"));var c=_program.Begin(launch,peer);
         Observe(c.Peer,pr.GetProperty("frontier"),name+" one initial peer observation");
         Observe(c.JumpPose,route.GetProperty("frontier"),name+" computed initial jumper");
         Refuse(()=>_program.Begin(launch,peer with{X=peer.X-1}),name+" unproved initial spacing");
