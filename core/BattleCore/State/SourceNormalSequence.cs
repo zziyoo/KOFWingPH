@@ -29,6 +29,9 @@ public sealed record SourceWallWalk(int Chord,int Start=-1,int Stop=-1,int Back=
     public int? PeerStop {get;init;}
 }
 
+/// <summary>New Forward edge and the X that ends that walk after an unconnected normal.</summary>
+public sealed record SourceWhiffWalk(int Start,int Press=-1);
+
 public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBodyPush? Push=null)
 {
     internal const int ReleaseContacts=6;
@@ -98,6 +101,10 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanInterruptReaction {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanReactionWhiff {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanAfterWhiff {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceWhiffWalk? WhiffWalk {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceWallWalk? Wall {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -136,7 +143,14 @@ public sealed partial record SourceRecast
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
-        if(Sequence.CanReactionWhiff && !Sequence.CanInterruptReaction ||
+        if(Sequence.WhiffWalk is {} walk && (!Sequence.CanAfterWhiff || walk.Start<=Ready ||
+           walk.Start>=h.Frame || walk.Press< -1 || walk.Press>=h.Frame ||
+           Sequence.Last==null || Sequence.Push!=null || Sequence.Launch!=null ||
+           (walk.Press<0?walk.Start<=Sequence.Last.Frame:
+              walk.Press<=walk.Start || walk.Press!=Sequence.Last.Frame || Sequence.Last.Earlier==null)))
+            throw new ArgumentException("Unbound walk after a miss.");
+        if(Sequence.CanAfterWhiff && !Sequence.CanReactionWhiff ||
+           Sequence.CanReactionWhiff && !Sequence.CanInterruptReaction ||
            Sequence.CanInterruptReaction && !Sequence.CanRecoveryOverlap ||
            Sequence.CanRecoveryOverlap && !Sequence.CanLateWall ||
            Sequence.CanLateWall && !Sequence.CanPartialWall || Sequence.CanPartialWall && !Sequence.CanWallWalk ||

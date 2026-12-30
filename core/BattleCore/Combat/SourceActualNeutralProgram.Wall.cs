@@ -136,18 +136,19 @@ public sealed partial class SourceActualNeutralProgram
 
     // Replay the same two independent clocks from the authenticated impact.
     // A checkpoint cannot substitute either current coordinate for the origin.
-    private uint RecoilX(SourceActualHit hit,SourceActualNeutralProgram receiver,out uint y)
+    private uint RecoilX(SourceActualHit hit,SourceActualNeutralProgram receiver,out uint y,bool includeFreeSlide=false)
     {
         var origin=hit.Origin!;
         uint x=origin.AttackerX;
         y=origin.ReceiverX;
-        if(!WallHit(hit))return x;
+        bool bounded=WallHit(hit);
+        if(!bounded && !includeFreeSlide)return x;
         int facing=hit.Boundary.Attacker==0?-1:1;
         var bound=BindActualHit(facing,receiver);
         var cursor=bound.Enter(false);
         for(int i=0;i<hit.Clock.ActiveTicks;i++)
         {
-            x=RecoilStep(x,y,cursor.Reaction.VelocityX,facing,i-origin.InitialFreeze);
+            if(bounded)x=RecoilStep(x,y,cursor.Reaction.VelocityX,facing,i-origin.InitialFreeze);
             var step=bound.Step(cursor,false);
             var dx=step.Reaction.LocalDisplacementX;
             y=ScreenX(SourceFloat32.Add(y,facing==1?dx:SourceFloat32.Negate(dx)));
@@ -181,6 +182,9 @@ public sealed partial class SourceActualNeutralProgram
         var forward=a.Root.Facing==1?InputBits.Right:InputBits.Left;
         var back=a.Root.Facing==1?InputBits.Left:InputBits.Right;
         int frame=input.Frame;
+        if(wall!=null)owner.CheckWall(peer,s,wall,a,b,frame);
+        if(s.CanAfterWhiff && owner.AfterWhiff(peer,s,a,b,k,other,forward,frame) is {} walk)
+            return cast with{Chain=chain with{Sequence=s with{WhiffWalk=walk}}};
         if(wall==null)
         {
             if(other!=(InputBits.LightPunch|InputBits.Down) || s.Launch!=null)return cast;
@@ -195,7 +199,6 @@ public sealed partial class SourceActualNeutralProgram
         }
         else
         {
-            owner.CheckWall(peer,s,wall,a,b,frame);
             bool together=k==forward && other==forward;
             bool idle=k==0 && other==0;
             if(s.Last!.Earlier!=null)
@@ -324,8 +327,9 @@ public sealed partial class SourceActualNeutralProgram
         }
         int until=w.Stop>=0?w.Stop:end;
         int peerUntil=w.PeerStop??until;
-        if(a.LastForwardFrame!=until-1 || b.LastBackFrame!=peerUntil-1 ||
-           a.LastDirection!=(w.Stop<0?1:w.Back>=0 && w.Lift<0?-1:0) ||
+        if((sequence.WhiffWalk==null && (a.LastForwardFrame!=until-1 ||
+               a.LastDirection!=(w.Stop<0?1:w.Back>=0 && w.Lift<0?-1:0))) ||
+           b.LastBackFrame!=peerUntil-1 ||
            b.LastDirection!=(peerUntil==end?-1:0) || b.LastForwardFrame>=w.Chord ||
            (w.Back<0?a.LastBackFrame>=w.Chord:a.LastBackFrame!=(w.Lift<0?end:w.Lift)-1))
             throw new ArgumentException("Wall direction history drift.");
@@ -411,6 +415,15 @@ public sealed partial class SourceActualNeutralProgram
             var receiver=profile.HasQuietNear?peer._closeVariant!:peer._standard!;
             if(Screen-F(y)*f.Facing>profile._slideRoom)
                 throw new ArgumentException("Unproved slide room for this attack.");
+            // A missed first wall selection consumes no receipt. The new
+            // walk validates its own origin and any subsequent recoil.
+            if(sequence.WhiffWalk!=null)
+            {
+                if(selected.Motion.Forward!=until-1 || later.Count>1 || w.PeerStop==null ||
+                   selected.Motion.Back!=a.LastBackFrame || Math.Abs(F(y))>=Screen)
+                    throw new ArgumentException("Unlinked wall miss.");
+                return;
+            }
             var hit=receipt<d.Session.Count?d.Session[receipt]:receipt==d.Session.Count?d.Hit:null;
             if(hit==null)
             {

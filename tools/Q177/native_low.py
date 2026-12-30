@@ -33,10 +33,11 @@ def sample(out,code):
         tick++''')
 
 
-def play(out,defs,name,seat,guard=0,dist=0,first='P',rest=(),*,compressed=False):
+def play(out,defs,name,seat,guard=0,dist=0,first='P',rest=(),*,compressed=False,opening=None):
     keys=[['.']*940 for _ in range(2)]
-    plan=[walk(386,54),walk(428,65,1),walk(480,1),walk(481,12,key='B'),walk(493,1),punch(494),
-          walk(590,1,1,first)]
+    plan=list(opening) if opening is not None else [
+        walk(386,54),walk(428,65,1),walk(480,1),walk(481,12,key='B'),walk(493,1),punch(494),
+        walk(590,1,1,first)]
     if guard:
         plan.append(walk(591,guard,0,'C'))
     if dist:

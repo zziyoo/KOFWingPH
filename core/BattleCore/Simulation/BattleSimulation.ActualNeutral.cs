@@ -36,7 +36,8 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasReactionWhiff!=second.HasReactionWhiff ||
+        if(first.HasAfterWhiff!=second.HasAfterWhiff ||
+           first.HasReactionWhiff!=second.HasReactionWhiff ||
            first.HasInterruptReaction!=second.HasInterruptReaction || first.HasRecoveryOverlap!=second.HasRecoveryOverlap || first.HasLateWall!=second.HasLateWall || first.HasPartialWall!=second.HasPartialWall || first.HasWallWalk!=second.HasWallWalk ||
            first.HasGroundSeparation!=second.HasGroundSeparation ||
            first.HasPushRecheck!=second.HasPushRecheck ||
@@ -135,7 +136,7 @@ public sealed partial class BattleSimulation
         if(x<min+margin||y>max-margin2||y-x<minimum)throw new ArgumentException("Actual neutral outside no-contact/no-wall domain.");
     }
     private static (string[] Commands,SourceActualNeutralHostState History) ActualHorizontal(SourceActualNeutralProgram source,
-        SourceActualNeutralHostState prior,InputBits raw,int frame,SourceWalkRelease? motion=null,bool lowBack=false)
+        SourceActualNeutralHostState prior,InputBits raw,int frame,SourceWalkRelease? motion=null,bool lowBack=false,bool whiffWalk=false)
     {
         if(source.HasQuietSource&&!source.HasQuietWalk){if(raw!=InputBits.None)throw new ArgumentException("Quiet input scope.");return([],prior with{Frame=frame+1});}
         if(source.HasNormalAttack!=(prior.Punch is not null))throw new ArgumentException("Actual normal input owner drift.");
@@ -152,7 +153,7 @@ public sealed partial class BattleSimulation
             // A certified walk already excluded every other button and
             // the full horizontal window before the first direction.
             int repeatWindow=motion!=null && prior.Root.State==20?source.AfterPunchWindow:source.QuietFrames;
-            if(source.HasQuietAttack&&!punch.Held&&punch.LastPressFrame>=0&&frame-punch.LastPressFrame<=repeatWindow && !source.IsWallRepeat(prior))
+            if(source.HasQuietAttack&&!punch.Held&&punch.LastPressFrame>=0&&frame-punch.LastPressFrame<=repeatWindow && !source.IsWallRepeat(prior) && !source.IsWhiffPress(prior))
                 throw new ArgumentException("Unproved repeated quiet attack.");
             string hold=source.HasNormalSet&&!source.HasQuietAttack?"hold_"+edge:source.AttackHold;
             string[] cmd=punch.Held?[hold]:[edge,hold];
@@ -160,7 +161,7 @@ public sealed partial class BattleSimulation
             return(cmd,prior with{Frame=frame+1,LastDirection=0,Punch=new(true,punch.Held?punch.LastPressFrame:frame)
                 {LastProfile=source.HasNormalSet&&!source.HasQuietAttack?profile:0}});
         }
-        if(source.HasQuietAttack&&raw!=InputBits.None&&prior.Punch is {LastPressFrame:>=0} past&&(past.Held||frame-past.LastPressFrame<=source.AfterPunchWindow))throw new ArgumentException("Unproved mixed quiet command history.");
+        if(source.HasQuietAttack&&!whiffWalk&&raw!=InputBits.None&&prior.Punch is {LastPressFrame:>=0} past&&(past.Held||frame-past.LastPressFrame<=source.AfterPunchWindow))throw new ArgumentException("Unproved mixed quiet command history.");
         if(raw is not(InputBits.None or InputBits.Left or InputBits.Right))throw new ArgumentException("Unproved actual directional input.");
         int dir=raw==InputBits.None?0:(raw==InputBits.Right?1:-1)*prior.Root.Facing;
         // No vertical or button edge has ever been sampled in this domain.
@@ -204,7 +205,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanReactionWhiff==true)!=source.HasReactionWhiff ||
+        if((opening?.Cast?.Chain?.Sequence?.CanAfterWhiff==true)!=source.HasAfterWhiff ||
+           (opening?.Cast?.Chain?.Sequence?.CanReactionWhiff==true)!=source.HasReactionWhiff ||
            (opening?.Cast?.Chain?.Sequence?.CanInterruptReaction==true)!=source.HasInterruptReaction ||
            (opening?.Cast?.Chain?.Sequence?.CanRecoveryOverlap==true)!=source.HasRecoveryOverlap ||
            (opening?.Cast?.Chain?.Sequence?.CanLateWall==true)!=source.HasLateWall ||
@@ -313,8 +315,9 @@ public sealed partial class BattleSimulation
                 throw new ArgumentException("Non-neutral low attack entry.");
             motion=new(owner.LastForwardFrame,owner.LastBackFrame,owner.Root.Time,owner.Root.VelocityX,null);
         }
-        var p1=ActualHorizontal(source,a,casting?0:leftKey,state.Frame,leftMotion,down);
-        var p2=ActualHorizontal(second,b,casting?0:rightKey,state.Frame,rightMotion,down);
+        bool advancing=opening?.Cast?.Chain?.Sequence?.WhiffWalk is {Press:-1};
+        var p1=ActualHorizontal(source,a,casting?0:leftKey,state.Frame,leftMotion,down,advancing && a.QuietSource);
+        var p2=ActualHorizontal(second,b,casting?0:rightKey,state.Frame,rightMotion,down,advancing && b.QuietSource);
         if(wallChord)
         {
             if(a.QuietSource)p2.Commands=[..p2.Commands,"holddown"];

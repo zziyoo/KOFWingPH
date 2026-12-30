@@ -70,7 +70,7 @@ public sealed partial class SourceActualNeutralProgram
            f.State==0 && (host.LastDirection!=0 || f.Animation!=0 || delay<1 ||
                recent && (f.PreviousState!=20 || f.Time!=delay)) ||
            host.Punch is not {Held:false} || host.Punch.LastPressFrame>=0 &&
-               host.Frame-host.Punch.LastPressFrame<=AfterPunchWindow && !IsWallRepeat(host))
+               host.Frame-host.Punch.LastPressFrame<=AfterPunchWindow && !IsWallRepeat(host) && !IsWhiffPress(host))
             throw new ArgumentException("Inconsistent walk release.");
         var receipt=new SourceWalkRelease(forward,back,f.Time,f.VelocityX,null);
         return receipt with{Command=ReleaseCommand(receipt,host.Frame,host.PublicRound.Cast.Chain?.Sequence?.Wall)};

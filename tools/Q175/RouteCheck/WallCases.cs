@@ -7,7 +7,7 @@ using NewKOF.BattleCore.State;
 
 internal static class WallCases
 {
-    private sealed record Route(int Hold,int Back,int Button,int? PeerHold=null,int[]? Later=null)
+    private sealed record Route(int Hold,int Back,int Button,int? PeerHold=null,int[]? Later=null,int Advance=-1)
     {
         internal bool Press(int t)=>t==Button || Later?.Contains(t)==true;
     }
@@ -93,6 +93,24 @@ internal static class WallCases
         ["phase4"]=new(175,2,820,174,[837,854,875])
     };
 
+    private static Route Fresh(int steps,int other,int advance,int samples)=>
+        new(steps,0,494,other,[advance+samples],advance);
+    private static Route Restart(int back,int advance,int samples)=>
+        new(176,back,820,175,[advance+samples],advance);
+
+    private static readonly Dictionary<string,Route> AfterCases=new()
+    {
+        ["fresh"]=Fresh(50,61,518,1),["fresh-step"]=Fresh(50,61,519,2),
+        ["short"]=Fresh(49,60,518,3),["long"]=Fresh(49,60,518,4),
+        ["far"]=Fresh(50,61,520,8),["close"]=Fresh(50,61,520,9),
+        ["inside"]=Fresh(50,61,520,10),
+        ["wall"]=Restart(14,829,1),["wall-wide"]=Restart(16,829,1),
+        ["wall-short"]=Restart(16,830,2),["wall-long"]=Restart(16,830,3),
+        ["wall-far"]=Restart(14,832,7),["wall-close"]=Restart(14,832,8),
+        ["wall-late"]=Restart(17,846,4),
+        ["early"]=Fresh(50,61,502,1),["command"]=Fresh(50,61,517,1)
+    };
+
     private static IEnumerable<string> Lines(string path)
     {
         if(File.Exists(path))return File.ReadLines(path);
@@ -104,12 +122,12 @@ internal static class WallCases
     internal static void Run(string folder,Func<int,bool,BattleSimulation> load,
         Func<string,int,int,FrameInput> opening,Dictionary<int,int[]>[] air,Func<int[],int,int> elem,
         Func<InputBits,int> code,Func<BattleState,Func<SourceActualNeutralFrame,SourceActualNeutralFrame>,
-        Func<SourcePublicCast,SourcePublicCast>?,BattleState> alter,bool partialWall,bool lateWall,bool overlap,bool interrupt,bool whiff)
+        Func<SourcePublicCast,SourcePublicCast>?,BattleState> alter,bool partialWall,bool lateWall,bool overlap,bool interrupt,bool whiff,bool afterWhiff)
     {
         int steps=0,negatives=0,pushes=0,hits=0,misses=0,paid=0;
         long draws=0;
         int shared=0,limited=0,pinned=0,excluded=0,prefix=0;
-        var matrix=whiff?WhiffCases:interrupt?InterruptCases:overlap?OverlapCases:lateWall?LateCases:partialWall?SplitCases:Cases;
+        var matrix=afterWhiff?AfterCases:whiff?WhiffCases:interrupt?InterruptCases:overlap?OverlapCases:lateWall?LateCases:partialWall?SplitCases:Cases;
         foreach(var name in matrix.Keys)
         for(int seat=0;seat<2;seat++)
         {
@@ -118,7 +136,11 @@ internal static class WallCases
             var back=seat==0?InputBits.Left:InputBits.Right;
             int stop=602+route.Hold,leave=stop+8;
             int peerStop=602+(route.PeerHold??route.Hold);
-            int? refused=whiff?null:interrupt?name switch
+            bool openFloor=afterWhiff && route.Back==0;
+            int? refused=afterWhiff?name switch
+                {
+                    "early"=>route.Advance,"command"=>route.Later![0],_=>(int?)null
+                }:whiff?null:interrupt?name switch
                 {
                     "locked" or "unlock"=>route.Later![0],
                     "outside"=>route.Later![^1]+2,
@@ -128,6 +150,18 @@ internal static class WallCases
                 partialWall?name switch{"free"=>stop,"early"=>peerStop,_=>(int?)null}:null;
             FrameInput Keys(int t)
             {
+                if(afterWhiff && t>=route.Advance)
+                {
+                    var action=t<route.Later![0]?forward:route.Press(t)?InputBits.LightPunch:0;
+                    return new(t,seat==0?action:0,seat==0?0:action);
+                }
+                if(openFloor && t>=386)
+                {
+                    var walk=t<386+route.Hold || t is 480 or 493?forward:
+                        t is >=481 and <493?back:route.Press(t)?InputBits.LightPunch:0;
+                    var approach=t>=493-route.PeerHold!.Value && t<493?back:0;
+                    return new(t,seat==0?walk:approach,seat==0?approach:walk);
+                }
                 if(t<535)return opening("near",t,seat);
                 var moving=t>=602 && t<stop;
                 var owner=moving?forward:t>=leave && t<leave+route.Back?back:
@@ -150,7 +184,7 @@ internal static class WallCases
             {
                 var old=load(seat,false);
                 var start=old.CreatePublicOpeningStart(-60,60,1);
-                int edge=whiff?route.Later![^1]+2:overlap?route.Later![0]:lateWall?stop:partialWall?peerStop:590;
+                int edge=afterWhiff?route.Advance:whiff?route.Later![^1]+2:overlap?route.Later![0]:lateWall?stop:partialWall?peerStop:590;
                 for(;tick<edge;tick++)start=old.Step(start,Keys(tick)).State;
                 bool control=whiff && name is "four-hit" or "four-end" or "edge-hit" or "end-hit";
                 if(control)
@@ -183,7 +217,7 @@ internal static class WallCases
                     .ToLookup(r=>(r[0],int.Parse(r[1])));
                 var rng=new SourceRandomFrame(SourceRandomState.Begin(1));
                 using var digest=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                int end=refused??940;
+                int end=refused??(openFloor?700:940);
                 for(tick=0;tick<end;tick++)
                 {
                     int t=tick;
@@ -191,7 +225,25 @@ internal static class WallCases
                     var row=log[("STEP",t)].Single();
                     Check(int.Parse(row[2])==code(seat==0?keys.Player1:keys.Player2) &&
                         int.Parse(row[3])==code(seat==0?keys.Player2:keys.Player1),"physical keys");
-                    if(t>590)
+                    if(afterWhiff && t>edge && t<=route.Later![0]+1)
+                    {
+                        var cast=s.Fighter(seat).SourceActualNeutralHost!.PublicRound!.Cast!;
+                        var seq=cast.Chain!.Sequence!;
+                        var walk=seq.WhiffWalk!;
+                        void Invalid(SourceNormalSequence changed)=>Reject(()=>sim.Step(alter(s,f=>f,
+                            c=>c with{Chain=c.Chain! with{Sequence=changed}}),keys));
+                        Invalid(seq with{CanAfterWhiff=false});
+                        Invalid(seq with{WhiffWalk=walk with{Start=walk.Start+1}});
+                        Invalid(seq with{WhiffWalk=walk with{Press=t}});
+                        Reject(()=>sim.Step(alter(s,f=>f with{PositionX=f.PositionX^1u},null),keys));
+                        Reject(()=>sim.Step(s,new(t,back,forward)));
+                        if(t==route.Later[0])
+                        {
+                            Reject(()=>sim.Step(s,FrameInput.Empty(t)));
+                            Reject(()=>sim.Step(s,new(t,InputBits.LightPunch,InputBits.LightPunch)));
+                        }
+                    }
+                    if(!afterWhiff && t>590)
                     {
                         var seq=s.Fighter(seat).SourceActualNeutralHost!.PublicRound!.Cast!.Chain!.Sequence!;
                         var w=seq.Wall!;
@@ -313,15 +365,15 @@ internal static class WallCases
                     }
                     var targetBefore=s.Fighter(1-seat).SourceActualNeutralHost!.Root;
                     var before=BattleCheckpoint.Write(s);
-                    if(lateWall && t==route.Button+3 && log[("AIR",t-1)].Any())
+                    if(afterWhiff?t==edge+1:lateWall && t==route.Button+3 && log[("AIR",t-1)].Any())
                     {
                         var text=System.Text.Encoding.UTF8.GetString(before);
-                        var schema=whiff?"Q229/C/ReactionWhiff":interrupt?"Q227/C/InterruptReaction":overlap?"Q225/C/RecoveryOverlap":"Q223/C/LateWall";
+                        var schema=afterWhiff?"Q231/C/AfterWhiff":whiff?"Q229/C/ReactionWhiff":interrupt?"Q227/C/InterruptReaction":overlap?"Q225/C/RecoveryOverlap":"Q223/C/LateWall";
                         Check(text.Contains(schema),"missing checkpoint schema");
                         try
                         {
                             BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(
-                                text.Replace(schema,whiff?"Q227/C/InterruptReaction":interrupt?"Q225/C/RecoveryOverlap":overlap?"Q223/C/LateWall":"Q221/C/PartialWall")));
+                                text.Replace(schema,afterWhiff?"Q229/C/ReactionWhiff":whiff?"Q227/C/InterruptReaction":interrupt?"Q225/C/RecoveryOverlap":overlap?"Q223/C/LateWall":"Q221/C/PartialWall")));
                             throw new InvalidDataException("wrong checkpoint schema accepted");
                         }
                         catch(System.Text.Json.JsonException){negatives++;}
@@ -367,7 +419,51 @@ internal static class WallCases
                         }
                     }
                     else if(t>=590)Check(!nativePush.Any(),"missing push");
-                    if(route.Press(t))
+                    if(afterWhiff && t>=route.Button)
+                    {
+                        var root=s.Fighter(seat).SourceActualNeutralHost!.Root;
+                        var peer=s.Fighter(1-seat).SourceActualNeutralHost!.Root;
+                        int next=route.Later![0];
+                        int baseline=openFloor?0:1;
+                        if(t<next+2)Check(peer.Hit==null && (root.Session?.Count??0)==baseline &&
+                            root.Signals!.MoveHit==0 && !result.SourceContactWrites!.Any(),"hit recorded on a miss");
+                        if(t==route.Button+8)Check(root is {State:0,PreviousState:200,Time:1,Attack:null},
+                            "incomplete whiff");
+                        if(t>=edge && t<next)Check(root.State==20 && root.Time==t-edge+1 &&
+                            sequence!.WhiffWalk==new SourceWhiffWalk(edge),"bad approach sample");
+                        if(t==next)
+                        {
+                            var choice=sequence!.Last!;
+                            Check(sequence.WhiffWalk==new SourceWhiffWalk(edge,next) &&
+                                choice.Earlier!.Frame==route.Button && choice.RecoveringFrom==null &&
+                                choice.Motion is {Command:null} walk && walk.Forward==t-1 && walk.Time==t-edge &&
+                                root.Attack?.EntryFrame==t && root.PreviousState==0 && root.Time==1 &&
+                                root.VelocityX==0 && choice.AttackerX==root.PositionX && choice.DefenderX==peer.PositionX &&
+                                log[("CHOICE",t)].Single()[2]==$"{seat+56}/{choice.State}/{root.Power}",
+                                "unverified fresh X");
+                        }
+                        if(log[("AIR",t)].Any())
+                        {
+                            var hit=peer.Hit!;
+                            var impact=log[("AIR",t)].Single()[2].Split('/');
+                            Check(t==next+2 && !hit.Paid && hit.Origin is {RehitFrom:null,Interrupted:false} &&
+                                peer.PreviousState==0 && peer.State==5000 && hit.Boundary.Frame==t &&
+                                impact[2]==$"{BitConverter.SingleToUInt32Bits(hit.Boundary.OverlapX):x8}" &&
+                                impact[3]==$"{BitConverter.SingleToUInt32Bits(hit.Boundary.OverlapY):x8}",
+                                "wrong post-miss impact");
+                        }
+                        var ledger=log[("LEDGER",t)].Single();
+                        var sender=ledger[2].Split('/');
+                        var receiver=ledger[3].Split('/');
+                        Check(peer.Signals!.ReceivedHits==int.Parse(receiver[11]),"unexpected combo after miss");
+                        if(root.Attack!=null)Check(root.Signals!.MoveHit==int.Parse(sender[1]) &&
+                            root.Signals.TargetSeat==(sender[6]=="1"?1-seat:-1) &&
+                            peer.Signals.TargetedBySeat==(receiver[8]=="1"?seat:-1),"stale target");
+                        if(peer.Hit is {} h && !h.Clock.Reaction.TerminalRequested)
+                            Check(receiver[10]==(h.Paid?0:h.Damage).ToString() &&
+                                h.Clock.Shake==int.Parse(receiver[12]) && h.Clock.Hit==int.Parse(receiver[13]),"impact clocks");
+                    }
+                    if(!afterWhiff && route.Press(t))
                     {
                         var choice=sequence!.Last!;
                         var gap=log[("RANGE",t)].Single()[2].Split('/');
@@ -507,6 +603,14 @@ internal static class WallCases
                 Console.WriteLine($"{name} seat={seat} steps={s.Frame} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
             }
             catch(Exception e){throw new InvalidDataException($"{name} seat{seat} t{tick}",e);}
+        }
+        if(afterWhiff)
+        {
+            if(steps-prefix!=22960 || prefix!=2040 || hits!=24 || misses!=32 || excluded!=4 ||
+               limited!=0 || shared!=14 || pinned!=0 || pushes!=14 || paid!=70)
+                throw new InvalidDataException($"Coverage {steps}/{hits}/{misses}/{prefix}/{pushes}/{paid}");
+            Console.WriteLine($"Q231 steps={steps-prefix} prefix={prefix} restores={steps} hits={hits} misses={misses} paid={paid} pushes={pushes} draws={draws} negatives={negatives}");
+            return;
         }
         if(whiff)
         {
