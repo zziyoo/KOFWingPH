@@ -68,7 +68,7 @@ public sealed partial class BattleSimulation
         bool mixed=_actualNeutralSecond!=null;
         if(_actualNeutral is not {HasPublicEntry:true} p ||
             _stage.MinX!=FixedPoint.FromInt(-600) || _stage.MaxX!=FixedPoint.FromInt(600) ||
-            p1X!=-p2X || (mixed ? !_mixedSession || randomSeed!=1 && !(p.HasWhiffRecast && randomSeed==123) || (p.CastPower!=null?p2X!=60 && (p.HasCastSession || p2X!=150 || p.CastPower==0):p2X is not (35 or 38 or 39 or 60))
+            p1X!=-p2X || (mixed ? !_mixedSession || randomSeed!=1 && !(p.HasWhiffRecast && randomSeed==123) || (p.CastPower!=null?p2X!=SourceActualNeutralProgram.CastStartDistance && (p.HasCastSession || p2X!=150 || p.CastPower==0):p2X is not (35 or 38 or 39 or 60))
                                : p2X is not (22 or 35 or 60)))
             throw new ArgumentException("Unproved first-round stage or roster.");
         var a=p.PublicStart(1,p1X);

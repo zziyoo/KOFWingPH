@@ -30,7 +30,7 @@ public sealed partial class SourceActualNeutralProgram
         return(a,b);
     }
 
-    private sealed class CastBody(JsonElement d)
+    private sealed partial class CastBody(JsonElement d)
     {
         internal readonly Dictionary<int,JsonElement> States=d.GetProperty("states").EnumerateArray()
             .ToDictionary(s=>s.GetProperty("state").GetInt32());

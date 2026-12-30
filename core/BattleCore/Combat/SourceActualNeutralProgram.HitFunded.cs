@@ -42,8 +42,7 @@ public sealed partial class SourceActualNeutralProgram
         bool spent=chain.Earlier!=null;
         var hit=funding.Receipt??b.Hit??b.Session?.SingleOrDefault();
         if(s.Fresh< -1 || started && (s.Fresh<=exit || s.Fresh>=frame) ||
-           recovered<0 || s.LastWalk!=recovered+WalkSpan+2 || s.Back!=recovered+WalkSpan+IdleSpan+1 ||
-           s.Back>=frame || s.First<0 || s.FirstTurn!=s.First+BackSpan+1 || s.FirstPress!=s.FirstTurn+1 ||
+           recovered<0 || s.Back>=frame || s.First<0 || s.FirstTurn!=s.First+BackSpan+1 || s.FirstPress!=s.FirstTurn+1 ||
            s.FirstPress>=recovered || s.Miss!=-1 || s.Turn!=(frame>=press?press-1:-1) ||
            funding.Normal!=(frame>press?press:-1) || s.Return!=(frame>exit?exit:-1) ||
            spent!=(samples>directions) ||

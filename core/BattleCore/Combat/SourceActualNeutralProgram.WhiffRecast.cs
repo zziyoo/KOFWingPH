@@ -42,6 +42,7 @@ public sealed partial class SourceActualNeutralProgram
         a._releasedBirthDelay=body.Air[2000].Take(transfer-1).Sum()+body.Air[2010].Take(birth-1).Sum();
         a._pushBody=Read(0,a._archiveSha256,2010,body.Air[2010]);
         b._pushBody=Read(1,b._archiveSha256,body.ShakeAir,[body.ShakeDuration]);
+        body.Approaches=[a.BindFirstApproach(b,1),a.BindFirstApproach(b,-1)];
         return (a,b);
     }
 
@@ -69,11 +70,6 @@ public sealed partial class SourceActualNeutralProgram
         return match;
     }
 
-    // Supported physical lengths from the two-seat probes. These are input
-    // admission limits only. They never advance CNS, AIR, power or position.
-    private const int WalkSpan=50,PeerWalkSpan=61,IdleSpan=45,BackSpan=12;
-    private const int PeerStart=WalkSpan+IdleSpan+BackSpan-PeerWalkSpan+1;
-
     private sealed partial class CastPass
     {
         internal (HashSet<string>,HashSet<string>) SampleInterlude(SourceWhiffRecast s,
@@ -90,9 +86,11 @@ public sealed partial class SourceActualNeutralProgram
             {
                 if(Data.StartPower<2000 && age==1)
                     s=s with{Approach=new(a.PositionX,b.PositionX)};
-                bool extra=Data.StartPower<2000 && age==WalkSpan+1 && key==forward;
-                bool walk=chain.Funding!=null?age<=WalkSpan+2:age<=WalkSpan || extra;
-                if(key!=(walk?forward:0) || other!=(age>=PeerStart?back:0) || age>WalkSpan+IdleSpan)
+                bool walk=key==forward;
+                int held=chain.Forward<0?0:chain.Forward-recovery.ReturnFrame;
+                var range=body.Walks(a.Facing,Data.StartPower,chain.Funding!=null);
+                if(key!=(walk?forward:0) || walk && held+1!=age || !range.Supports(held+(walk?1:0),!walk) ||
+                   other!=(age>=PeerStart?back:0) || age>=BackStart)
                     throw new ArgumentException("Unproved approach before miss.");
                 Data=Data with{Chain=chain with{Interlude=s,Forward=key!=0?tick:chain.Forward,
                     PeerForward=other!=0?tick:chain.PeerForward}};
@@ -100,7 +98,7 @@ public sealed partial class SourceActualNeutralProgram
             }
             if(s.Back<0)
             {
-                if(age!=WalkSpan+IdleSpan+1 || tick-chain.Forward<=body.Window+1 || a.State!=0 || b.State!=20 ||
+                if(age!=BackStart || b.Time!=BeforeBack || tick-chain.Forward<=body.Window+1 || a.State!=0 || b.State!=20 ||
                    Data.Helper!=null || Data.Effects!=null || Data.Contact is not {Paid:true} ||
                    recovery.RetiredFrame<0 || recovery.Cursor is not {AllImmune:0,ThrowImmune:0} ||
                    Data.Pause!=0 || Data.Tint!=0 || Data.Protected!=0 || Data.MoveTime!=0)
@@ -177,13 +175,28 @@ public sealed partial class SourceActualNeutralProgram
         bool retry=chain.Attempt!=null;
         int last=s.Back<0?chain.Forward:s.LastWalk;
         bool funded=chain.Funding!=null;
-        int span=WalkSpan+(funded?2:fallback && last==recovered+WalkSpan+1?1:0);
+        if(recovered>=0)
+        {
+            CheckFirstEpoch(cast,a,b,s,recovered,frame);
+            int held=last<0?0:last-recovered;
+            if(!_cast!.Walks(a.Facing,cast.StartPower,funded).Supports(held,s.Back>=0 || last<frame-1 && frame>recovered+1) ||
+               s.Back>=0 && (s.Back!=recovered+BackStart || last>=s.Back-_cast.Window-1))
+                throw new ArgumentException("Unproved first walk or stale command.");
+            if(frame>recovered+1 && (s.Back<0 || frame<=s.Back+BackSpan+1))
+                CheckFirstMotion(a,b,s,frame,recovered,last);
+        }
         if(fallback)CheckApproach(peer,s,chain,a,b,recovered,frame);
+        else if(recovered>=0 && frame>recovered+1 && s.Miss<0)
+        {
+            // The older two-stock checkpoint did not serialize an origin.
+            // Verify its prefix against the source proof without editing it.
+            CheckApproach(peer,s with{Approach=_cast!.Proof(a.Facing).Origin},chain,a,b,recovered,frame);
+        }
         if(s.Back<0)
         {
             if(s!=new SourceWhiffRecast{Approach=s.Approach} || spent || retry || chain.Funding is {Normal:not -1} ||
-               recovered>=0 && (frame-recovered>WalkSpan+IdleSpan+1 ||
-                  chain.Forward!=(frame<=recovered+1?-1:Math.Min(frame-1,recovered+span)) ||
+               recovered>=0 && (frame-recovered>BackStart ||
+                  (frame<=recovered+1?chain.Forward!=-1:chain.Forward<=recovered) ||
                   chain.PeerForward!=(frame<=recovered+PeerStart?-1:frame-1)))
                 throw new ArgumentException("Lost approach history.");
             return;
@@ -196,7 +209,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         int miss=s.Back+BackSpan+1;
         int exit=miss+Duration(200);
-        if(recovered<0 || s.LastWalk!=recovered+span || s.Back!=recovered+WalkSpan+IdleSpan+1 || s.Back>=frame ||
+        if(recovered<0 || s.Back>=frame ||
            s.First<0 || s.FirstTurn!=s.First+BackSpan+1 || s.FirstPress!=s.FirstTurn+1 ||
            s.FirstPress>=recovered || s.FirstPress+1>=frame ||
            s.Turn!=(frame>=miss?miss-1:-1) || s.Miss!=(frame>miss?miss:-1) ||
@@ -271,12 +284,12 @@ public sealed partial class SourceActualNeutralProgram
         // rebindIfPushed follows both actor slots and precedes hit detection.
         // Reuse the applied BindToParent, without advancing the child again.
         data=data with{Chain=chain with{Interlude=history with{Push=push}},
-            Helper=child with{X=BoundX(_cast!,child,a)}};
+            Helper=child with{X=BoundX(_cast!,child.State,a)}};
     }
 
-    private static uint BoundX(CastBody body,SourceParentHelper h,SourceActualNeutralFrame a)
+    private static uint BoundX(CastBody body,int state,SourceActualNeutralFrame a)
     {
-        var bind=body.States[h.State].GetProperty("controllers").EnumerateArray()
+        var bind=body.States[state].GetProperty("controllers").EnumerateArray()
             .Single(x=>x.GetProperty("kind").GetString()=="bindtoparent").GetProperty("effect");
         return Bits(F(a.PositionX)+a.Facing*int.Parse(CastBody.Field(bind,"pos").Split(',')[0]));
     }

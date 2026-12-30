@@ -33,21 +33,18 @@ public sealed partial class SourceActualNeutralProgram
            a.Facing!=-b.Facing || chain.Earlier!=null && chain.Funding==null || b.Block!=null || b.Session?.Count>1)
             throw new ArgumentException("Unproved fallback origin.");
         uint x=origin.OwnerX,y=origin.PeerX;
-        static void Move(ref uint position,int facing,uint step)=>
-            position=SourceFloat32.Add(position,facing==1?step:SourceFloat32.Negate(step));
         var forward=_walk.StandMotion(_walk.ForwardBits);
         var back=_walk.StandMotion(_walk.BackBits);
         var other=peer._walk.StandMotion(peer._walk.ForwardBits);
-        for(int t=recovered+1;t<=last;t++)Move(ref x,a.Facing,forward.LocalDisplacementX);
+        x=Translate(x,a.Facing,forward.LocalDisplacementX,last-recovered);
         // The owner's common stand preserves the incoming velocity on
         // entry, then clears it. The other owner's State 0 clears it on entry.
-        if(frame>last+1)Move(ref x,a.Facing,forward.VelocityAfterX);
-        for(int t=recovered+PeerStart;t<=chain.PeerForward;t++)
-            Move(ref y,b.Facing,other.LocalDisplacementX);
+        if(frame>last+1)x=Translate(x,a.Facing,forward.VelocityAfterX);
+        y=Translate(y,b.Facing,other.LocalDisplacementX,chain.PeerForward-recovered-PeerStart+1);
         if(s.Back>=0)
         {
-            for(int i=0;i<BackSpan && s.Back+i<frame;i++)Move(ref x,a.Facing,back.LocalDisplacementX);
-            if(s.Turn>=0)Move(ref x,a.Facing,forward.LocalDisplacementX);
+            x=Translate(x,a.Facing,back.LocalDisplacementX,Math.Min(BackSpan,frame-s.Back));
+            if(s.Turn>=0)x=Translate(x,a.Facing,forward.LocalDisplacementX);
         }
         // A hit before the new edges anchors both pre-walk coordinates.
         // The receiver subsequently owns its displacement and fall.
@@ -60,7 +57,7 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Unrelated funding origin.");
         if(s.Fresh>=0)
             for(int i=0;i<_cast!.Release.Directions && s.Fresh+i<frame;i++)
-                Move(ref x,a.Facing,(_cast.Release.Sample(i,1)==InputBits.Left?
+                x=Translate(x,a.Facing,(_cast.Release.Sample(i,1)==InputBits.Left?
                     back:forward).LocalDisplacementX);
 
         if(earning!=null && normal!=null)

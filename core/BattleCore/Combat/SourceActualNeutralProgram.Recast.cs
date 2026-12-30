@@ -99,7 +99,7 @@ public sealed partial class SourceActualNeutralProgram
         if(cast.Contact is {} payment)Validate(payment,chain.Born);
         if(cast.Helper is {Time:<=21} h)
         {
-            if(F(h.X)!=F(BoundX(body,h,a)))
+            if(F(h.X)!=F(BoundX(body,h.State,a)))
                 throw new ArgumentException("Helper lost parent binding.");
         }
     }
