@@ -7,15 +7,17 @@ from native_whiff_fallback import PINS, SEEDS, plan, play, control_rows, require
 # Q239 contains two independent runs of over and its one-step-shorter
 # control per seed. Only the two neighbours and the empty-stock test are new.
 EXTRA={'early':(1999,517),'late':(1999,519),'empty':(1000,518)}
+# Native-only neighbours immediately outside the new host's input window.
+ADJACENT={f'edge-{press}':(1999,press) for press in (516,520)}
 
 
-def capture(prior,out):
+def capture(prior,out,cases=EXTRA):
     out.mkdir(mode=0o700)
     for name in ('chars','data','q74-headless.ini','Opening.test'):
         (out/name).symlink_to(prior/name)
     defs=[str(next((out/'chars'/role).rglob('*.def'))) for role in ('subject','peer')]
     opening,rest=plan('over')
-    for case,(stock,press) in EXTRA.items():
+    for case,(stock,press) in cases.items():
         keys=[(r,t+press-518,n,k) for r,t,n,k in rest]
         for seat in (0,1):
             play(out,defs,case,seat,opening=opening,rest=keys,compressed=True,power=stock)
@@ -24,7 +26,7 @@ def capture(prior,out):
 def verify(a,b,case,seat,seed):
     rows,ev,r,_=control_rows(a,b,case,seat)
     actor,peer=56+seat,57-seat
-    power,press=EXTRA.get(case,(1999,518))
+    power,press=(EXTRA|ADJACENT|{'over':(1999,518)})[case]
     opening,rest=plan('over')
     expected={}
     for role,begin,n,key in opening+[(i,t+press-518,n,k) for i,t,n,k in rest]:
@@ -46,17 +48,32 @@ def verify(a,b,case,seat,seed):
     require(r(385,1)[7:9]==['950','150'] and r(496,1)[:3]==['5000','0','0'] and
             r(497,1)[7:9]==['927','163'] and r(510,0)[:3]==['0','200','1'] and
             ev['AIR',496]==[f'{actor}/{peer}/3e055c00/41900000'],'first hit')
-    if case=='over':
+    if funded:
         stages={'BRAKE','NEG','BUFFER','READ','CHOICE','ENTER','STEP','AUX'}
-        observed=[line.split()[0] for line in rows if line.split()[0] in stages and line.split()[1]=='518']
+        observed=[line.split()[0] for line in rows if line.split()[0] in stages and line.split()[1]==str(press)]
         require(observed==['BRAKE','NEG','BUFFER','BUFFER','READ','READ','CHOICE','ENTER','STEP','AUX'] and
-                ev['BRAKE',518][0].split('/')[1:6]==['20','0','3',*r(517,0)[5:7]] and
-                ev['NEG',518][0].split('/')[1:6]==['0','20','0',*r(517,0)[5:7]] and
-                ev['ENTER',518][0].split('/')[1:6]==['2000','0','0',r(517,0)[5],'00000000'] and
-                ev['AUX',518][0].startswith('0/-33/32/') and ev['AUX',519][0].startswith('32/32/31/') and
-                r(517,1)[0]=='5001' and r(518,1)[:5]==['0','5001','1','0','true'],
+                ev['BRAKE',press][0].split('/')[1:6]==['20','0','3',*r(press-1,0)[5:7]] and
+                ev['NEG',press][0].split('/')[1:6]==['0','20','0',*r(press-1,0)[5:7]] and
+                ev['ENTER',press][0].split('/')[1:6]==['2000','0','0',r(press-1,0)[5],'00000000'] and
+                ev['AUX',press][0].startswith('0/-33/32/') and ev['AUX',press+1][0].startswith('32/32/31/'),
                 'release, command, pause and receiver slot order')
-    release=550 if case=='early' else 518
+        frozen=press<518
+        start=['5001','5000',str(press-506),'5005','false'] if frozen else [
+            '0','5001',str(1+press-518),'0','true']
+        targets=f'1/{peer}/0/-1 0/-1/1/{actor}' if frozen else '0/-1/0/-1 0/-1/0/-1'
+        def links(t):
+            return ' '.join('/'.join(v.split('/')[6:10]) for v in ev['LEDGER',t][0].split())
+        require(r(press,1)[:5]==start and links(press)==targets and
+                all(r(press+i,1)==r(press,1) and ev['LEDGER',press+i]==ev['LEDGER',press] and
+                    r(press+i,0)[:3]==['2000','0',str(i+1)] and
+                    ev['AUX',press+i][0].startswith(f'{33-i}/32/{32-i}/false/true/')
+                    for i in range(1,33)) and
+                ev['AUX',press+33][0].startswith('0/32/0/false/false/') and
+                (links(press+33)==targets and r(press+33,1)[:5]==['5001','5000','11','5005','false']
+                 if press==516 else links(press+33)=='0/-1/0/-1 0/-1/0/-1' and
+                 r(press+33,1)[:5]==['0','5001',str(press-516),'0','true']),
+                'receiver, target link or caster advanced in the wrong slot')
+    release=550 if press<518 else 518
     require(all(r(t,1)[0]=='5001' for t in range(507,release)) and
             r(release,1)[:3]==['0','5001','1'],'ground reaction handoff')
     alloc=[(246,f'{actor}/58/1')]
@@ -85,6 +102,7 @@ if __name__=='__main__':
     cli.add_argument('--prior',type=Path,required=True,help='verified Q239 sample directory')
     cli.add_argument('--out',type=Path,required=True)
     cli.add_argument('--capture',action='store_true')
+    cli.add_argument('--adjacent',action='store_true',help='also check the two native-only controls')
     args=cli.parse_args()
     out=args.out.resolve()
     prior=args.prior.resolve()
@@ -99,7 +117,7 @@ if __name__=='__main__':
             require(sha256((src/'Opening.test').read_bytes()).hexdigest()==pin and
                     sha256((src/'data/system.zss').read_bytes()).hexdigest()==whiff.SYSTEM,'observer')
             if args.capture:
-                capture(src,out/src.name)
+                capture(src,out/src.name,EXTRA|ADJACENT if args.adjacent else EXTRA)
         for seat in (0,1):
             for case in ['over',*EXTRA]:
                 base=prior if case=='over' else out
@@ -110,3 +128,15 @@ if __name__=='__main__':
                   123:(108952,'6728cd077efef430bd83d08d369d29e98e77dc656e59b808c162147627b9eaf3')}
         require((count,digest.hexdigest())==expected[seed],'changed hit-funded sample')
         print(seed,count,digest.hexdigest())
+        if args.adjacent:
+            digest=sha256()
+            count=0
+            for seat in (0,1):
+                for case in ADJACENT:
+                    rows=verify(out/(prefix+'a'),out/(prefix+'b'),case,seat,seed)
+                    digest.update(('\n'.join(rows)+'\n').encode())
+                    count+=len(rows)
+            edge_pins={1:'74a59b036f0b1509729f73b76f1653b237149970a208b2c59b7a736d9f2a0ab7',
+                       123:'ec3235de888d35d1c27baa393ef25ff9537d4f12d32e9c8c54f6dde1df69cc01'}
+            require(count==54244 and digest.hexdigest()==edge_pins[seed],'changed native-only edge')
+            print('native-only',seed,count,digest.hexdigest())

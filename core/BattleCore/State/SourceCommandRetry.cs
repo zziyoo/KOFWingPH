@@ -31,12 +31,16 @@ public sealed partial record SourceRecast
         {
             if(cast.StartPower!=1999 || Sequence!=null || Close!=null || Interlude==null || Attempt!=null ||
                GuardReturn>=0 || cast.Contact?.Guarded==true || flow.Normal< -1 ||
-               (flow.Receipt!=null)!=(Earlier!=null) || FundingActive && Ready!=flow.Normal ||
+               (flow.Receipt!=null || FundingSuspended)!=(Earlier!=null) ||
+               flow.Window is {} window && (window.Exit< -1 || window.Exit>=h.Frame || window.Skipped<0 ||
+                   Earlier==null && window.Skipped!=0 || window.Exit>=0 && Earlier==null &&
+                   (!FundingActive || Interlude.Fresh<0 || window.Exit!=Interlude.Fresh+2 || window.Exit!=h.Frame-1) ||
+                   FundingSuspended && (window.Exit!=-1 || window.Skipped!=h.Frame-cast.Press-1)) || FundingActive && Ready!=flow.Normal ||
                Earlier==null && !FundingActive && Ready!=-1 ||
                FundingActive && (h.LastDirection!=0 || h.LastForwardFrame!=-1 || h.LastBackFrame!=-1 ||
                    h.Punch!=(h.QuietSource?new SourceActualPunchHistory(h.Frame==flow.Normal+1,flow.Normal):new())) ||
                flow.Receipt is {} paid && (paid is not {Paid:true,Clock.Reaction.TerminalRequested:true} ||
-                   paid.Boundary.Frame<=flow.Normal || paid.Boundary.Frame+paid.Clock.ActiveTicks+1!=cast.Press ||
+                   paid.Boundary.Frame<=flow.Normal || paid.Boundary.Frame+paid.Clock.ActiveTicks+1+(flow.Window?.Skipped??0)!=(flow.Window?.Exit??cast.Press) ||
                    paid.Boundary.Frame<=Earlier!.ReturnFrame || paid.AttackPower+Earlier.OwnerPower<1000))
                 throw new ArgumentException("Invalid hit-funded lifetime.");
             return;

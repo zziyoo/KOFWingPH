@@ -18,7 +18,15 @@ public sealed record SourceWhiffOrigin(uint OwnerX,uint PeerX);
 
 // A real, independent normal may fund the next cast. The active hit is
 // owned by the receiver until its final controller returns to standing.
-public sealed record SourceHitFunding(int Normal=-1,SourceActualHit? Receipt=null);
+public sealed record SourceHitFunding(int Normal=-1,SourceActualHit? Receipt=null)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceFundingWindow? Window {get;init;}
+}
+
+// Skipped counts only disabled receiver slots while the paid ground
+// reaction is live. Exit belongs to the last reaction controller.
+public sealed record SourceFundingWindow(int Skipped=0,int Exit=-1);
 
 public sealed partial record SourceRecast
 {
@@ -26,5 +34,6 @@ public sealed partial record SourceRecast
     public SourceWhiffRecast? Interlude {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceHitFunding? Funding {get;init;}
-    internal bool FundingActive=>Funding is {Normal:>=0,Receipt:null};
+    internal bool FundingActive=>Earlier==null && Funding is {Normal:>=0,Receipt:null};
+    internal bool FundingSuspended=>Earlier!=null && Funding is {Window:not null,Receipt:null};
 }

@@ -416,20 +416,43 @@ public sealed partial class SourceActualNeutralProgram
             peerCommands=data.Recovery==null?[]:peer.SampleAfterRise(ref pass.Data,peerKey,tick,b.Facing);
         }
         pass.Prepare();
+        if(pass.Data.Pause>0 && pass.Data.Chain is {FundingSuspended:true} waiting)
+        {
+            var funding=waiting.Funding!;
+            var window=funding.Window!;
+            pass.Data=pass.Data with{Chain=waiting with{Funding=funding with{
+                Window=window with{Skipped=window.Skipped+1}}}};
+        }
         if(pass.Data.Chain is {Interlude:{Push:not null} history} chain)
             pass.Data=pass.Data with{Chain=chain with{Interlude=history with{Push=null}}};
         if(!pass.Frozen)
         {
             // Sort existing actors before prepare. A newborn is appended after both roots.
-            bool peerFirst=b.State==200 || seat==1 && a.State is not(200 or 2010) &&
-                b.State is not(5000 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110);
+            bool peerFirst=pass.Data.Chain?.FundingSuspended!=true &&
+                (b.State==200 || seat==1 && a.State is not(200 or 2010) &&
+                b.State is not(5000 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110));
             bool queued=data.Helper!=null;
             if(a.State is 0 or 20)a=owner.Prepare(a,commands.Where(x=>x is "holdfwd" or "holdback").ToHashSet());
             if(pass.Data.Recovery is {ReturnFrame:>=0})b=peer.Prepare(b,peerCommands);
             int PeerFront()=>owner._castFall is {} fall &&
                 (b.State is 5030 or 5035 or 5050 || b.State==5000 && b.Time>0)?fall.ReceiverAirFront:peer.SourceFront;
-            void Peer()=>b=peer.ActRoot(b,a,peerCommands,1-seat,tick,null,
-                owner.SourceFront+PeerFront()-peer.SourceFront,rng,trace,cast:pass);
+            void Peer()
+            {
+                if(pass.Data.Chain is {FundingSuspended:true} pending)
+                {
+                    b=peer.ActRoot(b,a,peerCommands,1-seat,tick,b.Hit,owner.SourceFront,rng,trace,owner);
+                    ValidateMixedReceiver(owner,peer,b);
+                    if(b.State!=0 || b.Hit is not {Clock.Reaction.TerminalRequested:true} completed)
+                        throw new ArgumentException("Unproved reaction beyond first available action.");
+                    var funding=pending.Funding!;
+                    pass.Data=pass.Data with{Chain=pending with{Funding=funding with{
+                        Window=funding.Window! with{Exit=tick}}}};
+                    ArchiveFunding(this,second,pair,ref a,ref b,ref pass.Data,completed);
+                    return;
+                }
+                b=peer.ActRoot(b,a,peerCommands,1-seat,tick,null,
+                    owner.SourceFront+PeerFront()-peer.SourceFront,rng,trace,cast:pass);
+            }
             void ObjectSlot()
             {
                 if(pass.Data.Helper is not {} h)return;

@@ -63,8 +63,10 @@ public sealed partial class SourceActualNeutralProgram
 
         if(earning!=null && normal!=null)
         {
-            if(earning.Receipt==null && (x!=a.PositionX || s.Fresh>=0 &&
-                   a.VelocityX!=(frame-s.Fresh==2?back:forward).VelocityAfterX))
+            bool casting=chain.Earlier!=null && earning.Window!=null && a.State==2000;
+            if((chain.Earlier==null || casting) && x!=a.PositionX ||
+               casting && a.VelocityX!=0 || chain.Earlier==null && s.Fresh>=0 &&
+               a.VelocityX!=(frame-s.Fresh==2?back:forward).VelocityAfterX)
                 throw new ArgumentException("Unproved funding movement.");
             return;
         }

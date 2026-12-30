@@ -316,7 +316,7 @@ public sealed partial class SourceActualNeutralProgram
         }
     }
 
-    private static void ValidateMixedCompleted(SourceActualNeutralProgram first,SourceActualNeutralProgram second,SourceActualNeutralPair pair,SourceActualHit hit,bool terminal=true,bool cut=false)
+    private static void ValidateMixedCompleted(SourceActualNeutralProgram first,SourceActualNeutralProgram second,SourceActualNeutralPair pair,SourceActualHit hit,bool terminal=true,bool cut=false,bool verifyDisplacement=false)
     {
         var c=hit.Boundary;
         if(c.Attacker is <0 or >1||c.Defender!=1-c.Attacker||hit.Origin?.Mutual==true||!hit.Paid||cut==hit.Clock.Reaction.TerminalRequested||hit.Origin is not {} origin||hit.Clock.ActiveTicks is <1 or >600)
@@ -331,7 +331,20 @@ public sealed partial class SourceActualNeutralProgram
             (receiver.HasQuietSession?hit.VoiceRoll is null or <0 or >30:hit.VoiceRoll!=null))
             throw new ArgumentException("Mixed completed owner receipt drift.");
         var bound=owner.BindActualHit(d.Facing,receiver);var expected=bound.Enter(false);
-        for(int i=0;i<hit.Clock.ActiveTicks;i++){var step=bound.Step(expected,false);if(step.Reaction.ReturnState!=null)throw new ArgumentException("Mixed ledger crossed return.");expected=step.After;}
+        uint position=origin.ReceiverX;
+        for(int i=0;i<hit.Clock.ActiveTicks;i++)
+        {
+            var step=bound.Step(expected,false);
+            if(step.Reaction.ReturnState!=null)throw new ArgumentException("Mixed ledger crossed return.");
+            if(verifyDisplacement)
+            {
+                uint dx=step.Reaction.LocalDisplacementX;
+                position=SourceFloat32.Add(position,d.Facing==1?dx:SourceFloat32.Negate(dx));
+            }
+            expected=step.After;
+        }
+        if(verifyDisplacement && (owner.WallHit(hit) || position!=d.PositionX))
+            throw new ArgumentException("Displaced ground reaction during cast.");
         if(cut)
         {
             if(terminal || !owner.WallHit(hit) || expected!=hit.Clock || expected.Reaction.State!=5001)

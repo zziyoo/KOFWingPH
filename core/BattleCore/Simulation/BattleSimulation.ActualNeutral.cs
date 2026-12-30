@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasWhiffRecast!=second.HasWhiffRecast || first.HasHitFunding!=second.HasHitFunding ||
+        if(first.HasFundedPause!=second.HasFundedPause || first.HasWhiffRecast!=second.HasWhiffRecast || first.HasHitFunding!=second.HasHitFunding ||
            first.HasWhiffRecast && stage.MinimumFighterSeparation!=FixedPoint.FromInt(first.SourceFront+second.SourceFront) ||
            first.HasReentry!=second.HasReentry ||
            first.HasBufferRestart!=second.HasBufferRestart ||
@@ -213,7 +213,8 @@ public sealed partial class BattleSimulation
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
         bool earning=opening?.Cast?.Chain?.FundingActive==true;
-        if((opening?.Cast?.Chain?.Funding!=null)!=source.HasHitFunding ||
+        if((opening?.Cast?.Chain?.Funding?.Window!=null)!=source.HasFundedPause ||
+           (opening?.Cast?.Chain?.Funding!=null)!=source.HasHitFunding ||
            (opening?.Cast?.Chain?.Interlude!=null)!=source.HasWhiffRecast ||
            source.HasWhiffRecast && !earning && opening?.Cast?.AfterRise==true && (input.Player1!=0 || input.Player2!=0))
             throw new ArgumentException("Unproved whiff recast session or continuation.");

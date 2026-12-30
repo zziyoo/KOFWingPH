@@ -119,6 +119,20 @@ public sealed partial record SourceRecast(int LastId=57,int Born=-1,SourceHelper
                 throw new ArgumentException("Incomplete return to ordinary combat.");
             return;
         }
+        if(FundingSuspended)
+        {
+            if(Ready!=-1 || cast.Press<0 || cast.Contact!=null || cast.Helper!=null || r!=new SourceCastRecovery() ||
+               root.PrecedingHelper!=Earlier || root.Signals==null || root.Session!=null || root.Exchanges!=null ||
+               root.Attack!=null || root.Block!=null || root.Owned!=null || root.ContactFreeze!=0 ||
+               root.Variables.Count!=60 || root.Variables.Where((v,i)=>v!=(subject&&i==22?1000:0)).Any() ||
+               (subject ? root.Hit!=null || root.State!=2000 || root.Animation!=root.State ||
+                   root.Time!=h.Frame-cast.Press || root.AirTime!=root.Time || root.VelocityX!=0
+                : root.State!=5001 || root.Hit is not {Paid:true,Clock.Reaction.TerminalRequested:false}) ||
+               h.Punch!=new SourceActualPunchHistory() || h.LastDirection!=0 ||
+               h.LastForwardFrame!=-1 || h.LastBackFrame!=-1 || fighter!=h.Project(fighter.Id,fighter.MaxHealth))
+                throw new ArgumentException("Invalid simultaneous cast and ground reaction.");
+            return;
+        }
         int spent=Serial-1+(cast.Press<0?0:1);
         if(root.Power!=(subject?cast.StartPower-spent*1000+(Funding?.Receipt?.AttackPower??0):
                (Funding?.Receipt?.ReceivePower??0)+

@@ -78,7 +78,7 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
         if(Root?.CompletedLaunch!=null && PublicRound?.Cast?.Chain?.Sequence?.CanRoute!=true)throw new ArgumentException("Unbound directional history.");
         if(Root?.Block!=null && PublicRound?.Cast?.AfterRise!=true && PublicRound?.Cast?.Chain==null)
             throw new ArgumentException("Guard without an admitted helper session.");
-        if((PublicRound?.Cast?.AfterRise==true)!=(Root?.PrecedingHelper!=null) ||
+        if((PublicRound?.Cast is {AfterRise:true} or {Chain.FundingSuspended:true})!=(Root?.PrecedingHelper!=null) ||
            (Root?.PrecedingHelper!=null)!=(Root?.Signals!=null))
             throw new ArgumentException("Incompatible helper payment history.");
         if(PublicRound!=null)

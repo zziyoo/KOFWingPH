@@ -17,8 +17,19 @@ public sealed partial class SourceActualNeutralProgram
         return (a,b);
     }
 
-    // Direction sampling begins five scans after the owner's real return.
-    // This restricts the input, never the receiver's reaction length.
+    internal bool HasFundedPause {get;private set;}
+
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseFundedPauseSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] product,byte[] bodies,int initialPower)
+    {
+        var (a,b)=ParseHitFundedSession(pair,subject,peer,cast,recovery,session,commands,product,bodies,initialPower);
+        a.HasFundedPause=b.HasFundedPause=true;
+        return (a,b);
+    }
+
+    // The old profile admits only the middle scan. The opt-in profile
+    // bounds the physical start edge, never the receiver's reaction length.
     private const int FundingDelay=5;
 
     private void ValidateFunding(SourceActualNeutralProgram peer,SourcePublicCast cast,SourceWhiffRecast s,
@@ -29,10 +40,12 @@ public sealed partial class SourceActualNeutralProgram
         int press=s.Back+BackSpan+1;
         int contact=press+FirstStrike().Tick;
         int exit=press+Duration(AttackState)+_pause-1;
-        int start=exit+FundingDelay;
+        int spread=HasFundedPause?1:0;
+        int start=s.Fresh<0?exit+FundingDelay+spread:s.Fresh;
         bool spent=chain.Earlier!=null;
         var hit=funding.Receipt??b.Hit;
-        if(recovered<0 || s.LastWalk!=recovered+WalkSpan+2 || s.Back!=recovered+WalkSpan+IdleSpan+1 ||
+        if(start<exit+FundingDelay-spread || start>exit+FundingDelay+spread || s.Fresh< -1 ||
+           recovered<0 || s.LastWalk!=recovered+WalkSpan+2 || s.Back!=recovered+WalkSpan+IdleSpan+1 ||
            s.Back>=frame || s.First<0 || s.FirstTurn!=s.First+BackSpan+1 || s.FirstPress!=s.FirstTurn+1 ||
            s.FirstPress>=recovered || s.Miss!=-1 || s.Turn!=(frame>=press?press-1:-1) ||
            funding.Normal!=(frame>press?press:-1) || s.Return!=(frame>exit?exit:-1) ||
@@ -46,26 +59,41 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Unproved funding prefix or normal.");
         if(!spent)
         {
-            if(s.Push!=null || cast.FirstForward!=s.First || cast.Turn!=s.FirstTurn || cast.Press!=s.FirstPress ||
+            bool returned=hit is {Clock.Reaction.TerminalRequested:true};
+            if((funding.Window?.Exit>=0)!=returned || returned && (frame!=start+3 || b.State!=0 ||
+                   hit!.Boundary.Frame+hit.Clock.ActiveTicks+1!=frame-1) ||
+               s.Push!=null || cast.FirstForward!=s.First || cast.Turn!=s.FirstTurn || cast.Press!=s.FirstPress ||
                cast.Contact is not {Paid:true} || cast.Helper!=null || !cast.Released ||
                a.Session!=null || b.Session!=null || a.Hit!=null ||
                frame<=press && (a.State!=20 || a.Time!=frame-s.Back) ||
                frame>exit && (a.Attack!=null || (frame<=start
                   ?a.State!=0 || a.PreviousState!=AttackState || a.Time!=frame-exit || a.VelocityX!=0
-                  :a.State!=20 || a.Time!=frame-start || b.State!=5001)))
+                  :a.State!=20 || a.Time!=frame-start || !returned && b.State!=5001)))
                 throw new ArgumentException("Funding walk or previous receipt drift.");
             return;
         }
         if(cast.FirstForward!=s.Fresh || cast.Press!=start+3 ||
            !Recognized(_cast!,s,cast.Press,a.Facing,press) ||
-           funding.Receipt==null || a.Session!=null || b.Session!=null || a.Hit!=null || b.Hit!=null ||
+           hit==null || a.Session!=null || b.Session!=null || a.Hit!=null ||
+           (b.Hit!=null)!=chain.FundingSuspended ||
            chain.Ready>=0 && (cast.Contact is not {ActorId:59,Paid:true} ||
                a.Power!=PriorPower(a) || b.Power!=PriorPower(b)))
             throw new ArgumentException("Incomplete funding handoff.");
         // Recompute the original AIR overlap and full ground-hit clock from
         // the archived origin, including the receiver's terminal controller.
         var pair=new SourceActualNeutralPair(a.Facing==1?a:b,a.Facing==1?b:a,default,frame);
-        ValidateMixedCompleted(a.Facing==1?this:peer,a.Facing==1?peer:this,pair,funding.Receipt,false);
+        if(funding.Window is {} window)
+        {
+            ValidatePauseWindow(cast,window,frame,hit,a,b);
+            if(chain.FundingSuspended)
+            {
+                CheckEpoch(a.Facing==1?this:peer,a.Facing==1?peer:this,pair);
+                ValidateMixedReceiver(this,peer,b);
+                return;
+            }
+        }
+        ValidateMixedCompleted(a.Facing==1?this:peer,a.Facing==1?peer:this,pair,hit,false,
+            verifyDisplacement:funding.Window!=null && cast.Contact==null && chain.Born<0 && a.State==2000);
     }
 
     internal SourceActualNeutralStep StepFunding(SourceActualNeutralProgram second,SourceActualNeutralPair pair,
@@ -83,7 +111,9 @@ public sealed partial class SourceActualNeutralProgram
         var key=seat==0?input.Player1:input.Player2;
         if((seat==0?input.Player2:input.Player1)!=0 || !chain.FundingActive)
             throw new ArgumentException("Unproved peer action during funding.");
-        if(s.Return<0 || tick-s.Return<FundingDelay)
+        int spread=owner.HasFundedPause?1:0;
+        int delay=tick-s.Return;
+        if(s.Return<0 || s.Fresh<0 && (delay<FundingDelay-spread || key==0 && delay<FundingDelay+spread))
         {
             if(key!=0)throw new ArgumentException("Unproved action before funding.");
             var step=StepMixedNeutral(this,second,pair,[],[],true,true,true,true,true);
@@ -99,11 +129,13 @@ public sealed partial class SourceActualNeutralProgram
         CheckMixedLedger(this,second,pair);
         owner.Validate(a);
         ValidateMixedReceiver(owner,peer,b);
-        if(b.State!=5001 || b.Hit is not {Paid:true,Clock.Reaction.TerminalRequested:false} hit ||
-           a.ContactFreeze!=0 || a.Power<1000 || a.Attack!=null || RootPriority(a)<=RootPriority(b) ||
-           tick!=hit.Boundary.Frame+1+hit.Clock.ActiveTicks || cast.Pause!=0 || cast.Effects!=null)
+        int edge=s.Fresh<0?0:tick-s.Fresh;
+        bool returned=b.Hit is {Clock.Reaction.TerminalRequested:true};
+        if(b.Hit is not {Paid:true} hit || a.ContactFreeze!=0 || a.Power<1000 || a.Attack!=null ||
+           (returned ? funding.Window?.Exit!=tick-1 || b.State!=0 || edge!=3 || RootPriority(a)!=RootPriority(b)
+                     : b.State!=5001 || RootPriority(a)<=RootPriority(b)) ||
+           tick!=hit.Boundary.Frame+1+hit.Clock.ActiveTicks+(returned?1:0) || cast.Pause!=0 || cast.Effects!=null)
             throw new ArgumentException("Funding transfer outside the active recovery.");
-        int edge=tick-s.Return-FundingDelay;
         var forward=a.Facing==1?InputBits.Right:InputBits.Left;
         var back=a.Facing==1?InputBits.Left:InputBits.Right;
         var expected=edge switch{0 or 2=>forward,1=>back,3=>InputBits.LightPunch,
@@ -129,28 +161,42 @@ public sealed partial class SourceActualNeutralProgram
             pass.Prepare();
             commands=[owner._cast!.Command,"x","holdx"];
         }
-        // The controllable root has priority over MoveType H. A SuperPause
-        // request is buffered. The receiver still owns its current action.
-        a=owner.ActRoot(a,b,commands,seat,tick,hit,peer.SourceFront,rng,trace,cast:pass);
-        b=peer.ActRoot(b,a,[],1-seat,tick,hit,owner.SourceFront,rng,trace,owner);
-        ValidateMixedReceiver(owner,peer,b);
+        // MoveType H acts after the owner. Two idle roots act in seat order.
+        // The new SuperPause is buffered until the next prepare.
+        bool peerFirst=returned && seat==1;
+        void ReceiverSlot()
+        {
+            if(returned)
+                b=peer.ActRoot(b with{Hit=null},a,[],1-seat,tick,null,owner.SourceFront,rng,trace);
+            else
+            {
+                b=peer.ActRoot(b,a,[],1-seat,tick,hit,owner.SourceFront,rng,trace,owner);
+                ValidateMixedReceiver(owner,peer,b);
+                if(b.Hit!.Clock.Reaction.TerminalRequested && funding.Window is {} window)
+                    funding=funding with{Window=window with{Exit=tick}};
+            }
+        }
+        if(peerFirst)ReceiverSlot();
+        a=owner.ActRoot(a,b,commands,seat,tick,returned?null:hit,peer.SourceFront,rng,trace,cast:pass);
+        if(!peerFirst)ReceiverSlot();
         if(pass==null)
         {
-            if(a.State!=20 || b.State!=5001)throw new ArgumentException("Unexpected early transfer.");
-            cast=cast with{Chain=chain with{Interlude=s}};
+            if(a.State!=20 || b.State!=5001 && (edge!=2 || funding.Window?.Exit!=tick || b.State!=0))
+                throw new ArgumentException("Unexpected early transfer.");
+            cast=cast with{Chain=chain with{Interlude=s,Funding=funding}};
         }
         else
         {
             if(a.State!=2000 || a.Time!=1 || a.Power!=PriorPower(a)+hit.AttackPower-1000 ||
                trace.requests.Count(r=>r.Kind=="start" && r.Seat==seat && r.Site==owner._cast!.Change)!=1 ||
-               b.State!=0 || b.Time!=1 || b.Hit is not {Clock.Reaction.TerminalRequested:true} completed ||
-               b.Power!=PriorPower(b)+completed.ReceivePower)
+               b.Power!=PriorPower(b)+hit.ReceivePower)
                 throw new ArgumentException("Unproved cast or receiver exit.");
-            ValidateMixedCompleted(this,second,pair,completed,false);
             pass.Complete(a,b);
-            cast=pass.Data with{Chain=pass.Data.Chain! with{Funding=funding with{Receipt=completed}}};
-            a=a with{Signals=null,PrecedingHelper=null};
-            b=b with{Signals=null,PrecedingHelper=null,Hit=null};
+            cast=pass.Data with{Chain=pass.Data.Chain! with{Funding=funding}};
+            if(b.State==0 && b.Time==(returned?2:1))
+                ArchiveFunding(this,second,pair,ref a,ref b,ref cast,returned?hit:b.Hit!);
+            else if(!cast.Chain!.FundingSuspended || b.State!=5001 || cast.Buffer>=0)
+                throw new ArgumentException("Unproved funding overlap.");
         }
         return new(new(seat==0?a:b,seat==0?b:a,rng.State,tick+1),trace.sites,trace.reads,trace.writes,
             trace.draws,trace.transfers,trace.animWrites){Requests=trace.requests.AsReadOnly(),ContactWrites=trace.payments.AsReadOnly()};
