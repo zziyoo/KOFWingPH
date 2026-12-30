@@ -1,0 +1,122 @@
+[
+  {
+    "second": 1,
+    "godot": 0,
+    "cpuPct": 9.2,
+    "gpuPct": 9
+  },
+  {
+    "second": 2,
+    "godot": 0,
+    "cpuPct": 7.5,
+    "gpuPct": 9
+  },
+  {
+    "second": 3,
+    "godot": 0,
+    "cpuPct": 10.9,
+    "gpuPct": 9
+  },
+  {
+    "second": 4,
+    "godot": 0,
+    "cpuPct": 8.0,
+    "gpuPct": 9
+  },
+  {
+    "second": 5,
+    "godot": 0,
+    "cpuPct": 7.4,
+    "gpuPct": 28
+  },
+  {
+    "second": 6,
+    "godot": 0,
+    "cpuPct": 10.0,
+    "gpuPct": 27
+  },
+  {
+    "second": 7,
+    "godot": 0,
+    "cpuPct": 12.2,
+    "gpuPct": 42
+  },
+  {
+    "second": 8,
+    "godot": 0,
+    "cpuPct": 6.0,
+    "gpuPct": 26
+  },
+  {
+    "second": 9,
+    "godot": 0,
+    "cpuPct": 11.1,
+    "gpuPct": 27
+  },
+  {
+    "second": 10,
+    "godot": 0,
+    "cpuPct": 10.2,
+    "gpuPct": 41
+  },
+  {
+    "second": 11,
+    "godot": 0,
+    "cpuPct": 12.7,
+    "gpuPct": 41
+  },
+  {
+    "second": 12,
+    "godot": 0,
+    "cpuPct": 15.5,
+    "gpuPct": 39
+  },
+  {
+    "second": 13,
+    "godot": 0,
+    "cpuPct": 11.2,
+    "gpuPct": 41
+  },
+  {
+    "second": 14,
+    "godot": 0,
+    "cpuPct": 6.7,
+    "gpuPct": 41
+  },
+  {
+    "second": 15,
+    "godot": 0,
+    "cpuPct": 8.0,
+    "gpuPct": 41
+  },
+  {
+    "second": 16,
+    "godot": 0,
+    "cpuPct": 6.5,
+    "gpuPct": 42
+  },
+  {
+    "second": 17,
+    "godot": 0,
+    "cpuPct": 11.2,
+    "gpuPct": 57
+  },
+  {
+    "second": 18,
+    "godot": 0,
+    "cpuPct": 5.7,
+    "gpuPct": 28
+  },
+  {
+    "second": 19,
+    "godot": 0,
+    "cpuPct": 6.8,
+    "gpuPct": 40
+  },
+  {
+    "second": 20,
+    "godot": 0,
+    "cpuPct": 6.0,
+    "gpuPct": 41
+  }
+]

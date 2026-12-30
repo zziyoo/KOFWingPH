@@ -1,0 +1,203 @@
+--- a/core/BattleCore/Netplay/RollbackSession.cs
++++ b/core/BattleCore/Netplay/RollbackSession.cs
+@@ -136,5 +136,5 @@
+         if ((sample & ~AllowedInputs) != 0) return Fail($"Invalid local input at frame {target}.");
+         At(target).Local = sample;
+-        Simulate();
++        using (TailProbe.Enter(TailProbe.Bucket.Simulate)) Simulate();
+         _sampleCount = NextFrame;
+         return ConfirmReady();
+@@ -149,4 +149,5 @@
+     public bool ReceiveInputs(ReadOnlySpan<RemoteSample> samples)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Apply);
+         EnsureNotPublishing();
+         if (Error != null) return false;
+@@ -174,4 +175,5 @@
+     public bool ReceiveHash(int frame, ulong hash)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Verify);
+         EnsureNotPublishing();
+         if (!ValidFrame(frame)) return false;
+@@ -227,5 +229,5 @@
+         {
+             long start = Stopwatch.GetTimestamp();
+-            Simulate();
++            using (TailProbe.Enter(TailProbe.Bucket.Replay)) Simulate();
+             double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+             ReplayMilliseconds += elapsed;
+@@ -250,4 +252,5 @@
+     private bool ConfirmReady()
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Publish);
+         while (ConfirmedState.Frame < NextFrame)
+         {
+@@ -261,5 +264,6 @@
+             var measure = HashMeasured;
+             long start = measure != null ? Stopwatch.GetTimestamp() : 0;
+-            ulong hash = RollbackCheckpoint.ComputeHash(ConfirmedState);
++            ulong hash;
++            using (TailProbe.Enter(TailProbe.Bucket.Hash)) hash = RollbackCheckpoint.ComputeHash(ConfirmedState);
+             if (measure != null) Publish(measure, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+             receipt.LocalHash = hash;
+@@ -275,4 +279,5 @@
+     private bool Verify(int frame)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Verify);
+         ref Receipt receipt = ref At(frame);
+         if (receipt.LocalHash is { } local && receipt.PeerHash is { } remote && local != remote)
+--- a/core/BattleCore/Netplay/DuelVerification.cs
++++ b/core/BattleCore/Netplay/DuelVerification.cs
+@@ -31,4 +31,5 @@
+     public void Original(DuelPacket message)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Verify);
+         int frame = message.Frame;
+         if (message.Round != round || frame != ReliableFrame + 1)
+@@ -45,4 +46,5 @@
+     public bool Receive(DuelPacket packet, Func<DuelPacket, bool> deliver)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Verify);
+         int frame = packet.Frame;
+         if (packet.Op == DuelOp.HashRequest)
+@@ -67,4 +69,5 @@
+     public void Flush(long nowMs)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Verify);
+         if (_reply >= 0 && nowMs >= _replyAt)
+         {
+--- a/scripts/Netplay/FriendRoom.cs
++++ b/scripts/Netplay/FriendRoom.cs
+@@ -125,4 +125,5 @@
+             long updateStart = Stopwatch.GetTimestamp();
+             bool live = _phase == Phase.Sealing || (_phase == Phase.Playing && Now >= _startAt);
++            TailProbe.Begin(updateStart);
+             BeginTick(updateStart);
+             _link.Poll(() =>
+@@ -166,4 +167,5 @@
+     private void Receive(DuelPacket packet)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Apply);
+         if (packet.Op is not (DuelOp.Input or DuelOp.Hash)) FlushInputs();
+         if (packet.Op == DuelOp.Leave) throw new IOException("Peer left the room.");
+@@ -211,4 +213,6 @@
+                 break;
+             case DuelOp.Seal when _phase == Phase.Sealing:
++            {
++                using var tailSeal = TailProbe.Enter(TailProbe.Bucket.Transition);
+                 long sealStart = Stopwatch.GetTimestamp();
+                 CheckDigest(packet, Barrier());
+@@ -237,4 +241,5 @@
+                 _tick?.Transition(Elapsed(transition));
+                 break;
++            }
+             default: throw new InvalidDataException($"Unexpected {packet.Op} during {_phase}.");
+         }
+@@ -378,8 +383,11 @@
+         }
+         long start = Stopwatch.GetTimestamp();
+-        _scene.DrawNetworkMovement(_session, delta);
+-        DrawFeedback();
+-        _hud.UpdateDuel(Match, _scene.CurrentBattleState);
+-        ShowNetwork(_session.IsWaiting ? "等待输入" : "已连接");
++        using (TailProbe.Enter(TailProbe.Bucket.Scene))
++        {
++            _scene.DrawNetworkMovement(_session, delta);
++            DrawFeedback();
++            _hud.UpdateDuel(Match, _scene.CurrentBattleState);
++            ShowNetwork(_session.IsWaiting ? "等待输入" : "已连接");
++        }
+         if (_out != null)
+         {
+@@ -427,4 +435,5 @@
+     private void TrySeal()
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Transition);
+         if (_phase != Phase.Playing || !_session.ConfirmedState.Round.IsFinished ||
+             _session.ConfirmedFrame != _session.VerifiedFrame ||
+--- a/scripts/Netplay/FriendRoom.Proof.cs
++++ b/scripts/Netplay/FriendRoom.Proof.cs
+@@ -126,4 +126,5 @@
+     private void RecordBatch(RollbackBatch b)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Trace);
+         _batchBytes += b.AllocatedBytes;
+         _batchGc += b.PauseMilliseconds;
+@@ -136,4 +137,5 @@
+     private void RecordCorrection(BattleState before, BattleState after, double ms)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Trace);
+         _repairMs.Add(ms);
+         double distance = 0;
+@@ -181,4 +183,5 @@
+         if (_args.Contains("--net-trace"))
+         {
++            TailProbe.Prime();
+             _trace = new TickTrace(_out);
+             _link!.Trace = _trace.Wire;
+@@ -215,4 +218,5 @@
+     private void RecordReplay(RollbackTiming tick)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Trace);
+         _replayMs.Add(tick.Milliseconds);
+         _timings?.WriteLine(FormattableString.Invariant($"{_round},{tick.Frame},{tick.Milliseconds:F6}"));
+@@ -221,4 +225,5 @@
+     private void RecordFrame(RollbackConfirmation c)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Trace);
+         _lastHash = c.Hash;
+         _confirmed++;
+@@ -284,4 +289,5 @@
+             peakWorkingMiB = _process.PeakWorkingSet64 / 1048576d
+         });
++        TailProbe.Save(_out!);
+         CloseReport();
+         if (_out != null) File.WriteAllText(Path.Combine(_out, "report.json"), report);
+--- a/scripts/Netplay/FriendLink.cs
++++ b/scripts/Netplay/FriendLink.cs
+@@ -79,4 +79,5 @@
+     public void Poll(Action connected, Func<DuelPacket, bool> received)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Receive);
+         const int eventLimit = 256;
+         int reconciled = 0;
+@@ -129,4 +130,5 @@
+     private void SendWire(int channel, DuelPacket message)
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Send);
+         Trace?.Invoke(true, channel, message);
+         int flags = channel == DuelChannels.Control
+@@ -138,4 +140,5 @@
+     public void Flush()
+     {
++        using var tail = TailProbe.Enter(TailProbe.Bucket.Flush);
+         if (Transport == DuelTransport.Redundant && Connected)
+             _channels.Repair((long)Time.GetTicksMsec(), Rtt);
+--- a/scripts/Netplay/BattleScene.Network.cs
++++ b/scripts/Netplay/BattleScene.Network.cs
+@@ -24,4 +24,5 @@
+         if (witness)
+         {
++            using var tail = TailProbe.Enter(TailProbe.Bucket.Witness);
+             long start = System.Diagnostics.Stopwatch.GetTimestamp();
+             if (_match.CurrentBattleState?.Frame != confirmed.Frame || !_match.State.IsRoundLive)
+--- a/scripts/Netplay/FriendRoom.Trace.cs
++++ b/scripts/Netplay/FriendRoom.Trace.cs
+@@ -61,4 +61,5 @@
+         public void Wire(bool send, int channel, DuelPacket packet)
+         {
++            using var tail = TailProbe.Enter(TailProbe.Bucket.Trace);
+             long qpc = Stopwatch.GetTimestamp();
+             _wire.WriteLine(FormattableString.Invariant(
+@@ -159,4 +160,5 @@
+             _flush = Elapsed(_beforeFlush);
+             _elapsed = Elapsed(_start);
++            TailProbe.End(_start);
+             _lastJit = JitInfo.GetCompilationTime(true);
+             _lastGc = GC.GetTotalPauseDuration();
+@@ -187,4 +189,5 @@
+         private void Write()
+         {
++            using var tail = TailProbe.Enter(TailProbe.Bucket.Trace);
+             if (!_pending) return;
+             _file.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,

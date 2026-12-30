@@ -1,0 +1,39 @@
+--- a/scripts/Netplay/FriendRoom.cs
++++ b/scripts/Netplay/FriendRoom.cs
+@@ -350,5 +350,5 @@
+-            // Isolated headless demo only. Poll and Repair continue until the partial
+-            // response has actually been queued. Do not fabricate a frame or a hash.
+-            if (Demo && _round == 1 && frame == 1149 && _trace is { Sent1148: false } &&
++            // Keep the last frame ungenerated until the first single-frame request
++            // has already passed through Poll. The peer must repeat the request.
++            if (Demo && _round == 1 && frame == 1149 && _trace is { Requested1149: false } &&
+                 Arg("--net-ip") == "127.0.0.1" && System.Environment.GetEnvironmentVariable("L9_LATE_SEAT") == Seat.ToString())
+                 break;
+--- a/scripts/Netplay/FriendRoom.Trace.cs
++++ b/scripts/Netplay/FriendRoom.Trace.cs
+@@ -61,7 +61,7 @@
+-        public bool Sent1148 { get; private set; }
++        public bool Requested1149 { get; private set; }
+         public void Wire(bool send, int channel, DuelPacket packet)
+         {
+             long qpc = Stopwatch.GetTimestamp();
+-            if (send && packet.Round == 1 && packet.Op == DuelOp.HashCopy && packet.Frame == 1148)
+-                Sent1148 = true;
++            if (!send && packet.Round == 1 && packet.Op == DuelOp.HashRequest && packet.Frame == 1149)
++                Requested1149 = true;
+             _wire.WriteLine(FormattableString.Invariant(
+--- a/scripts/Netplay/FriendLink.cs
++++ b/scripts/Netplay/FriendLink.cs
+@@ -103,4 +103,12 @@
+                 bool alreadyVerified = packet.Op == DuelOp.Hash && packet.Frame <= _channels.VerifiedHashFrame;
+                 if (!_channels.Receive(channel, packet, received)) return;
++                // Replay this decoded receipt locally. No additional packet on the wire.
++                if (_local == "127.0.0.1" && Trace != null && packet.Round == 1 &&
++                    packet.Op == DuelOp.HashCopy && packet.Frame == 1149 &&
++                    System.Environment.GetEnvironmentVariable("L9_DOUBLE_RECEIPT") == "1")
++                {
++                    if (!_channels.Receive(channel, packet, received)) return;
++                    GD.Print("[L9] delivered the same R1 F1149 copy twice");
++                }
+                 // A reliable gap may release both 128 verified originals and a full
+                 // live window at once. Yield after matching half a ledger. ENet

@@ -1,0 +1,7 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)../ContactGroup/Probe.targets" />
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'NewKOF'">
+    <Compile Include="$(MSBuildThisFileDirectory)ContactRenderProbe.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NetworkRenderProbe.cs" />
+  </ItemGroup>
+</Project>

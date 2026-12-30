@@ -116,7 +116,7 @@ public sealed class DuelChannels
     public int VerifiedHashFrame => _verification?.VerifiedFrame ?? -1;
     public int ReliableHashFrame => _verification?.ReliableFrame ?? -1;
     private int _round, _delay, _nextInput, _nextRepair;
-    private bool _opened, _sealed;
+    private bool _opened, _sealed, _peerSealed;
     private int _unacknowledged, _lastRefresh, _sweep, _copyEnd;
     private long _refreshAt, _oldestRetryAt;
     public int RefreshSent { get; private set; }
@@ -165,7 +165,7 @@ public sealed class DuelChannels
                 _lastRefresh = _sweep = -1;
                 _copyEnd = _delay + 1;
                 _refreshAt = _oldestRetryAt = 0;
-                _opened = _sealed = false;
+                _opened = _sealed = _peerSealed = false;
                 _early.Clear();
                 Delivery.Open();
                 break;
@@ -275,7 +275,14 @@ public sealed class DuelChannels
     /// to reliable ENet a repair needs no further application-level retransmissions.</summary>
     public void Repair(long nowMs, double rttMs)
     {
-        if (Transport != DuelTransport.Redundant || !_opened || _sealed) return;
+        if (Transport != DuelTransport.Redundant || !_opened || _peerSealed) return;
+        if (_sealed)
+        {
+            // Waiting for their Seal. No inputs, acknowledgements or outgoing
+            // requests resume. Only the immutable terminal reply may drain.
+            _verification?.FlushReply(nowMs, sealedLocally: true);
+            return;
+        }
         if (_verification != null)
         {
             // A contiguous *matched* digest proves receipt of the input just
@@ -310,7 +317,8 @@ public sealed class DuelChannels
         {
             if (Transport != DuelTransport.Redundant || channel != Inputs)
                 throw new InvalidDataException("Unexpected verification channel.");
-            if (message.Round < _round || message.Round == _round && _sealed) return true;
+            if (message.Round < _round) return true;
+            if (message.Round == _round && (_peerSealed || _sealed && message.Op != DuelOp.HashRequest)) return true;
             if (message.Round != _round || message.Frame < 0 ||
                 message.Frame > _nextInput - _delay + RollbackSession.MaxLead)
                 throw new InvalidDataException("Invalid verification round or frame.");
@@ -369,6 +377,8 @@ public sealed class DuelChannels
         }
         if (message.Round == _round)
         {
+            // Set before deliver: it may install the next round in this callback.
+            if (message.Op == DuelOp.Seal && _sealed) _peerSealed = true;
             if (message.Op == DuelOp.Input)
                 Delivery.Input(message.Frame, copy: false, repair: Transport == DuelTransport.Redundant);
             if (message.Op == DuelOp.Hash) Delivery.Hash(message.Frame);

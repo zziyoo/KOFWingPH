@@ -1,0 +1,242 @@
+{
+  "forward_plus": {
+    "combat": [
+      "tick ages guard=-1 collision=-1 hitpause=0,1 super=1 exempt=2 system=2 max=2 repeat=3,0 end=23,-1 round=-1",
+      "age=0 visible=17282 transparent=285444 painted=14735 maxError=1 xy=685,74 raw=F8B840 original=E91381 transformed=FF8E5B",
+      "age=3 visible=17282 transparent=285444 painted=14735 maxError=0 xy=685,74 raw=F8B840 original=E91381 transformed=FFA566",
+      "age=9 visible=17282 transparent=285444 painted=14735 maxError=1 xy=685,74 raw=F8B840 original=E91381 transformed=FF7851",
+      "age=18 visible=17282 transparent=285444 painted=14735 maxError=1 xy=685,74 raw=F8B840 original=E91381 transformed=FF8E5B",
+      "age=19 visible=17282 transparent=285444 painted=14735 maxError=1 xy=685,74 raw=F8B840 original=E91381 transformed=FB715E",
+      "age=21 visible=17282 transparent=285444 painted=14735 maxError=0 xy=685,74 raw=F8B840 original=E91381 transformed=F44569",
+      "age=23 visible=17282 transparent=285444 painted=14735 maxError=1 xy=685,74 raw=F8B840 original=E91381 transformed=ED267A",
+      "source=1105 age=0 maxError=0 previewOnly=yes",
+      "source=1105 age=3 maxError=0 previewOnly=yes",
+      "source=1105 age=11 maxError=0 previewOnly=yes",
+      "source=1105 age=49 maxError=0 previewOnly=yes",
+      "source=3510 age=0 maxError=1 previewOnly=yes",
+      "source=3510 age=5 maxError=1 previewOnly=yes",
+      "source=3510 age=15 maxError=0 previewOnly=yes",
+      "source=3510 age=99 maxError=1 previewOnly=yes",
+      "ghost=I2-only wavePixels=14218 cleared=yes",
+      "fractional=00000000505050809F9F9FFF reduced=steady",
+      "contour pose=0 exterior=264 protected=body,hud,atlas held=steady reduced=steady restored=yes",
+      "contour pose=1 exterior=276 protected=body,hud,atlas held=steady reduced=steady restored=yes",
+      "contour pose=2 exterior=276 protected=body,hud,atlas held=steady reduced=steady restored=yes",
+      "contour pose=3 exterior=756 protected=body,hud,atlas held=steady reduced=steady restored=yes",
+      "PASS"
+    ],
+    "blend": {
+      "samples": 316,
+      "byMode": {
+        "Normal": 36,
+        "Add": 36,
+        "Subtract": 36,
+        "Multiply": 36,
+        "Screen": 40,
+        "Lighten": 36,
+        "Color": 36,
+        "first": 6,
+        "second": 6,
+        "third": 6,
+        "hud": 6,
+        "legacy": 6,
+        "outside": 6,
+        "J": 24
+      },
+      "maxError": 1,
+      "negativeAlphaWarnings": [
+        "Add",
+        "Subtract",
+        "Multiply",
+        "Lighten",
+        "Color"
+      ],
+      "csvSha256": "e831abb64ecba108abe145837db1b1ed561a737b33c9635d84e281257ab27b0d"
+    },
+    "motion": {
+      "stage": "stage3d-third-heights",
+      "referenceStage": "stage3d-alley",
+      "left": -235,
+      "right": 235,
+      "maxProjectionErrorPx": 6.1035156e-05,
+      "periodTicks": 249,
+      "periodSeconds": 4.15,
+      "pauseTicks": 30,
+      "sampleTick": 60,
+      "nodes": [
+        {
+          "name": "Gong",
+          "maxLocalTravel": 0.45302266,
+          "maxBasisDelta": 0.17034115,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Chain",
+          "maxLocalTravel": 1.2916906,
+          "maxBasisDelta": 0.1320627,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 8.4293696e-08,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 1",
+          "maxLocalTravel": 0.5247729,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 2",
+          "maxLocalTravel": 0.2720778,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 3",
+          "maxLocalTravel": 0.41653872,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 4",
+          "maxLocalTravel": 0.50509167,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        }
+      ]
+    },
+    "contractWarnings": 13
+  },
+  "gl_compatibility": {
+    "combat": [
+      "tick ages guard=-1 collision=-1 hitpause=0,1 super=1 exempt=2 system=2 max=2 repeat=3,0 end=23,-1 round=-1",
+      "age=0 visible=17282 transparent=285444 painted=14735 maxError=1 xy=685,74 raw=F8B840 original=E91381 transformed=FF8E5B",
+      "age=3 visible=17282 transparent=285444 painted=14735 maxError=0 xy=685,74 raw=F8B840 original=E91381 transformed=FFA566",
+      "age=9 visible=17282 transparent=285444 painted=14735 maxError=1 xy=685,74 raw=F8B840 original=E91381 transformed=FF7851",
+      "age=18 visible=17282 transparent=285444 painted=14735 maxError=1 xy=685,74 raw=F8B840 original=E91381 transformed=FF8E5B",
+      "age=19 visible=17282 transparent=285444 painted=14735 maxError=1 xy=685,74 raw=F8B840 original=E91381 transformed=FB715E",
+      "age=21 visible=17282 transparent=285444 painted=14735 maxError=0 xy=685,74 raw=F8B840 original=E91381 transformed=F44569",
+      "age=23 visible=17282 transparent=285444 painted=14735 maxError=1 xy=685,74 raw=F8B840 original=E91381 transformed=ED267A",
+      "source=1105 age=0 maxError=0 previewOnly=yes",
+      "source=1105 age=3 maxError=0 previewOnly=yes",
+      "source=1105 age=11 maxError=0 previewOnly=yes",
+      "source=1105 age=49 maxError=0 previewOnly=yes",
+      "source=3510 age=0 maxError=1 previewOnly=yes",
+      "source=3510 age=5 maxError=1 previewOnly=yes",
+      "source=3510 age=15 maxError=0 previewOnly=yes",
+      "source=3510 age=99 maxError=1 previewOnly=yes",
+      "ghost=I2-only wavePixels=14218 cleared=yes",
+      "fractional=00000000505050809F9F9FFF reduced=steady",
+      "contour pose=0 exterior=264 protected=body,hud,atlas held=steady reduced=steady restored=yes",
+      "contour pose=1 exterior=276 protected=body,hud,atlas held=steady reduced=steady restored=yes",
+      "contour pose=2 exterior=276 protected=body,hud,atlas held=steady reduced=steady restored=yes",
+      "contour pose=3 exterior=756 protected=body,hud,atlas held=steady reduced=steady restored=yes",
+      "PASS"
+    ],
+    "blend": {
+      "samples": 316,
+      "byMode": {
+        "Normal": 36,
+        "Add": 36,
+        "Subtract": 36,
+        "Multiply": 36,
+        "Screen": 40,
+        "Lighten": 36,
+        "Color": 36,
+        "first": 6,
+        "second": 6,
+        "third": 6,
+        "hud": 6,
+        "legacy": 6,
+        "outside": 6,
+        "J": 24
+      },
+      "maxError": 1,
+      "negativeAlphaWarnings": [],
+      "csvSha256": "0dee1b8792516452c5e2409e34b7604e89986db0e908e585cbd81d2f73af2076"
+    },
+    "motion": {
+      "stage": "stage3d-third-heights",
+      "referenceStage": "stage3d-alley",
+      "left": -235,
+      "right": 235,
+      "maxProjectionErrorPx": 6.1035156e-05,
+      "periodTicks": 249,
+      "periodSeconds": 4.15,
+      "pauseTicks": 30,
+      "sampleTick": 60,
+      "nodes": [
+        {
+          "name": "Gong",
+          "maxLocalTravel": 0.45302266,
+          "maxBasisDelta": 0.17034115,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Chain",
+          "maxLocalTravel": 1.2916906,
+          "maxBasisDelta": 0.1320627,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 8.4293696e-08,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 1",
+          "maxLocalTravel": 0.5247729,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 2",
+          "maxLocalTravel": 0.2720778,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 3",
+          "maxLocalTravel": 0.41653872,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 4",
+          "maxLocalTravel": 0.50509167,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        }
+      ]
+    },
+    "contractWarnings": 13
+  }
+}

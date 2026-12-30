@@ -1,4 +1,11 @@
 using Godot;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Match;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Presentation;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+using static NewKOF.BattleCore.Input.InputBits;
 
 namespace NewKOF.Game;
 
@@ -107,6 +114,60 @@ internal static class ResourceWarmup
         });
     }
 
+    internal static readonly bool FirstMoveEnabled = !Disabled &&
+        !OS.GetCmdlineUserArgs().Contains("--no-first-move-warmup");
+    private static Task<string>? _moveTask;
+    private static bool _moveWarmed;
+
+    // The neutral demo above never exercises attack selection, spawn or contact.
+    // JIT code is process-wide: one bounded pass, no per-roster or stage cache.
+    // Only immutable definitions cross the thread boundary. Never await this on entry.
+    internal static void WarmFirstMove(FighterDefinition p1, FighterDefinition p2,
+        StageDefinition stage, float halfDistance)
+    {
+        if (!FirstMoveEnabled || _moveWarmed || _moveTask != null) return;
+        _moveTask = Task.Run(() =>
+        {
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
+            long bytes = GC.GetAllocatedBytesForCurrentThread();
+            var roster = new FightRoster(p1, p2, usePlayerRecoveryRules: true);
+            var distance = FixedPoint.FromRaw((long)(halfDistance * FixedPoint.Scale));
+            FighterState Seat(int seat) =>
+                FighterState.Create(seat, 1000, 0, seat == 0 ? Facing.Right : Facing.Left) with
+                {
+                    PositionX = seat == 0 ? -distance : distance,
+                    DamageScript = roster.Fighter(seat).DamageRules == null ? default :
+                        DamageScriptState.FromSeed(DamageScriptState.DefaultSeed, seat)
+                };
+            var feedback = new FeedbackDirector();
+            var visuals = new ProjectileVisuals();
+            var session = new MatchSession(new MatchRules(1, 1, 99, enableTimeout: false),
+                (_, _) => roster, _ => new BattleState(0, [Seat(0), Seat(1)], BattleState.CurrentStateVersion),
+                framePresented: frame =>
+                {
+                    visuals.Observe(frame.StateAfter);
+                    foreach (var e in frame.Events) feedback.TryConsume(frame.Scope, e, out _);
+                }, stageFactory: _ => stage, roundEndOutro: true);
+            session.SelectFighters(p1.FighterId, p2.FighterId);
+            session.StartMatch();
+            // One ordinary quarter-circle punch. With other command sets this can
+            // resolve to a normal or whiff. Do not force a move or synthesize a hit.
+            for (int tick = 0; tick < 48 && session.State.IsRoundLive; tick++)
+            {
+                var input = tick switch
+                {
+                    < 3 => Down, < 6 => Down | Right, 6 => Right, 7 => Right | LightPunch, _ => None
+                };
+                session.RoundInputBuffer.Sample(input, None);
+                session.Advance(FixedStepScheduler.FixedStepSeconds);
+            }
+            var last = session.CurrentBattleState!;
+            return $"p1={p1.FighterId} p2={p2.FighterId} ticks={last.Frame} hp={last.Fighter(1).Health} " +
+                $"workerMs={System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:F3} " +
+                $"workerBytes={GC.GetAllocatedBytesForCurrentThread() - bytes}";
+        });
+    }
+
     public static void WarmFighter(string? visualId)
     {
         if (string.IsNullOrEmpty(visualId) || !NewKOF.BattleCore.Presentation.SpriteBinding.ValidId(visualId))
@@ -153,6 +214,14 @@ internal static class ResourceWarmup
 
     public static void Poll()
     {
+        if (_moveTask is { IsCompleted: true } move)
+        {
+            _moveTask = null;
+            _moveWarmed = move.IsCompletedSuccessfully;
+            // Observe failures without failing the real battle. A later VS can retry.
+            PerfProbe.Mark("first-move-warm", _moveWarmed ? move.Result :
+                $"skipped={move.Exception?.GetBaseException().GetType().Name}");
+        }
         foreach (string visual in WaitingFighterAudio.ToArray())
         {
             if (NewKOF.MugenSpriteVisual.PrefetchedAudio(visual) is not { } paths) continue;

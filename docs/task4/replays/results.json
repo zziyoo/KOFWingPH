@@ -1,0 +1,349 @@
+{
+  "o2": {
+    "revision": "2899adfc1c8d65d650cfbfb76583beedf6853039",
+    "files": {
+      "legacy-off.jsonl": {
+        "bytes": 24967078,
+        "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5"
+      },
+      "legacy-on.jsonl": {
+        "bytes": 24967078,
+        "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5"
+      },
+      "n2-off.jsonl": {
+        "bytes": 147776434,
+        "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538"
+      },
+      "n2-on.jsonl": {
+        "bytes": 147776434,
+        "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538"
+      },
+      "n2-off.checkpoints": {
+        "bytes": 129636,
+        "sha256": "f56030c5b20baef1f1f312d491aa9397345db64f4e1cd844bd6bf017d7c3d5fd"
+      },
+      "n2-on.jsonl.poses": {
+        "bytes": 298556,
+        "sha256": "7706fabd811b8ec5c5bedda54deb7ae019efb4dc5b81b9544a3934ffa5a22e06"
+      },
+      "roster.bin": {
+        "bytes": 11386899,
+        "sha256": "982f706d9bf3b9d25af237c2d30e73ae016d6ee6b2dd1c41e4dcf0b99a6eced0"
+      }
+    },
+    "fixtures": {
+      "TerryDemo.cs": "56f23035c86064f58b6ef39a1981c379948e019a49b44179a8eb45c4fa7a6d8b",
+      "BattleCheckpoint.cs": "cddf7bd1fe543e53de0039244e90138dce17685cd3580bedb0974c90770e612d"
+    },
+    "frames": {
+      "N": 1466,
+      "N2": 7202,
+      "roster": 316087
+    },
+    "total": 324755,
+    "rounds": 162,
+    "events": 12138,
+    "outcomes": 14,
+    "rejected": 12
+  },
+  "n": {
+    "hit": {
+      "frames": 180,
+      "events": 4
+    },
+    "guard": {
+      "frames": 180,
+      "events": 4
+    },
+    "mirror": {
+      "frames": 180,
+      "events": 4
+    },
+    "repeat": {
+      "frames": 180,
+      "events": 10
+    },
+    "wave": {
+      "frames": 180,
+      "events": 2
+    },
+    "wave_guard": {
+      "frames": 180,
+      "events": 2
+    },
+    "super": {
+      "frames": 180,
+      "events": 4
+    },
+    "ko": {
+      "frames": 26,
+      "events": 6
+    },
+    "next": {
+      "frames": 180,
+      "events": 4
+    }
+  },
+  "n2": {
+    "rounds": [
+      {
+        "match": "stage3d-alley default/default R1",
+        "frames": 1150,
+        "events": 57,
+        "hitstop": 242,
+        "superPause": 28,
+        "tinted": 30,
+        "ageHolds": 6,
+        "maxPoseLag": 6,
+        "lastPoseLag": 0,
+        "logicSHA256": "5c5a2c88d6279ebde9f44ece567e24ecc2dec8d695de0f1198e84beeb298b6a2",
+        "rawPoseSHA256": "4b57eb87a4815cf307119ffcf1c1578ccc77e0cb6f7548114911595314973be8",
+        "effectivePoseSHA256": "30ef7de1afb284bcd2834668405f132c742b523808e6a1dd86f32eca631113a3"
+      },
+      {
+        "match": "stage3d-alley default/default R2",
+        "frames": 1150,
+        "events": 57,
+        "hitstop": 242,
+        "superPause": 28,
+        "tinted": 30,
+        "ageHolds": 6,
+        "maxPoseLag": 6,
+        "lastPoseLag": 0,
+        "logicSHA256": "4664de0b321d3837ce17771f23a46be44630bdba9712fb421eff1cb233fe30ab",
+        "rawPoseSHA256": "aefa80d692a31f6239b55a62a9acd288dc1219f26f29e8386951d1f4a78ff239",
+        "effectivePoseSHA256": "9278a57221c094278bc4cde1a28808fd8506a4e73c11fa5e06673d4fdeabd077"
+      },
+      {
+        "match": "stage3d-forest default/default R1",
+        "frames": 1150,
+        "events": 57,
+        "hitstop": 242,
+        "superPause": 28,
+        "tinted": 30,
+        "ageHolds": 6,
+        "maxPoseLag": 6,
+        "lastPoseLag": 0,
+        "logicSHA256": "5c5a2c88d6279ebde9f44ece567e24ecc2dec8d695de0f1198e84beeb298b6a2",
+        "rawPoseSHA256": "6b1fab9bdd7a1a63d7af1359d1c4bf21c6300a18910bf7881bdcf5a1f13c6a65",
+        "effectivePoseSHA256": "30ef7de1afb284bcd2834668405f132c742b523808e6a1dd86f32eca631113a3"
+      },
+      {
+        "match": "stage3d-forest default/default R2",
+        "frames": 1150,
+        "events": 57,
+        "hitstop": 242,
+        "superPause": 28,
+        "tinted": 30,
+        "ageHolds": 6,
+        "maxPoseLag": 6,
+        "lastPoseLag": 0,
+        "logicSHA256": "4664de0b321d3837ce17771f23a46be44630bdba9712fb421eff1cb233fe30ab",
+        "rawPoseSHA256": "aefa80d692a31f6239b55a62a9acd288dc1219f26f29e8386951d1f4a78ff239",
+        "effectivePoseSHA256": "9278a57221c094278bc4cde1a28808fd8506a4e73c11fa5e06673d4fdeabd077"
+      },
+      {
+        "match": "stage3d-forest mode1/mode2 R1",
+        "frames": 1301,
+        "events": 64,
+        "hitstop": 228,
+        "superPause": 0,
+        "tinted": 0,
+        "ageHolds": 0,
+        "maxPoseLag": 6,
+        "lastPoseLag": 0,
+        "logicSHA256": "b9bed438f4cdbcb6ebe549d3fff3b8a1c6a0f7644956edc48474fdc12326e918",
+        "rawPoseSHA256": "16917dd2a765bd9faf70df5a168b8dca6b25bc796361ef1e3d748ac96de8ebc5",
+        "effectivePoseSHA256": "b0a160611851cf2869325d1dc588d31c3909202819c7d27be65650b105e8a271"
+      },
+      {
+        "match": "stage3d-forest mode1/mode2 R2",
+        "frames": 1301,
+        "events": 64,
+        "hitstop": 228,
+        "superPause": 0,
+        "tinted": 0,
+        "ageHolds": 0,
+        "maxPoseLag": 6,
+        "lastPoseLag": 0,
+        "logicSHA256": "0fc043d348e7b97968c2869c61396a90b39c3597c7af5819895f057adfb566e0",
+        "rawPoseSHA256": "7f0963fba3b0daa5592aee244bf79082834d22782d55d3e6af38f42e0ce671cf",
+        "effectivePoseSHA256": "3dd5b63a21986b5e89bbd459e9c1f95eb884b5e2d90ef57bb465d2efb5d357cf"
+      }
+    ],
+    "inactiveFocusSeatDifferences": {
+      "count": 326,
+      "first": [
+        1,
+        0
+      ],
+      "last": [
+        1,
+        325
+      ]
+    }
+  },
+  "recovery": {
+    "5120": {
+      "cases": 6,
+      "hit": 15,
+      "ageBefore": 67,
+      "reset": 84,
+      "hp": 862
+    },
+    "5201": {
+      "cases": 6,
+      "hit": 15,
+      "ageBefore": 38,
+      "reset": 55,
+      "hp": 862
+    }
+  },
+  "trajectory": {
+    "zeroRise": {
+      "rise": 0,
+      "frames": 316087,
+      "events": 12138,
+      "eventsByType": {
+        "AttackActive": 2385,
+        "Blocked": 646,
+        "BlockstunStarted": 646,
+        "DoubleKnockout": 1,
+        "Hit": 1552,
+        "HitstunStarted": 1552,
+        "Knockout": 129,
+        "MoveStarted": 3632,
+        "ProjectileBlocked": 245,
+        "ProjectileClash": 8,
+        "ProjectileHit": 468,
+        "RoundEnded": 162,
+        "StrikeClash": 1,
+        "ThrowAttempt": 201,
+        "ThrowDamage": 144,
+        "ThrowHit": 155,
+        "ThrowRelease": 135,
+        "ThrowTech": 44,
+        "TimeOver": 32
+      },
+      "counters": 345,
+      "counterEvents": {
+        "Hit.Active.P1": 41,
+        "Hit.Active.P2": 30,
+        "Hit.Startup.P1": 86,
+        "Hit.Startup.P2": 73,
+        "ProjectileHit.Active.P1": 8,
+        "ProjectileHit.Active.P2": 2,
+        "ProjectileHit.Startup.P1": 58,
+        "ProjectileHit.Startup.P2": 47
+      }
+    },
+    "explicitRise": {
+      "rise": 20,
+      "frames": 316839,
+      "events": 12184,
+      "eventsByType": {
+        "AttackActive": 2404,
+        "Blocked": 642,
+        "BlockstunStarted": 642,
+        "DoubleKnockout": 1,
+        "Hit": 1558,
+        "HitstunStarted": 1558,
+        "Knockout": 129,
+        "MoveStarted": 3654,
+        "ProjectileBlocked": 251,
+        "ProjectileClash": 8,
+        "ProjectileHit": 472,
+        "RoundEnded": 162,
+        "StrikeClash": 1,
+        "ThrowAttempt": 197,
+        "ThrowDamage": 144,
+        "ThrowHit": 153,
+        "ThrowRelease": 135,
+        "ThrowTech": 41,
+        "TimeOver": 32
+      },
+      "counters": 344,
+      "counterEvents": {
+        "Hit.Active.P1": 41,
+        "Hit.Active.P2": 31,
+        "Hit.Startup.P1": 89,
+        "Hit.Startup.P2": 68,
+        "ProjectileHit.Active.P1": 9,
+        "ProjectileHit.Active.P2": 2,
+        "ProjectileHit.Startup.P1": 58,
+        "ProjectileHit.Startup.P2": 46
+      }
+    },
+    "summary": {
+      "baselineSha256": "982F706D9BF3B9D25AF237C2D30E73AE016D6EE6B2DD1C41E4DCF0B99A6ECED0",
+      "fighters": 9,
+      "rounds": 162,
+      "exact": 155,
+      "automaticRise": 7,
+      "mismatchedP1": 4,
+      "mismatchedP2": 3,
+      "verifiedDefaultPrefixFrames": 313051,
+      "verifiedO2PathFrames": 316087,
+      "defaultFrames": 316839,
+      "defaultCounterEvents": {
+        "Hit.Active.P1": 41,
+        "Hit.Active.P2": 31,
+        "Hit.Startup.P1": 89,
+        "Hit.Startup.P2": 68,
+        "ProjectileHit.Active.P1": 9,
+        "ProjectileHit.Active.P2": 2,
+        "ProjectileHit.Startup.P1": 58,
+        "ProjectileHit.Startup.P2": 46
+      }
+    },
+    "sha256": "b52c00ba8070738e2f35da87a9d2acd493b72dc0edd1d52ee42c6e6dd18b8cce"
+  },
+  "rollback": {
+    "cases": 16,
+    "confirmed": 768,
+    "replayed": 232
+  },
+  "f9": {
+    "repeatSHA256": "4633d51f02ddfcb539efd4bc684d573015b66d3be6a7ebbc70da249f891e8d7b",
+    "dashSHA256": "3455e75952fe25df2a407c2e252281914b2512511ef44144f7e252a8c0ef59df",
+    "pairs": 24,
+    "frames": 9652,
+    "payments": 52,
+    "blocked215": 4,
+    "contacts216": 20,
+    "casesWith216": 18,
+    "dashPairs": 8,
+    "dashFrames": 5268,
+    "dashPayments": 12,
+    "reacquired375": 4
+  },
+  "archiveOnly": {
+    "revision": "db39f7cc22cb1c6ba6af258148612dc9b8ce3c22",
+    "coreTree": "34161f88f655b68dace409d5dea60f9c278d27e7",
+    "legacyFiles": 156,
+    "pairedRestores": 240,
+    "branches": {
+      "D11": {
+        "transitions": 888,
+        "restores": 14
+      },
+      "D12": {
+        "transitions": 892,
+        "restores": 18
+      },
+      "F8": {
+        "transitions": 436,
+        "restores": 18
+      },
+      "F9": {
+        "transitions": 2854,
+        "restores": 68
+      }
+    },
+    "d13": {
+      "transitions": 6936,
+      "differentWirePairs": 6936,
+      "nextStepRejections": 32
+    }
+  }
+}

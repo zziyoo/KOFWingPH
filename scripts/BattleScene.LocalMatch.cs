@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using Godot;
 using NewKOF.BattleCore.Input;
@@ -48,16 +47,7 @@ public partial class BattleScene
         var header = new LocalMatchHeader(p1.FighterId, p2.FighterId, stage.StageId, "",
             _duelSeed, _rules.RoundsToWin, _rules.MaxRounds, _rules.RoundTimeSeconds,
             roster.ActionBufferFramesOverride);
-        var bounds = stage.Definition;
-        var configuration = JsonSerializer.SerializeToUtf8Bytes(new
-        {
-            header, p1Data = p1.CombatDigest, p2Data = p2.CombatDigest,
-            p1Tech = roster.AirTechAnimationFramesFor(0), p2Tech = roster.AirTechAnimationFramesFor(1),
-            stage.StartHalfDistance, left = bounds.MinX.RawValue, right = bounds.MaxX.RawValue,
-            floor = bounds.GroundY.RawValue, minimum = bounds.MinimumFighterSeparation.RawValue,
-            maximum = bounds.MaximumFighterSeparation?.RawValue
-        });
-        header = header with { Configuration = Convert.ToHexString(SHA256.HashData(configuration)) };
+        header = header.Bind(p1.CombatDigest, p2.CombatDigest, roster, stage.StartHalfDistance, stage.Definition);
         _localAudit = HasArg("--local-match-audit") && HasArg("--ui-flow-audit") &&
             OS.GetCmdlineUserArgs().Any(arg => arg.StartsWith("--ui-key=", StringComparison.Ordinal));
         if (_playback is null)

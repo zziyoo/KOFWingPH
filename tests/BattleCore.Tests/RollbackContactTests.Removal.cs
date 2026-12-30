@@ -145,6 +145,19 @@ public sealed partial class RollbackContactTests
 
             void Inspect(int tick, RollbackSession[] sessions, bool delivered)
             {
+                if (path == "points" && delivered && tick is 25 or 26 or 27 or 40)
+                {
+                    // Before this tick's Repair, both ends have confirmed
+                    // the KO. No extra publication when the copies arrive.
+                    Assert.Equal((tick < 26 ? 2 : 4, tick < 27 ? 32 : 36), (cable.Requests, cable.Copies));
+                    foreach (var s in sessions)
+                    {
+                        Assert.Equal(19, s.ConfirmedFrame);
+                        Assert.Equal(tick < 27 ? 17 : 19, s.VerifiedFrame);
+                        Assert.Equal(1, cable.Links[s.LocalSeat].ReliableHashFrame);
+                        Assert.Equal(expected.Count + 20, recordings[s.LocalSeat].Total);
+                    }
+                }
                 if (tick == 10 && !delivered)
                 {
                     foreach (var s in sessions)
@@ -200,8 +213,8 @@ public sealed partial class RollbackContactTests
             }
             // The points KO ends on F19. Its final reliable hold starts at F4,
             // before F2 is released at F10. Only F0/F1 can arrive reliably
-            // before the seal check. One batch verifies F2..17. The last
-            // two frames require the originals before Seal can succeed.
+            // before the seal check. One batch verifies F2..17. L9 requests
+            // F18..19 at tick 25. Only the originals can authorize Seal.
             if (path == "points") Assert.Equal(20, rows.Count);
             RunRound(cable, round, caster, rows, clients, recordings, published, seen, Inspect,
                 reliableBeforeSeal: path == "points" ? Delay - 1 : null);

@@ -1,5 +1,7 @@
 # 飞行道具优先点、命中组、完整录像与 L8 回滚联合验收
 
+本页原始对照基于 `33662470f906e2d8c119e13955ca7cf54460f60c`。加入首招预热和角色模糊后的实测见[双席回滚与表现](ROLLBACK_L8_RENDER.md)。
+
 本次只涉及云端独立候选。保留[完整比赛的手动录放](local-match-replay/README.md)、[训练帧表的出生抵消处理](r17/PROJECTILE_PRIORITY_CONTACT.md)和[既有 L8 门禁](ROLLBACK_L8_CONTACT.md)。没有为好友房增加自动录制、扩大可用角色、改动网络配置或生成新发行包。
 
 ## 两个父本

@@ -1,0 +1,986 @@
+[
+  {
+    "renderer": "forward_plus",
+    "stage": "wing-twin-dragon-tower",
+    "mode": "control",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "374de572e7c5eda303f7c97e07d20213bb02a77bb4f3a3c9c96d39db92ba28d9",
+    "pngBytesSortedByLabelSha256": "cf5b92ba8c5b17750f049e0d0a4334bfbbd0389460f62e6b24a36a4b17c512d6",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 15,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 0,
+    "fireSteps": 0,
+    "maxWeight": 0,
+    "haloSteps": 0,
+    "sparkSteps": 28,
+    "maxLag": 0,
+    "inactiveFocusBeforeSuper": 0
+  },
+  {
+    "renderer": "forward_plus",
+    "stage": "wing-twin-dragon-tower",
+    "mode": "ember",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "aa7bb63948254ac5cb53c9d88cd43b1b9d1f32f7eb16cfb2bf965ca5721ba988",
+    "pngBytesSortedByLabelSha256": "1e2b42a4890d6ed4f21589776a5f3539df1915816b8d155525ba148f53e9bbc3",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 5,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.95,
+    "haloSteps": 39,
+    "sparkSteps": 28,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "forward_plus",
+    "stage": "wing-twin-dragon-tower",
+    "mode": "reduced",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "5af0d85eb63ec37ca4a30a89e4814cb77b8fcc378e89ad6bbf7a5adc4bd73a50",
+    "pngBytesSortedByLabelSha256": "a50e4a9c438565b96e7517b3a8c0e5f747a873e3c04be0655f0063dd9703e679",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 0,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.25,
+    "haloSteps": 0,
+    "sparkSteps": 0,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "forward_plus",
+    "stage": "stage3d-alley",
+    "mode": "control",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "32c0c70df366530e5e190c3c7ea53374ee8a059db1a19dd7d37190313c9a2a98",
+    "pngBytesSortedByLabelSha256": "2d93c6f6ead7ffdb5b80ed7956c9f82674c52dac7a44ea6953ebcb51c3aa46c6",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 15,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 0,
+    "fireSteps": 0,
+    "maxWeight": 0,
+    "haloSteps": 0,
+    "sparkSteps": 28,
+    "maxLag": 0,
+    "inactiveFocusBeforeSuper": 0
+  },
+  {
+    "renderer": "forward_plus",
+    "stage": "stage3d-alley",
+    "mode": "ember",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "c90cecdd10b553930ab78c6400fe033e0e475ed61d6bf8c0768f83699f64ec9d",
+    "pngBytesSortedByLabelSha256": "70e7eb29d0f5a649bde380c56e3ea192f5ed7cfc5da30b861fdece38755abf0d",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 5,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.95,
+    "haloSteps": 39,
+    "sparkSteps": 28,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "forward_plus",
+    "stage": "stage3d-alley",
+    "mode": "reduced",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "49513014b93b5c033a5c769f9624514910bdaacb99356187e1cbde4c21fa6e30",
+    "pngBytesSortedByLabelSha256": "5749e818fac7a48571a8131164ab4bba3775e5f5477e534136ef1696be980cf3",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 0,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.25,
+    "haloSteps": 0,
+    "sparkSteps": 0,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "forward_plus",
+    "stage": "stage3d-forest",
+    "mode": "control",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "ecb8479f0a693bab091f455407be2f6488a245864f77a6278d4b39d976ef14a4",
+    "pngBytesSortedByLabelSha256": "193075e06b42fd791c7ad8a29fe60677c93152200b6fcccfc244cd1a1754d9ac",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 15,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 0,
+    "fireSteps": 0,
+    "maxWeight": 0,
+    "haloSteps": 0,
+    "sparkSteps": 28,
+    "maxLag": 0,
+    "inactiveFocusBeforeSuper": 0
+  },
+  {
+    "renderer": "forward_plus",
+    "stage": "stage3d-forest",
+    "mode": "ember",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "3fef5b4d667652252513076eb6f90a97f2e69dd1d4e04461498ea0c145cb391f",
+    "pngBytesSortedByLabelSha256": "6b2851a406972a4c262153000f275faeb2fad3b442088ac16acdc2087824a9c2",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 5,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.95,
+    "haloSteps": 39,
+    "sparkSteps": 28,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "forward_plus",
+    "stage": "stage3d-forest",
+    "mode": "reduced",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "5bc331d7641611592b6472a9c79ead1ef5fa13c25d46207871f219a1190a6a6f",
+    "pngBytesSortedByLabelSha256": "47b582d939bf503f2e206af63efe86165f0237745ee7bd81e84566af15eae3e8",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 0,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.25,
+    "haloSteps": 0,
+    "sparkSteps": 0,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "forward_plus",
+    "stage": "stage3d-third-heights",
+    "mode": "control",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "3936a0c7001327a557926de9afdc3294417dff8b09645c7599af098c1c891061",
+    "pngBytesSortedByLabelSha256": "2357db6fbbca566d6e22218bd8643ede3d8a9fe0e870948579beb83571133b0d",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 15,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 0,
+    "fireSteps": 0,
+    "maxWeight": 0,
+    "haloSteps": 0,
+    "sparkSteps": 28,
+    "maxLag": 0,
+    "inactiveFocusBeforeSuper": 0
+  },
+  {
+    "renderer": "forward_plus",
+    "stage": "stage3d-third-heights",
+    "mode": "ember",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "3f9ac9496de69b32911bb23d9d12236bc4f777f79275e8d876a5da61f4b83779",
+    "pngBytesSortedByLabelSha256": "a113a0b9a04d5c21244869dd9d131c5c9edcb2613aa3abcc53296f64f2a21ce3",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 5,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.95,
+    "haloSteps": 39,
+    "sparkSteps": 28,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "forward_plus",
+    "stage": "stage3d-third-heights",
+    "mode": "reduced",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "3926d4ff311f22b773f7c013659fa1d8ae9846e52c1e940fbd916a598f8db3a4",
+    "pngBytesSortedByLabelSha256": "cab426dfc617637fd23e34d1b7b1046bdde3b8fb42683084e127266060cc5063",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 0,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.25,
+    "haloSteps": 0,
+    "sparkSteps": 0,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "wing-twin-dragon-tower",
+    "mode": "control",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "374de572e7c5eda303f7c97e07d20213bb02a77bb4f3a3c9c96d39db92ba28d9",
+    "pngBytesSortedByLabelSha256": "a007c42e9c7023cc26e135aa7fc58ac4a4354962cb397316ed3f9e27afae73f6",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 15,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 0,
+    "fireSteps": 0,
+    "maxWeight": 0,
+    "haloSteps": 0,
+    "sparkSteps": 28,
+    "maxLag": 0,
+    "inactiveFocusBeforeSuper": 0
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "wing-twin-dragon-tower",
+    "mode": "ember",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "aa7bb63948254ac5cb53c9d88cd43b1b9d1f32f7eb16cfb2bf965ca5721ba988",
+    "pngBytesSortedByLabelSha256": "c4bf295425ad931456b8bf9821a98909c5f81579916fd83572c34b8b51faae1c",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 5,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.95,
+    "haloSteps": 39,
+    "sparkSteps": 28,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "wing-twin-dragon-tower",
+    "mode": "reduced",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "5af0d85eb63ec37ca4a30a89e4814cb77b8fcc378e89ad6bbf7a5adc4bd73a50",
+    "pngBytesSortedByLabelSha256": "2702ddba4103c8b423f0dadd6b5f34b2a461a31c9751a4c3c170d5aef9dd79a7",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 0,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.25,
+    "haloSteps": 0,
+    "sparkSteps": 0,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "stage3d-alley",
+    "mode": "control",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "32c0c70df366530e5e190c3c7ea53374ee8a059db1a19dd7d37190313c9a2a98",
+    "pngBytesSortedByLabelSha256": "725fd8c5189c8fe5a4826558536a1d883e95843fc7427aa710cc7e4fec5a58fc",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 15,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 0,
+    "fireSteps": 0,
+    "maxWeight": 0,
+    "haloSteps": 0,
+    "sparkSteps": 28,
+    "maxLag": 0,
+    "inactiveFocusBeforeSuper": 0
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "stage3d-alley",
+    "mode": "ember",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "c90cecdd10b553930ab78c6400fe033e0e475ed61d6bf8c0768f83699f64ec9d",
+    "pngBytesSortedByLabelSha256": "d60a96cb275f50b16db095506ac43957d99776ed7fe8d59f6ae4548435990962",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 5,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.95,
+    "haloSteps": 39,
+    "sparkSteps": 28,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "stage3d-alley",
+    "mode": "reduced",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "49513014b93b5c033a5c769f9624514910bdaacb99356187e1cbde4c21fa6e30",
+    "pngBytesSortedByLabelSha256": "e9dd6293ead03d2aff4ee04e6d2c883e231b9be43fd9f23228417af9ec552f9b",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 0,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.25,
+    "haloSteps": 0,
+    "sparkSteps": 0,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "stage3d-forest",
+    "mode": "control",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "ecb8479f0a693bab091f455407be2f6488a245864f77a6278d4b39d976ef14a4",
+    "pngBytesSortedByLabelSha256": "1b84624813e8b08935e90885b75335842c5967646107a0e7c610bbba48e140ff",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 15,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 0,
+    "fireSteps": 0,
+    "maxWeight": 0,
+    "haloSteps": 0,
+    "sparkSteps": 28,
+    "maxLag": 0,
+    "inactiveFocusBeforeSuper": 0
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "stage3d-forest",
+    "mode": "ember",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "3fef5b4d667652252513076eb6f90a97f2e69dd1d4e04461498ea0c145cb391f",
+    "pngBytesSortedByLabelSha256": "64535811168f0ec1d088a1f6c39758a96c1d1424f1b5421636301cc41cd2e0d4",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 5,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.95,
+    "haloSteps": 39,
+    "sparkSteps": 28,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "stage3d-forest",
+    "mode": "reduced",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "5bc331d7641611592b6472a9c79ead1ef5fa13c25d46207871f219a1190a6a6f",
+    "pngBytesSortedByLabelSha256": "da22991ed62f7e5097af12d04ee93a33f3a789dae7234374dba9772d3f2b615a",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 0,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.25,
+    "haloSteps": 0,
+    "sparkSteps": 0,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "stage3d-third-heights",
+    "mode": "control",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "3936a0c7001327a557926de9afdc3294417dff8b09645c7599af098c1c891061",
+    "pngBytesSortedByLabelSha256": "0d94b76ce5eb2a2938ae83623fe1754382ebb302542ea10fd100cab02627d6b4",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 15,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 0,
+    "fireSteps": 0,
+    "maxWeight": 0,
+    "haloSteps": 0,
+    "sparkSteps": 28,
+    "maxLag": 0,
+    "inactiveFocusBeforeSuper": 0
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "stage3d-third-heights",
+    "mode": "ember",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "3f9ac9496de69b32911bb23d9d12236bc4f777f79275e8d876a5da61f4b83779",
+    "pngBytesSortedByLabelSha256": "d4ba24f7366629f25adce0800bd0d896abf0a39ede10cbcff080dc434ab55876",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 5,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.95,
+    "haloSteps": 39,
+    "sparkSteps": 28,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  },
+  {
+    "renderer": "gl_compatibility",
+    "stage": "stage3d-third-heights",
+    "mode": "reduced",
+    "stateInputSha256": "45276968128152e66f8fcb2f8a25023c754b192d4b61d50100c76cd2abba676a",
+    "traceSha256": "3926d4ff311f22b773f7c013659fa1d8ae9846e52c1e940fbd916a598f8db3a4",
+    "pngBytesSortedByLabelSha256": "7e3f5d4f81635b6258c167102588dcb7060c160cf2f5131b29562d6c6f68abc3",
+    "frames": 563,
+    "shots": 19,
+    "hpEdges": [
+      [
+        1,
+        246,
+        28
+      ],
+      [
+        1,
+        456,
+        0
+      ],
+      [
+        2,
+        12,
+        120
+      ],
+      [
+        2,
+        84,
+        0
+      ]
+    ],
+    "p2FlashFrames": 0,
+    "ghostBirths": 17,
+    "ghostVisibleSteps": 84,
+    "fireSteps": 53,
+    "maxWeight": 0.25,
+    "haloSteps": 0,
+    "sparkSteps": 0,
+    "maxLag": 6,
+    "inactiveFocusBeforeSuper": 31
+  }
+]

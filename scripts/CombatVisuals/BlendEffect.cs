@@ -93,7 +93,7 @@ internal static class BlendEffect
         }
         """;
 
-    private static readonly Lazy<Shader> SourceOver = new(() => CreateSourceOver(false));
+    internal static readonly Lazy<Shader> SourceOver = new(() => CreateSourceOver(false));
     private static readonly Lazy<Shader> AlphaScreen = new(() => CreateSourceOver(true));
 
     private static Shader CreateSourceOver(bool screen) => new()
@@ -117,7 +117,7 @@ internal static class BlendEffect
             """
     };
 
-    private static readonly Lazy<Shader> Composite = new(() => CreateComposite(false));
+    internal static readonly Lazy<Shader> Composite = new(() => CreateComposite(false));
     private static readonly Lazy<Shader> LayerComposite = new(() => CreateComposite(true));
 
     private static Shader CreateComposite(bool layer) => new()

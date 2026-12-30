@@ -1,0 +1,888 @@
+{
+  "soak-60-stage3d-alley-high-vulkan": {
+    "stage": "stage3d-alley",
+    "window": [
+      1280,
+      720
+    ],
+    "sub": [
+      1280,
+      720
+    ],
+    "msaa": "Msaa4X",
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "method": "forward_plus",
+    "driver": "vulkan",
+    "cap": 60,
+    "vsync": "Disabled",
+    "refresh": 60.000095,
+    "finalRefresh": 60.000095,
+    "active": 1320,
+    "end": 19320,
+    "badInputs": 0,
+    "commits": 19200,
+    "p2Hp": 908,
+    "videoBytes": 390766064,
+    "before": {
+      "cpuPct": 93.9,
+      "gpuPct": 0,
+      "otherGodot": 0
+    },
+    "started": "2026-12-29T11:34:04",
+    "preRollDropped": 0,
+    "hostCpu": 71.1,
+    "hostGpu": 35.0,
+    "missingGpu": 0,
+    "maxConcurrent": 1,
+    "warnings": [],
+    "idle": {
+      "start": 120,
+      "end": 1320,
+      "wall": 19.99936,
+      "logicHz": 60.0019,
+      "engineSeconds": 19.99945,
+      "renders": 1200,
+      "fps": 60.0,
+      "p95": 17.111,
+      "p99": 17.542,
+      "worst": 38.728,
+      "worstInterval": {
+        "fromFrame": 192,
+        "toFrame": 193,
+        "deltaMs": 16.666,
+        "dropped": 0
+      },
+      "low1": 49.8,
+      "overBudget": 596,
+      "over2": 1,
+      "repeats": 0,
+      "batched": 0,
+      "maxBatch": 1,
+      "dropped": 0,
+      "interpolated": 0,
+      "airInterpolated": 0,
+      "ghosts": 0,
+      "fire": 0
+    },
+    "combat": {
+      "start": 1320,
+      "end": 19320,
+      "wall": 300.00064,
+      "logicHz": 59.9999,
+      "engineSeconds": 300.00472,
+      "renders": 17998,
+      "fps": 59.99,
+      "p95": 17.007,
+      "p99": 17.495,
+      "worst": 74.353,
+      "worstInterval": {
+        "fromFrame": 1351,
+        "toFrame": 1352,
+        "deltaMs": 16.667,
+        "dropped": 0
+      },
+      "low1": 52.25,
+      "overBudget": 8952,
+      "over2": 3,
+      "repeats": 4,
+      "batched": 4,
+      "maxBatch": 4,
+      "dropped": 0,
+      "interpolated": 0,
+      "airInterpolated": 0,
+      "ghosts": 4300,
+      "fire": 26
+    },
+    "memory": [
+      {
+        "frame": 120,
+        "managed": 53350360,
+        "workingSet": 880017408
+      },
+      {
+        "frame": 1920,
+        "managed": 41803872,
+        "workingSet": 886214656
+      },
+      {
+        "frame": 3720,
+        "managed": 42704248,
+        "workingSet": 886325248
+      },
+      {
+        "frame": 5520,
+        "managed": 45806728,
+        "workingSet": 886439936
+      },
+      {
+        "frame": 7320,
+        "managed": 35839352,
+        "workingSet": 886513664
+      },
+      {
+        "frame": 9120,
+        "managed": 38197352,
+        "workingSet": 886517760
+      },
+      {
+        "frame": 10920,
+        "managed": 41385952,
+        "workingSet": 886534144
+      },
+      {
+        "frame": 12720,
+        "managed": 43497960,
+        "workingSet": 886562816
+      },
+      {
+        "frame": 14520,
+        "managed": 46927792,
+        "workingSet": 886595584
+      },
+      {
+        "frame": 16320,
+        "managed": 36418984,
+        "workingSet": 886571008
+      },
+      {
+        "frame": 18120,
+        "managed": 39603664,
+        "workingSet": 886964224
+      }
+    ],
+    "minutes": [
+      {
+        "start": 1320,
+        "end": 4920,
+        "wall": 59.97701,
+        "logicHz": 60.023,
+        "engineSeconds": 59.98651,
+        "renders": 3596,
+        "fps": 59.96,
+        "p95": 17.109,
+        "p99": 17.767,
+        "worst": 74.353,
+        "worstInterval": {
+          "fromFrame": 1351,
+          "toFrame": 1352,
+          "deltaMs": 16.667,
+          "dropped": 0
+        },
+        "low1": 44.99,
+        "overBudget": 1798,
+        "over2": 3,
+        "repeats": 2,
+        "batched": 4,
+        "maxBatch": 4,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 860,
+        "fire": 26
+      },
+      {
+        "start": 4920,
+        "end": 8520,
+        "wall": 60.01449,
+        "logicHz": 59.9855,
+        "engineSeconds": 60.01499,
+        "renders": 3601,
+        "fps": 60.0,
+        "p95": 16.988,
+        "p99": 17.189,
+        "worst": 29.27,
+        "worstInterval": {
+          "fromFrame": 8457,
+          "toFrame": 8458,
+          "deltaMs": 18.056,
+          "dropped": 0
+        },
+        "low1": 55.34,
+        "overBudget": 1807,
+        "over2": 0,
+        "repeats": 1,
+        "batched": 0,
+        "maxBatch": 1,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 860,
+        "fire": 0
+      },
+      {
+        "start": 8520,
+        "end": 12120,
+        "wall": 59.99783,
+        "logicHz": 60.0022,
+        "engineSeconds": 59.99002,
+        "renders": 3600,
+        "fps": 60.0,
+        "p95": 16.988,
+        "p99": 17.647,
+        "worst": 20.514,
+        "worstInterval": {
+          "fromFrame": 9773,
+          "toFrame": 9774,
+          "deltaMs": 16.667,
+          "dropped": 0
+        },
+        "low1": 54.33,
+        "overBudget": 1806,
+        "over2": 0,
+        "repeats": 0,
+        "batched": 0,
+        "maxBatch": 1,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 860,
+        "fire": 0
+      },
+      {
+        "start": 12120,
+        "end": 15720,
+        "wall": 59.99714,
+        "logicHz": 60.0029,
+        "engineSeconds": 59.9983,
+        "renders": 3600,
+        "fps": 60.0,
+        "p95": 16.984,
+        "p99": 17.426,
+        "worst": 28.046,
+        "worstInterval": {
+          "fromFrame": 12680,
+          "toFrame": 12681,
+          "deltaMs": 19.698,
+          "dropped": 0
+        },
+        "low1": 54.29,
+        "overBudget": 1762,
+        "over2": 0,
+        "repeats": 0,
+        "batched": 0,
+        "maxBatch": 1,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 860,
+        "fire": 0
+      },
+      {
+        "start": 15720,
+        "end": 19320,
+        "wall": 60.01417,
+        "logicHz": 59.9858,
+        "engineSeconds": 60.0149,
+        "renders": 3601,
+        "fps": 60.0,
+        "p95": 16.964,
+        "p99": 17.398,
+        "worst": 26.401,
+        "worstInterval": {
+          "fromFrame": 17256,
+          "toFrame": 17257,
+          "deltaMs": 18.235,
+          "dropped": 0
+        },
+        "low1": 54.38,
+        "overBudget": 1779,
+        "over2": 0,
+        "repeats": 1,
+        "batched": 0,
+        "maxBatch": 1,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 860,
+        "fire": 0
+      }
+    ]
+  },
+  "soak-60-stage3d-alley-high-opengl3": {
+    "stage": "stage3d-alley",
+    "window": [
+      1280,
+      720
+    ],
+    "sub": [
+      1280,
+      720
+    ],
+    "msaa": "Msaa4X",
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "method": "gl_compatibility",
+    "driver": "opengl3",
+    "cap": 60,
+    "vsync": "Disabled",
+    "refresh": 60.000095,
+    "finalRefresh": 60.000095,
+    "active": 1320,
+    "end": 19320,
+    "badInputs": 0,
+    "commits": 19200,
+    "p2Hp": 908,
+    "videoBytes": 361163774,
+    "before": {
+      "cpuPct": 51.0,
+      "gpuPct": null,
+      "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999",
+      "otherGodot": 0
+    },
+    "started": "2026-12-29T11:39:44",
+    "preRollDropped": 0,
+    "hostCpu": 28.5,
+    "hostGpu": 30.7,
+    "missingGpu": 0,
+    "maxConcurrent": 1,
+    "warnings": [],
+    "idle": {
+      "start": 120,
+      "end": 1320,
+      "wall": 19.99934,
+      "logicHz": 60.002,
+      "engineSeconds": 20.0009,
+      "renders": 1200,
+      "fps": 60.0,
+      "p95": 16.925,
+      "p99": 17.414,
+      "worst": 34.568,
+      "worstInterval": {
+        "fromFrame": 190,
+        "toFrame": 191,
+        "deltaMs": 16.667,
+        "dropped": 0
+      },
+      "low1": 52.52,
+      "overBudget": 572,
+      "over2": 1,
+      "repeats": 0,
+      "batched": 0,
+      "maxBatch": 1,
+      "dropped": 0,
+      "interpolated": 0,
+      "airInterpolated": 0,
+      "ghosts": 0,
+      "fire": 0
+    },
+    "combat": {
+      "start": 1320,
+      "end": 19320,
+      "wall": 300.00427,
+      "logicHz": 59.9991,
+      "engineSeconds": 300.0039,
+      "renders": 18001,
+      "fps": 60.0,
+      "p95": 16.905,
+      "p99": 17.277,
+      "worst": 33.184,
+      "worstInterval": {
+        "fromFrame": 1327,
+        "toFrame": 1328,
+        "deltaMs": 16.667,
+        "dropped": 0
+      },
+      "low1": 55.7,
+      "overBudget": 8936,
+      "over2": 0,
+      "repeats": 1,
+      "batched": 0,
+      "maxBatch": 1,
+      "dropped": 0,
+      "interpolated": 0,
+      "airInterpolated": 0,
+      "ghosts": 4301,
+      "fire": 30
+    },
+    "memory": [
+      {
+        "frame": 120,
+        "managed": 55656656,
+        "workingSet": 482418688
+      },
+      {
+        "frame": 1920,
+        "managed": 44201952,
+        "workingSet": 467316736
+      },
+      {
+        "frame": 3720,
+        "managed": 45099592,
+        "workingSet": 469594112
+      },
+      {
+        "frame": 5520,
+        "managed": 48197048,
+        "workingSet": 469897216
+      },
+      {
+        "frame": 7320,
+        "managed": 38227728,
+        "workingSet": 470175744
+      },
+      {
+        "frame": 9120,
+        "managed": 40597504,
+        "workingSet": 470183936
+      },
+      {
+        "frame": 10920,
+        "managed": 43911264,
+        "workingSet": 470196224
+      },
+      {
+        "frame": 12720,
+        "managed": 45917176,
+        "workingSet": 470196224
+      },
+      {
+        "frame": 14520,
+        "managed": 48754016,
+        "workingSet": 470355968
+      },
+      {
+        "frame": 16320,
+        "managed": 38699928,
+        "workingSet": 470355968
+      },
+      {
+        "frame": 18120,
+        "managed": 42123608,
+        "workingSet": 470716416
+      }
+    ],
+    "minutes": [
+      {
+        "start": 1320,
+        "end": 4920,
+        "wall": 59.99739,
+        "logicHz": 60.0026,
+        "engineSeconds": 60.0012,
+        "renders": 3600,
+        "fps": 60.0,
+        "p95": 16.883,
+        "p99": 17.496,
+        "worst": 33.184,
+        "worstInterval": {
+          "fromFrame": 1327,
+          "toFrame": 1328,
+          "deltaMs": 16.667,
+          "dropped": 0
+        },
+        "low1": 52.66,
+        "overBudget": 1774,
+        "over2": 0,
+        "repeats": 0,
+        "batched": 0,
+        "maxBatch": 1,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 860,
+        "fire": 30
+      },
+      {
+        "start": 4920,
+        "end": 8520,
+        "wall": 59.99794,
+        "logicHz": 60.0021,
+        "engineSeconds": 59.9912,
+        "renders": 3600,
+        "fps": 60.0,
+        "p95": 16.887,
+        "p99": 17.323,
+        "worst": 26.174,
+        "worstInterval": {
+          "fromFrame": 5739,
+          "toFrame": 5740,
+          "deltaMs": 18.056,
+          "dropped": 0
+        },
+        "low1": 55.81,
+        "overBudget": 1801,
+        "over2": 0,
+        "repeats": 0,
+        "batched": 0,
+        "maxBatch": 1,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 860,
+        "fire": 0
+      },
+      {
+        "start": 8520,
+        "end": 12120,
+        "wall": 60.01391,
+        "logicHz": 59.9861,
+        "engineSeconds": 60.01494,
+        "renders": 3601,
+        "fps": 60.0,
+        "p95": 16.916,
+        "p99": 17.315,
+        "worst": 21.301,
+        "worstInterval": {
+          "fromFrame": 10382,
+          "toFrame": 10383,
+          "deltaMs": 16.667,
+          "dropped": 0
+        },
+        "low1": 56.2,
+        "overBudget": 1783,
+        "over2": 0,
+        "repeats": 1,
+        "batched": 0,
+        "maxBatch": 1,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 861,
+        "fire": 0
+      },
+      {
+        "start": 12120,
+        "end": 15720,
+        "wall": 59.99741,
+        "logicHz": 60.0026,
+        "engineSeconds": 59.99826,
+        "renders": 3600,
+        "fps": 60.0,
+        "p95": 16.928,
+        "p99": 17.208,
+        "worst": 18.439,
+        "worstInterval": {
+          "fromFrame": 14529,
+          "toFrame": 14530,
+          "deltaMs": 16.667,
+          "dropped": 0
+        },
+        "low1": 57.12,
+        "overBudget": 1785,
+        "over2": 0,
+        "repeats": 0,
+        "batched": 0,
+        "maxBatch": 1,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 860,
+        "fire": 0
+      },
+      {
+        "start": 15720,
+        "end": 19320,
+        "wall": 59.99762,
+        "logicHz": 60.0024,
+        "engineSeconds": 59.99829,
+        "renders": 3600,
+        "fps": 60.0,
+        "p95": 16.906,
+        "p99": 17.235,
+        "worst": 18.164,
+        "worstInterval": {
+          "fromFrame": 18233,
+          "toFrame": 18234,
+          "deltaMs": 16.665,
+          "dropped": 0
+        },
+        "low1": 57.07,
+        "overBudget": 1793,
+        "over2": 0,
+        "repeats": 0,
+        "batched": 0,
+        "maxBatch": 1,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 860,
+        "fire": 0
+      }
+    ]
+  },
+  "soak-60-stage3d-forest-high-opengl3": {
+    "stage": "stage3d-forest",
+    "window": [
+      1280,
+      720
+    ],
+    "sub": [
+      1280,
+      720
+    ],
+    "msaa": "Msaa4X",
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "method": "gl_compatibility",
+    "driver": "opengl3",
+    "cap": 60,
+    "vsync": "Disabled",
+    "refresh": 60.000095,
+    "finalRefresh": 60.000095,
+    "active": 720,
+    "end": 4320,
+    "badInputs": 0,
+    "commits": 4200,
+    "p2Hp": 908,
+    "videoBytes": 342265129,
+    "before": {
+      "cpuPct": 10.3,
+      "gpuPct": null,
+      "gpuError": "nvmlDeviceGetUtilizationRates: NVML error 999",
+      "otherGodot": 0
+    },
+    "started": "2026-12-29T11:45:22",
+    "preRollDropped": 0,
+    "hostCpu": 11.3,
+    "hostGpu": 23.9,
+    "missingGpu": 0,
+    "maxConcurrent": 0,
+    "warnings": [],
+    "idle": {
+      "start": 120,
+      "end": 720,
+      "wall": 9.99956,
+      "logicHz": 60.0026,
+      "engineSeconds": 9.99969,
+      "renders": 600,
+      "fps": 60.0,
+      "p95": 16.817,
+      "p99": 16.99,
+      "worst": 29.568,
+      "worstInterval": {
+        "fromFrame": 192,
+        "toFrame": 193,
+        "deltaMs": 16.667,
+        "dropped": 0
+      },
+      "low1": 51.79,
+      "overBudget": 298,
+      "over2": 0,
+      "repeats": 0,
+      "batched": 0,
+      "maxBatch": 1,
+      "dropped": 0,
+      "interpolated": 0,
+      "airInterpolated": 0,
+      "ghosts": 0,
+      "fire": 0
+    },
+    "combat": {
+      "start": 720,
+      "end": 4320,
+      "wall": 59.99761,
+      "logicHz": 60.0024,
+      "engineSeconds": 59.99813,
+      "renders": 3600,
+      "fps": 60.0,
+      "p95": 16.787,
+      "p99": 17.098,
+      "worst": 31.074,
+      "worstInterval": {
+        "fromFrame": 727,
+        "toFrame": 728,
+        "deltaMs": 16.663,
+        "dropped": 0
+      },
+      "low1": 53.66,
+      "overBudget": 1758,
+      "over2": 0,
+      "repeats": 0,
+      "batched": 0,
+      "maxBatch": 1,
+      "dropped": 0,
+      "interpolated": 0,
+      "airInterpolated": 0,
+      "ghosts": 860,
+      "fire": 30
+    },
+    "memory": [
+      {
+        "frame": 120,
+        "managed": 54912928,
+        "workingSet": 460345344
+      },
+      {
+        "frame": 1920,
+        "managed": 44080392,
+        "workingSet": 446840832
+      },
+      {
+        "frame": 3720,
+        "managed": 45830920,
+        "workingSet": 446959616
+      }
+    ],
+    "minutes": [
+      {
+        "start": 720,
+        "end": 4320,
+        "wall": 59.99761,
+        "logicHz": 60.0024,
+        "engineSeconds": 59.99813,
+        "renders": 3600,
+        "fps": 60.0,
+        "p95": 16.787,
+        "p99": 17.098,
+        "worst": 31.074,
+        "worstInterval": {
+          "fromFrame": 727,
+          "toFrame": 728,
+          "deltaMs": 16.663,
+          "dropped": 0
+        },
+        "low1": 53.66,
+        "overBudget": 1758,
+        "over2": 0,
+        "repeats": 0,
+        "batched": 0,
+        "maxBatch": 1,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 860,
+        "fire": 30
+      }
+    ]
+  },
+  "soak-60-stage3d-forest-high-vulkan": {
+    "stage": "stage3d-forest",
+    "window": [
+      1280,
+      720
+    ],
+    "sub": [
+      1280,
+      720
+    ],
+    "msaa": "Msaa4X",
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "method": "forward_plus",
+    "driver": "vulkan",
+    "cap": 60,
+    "vsync": "Disabled",
+    "refresh": 60.000095,
+    "finalRefresh": 60.000095,
+    "active": 720,
+    "end": 4320,
+    "badInputs": 0,
+    "commits": 4200,
+    "p2Hp": 908,
+    "videoBytes": 402760848,
+    "before": {
+      "cpuPct": 7.1,
+      "gpuPct": 23,
+      "otherGodot": 0
+    },
+    "started": "2026-12-29T11:46:48",
+    "preRollDropped": 0,
+    "hostCpu": 9.1,
+    "hostGpu": 29.9,
+    "missingGpu": 0,
+    "maxConcurrent": 0,
+    "warnings": [],
+    "idle": {
+      "start": 120,
+      "end": 720,
+      "wall": 9.99956,
+      "logicHz": 60.0026,
+      "engineSeconds": 10.0002,
+      "renders": 600,
+      "fps": 60.0,
+      "p95": 16.77,
+      "p99": 16.936,
+      "worst": 26.516,
+      "worstInterval": {
+        "fromFrame": 192,
+        "toFrame": 193,
+        "deltaMs": 16.667,
+        "dropped": 0
+      },
+      "low1": 52.18,
+      "overBudget": 291,
+      "over2": 0,
+      "repeats": 0,
+      "batched": 0,
+      "maxBatch": 1,
+      "dropped": 0,
+      "interpolated": 0,
+      "airInterpolated": 0,
+      "ghosts": 0,
+      "fire": 0
+    },
+    "combat": {
+      "start": 720,
+      "end": 4320,
+      "wall": 59.99764,
+      "logicHz": 60.0024,
+      "engineSeconds": 59.99744,
+      "renders": 3600,
+      "fps": 60.0,
+      "p95": 16.803,
+      "p99": 16.97,
+      "worst": 43.558,
+      "worstInterval": {
+        "fromFrame": 751,
+        "toFrame": 752,
+        "deltaMs": 16.667,
+        "dropped": 0
+      },
+      "low1": 51.77,
+      "overBudget": 1796,
+      "over2": 1,
+      "repeats": 1,
+      "batched": 1,
+      "maxBatch": 2,
+      "dropped": 0,
+      "interpolated": 0,
+      "airInterpolated": 0,
+      "ghosts": 860,
+      "fire": 30
+    },
+    "memory": [
+      {
+        "frame": 120,
+        "managed": 54930800,
+        "workingSet": 878989312
+      },
+      {
+        "frame": 1920,
+        "managed": 44076432,
+        "workingSet": 882532352
+      },
+      {
+        "frame": 3720,
+        "managed": 45831152,
+        "workingSet": 882962432
+      }
+    ],
+    "minutes": [
+      {
+        "start": 720,
+        "end": 4320,
+        "wall": 59.99764,
+        "logicHz": 60.0024,
+        "engineSeconds": 59.99744,
+        "renders": 3600,
+        "fps": 60.0,
+        "p95": 16.803,
+        "p99": 16.97,
+        "worst": 43.558,
+        "worstInterval": {
+          "fromFrame": 751,
+          "toFrame": 752,
+          "deltaMs": 16.667,
+          "dropped": 0
+        },
+        "low1": 51.77,
+        "overBudget": 1796,
+        "over2": 1,
+        "repeats": 1,
+        "batched": 1,
+        "maxBatch": 2,
+        "dropped": 0,
+        "interpolated": 0,
+        "airInterpolated": 0,
+        "ghosts": 860,
+        "fire": 30
+      }
+    ]
+  }
+}

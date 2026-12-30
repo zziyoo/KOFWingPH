@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "weightsSha256": "B14094DE4A4C3885ABC47BD0D1C96C848F3D6A9A232981BF557B54FF37F8FF42",
+  "syntheticSha256": "2f6d5e28fa7ef1d9bbae95de7fa060db6c3d1c7463503f045866f315dd571e63",
+  "scenarios": 17,
+  "frames": 924,
+  "delays": [
+    {
+      "id": "Boost",
+      "replayed": 8,
+      "duplicates": 8,
+      "evaluationSha256": "B63B51F7D65A7BDD2C70852C9442ED3CD79E648AC9C8D6C8D6DC73EB13A1D3A4"
+    },
+    {
+      "id": "Mirror",
+      "replayed": 8,
+      "duplicates": 8,
+      "evaluationSha256": "DACC6EAFA9895ED98D5C763031BDED8C28A66D4A71CAE90D14C0128603C51304"
+    },
+    {
+      "id": "Trade",
+      "replayed": 8,
+      "duplicates": 8,
+      "evaluationSha256": "23D142B5EBA6D96B7702B7F763FEAD00F8DD621A239148937703B7D995F53E70"
+    },
+    {
+      "id": "DoubleKO",
+      "replayed": 2,
+      "duplicates": 2,
+      "evaluationSha256": "4EF4428B738E026889FDC5D6DA226B0603C6AC23AC67DC15495E64EEB5966CA7"
+    },
+    {
+      "id": "GuardJab",
+      "replayed": 36,
+      "duplicates": 8,
+      "evaluationSha256": "98651463F04C79965337017380EC816BC18DF872B45BE5790F6927AF6DBBA2DF"
+    }
+  ],
+  "history": {
+    "Kai-Kai": {
+      "seed": 42,
+      "frames": 1576,
+      "sha256": "C64883D466969EEC1EC416FDE5FBD30C57B8157474C0EEA304B5551E8006474E",
+      "evidence": "BDCA8B2E27756B162F3ADBA4124B51C6E463601C004CB166857B8BB90D5561BA",
+      "evaluation": "CDA8728C23BA8D7E329A76C48D92757032F78FF1C700693241452A8D4A8DE118",
+      "scores": [
+        -1490,
+        1490
+      ]
+    },
+    "Kai-Rei": {
+      "seed": 7,
+      "frames": 1543,
+      "sha256": "BBD5919DE87E2BEF36DF57F0BB39AAF9D6A521985ACED0478370EFC2864803C8",
+      "evidence": "22EB2B0C961B4792A2C15EE082C95AAC2E1DF28E35631F1EDE55F02883988733",
+      "evaluation": "EC05420B0CF6C1506F6D1F4E069CD043C01796368F83808E34FD592D548878FD",
+      "scores": [
+        -1920,
+        1920
+      ]
+    },
+    "Rei-Kai": {
+      "seed": 7,
+      "frames": 2872,
+      "sha256": "8EBB290EF03CCAAE2A565F4A593FD03FE21554A8F30FE8484FDD82586C52F650",
+      "evidence": "A534BEFE5FE9276229D2D633FB4F39874377FF13DD21294C5606DAB4F78C342A",
+      "evaluation": "9119FC967091AA2259826A6021DB9C55DF52FE4BC3180988F3C1B5BEDFB66A13",
+      "scores": [
+        60,
+        -60
+      ]
+    },
+    "Rei-Rei": {
+      "seed": 42,
+      "frames": 1499,
+      "sha256": "7425851981A42BA31333A140593410FE3E9E16B5DEDE567D3C1A27D88E082E8E",
+      "evidence": "CFEAB1FDA565DE7C26D0619C9E56D2C3541A8A9FC7462EA0C5DD1F9CE6C4A9DF",
+      "evaluation": "05E2FECC90AD8A897EF3BAEEBDB6A1ABA7BEFE1C34A4B6658C61EC23A0C2A615",
+      "scores": [
+        -1610,
+        1610
+      ]
+    }
+  },
+  "rejected": {
+    "resealed": 5,
+    "configs": 5,
+    "paths": 2
+  }
+}

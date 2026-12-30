@@ -387,9 +387,12 @@ public sealed partial class RollbackContactTests(ITestOutputHelper output)
             if ((inspect == null && tick == 82) || tick == terminal + 15)
                 Assert.All(links, link =>
                 {
-                    int reliable = tick == 82 ? 56 : reliableBeforeSeal ?? terminal - 16;
+                    bool atEnd = tick == terminal + 15;
+                    int reliable = atEnd ? reliableBeforeSeal ?? terminal - 16 : 56;
                     Assert.Equal(reliable, link.ReliableHashFrame);
-                    Assert.Equal(reliable + 16, link.VerifiedHashFrame); // exactly one recovery batch
+                    // A live gap still needs a full batch. A confirmed end
+                    // can recover its short suffix while originals are held.
+                    Assert.Equal(atEnd ? terminal : reliable + 16, link.VerifiedHashFrame);
                 });
 
             for (int seat = 0; seat < 2; seat++)

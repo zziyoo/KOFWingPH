@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NewKOF · 舞台与战斗画面对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101319;color:#e9ecf4;font:16px/1.6 system-ui,sans-serif}
+main{width:min(95%,1680px);margin:2rem auto}h1{font-size:clamp(22px,3vw,32px);margin:.2em 0}
+small{letter-spacing:.13em;font-weight:bold;color:#8ad9cf}p,label{color:#acb8c9;font-size:14px}
+nav,.bar{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:1em 0}
+select,button{font:inherit;background:#212a36;color:white;border:1px solid #465464;border-radius:6px;padding:8px}
+select{display:block;margin-top:3px;max-width:100%}button{cursor:pointer;font-size:14px}
+.bar{justify-content:space-between;gap:6px}a{color:#8ad9cf;text-decoration:none}a:last-child{color:#ffcc82}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative}
+img{width:100%;display:block;aspect-ratio:16/9;min-width:0;background:#252c36}#pair.split{display:block;--cut:50%}
+.split img:last-child{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut))}
+.split:after{content:'';position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:white}
+input{width:100%;accent-color:#8ad9cf;margin:1rem 0 0}#error{color:#ffcc82}
+@media(max-width:760px){#pair{grid-template-columns:1fr}nav{gap:8px}.bar{font-size:13px}}
+</style>
+<main>
+<small>NEWKOF　 /　 TASK 04　 /　 1280 × 720</small>
+<h1>舞台与战斗画面对照</h1>
+<nav>
+<label>地图<select id="stage">
+<option value="stage3d-alley">雨夜暗巷</option><option value="stage3d-forest">翠径石坪</option>
+<option value="stage3d-third-heights">Third Heights</option><option value="wing-twin-dragon-tower">双龙之塔 · 2D</option>
+</select></label>
+<label>画面来源<select id="group">
+<option value="matrix">完整实战 · 高画质</option><option value="low">完整实战 · 低画质</option>
+<option value="ember">暖橙 · 双端</option><option value="reduced">减闪 · 双端</option>
+<option value="forward_plus">特效开关 · Vulkan</option><option value="gl_compatibility">特效开关 · OpenGL</option>
+</select></label>
+<label>逻辑帧<select id="shot"></select></label>
+<label id="control">左图<select id="base"><option value="control">对照组</option><option value="reduced">减闪组</option></select></label>
+<button id="toggle">并排显示</button>
+</nav>
+<div class="bar"><a target="_blank" rel="noopener" id="left"></a><a target="_blank" rel="noopener" id="right"></a></div>
+<div class="split" id="pair"><img alt="左图"><img alt="右图"></div>
+<input type="range" min="0" max="100" value="50" id="splitter" aria-label="分隔位置">
+<p id="error" hidden>原图加载失败。请将本页放在包含 matrix、low、lighting 和 fx/final 的采集目录中。</p>
+<p id="note"></p>
+<p>拖动滑块对齐局部，点击图名打开原尺寸 PNG。页面只读取同目录下的本机验收图。</p>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const stages={center:'中央 F32',apex:'跳跃 F99','hyper-hop':'小影跳 F199',spread:'最大间距 F291',
+  'left-wall':'左墙 F383','right-wall':'右墙 F595','super-pause':'超停 F796',
+  'projectile-damage':'命中 F839','ko-1':'KO F1592','next-round':'第二局 F15','ko-2':'第二局 KO F887'}
+const effects={ordinary:'普通跳 F37',hop:'小影跳 F101',superjump:'大影跳 F161',landed:'落地 F213',
+  wave:'能量波 F245',hit1_0:'首次命中 F246',hit1_2:'燃烧 F248',hit1_7:'燃烧 F253',
+  hit1_18:'衰减 F264',hit1_25:'恢复 F271',hit1_45:'恢复 F291',hit2_0:'KO 命中 F456',
+  hit2_7:'慢放 F463',hit2_18:'慢放 F474',next:'第二局 F18',spark5:'第二局闪光 F47',spark13:'第二局闪光 F55'}
+const apis=['forward_plus','gl_compatibility'],names=['Vulkan Forward+','OpenGL Compatibility']
+function update(){
+ const stage=el('stage').value,mode=el('group'),two=stage.startsWith('wing')
+ mode.options[1].disabled=two
+ if(two && mode.value==='low')mode.value='matrix'
+ const group=mode.value,full=['matrix','low'].includes(group),single=apis.includes(group)
+ el('control').hidden=!single
+ const shot=el('shot'),prev=shot.value,labels=full?stages:effects
+ shot.replaceChildren(...Object.entries(labels).map(([key,name])=>new Option(name,key)))
+ shot.value=prev in labels ? prev : full?'apex':'hit1_7'
+ const synced=full && ['stage3d-alley','stage3d-forest'].includes(stage) &&
+  ['center','apex','left-wall','right-wall'].includes(shot.value)
+ el('note').textContent=full?(synced?'同帧光照对照。两端使用相同逻辑时钟驱动雨纹。':
+   '两局实战。雨巷水纹使用渲染时钟，可能与另一端相位不同。'):
+   '独立的 120 HP 双席对局。对照组隐藏残影且关闭暖橙配置。减闪组保留暖橙配置并启用减闪。'
+ el('error').hidden=true
+ document.querySelectorAll('img').forEach((img,i)=>{
+   const api=single?group:apis[i],pass=single?(i?'ember':el('base').value):group
+   const folder=full?(synced?'lighting/'+api+'/'+(group==='matrix'?'high':'low')+'/'+stage:
+       group+'/'+api+'/'+stage):'fx/final/'+api+'/'+stage+'/'+pass
+   const a=el(i?'right':'left')
+   a.textContent=names[apis.indexOf(api)]+(full?'':' · '+({ember:'暖橙',reduced:'减闪',control:'对照'})[pass])
+   img.onerror=()=>el('error').hidden=false
+   img.src=a.href=folder+'/'+shot.value+'.png'
+ })
+}
+document.querySelectorAll('select').forEach(n=>n.onchange=update)
+el('toggle').onclick=()=>{
+ const split=el('pair').classList.toggle('split')
+ el('splitter').hidden=!split
+ el('toggle').textContent=split?'并排显示':'滑动对照'
+}
+el('splitter').oninput=e=>el('pair').style.setProperty('--cut',e.target.value+'%')
+update()
+</script>
+</html>

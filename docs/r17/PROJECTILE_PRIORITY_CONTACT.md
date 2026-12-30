@@ -1,5 +1,7 @@
 # 单击优先点、场上数量和本体接触组
 
+本文数据对应 `e94c8ed`。接入首招预热、局部模糊后的训练重试、火花和逐帧图像对照见[训练与渲染联测](../../tools/ContactRender/README.md)。
+
 ## 结论
 
 同一角色可以先发出显式启用优先点的单击波，再发动分段本体攻击。波碰撞会扣优先点，对人实际命中才会锁住 `HitOnly` 组，防御只消耗本体当前段。反射改变当前归属，原定义、点数余额和剩余寿命继续沿用。计数读取帧初的归属以及同拍已执行的发射槽。
@@ -65,14 +67,15 @@ dotnet build NewKOF.csproj -c Debug -p:CustomAfterMicrosoftCommonTargets="$PWD/t
 dotnet test tests/BattleCore.Tests -c Release --logger 'trx;LogFileName=core.trx'
 ```
 
-其余命令见[优先点专项](PROJECTILE_SOURCE_PRIORITY.md#云端验证)和[上一轮训练、历史回放及双检查点](../CONTACT_PROJECTILE_INTEGRATION.md#复跑)。在当前联合提交上可用以下命令核对纯合并树与差异。负向对照只在临时副本替换帧表，保留全部新门禁，预期出现 6 条 `Active` 与 `Startup` 的差异。
+其余命令见[优先点专项](PROJECTILE_SOURCE_PRIORITY.md#云端验证)和[上一轮训练、历史回放及双检查点](../CONTACT_PROJECTILE_INTEGRATION.md#复跑)。可用以下命令核对纯合并树与差异。负向对照只在临时副本替换帧表，保留全部新门禁，预期出现 6 条 `Active` 与 `Startup` 的差异。
 
 ```sh
-merged=$(git merge-tree --write-tree HEAD^1 HEAD^2)
-git diff --name-only "$merged" HEAD
-git diff --exit-code "$merged" HEAD -- core data scenes tools/MugenImporter/mugen_importer
+candidate=e94c8ed0c61b7f5d1c333a8c74b4c7f12e586b9d
+merged=$(git merge-tree --write-tree "$candidate^1" "$candidate^2")
+git diff --name-only "$merged" "$candidate"
+git diff --exit-code "$merged" "$candidate" -- core data scenes tools/MugenImporter/mugen_importer
 control=$(mktemp -d)
-git archive HEAD | tar -x -C "$control"
+git archive "$candidate" | tar -x -C "$control"
 git show "$merged:scripts/Game/TrainingMeterHistory.cs" > "$control/scripts/Game/TrainingMeterHistory.cs"
 dotnet test "$control/tests/BattleCore.Tests" -c Release --filter FullyQualifiedName~ContactProjectileIntegrationTests
 ```

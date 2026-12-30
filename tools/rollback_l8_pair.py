@@ -78,6 +78,8 @@ def run(args):
                 cmd.insert(cmd.index('--'), 'res://tools/ContactGroup/RollbackSoundProbe.tscn')
             if index == 1:
                 cmd.append('--net-witness')
+            if getattr(args, 'cold', False):
+                cmd.append('--net-cold')
             with (folder / f'{role}.txt').open('wb') as log:
                 peers.append(subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT))
             if index == 0:
@@ -116,6 +118,7 @@ if __name__ == '__main__':
     p.add_argument('--to', choices=('1', '2', 'both'), default='2')
     p.add_argument('--virtual-display', action='store_true')
     p.add_argument('--sound-probe', action='store_true', help='Check confirmed hit, guard and KO sound order')
+    p.add_argument('--cold', action='store_true', help='Skip the existing demo warm-up on both peers')
     p.add_argument('--drop-copies', action='store_true')
     p.add_argument('--frame', type=int, default=2)
     p.add_argument('--port', type=int, default=27863)

@@ -1,0 +1,266 @@
+{
+  "cycle": {
+    "on": {
+      "stage": "interactive-training",
+      "mode": "Training",
+      "lastLogic": 264,
+      "firstMove": [
+        "p1=TerryStrongRisingTackle p2=TerryStrongRisingTackleMode2 ticks=48 hp=908 workerMs=215.895 workerBytes=1039136"
+      ],
+      "entries": 7,
+      "nodes": [
+        240,
+        243
+      ],
+      "staticMiB": [
+        109.16,
+        106.24,
+        106.24,
+        108.68,
+        108.87,
+        109.03,
+        106.3,
+        108.79,
+        108.89,
+        108.89,
+        108.89,
+        108.89,
+        108.9,
+        108.9,
+        106.28,
+        106.28,
+        106.28
+      ],
+      "errors": []
+    },
+    "off": {
+      "stage": "interactive-training",
+      "mode": "Training",
+      "lastLogic": 264,
+      "firstMove": [],
+      "entries": 7,
+      "nodes": [
+        240,
+        244
+      ],
+      "staticMiB": [
+        109.16,
+        106.24,
+        106.24,
+        108.68,
+        108.92,
+        109.01,
+        108.77,
+        108.76,
+        108.95,
+        108.89,
+        108.89,
+        108.89,
+        108.9,
+        106.29,
+        106.3,
+        106.3,
+        106.28
+      ],
+      "errors": []
+    },
+    "sameRows": 81
+  },
+  "team": {
+    "on": {
+      "stage": "wing-twin-dragon-tower",
+      "mode": "Team",
+      "lastLogic": 679,
+      "firstMove": [
+        "p1=TerryStrongRisingTackle p2=TerryStrongRisingTackleMode2 ticks=48 hp=908 workerMs=234.500 workerBytes=1039136"
+      ],
+      "entries": 1,
+      "nodes": [
+        121,
+        123
+      ],
+      "staticMiB": [
+        106.79,
+        106.79,
+        106.92,
+        103.89,
+        103.89,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.86,
+        103.86,
+        103.86,
+        103.86,
+        103.86,
+        103.86,
+        103.86,
+        103.86,
+        103.86
+      ],
+      "errors": []
+    },
+    "off": {
+      "stage": "wing-twin-dragon-tower",
+      "mode": "Team",
+      "lastLogic": 679,
+      "firstMove": [],
+      "entries": 1,
+      "nodes": [
+        121,
+        123
+      ],
+      "staticMiB": [
+        106.77,
+        106.77,
+        106.9,
+        106.9,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.88,
+        103.86,
+        103.86,
+        103.86,
+        103.86,
+        103.86,
+        103.86,
+        103.86,
+        103.86,
+        103.86,
+        103.86
+      ],
+      "errors": []
+    },
+    "sameRows": 33
+  },
+  "rb2": {
+    "on": {
+      "stage": "stage3d-forest",
+      "mode": "Duel",
+      "lastLogic": 391,
+      "firstMove": [
+        "p1=TerryStrongRisingTackleMode1 p2=TerryStrongRisingTackleMode2 ticks=48 hp=916 workerMs=96.377 workerBytes=1013912"
+      ],
+      "entries": 1,
+      "nodes": [
+        109,
+        110
+      ],
+      "staticMiB": [
+        160.12,
+        160.12,
+        158.02,
+        158.02,
+        158.02,
+        158.02,
+        158.0,
+        158.0,
+        158.0,
+        158.0,
+        158.0,
+        158.0,
+        158.0
+      ],
+      "errors": []
+    },
+    "off": {
+      "stage": "stage3d-forest",
+      "mode": "Duel",
+      "lastLogic": 391,
+      "firstMove": [],
+      "entries": 1,
+      "nodes": [
+        109,
+        110
+      ],
+      "staticMiB": [
+        160.13,
+        160.13,
+        158.02,
+        158.02,
+        158.02,
+        158.02,
+        158.02,
+        158.02,
+        158.0,
+        158.0,
+        158.0,
+        158.0,
+        158.0
+      ],
+      "errors": []
+    },
+    "sameRows": 33
+  },
+  "cpu": {
+    "on": {
+      "stage": "stage3d-alley",
+      "mode": "Cpu",
+      "lastLogic": 373,
+      "firstMove": [
+        "p1=TerryStrongRisingTackle p2=TerryStrongRisingTackleMode2 ticks=48 hp=908 workerMs=151.176 workerBytes=1039136"
+      ],
+      "entries": 1,
+      "nodes": [
+        111,
+        114
+      ],
+      "staticMiB": [
+        164.29,
+        164.29,
+        162.7,
+        162.72,
+        162.72,
+        162.72,
+        162.74,
+        162.73,
+        162.72,
+        162.74,
+        162.72,
+        162.73,
+        162.72
+      ],
+      "errors": []
+    },
+    "off": {
+      "stage": "stage3d-alley",
+      "mode": "Cpu",
+      "lastLogic": 373,
+      "firstMove": [],
+      "entries": 1,
+      "nodes": [
+        110,
+        114
+      ],
+      "staticMiB": [
+        164.28,
+        164.28,
+        164.27,
+        162.72,
+        162.72,
+        162.72,
+        162.74,
+        162.73,
+        162.73,
+        162.72,
+        162.72,
+        162.73,
+        162.72
+      ],
+      "errors": []
+    },
+    "sameRows": 33
+  }
+}
