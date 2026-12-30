@@ -27,6 +27,11 @@ internal sealed partial class ProjectileVisualLayer : Node2D
         if (!maxFrozen) _effectTick++;
         _clock.Observe(frame.StateAfter);
         _removals.Observe(frame, maxFrozen);
+        // A render can drain multiple commits during replay. Audit the committed
+        // pictures here, separately from atlas samples in ApplyRemovals.
+        if (_projectileBoxAudit)
+            foreach (var pose in _removals.Poses)
+                GD.Print($"[ProjectileRemovalStep] scope={frame.Scope} logic={frame.LogicFrame} {Describe(pose)}");
         var clashes = frame.EventAnchors.SelectMany(a => new[] {a.ProjectileId, a.OtherProjectileId})
             .Where(id => id is not null).ToHashSet();
         foreach (var entity in frame.StateBefore.Projectiles)
@@ -147,11 +152,14 @@ internal sealed partial class ProjectileVisualLayer : Node2D
                     picture.Sprite.VisibleWorldRect.HasValue;
             }
             if (_projectileBoxAudit)
-                GD.Print($"[ProjectileRemovalAudit] state={frame} id={cue.ProjectileId} owner={cue.DefinitionOwner} " +
-                    $"reason={cue.Reason} action={pose.Animation.Action} age={pose.Age} left={cue.Left} " +
-                    $"x={cue.X.RawValue} y={cue.Y.RawValue} sprite={visible}");
+                GD.Print($"[ProjectileRemovalAudit] state={frame} {Describe(pose)} sprite={visible}");
         }
     }
+
+    private static string Describe(ProjectileRemovalPose pose) =>
+        $"id={pose.Cue.ProjectileId} owner={pose.Cue.DefinitionOwner} reason={pose.Cue.Reason} " +
+        $"action={pose.Animation.Action} age={pose.Age} left={pose.Cue.Left} " +
+        $"x={pose.Cue.X.RawValue} y={pose.Cue.Y.RawValue}";
 
     private void RemovePicture((int Id, string Clip) key)
     {

@@ -17,7 +17,7 @@ namespace NewKOF.BattleCore.Tests;
 
 public sealed class ProjectileRemovalTests
 {
-    private static async Task<string> Compile(int ttl = 90, bool high = false, int points = 2, int duration = 3,
+    internal static async Task<string> Compile(int ttl = 90, bool high = false, int points = 2, int duration = 3,
         string endings = "projhitanim=301\nprojremanim=302\nprojcancelanim=303\nguard.dist=0,0")
     {
         string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));

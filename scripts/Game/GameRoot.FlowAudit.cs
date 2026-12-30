@@ -9,7 +9,7 @@ public sealed partial class GameRoot
     internal void PrintFlowAudit(int render)
     {
         bool tableAudit = _trainingMoveList && OS.GetCmdlineUserArgs().Contains("--ui-move-list-audit");
-        bool menuAudit = (_screen is Screen.MainMenu or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus)
+        bool menuAudit = (_screen is Screen.MainMenu or Screen.MatchReplays or Screen.Results or Screen.StageSelect or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus)
             && OS.GetCmdlineUserArgs().Contains("--ui-menu-audit");
         bool trainingLayout = _mode == MatchMode.Training && OS.GetCmdlineUserArgs().Contains("--ui-training-layout-audit");
         bool trainingAudit = trainingLayout && _trainingMenu;
@@ -49,6 +49,12 @@ public sealed partial class GameRoot
         GD.Print("[FlowAudit] " + JsonSerializer.Serialize(new
         {
             render, screen = _screen.ToString(), mode = _mode.ToString(),
+            matchArmed = _matchArmed, matchSaved = _matchSaved, matchFiles = _matchFiles.Length, matchIndex = _matchIndex,
+            matchPlayback = _battle?.IsMatchPlayback == true, matchChecking = _battle?.CheckingMatch == true,
+            matchSpeed = _battle?.PlaybackSpeed ?? 1, matchError = _matchError != null || _battle?.LocalMatchError == true,
+            matchPaused = _battle is { IsMatchPlayback: true, ManagedPaused: true },
+            matchEnded = _battle is { IsMatchPlayback: true, CheckingMatch: false } &&
+                duel?.Phase == BattleCore.Match.MatchPhase.MatchFinished,
             mainIndex = _mainIndex, mainId = _screen == Screen.MainMenu ? MainItems()[_mainIndex].Id : null,
             stage = Stage.StageId, p1 = P1Entry.FighterId, p2 = P2Entry.FighterId,
             team1 = _p1Team.Select(i => Selectable[i].FighterId).ToArray(),

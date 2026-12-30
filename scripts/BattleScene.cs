@@ -142,6 +142,7 @@ public partial class BattleScene : Node2D
             var samples = _openingInput.History.Select(s => new FrameInput(s.Frame, s.Player1,
                 automaticP2 ? InputBits.None : s.Player2)).ToArray();
             session.PrimeOpeningInputs(samples, buffer);
+            CaptureOpening(samples);
             // AI has not made any combat decision during the intro. Construct its initial
             // transaction at the committed opening frame, with the original seed and scope.
             if (_aiSource is not null && _activeRoster is { } roster)
@@ -370,7 +371,7 @@ public partial class BattleScene : Node2D
                 p2 ?? _catalog.Entries[^1].FighterId),
             initialStateFactory: CreateDuelInitialState,
             maxStepsPerAdvance: CatchUpSteps,
-            framePresented: _frameBuffer.Enqueue,
+            framePresented: ObserveDuelFrame,
             stageFactory: stageFactory,
             trainingRules: trainingRules,
             roundEndOutro: !UsesResearchReplayArgs() ||
@@ -404,7 +405,8 @@ public partial class BattleScene : Node2D
             roundEndOutro: !UsesResearchReplayArgs());
     }
 
-    private int? PlayerActionBufferOverride => _managed && !HasArg("--frozen-default-bindings")
+    private int? PlayerActionBufferOverride => _playback is not null ? _playback.Header.ActionBuffer :
+        _managed && !HasArg("--frozen-default-bindings")
         ? GameSettings.Current.ActionBufferFrames : null;
 
     private bool UsePlayerRecoveryRules => _managed && (!UsesResearchReplayArgs() || HasArg("--player-recovery-rules"));
@@ -416,6 +418,11 @@ public partial class BattleScene : Node2D
 
     private FightRoster BuildBattleRoster(FighterDefinition p1, FighterDefinition p2)
     {
+        // Never infer a rules revision from default key bindings alone. UI smoke
+        // tests and ordinary managed matches also use those key bindings.
+        if (!_managed && CaptureInputOnly && HasArg("--frozen-default-bindings") &&
+            HasArg("--frozen-stage26-inputs") && !HasArg("--netplay") && !HasArg("--player-recovery-rules"))
+            return FightRoster.ForFrozenReplay(p1, p2);
         bool recoveryRules = UsePlayerRecoveryRules;
         return new FightRoster(p1, p2, PlayerActionBufferOverride, usePlayerRecoveryRules: recoveryRules,
             p1AirTechAnimationFrames: recoveryRules ? AirTechFrames(p1.FighterId) : null,
@@ -519,6 +526,8 @@ public partial class BattleScene : Node2D
         if (ArgValue("--damage-seed") is { } seedText &&
             !uint.TryParse(seedText, NumberStyles.None, CultureInfo.InvariantCulture, out seed))
             throw new ArgumentException("--damage-seed 需要无符号 32 位整数。");
+        seed = _playback?.Header.DamageSeed ?? seed;
+        _duelSeed = seed;
         for (int i = 0; i < fighters.Length; i++)
             if (roster.Fighter(i).DamageRules is not null)
                 fighters[i] = fighters[i] with { DamageScript = DamageScriptState.FromSeed(seed, i) };
@@ -565,8 +574,11 @@ public partial class BattleScene : Node2D
         return Math.Min(health, cap);
     }
 
+    // Godot's process arguments are immutable. Reading them through the native bridge
+    // for each audit flag used to allocate the full argument array many times per step.
+    private static string[]? _launchArgs;
     private static bool HasArg(string name) =>
-        OS.GetCmdlineUserArgs().Any(a => a.Equals(name, StringComparison.Ordinal));
+        Array.IndexOf(_launchArgs ??= OS.GetCmdlineUserArgs(), name) >= 0;
 
     private static string? ArgValue(string name) => OS.GetCmdlineUserArgs()
         .FirstOrDefault(arg => arg.StartsWith(name + "=", StringComparison.Ordinal))?[(name.Length + 1)..];
@@ -1007,6 +1019,13 @@ public partial class BattleScene : Node2D
     {
         if (!_managed)
             return;
+        if (IsMatchPlayback) return;
+        // Restart discards the unfinished take, including its opening inputs.
+        if (_recordHeader is not null)
+        {
+            _timeline = new(_recordHeader);
+            LocalMatchError = false;
+        }
         _paused = false;
         _carryPowerP1 = _carryPowerP2 = 0;
         _feedback.Reset();
@@ -1228,6 +1247,7 @@ public partial class BattleScene : Node2D
 
     private void HandleInput(InputEvent @event)
     {
+        if (IsMatchPlayback) return;
         if (_inputLocked)
         {
             if (_inputMap.TrackingMenuInput || _openingInput is not null && !_openingInputSuspended)
@@ -1668,6 +1688,12 @@ public partial class BattleScene : Node2D
 
     public override void _Process(double delta)
     {
+        if (IsMatchPlayback && LocalMatchError) return;
+        if (CheckingMatch)
+        {
+            CheckReplayBatch();
+            return;
+        }
         if (_openingInput is not null && !_openingInputSuspended)
         {
             _openingInputTime += delta;
@@ -1691,7 +1717,8 @@ public partial class BattleScene : Node2D
         AdvanceAiBoutIfRequested();
         long perfAdvance = PerfProbe.Begin();
         int steps;
-        if (FramePaused)
+        if (IsMatchPlayback) steps = AdvancePlayback(ref delta);
+        else if (FramePaused)
         {
             steps = 0;
             if (!_paused && _trainingSteps > 0)
@@ -1710,7 +1737,7 @@ public partial class BattleScene : Node2D
                 : _match.Advance(delta, _tracedSource);
         }
         if (_afterimageLayer != null)
-            _afterimageLayer.StepSeconds = _paused ? 0 : FramePaused ? delta : null;
+            _afterimageLayer.StepSeconds = IsMatchPlayback ? delta : _paused ? 0 : FramePaused ? delta : null;
         PerfProbe.EndIfSlow("scene-advance", perfAdvance, 6.0, $"steps={steps}");
 
         // 逐逻辑帧消费（D127/D128）：先按时间顺序推进两个动画时钟并生成命中特效，
@@ -1761,11 +1788,11 @@ public partial class BattleScene : Node2D
         if (_managed)
         {
             bool maxPaused = MaxActivationScreenFrozen(CurrentBattleState);
-            bool frozen = FramePaused && steps == 0;
+            bool frozen = (FramePaused || IsMatchPlayback && _paused) && steps == 0;
             if (!maxPaused && !frozen)
                 UpdateManagedCamera(delta, snap: false, travel: SampleManagedGroundTravel());
             _stageVisual?.HoldFrame(frozen || _paused && _inputMap.TrackingMenuInput);
-            _stageVisual?.Advance(delta, _paused || maxPaused || frozen);
+            _stageVisual?.Advance(delta, _paused && !IsMatchPlayback || maxPaused || frozen);
             if (_trainingMode && !_paused) TrainingPresented?.Invoke();
         }
 

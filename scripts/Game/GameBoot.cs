@@ -13,6 +13,11 @@ public sealed partial class GameBoot : Node
     private void Open()
     {
         string[] args = OS.GetCmdlineUserArgs();
+        if (args.Contains("--netplay"))
+        {
+            GetTree().ChangeSceneToFile("res://scenes/FriendRoom.tscn");
+            return;
+        }
         bool ui = args.Any(arg => arg.StartsWith("--ui-", StringComparison.Ordinal));
         string target = !ui && WantsLegacyBattle(args)
             ? "res://scenes/Battle.tscn"
