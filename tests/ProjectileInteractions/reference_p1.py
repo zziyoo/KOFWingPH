@@ -24,7 +24,7 @@ def check(ok, message):
         raise ValueError(message)
 
 
-def build(args, *, removal=False, owner_counts=False, payment=False):
+def build(args, *, removal=False, owner_counts=False, payment=False, multi=False):
     ref, work, root, cache = args.public_native, args.work, args.sysroot, args.cache
     for file, digest in HELPERS.items():
         check(sha256((ref / file).read_bytes()).hexdigest() == digest, 'Unexpected helper ' + file)
@@ -41,7 +41,8 @@ def build(args, *, removal=False, owner_counts=False, payment=False):
     # Reuse the pinned empty screen, round setup and native action clock only.
     helper = (ref / 'probe_test.go.in').read_text(encoding='utf8')
     setup = helper[helper.index('func setupActionScreen'):helper.index('func probeSetting')]
-    label = 'payment' if payment else 'owner_counts' if owner_counts else 'removal' if removal else 'p1'
+    label = ('multicontact' if multi else 'payment' if payment else 'owner_counts' if owner_counts
+             else 'removal' if removal else 'p1')
     probe = (HERE / f'{label}_test.go.in').read_bytes() + b'\n' + setup.encode()
     name = f'src/public_{label}_test.go'
     with (source / name).open('xb') as f:
@@ -76,7 +77,7 @@ def build(args, *, removal=False, owner_counts=False, payment=False):
     return binary, env, receipt
 
 
-def write_actor(folder, seat, text, air, *, removal=False, hurt_exit=None):
+def write_actor(folder, seat, text, air, *, removal=False, hurt_exit=None, wide_receiver=False):
     actor = folder / f'actor{seat}'
     actor.mkdir()
     (actor / 'probe.def').write_text(f"""[Info]
@@ -127,21 +128,24 @@ anim = 0
 ctrl = 0
 """ + leave + '[Statedef 200]' + state)
     extra = '' if removal else '[Begin Action 301]\n-1, 0, 0, 0, 3\n'
-    (actor / 'probe.air').write_text("""[Begin Action 0]
+    half = 30 if wide_receiver else 10
+    (actor / 'probe.air').write_text(f"""[Begin Action 0]
 Clsn2Default: 1
-Clsn2[0] = -10, -80, 10, 0
+Clsn2[0] = -{half}, -80, {half}, 0
 -1, 0, 0, 0, -1
 """ + extra + air)
 
 
-def run_case(binary, env, fire, texts, air, *, removal=False, owner_counts=False, payment=False, hurt_exit=None):
+def run_case(binary, env, fire, texts, air, *, removal=False, owner_counts=False, payment=False, hurt_exit=None,
+             multi=False, wide_receiver=False):
     with TemporaryDirectory(dir=binary.parent) as tmp:
         folder = Path(tmp)
         shutil.copytree(binary.parent / 'source/data', folder / 'data')
         for i, text in enumerate(texts):
-            write_actor(folder, i, text, air, removal=removal or owner_counts or payment,
-                        hurt_exit=hurt_exit if fire[i] == '0' else None)
-        name = ('TestPublicPayment' if payment else 'TestPublicOwnerCounts' if owner_counts
+            write_actor(folder, i, text, air, removal=removal or owner_counts or payment or multi,
+                        hurt_exit=hurt_exit if fire[i] == '0' else None,
+                        wide_receiver=wide_receiver and fire[i] == '0')
+        name = ('TestPublicMulticontact' if multi else 'TestPublicPayment' if payment else 'TestPublicOwnerCounts' if owner_counts
                 else 'TestPublicRemoval' if removal else 'TestPublicP1')
         result = subprocess.run([binary, f'-test.run=^{name}$', '-test.timeout=20s'],
                                 cwd=folder, env={**env, 'FIRE': fire}, timeout=30, text=True,
@@ -247,13 +251,13 @@ def suite(binary, env):
     return dict(cases=list(cases), seats=2, runs=2 * len(cases), fixtureSha256=fingerprint)
 
 
-def main(description=__doc__, cases=suite, *, removal=False, owner_counts=False, payment=False):
+def main(description=__doc__, cases=suite, *, removal=False, owner_counts=False, payment=False, multi=False):
     parser = argparse.ArgumentParser(description=description)
     for key in ('engine', 'public-native', 'work', 'cache', 'go', 'sysroot'):
         parser.add_argument('--' + key, required=True, type=lambda p: Path(p).resolve())
     os.umask(0o077)
     args = parser.parse_args()
-    binary, env, receipt = build(args, removal=removal, owner_counts=owner_counts, payment=payment)
+    binary, env, receipt = build(args, removal=removal, owner_counts=owner_counts, payment=payment, multi=multi)
     receipt.update(cases(binary, env))
     print(json.dumps(receipt, sort_keys=True))
 

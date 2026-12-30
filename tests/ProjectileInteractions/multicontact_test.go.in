@@ -1,0 +1,86 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"testing"
+)
+
+func writeProbeActor(t *testing.T, seat, scale int) string {
+	if scale != 1 {
+		t.Fatal("expected localcoord 320,240")
+	}
+	return fmt.Sprintf("actor%d/probe.def", seat)
+}
+
+func TestPublicMulticontact(t *testing.T) {
+	fire := os.Getenv("FIRE")
+	if fire != "10" && fire != "01" && fire != "11" {
+		t.Fatal("expected a single or simultaneous launch")
+	}
+	setupProbe(t, -1, 600, 1000, true)
+	if sys.cfg.Config.ProjectileMax != 256 {
+		t.Fatal("unexpected slot limit")
+	}
+	fx := sys.ffx["f"]
+	fx.animTable = ReadAnimationTable("blank.air", fx.sff, &fx.sff.palList,
+		"[Begin Action 2]\n-1, 0, 0, 0, 3\n", true)
+	out := json.NewEncoder(os.Stdout)
+	for n := 0; n <= 42; n++ {
+		var input [2]InputBits
+		for i := range input {
+			if n == 5 && fire[i] == '1' {
+				input[i] = IB_A
+			}
+			if fire[i] == '0' && n >= 8 && (os.Getenv("GUARD") == "full" || os.Getenv("GUARD") == "early" && n < 12) {
+				input[i] = [2]InputBits{IB_PL, IB_PR}[i]
+			}
+		}
+		probeTick(n, input, true)
+		for seat := 0; seat < 2; seat++ {
+			c := sys.chars[seat][0]
+			var values [15]int32
+			for i := range values {
+				values[i] = c.varGet(int32(i)).ToI()
+			}
+			shots := make([]map[string]any, 0)
+			for _, p := range sys.projs[seat] {
+				if p.anim == nil || p.anim.CurrentFrame() == nil {
+					t.Fatal("empty physical row")
+				}
+				shots = append(shots, map[string]any{
+					"id": p.id, "owner": p.ownerId, "side": p.playerno, "status": p.status, "active": p.isActive(),
+					"hits": p.hits, "initial": p.totalhits, "points": p.priorityPoints, "gap": p.misstime, "wait": p.curmisstime,
+					"once": p.hitdef.hitonce, "ttl": p.removetime, "hold": p.hitpause, "paused": p.pauseBool,
+					"age": p.time, "action": p.anim.actionNumber, "pos": p.pos, "facing": p.facing,
+				})
+			}
+			helpers := make([]map[string]any, 0)
+			for _, h := range sys.chars[seat][1:] {
+				if h != nil && h.helperIndex > 0 {
+					helpers = append(helpers, map[string]any{"id": h.id, "n": h.helperId, "state": h.ss.no, "age": h.ss.time,
+						"count": h.hitCount, "hit": h.moveHit(), "guard": h.moveGuarded(), "once": h.hitdef.hitonce,
+						"rev": h.moveReversed(), "pos": h.pos})
+				}
+			}
+			id := BytecodeInt(9)
+			alt := BytecodeInt(10)
+			if err := out.Encode(map[string]any{
+				"tick": n, "seat": seat, "root": c.id, "state": c.ss.no, "pos": c.pos, "air": c.ss.stateType == ST_A,
+				"hurt": c.ss.moveType == MT_H, "kind": c.hittmp, "fall": c.ghv.fallflag, "guard": c.ghv.guarded,
+				"stun": c.ghv.hittime, "hold": c.ghv.hitshaketime, "count": c.ghv.hitcount, "blocks": c.ghv.guardcount,
+				"life": c.life, "pending": c.ghv.damage, "power": c.getPower(), "earned": c.mhv.power, "given": c.ghv.power,
+				"last": c.pcid, "via": c.ghv.projid, "combo": c.receivedHits, "attacker": c.ghv.playerid,
+				"values": values, "shots": shots, "helpers": helpers, "pause": sys.pausetime, "super": sys.supertime,
+				"post":    []int32{c.numProj(), c.numProjID(id).ToI(), c.numProjID(alt).ToI()},
+				"contact": c.projContactTime(id).ToI(), "cancel": c.projCancelTime(id).ToI(),
+				"hit": c.projHitTime(id).ToI(), "blocked": c.projGuardedTime(id).ToI(), "other": c.projContactTime(alt).ToI(),
+				"moveHit": c.moveHit(), "reversed": c.moveReversed(), "targets": c.numTarget(BytecodeInt(-1)).ToI(),
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		sys.cueDraw()
+	}
+}
