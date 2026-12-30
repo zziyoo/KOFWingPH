@@ -44,6 +44,7 @@ public sealed partial class SourceActualNeutralProgram
         internal readonly int ShakeAir=d.GetProperty("shake").GetProperty("action").GetInt32();
         internal readonly int ShakeDuration=d.GetProperty("shake").GetProperty("durations")[0].GetInt32();
         internal readonly float Rate=float.Parse(d.GetProperty("getHitRate").GetString()!,CultureInfo.InvariantCulture);
+        internal readonly ReleaseSequence Release=new(Field(d.GetProperty("command"),"command"));
         internal readonly string Command=d.GetProperty("command").GetProperty("name").GetString()!.Trim('"');
         internal readonly int Window=Int(d.GetProperty("command"),"time"),Tap=Int(d.GetProperty("tap"),"time");
         internal static string Field(JsonElement e,string k)=>e.GetProperty(k).GetString()!;
@@ -444,7 +445,7 @@ public sealed partial class SourceActualNeutralProgram
                     ValidateMixedReceiver(owner,peer,b);
                     var funding=pending.Funding!;
                     if(b.State==5001 && b.Hit is {Clock.Reaction.TerminalRequested:false} &&
-                       tick-pass.Data.Press-funding.Window!.Skipped<funding.Window.Spread)
+                       tick-pass.Data.Press-funding.Window!.Skipped<funding.Window.OverlapSlots)
                         return;
                     if(b.State!=0 || b.Hit is not {Clock.Reaction.TerminalRequested:true} completed)
                         throw new ArgumentException("Unproved action beyond the recovery window.");

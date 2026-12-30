@@ -30,7 +30,9 @@ public sealed record SourceFundingWindow(int Skipped=0,int Exit=-1)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool ContinueSlots {get;init;}
-    internal int Spread=>ContinueSlots?2:1;
+    // Evidence bound on receiver actions on either side of its return.
+    // This does not set the physical command window or the hit duration.
+    internal int OverlapSlots=>ContinueSlots?2:1;
 }
 
 public sealed partial record SourceRecast

@@ -11,7 +11,8 @@ bool close=reselect || args.Length==11 && args[7]=="--close";
 bool retry=close || args.Length==10 && args[7]=="--retry";
 bool whiffRecast=args.Length==12 && args[7]=="--whiff-recast";
 bool fallback=args.Length==12 && args[7]=="--whiff-fallback";
-bool slots=args.Length==13 && args[7]=="--recovery-slots";
+bool gate=args.Length==12 && args[7]=="--funding-gate";
+bool slots=gate || args.Length==13 && args[7]=="--recovery-slots";
 bool window=slots || args.Length==13 && args[7]=="--funded-pause";
 bool funded=window || args.Length==12 && args[7]=="--hit-funded";
 int stock=funded?1999:1000;
@@ -20,7 +21,7 @@ int matchSeed=interlude?int.Parse(args[11]):1;
 bool recast=interlude || retry || args.Length==10 && args[7]=="--recast";
 int length=reselect?700:close?600:retry || fallback?700:recast?920:600;
 bool continuous=recast || args.Length==9 && args[7]=="--continuous";
-if(!continuous && args.Length!=7)throw new ArgumentException("SessionCheck PAIR SUBJECT PEER CAST FALL SESSION NATIVE [--continuous COMMANDS | --recast COMMANDS PRODUCT | --retry COMMANDS PRODUCT | --close COMMANDS PRODUCT CLOSE | --reselect COMMANDS PRODUCT CLOSE | --release COMMANDS PRODUCT CLOSE RELEASE | --whiff-recast COMMANDS PRODUCT BODIES SEED | --whiff-fallback COMMANDS PRODUCT BODIES SEED | --hit-funded COMMANDS PRODUCT BODIES SEED | --funded-pause COMMANDS PRODUCT BODIES SEED PRIOR_NATIVE | --recovery-slots COMMANDS PRODUCT BODIES SEED PRIOR_NATIVE]");
+if(!continuous && args.Length!=7)throw new ArgumentException("SessionCheck PAIR SUBJECT PEER CAST FALL SESSION NATIVE [--continuous COMMANDS | --recast COMMANDS PRODUCT | --retry COMMANDS PRODUCT | --close COMMANDS PRODUCT CLOSE | --reselect COMMANDS PRODUCT CLOSE | --release COMMANDS PRODUCT CLOSE RELEASE | --whiff-recast COMMANDS PRODUCT BODIES SEED | --whiff-fallback COMMANDS PRODUCT BODIES SEED | --hit-funded COMMANDS PRODUCT BODIES SEED | --funded-pause COMMANDS PRODUCT BODIES SEED PRIOR_NATIVE | --funding-gate COMMANDS PRODUCT BODIES SEED | --recovery-slots COMMANDS PRODUCT BODIES SEED PRIOR_NATIVE]");
 var docs=args.Take(6).Select(File.ReadAllBytes).ToArray();
 string label="";
 int steps=0,refusals=0,hits=0,counters=0,blocks=0;
@@ -130,6 +131,13 @@ static int Elem(int[] times,int age)
 }
 static string Bool(bool x)=>x?"true":"false";
 static int Code(InputBits x)=>x switch{InputBits.Right=>8,InputBits.Left=>4,InputBits.LightPunch=>128,_=>0};
+if(gate)
+{
+    for(int seat=0;seat<2;seat++)
+        FundingGate.Verify(Load(seat),seat,matchSeed,Alter,Reject,Check,name=>label=name);
+    Console.WriteLine($"Q247 seed={matchSeed} rejects={refusals}");
+    return;
+}
 var damaged=docs[5].ToArray();
 damaged[^1]^=1;
 Reject(()=>SourceActualNeutralProgram.ParseParentCastSession(docs[0],docs[1],docs[2],docs[3],docs[4],damaged));

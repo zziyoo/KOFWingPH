@@ -58,9 +58,9 @@ public sealed partial class SourceActualNeutralProgram
         for(int i=s.LastWalk;i<=tick;i++)
         {
             int edge=s.Fresh<0?-1:i-s.Fresh;
-            var sample=i==s.LastWalk || i==s.Turn || edge is 0 or 2?forward:
-                i>=s.Back && i<s.Turn || edge==1?back:
-                i==button || edge==3?InputBits.LightPunch:InputBits.None;
+            var sample=edge>=0 && edge<=body.Release.Directions?body.Release.Sample(edge,facing):
+                i==s.LastWalk || i==s.Turn?forward:i>=s.Back && i<s.Turn?back:
+                i==button?InputBits.LightPunch:InputBits.None;
             cmd=cmd.Advance(i,sample,out match);
             if(i==s.LastWalk)continue;
             taps=taps.Advance(i,sample==forward,sample is not InputBits.None && sample!=forward,out var dash);

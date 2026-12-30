@@ -37,14 +37,14 @@ public sealed partial class SourceActualNeutralProgram
             // A thawed slot continues the current reaction. Its active
             // clock advances again while the count of skipped slots stops.
             int resumed=Math.Max(0,age-duration);
-            if(resumed>=window.Spread || next!=cast.Press+1+resumed ||
+            if(resumed>=window.OverlapSlots || next!=cast.Press+1+resumed ||
                window.Skipped!=Math.Min(age,duration) ||
                a.Power!=PriorPower(a)+hit.AttackPower-1000)
                 throw new ArgumentException("Stale or unfunded paused reaction.");
         }
-        else if(next<cast.Press-window.Spread || next>cast.Press+window.Spread ||
+        else if(next<cast.Press-window.OverlapSlots || next>cast.Press+window.OverlapSlots ||
                 window.Skipped!=(next>cast.Press?duration:0) || window.Exit!=next+window.Skipped ||
-                age<=duration+window.Spread && (b.State!=0 || b.PreviousState!=5001 ||
+                age<=duration+window.OverlapSlots && (b.State!=0 || b.PreviousState!=5001 ||
                     b.Time!=1+cast.Press-next+Math.Max(0,age-duration) ||
                     b.Animation!=0 || b.AirTime!=b.Time || b.VelocityX!=0))
             throw new ArgumentException("Return outside the proven funding overlap.");

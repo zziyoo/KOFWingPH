@@ -23,6 +23,41 @@ def capture(prior,out,cases=EXTRA):
             play(out,defs,case,seat,opening=opening,rest=keys,compressed=True,power=stock)
 
 
+def verify_slots(ev,root,seat,press):
+    """Compare pre-action clocks to the actual return, only in the observer."""
+    fwd=8>>seat
+    # Locate the sampled command and receiver exit independently. A paused
+    # receiver cannot consume a ground-hit slot even when the owner moves.
+    action=next(t for t in range(1,940) if root(t-1,0)[:2]==['20','0'] and
+                root(t-1,1)[0] in ('5001','0') and
+                int(ev['STEP',t][0].split()[0])==128 and
+                any(value.endswith('/Orochinagi') for value in ev.get(('BUFFER',t),[])) and
+                root(t-1,1)[1] in ('5000','5001'))
+    require(action==press,'unexpected fresh X')
+    keys=[fwd,12-fwd,fwd,128]
+    first=action-len(keys)+1
+    release=next(t for t in range(first,940) if root(t,1)[:3]==['0','5001','1'])
+    paused=sum(int(ev['AUX',t][0].split('/')[0])>0 for t in range(action+1,release))
+    gap=release-action-paused
+    require(abs(gap)<=2,'outside measured receiver slots')
+    for offset,key in enumerate(keys):
+        t=first+offset
+        a,b=root(t-1,0),root(t-1,1)
+        require(int(ev['STEP',t][0].split()[0])==key and a[4]=='true' and
+                (a[:2]==['0','200'] if not offset else
+                 a[:4]==['20','0',str(offset),'20' if keys[offset-1]==fwd else '21']),
+                'uncontrolled or mismatched walk edge')
+        if b[0]=='5001':
+            shake,hit=map(int,ev['LEDGER',t-1][0].split()[1].split('/')[12:14])
+            require(shake==0 and b[4]=='false','unexpected active shake or control')
+            remaining=hit+1
+        else:
+            require(b[:2]==['0','5001'] and b[4]=='true','missing returned control')
+            remaining=-int(b[2])
+        require(remaining-(len(keys)-1-offset)==gap,'receiver and physical command divergence')
+    return release
+
+
 def verify(a,b,case,seat,seed):
     rows,ev,r,_=control_rows(a,b,case,seat)
     actor,peer=56+seat,57-seat
@@ -73,8 +108,8 @@ def verify(a,b,case,seat,seed):
                  if press==516 else links(press+33)=='0/-1/0/-1 0/-1/0/-1' and
                  r(press+33,1)[:5]==['0','5001',str(press-516),'0','true']),
                 'receiver, target link or caster advanced in the wrong slot')
-    release=550 if press<518 else 518
-    require(all(r(t,1)[0]=='5001' for t in range(507,release)) and
+    release=verify_slots(ev,r,seat,press)
+    require(release==(550 if press<518 else 518) and all(r(t,1)[0]=='5001' for t in range(507,release)) and
             r(release,1)[:3]==['0','5001','1'],'ground reaction handoff')
     alloc=[(246,f'{actor}/58/1')]
     retire=[(298,'58/2000')]

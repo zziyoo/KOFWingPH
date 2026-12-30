@@ -1,3 +1,4 @@
+using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.State;
 
@@ -58,15 +59,15 @@ public sealed partial class SourceActualNeutralProgram
             normal.Boundary.Frame!=earning.Normal+FirstStrike().Tick))
             throw new ArgumentException("Unrelated funding origin.");
         if(s.Fresh>=0)
-            for(int i=0;i<3 && s.Fresh+i<frame;i++)
-                Move(ref x,a.Facing,(i==1?back:forward).LocalDisplacementX);
+            for(int i=0;i<_cast!.Release.Directions && s.Fresh+i<frame;i++)
+                Move(ref x,a.Facing,(_cast.Release.Sample(i,1)==InputBits.Left?
+                    back:forward).LocalDisplacementX);
 
         if(earning!=null && normal!=null)
         {
             bool casting=chain.Earlier!=null && earning.Window!=null && a.State==2000;
             if((chain.Earlier==null || casting) && x!=a.PositionX ||
-               casting && a.VelocityX!=0 || chain.Earlier==null && s.Fresh>=0 &&
-               a.VelocityX!=(frame-s.Fresh==2?back:forward).VelocityAfterX)
+               casting && a.VelocityX!=0)
                 throw new ArgumentException("Unproved funding movement.");
             return;
         }
