@@ -36,7 +36,8 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasAfterWhiff!=second.HasAfterWhiff ||
+        if(first.HasBufferRestart!=second.HasBufferRestart ||
+           first.HasAfterWhiff!=second.HasAfterWhiff ||
            first.HasReactionWhiff!=second.HasReactionWhiff ||
            first.HasInterruptReaction!=second.HasInterruptReaction || first.HasRecoveryOverlap!=second.HasRecoveryOverlap || first.HasLateWall!=second.HasLateWall || first.HasPartialWall!=second.HasPartialWall || first.HasWallWalk!=second.HasWallWalk ||
            first.HasGroundSeparation!=second.HasGroundSeparation ||
@@ -172,6 +173,7 @@ public sealed partial class BattleSimulation
             int last=dir==1?prior.LastForwardFrame:prior.LastBackFrame;
             int window=dir==1?source.ForwardTapWindow:source.BackTapWindow;
             if(last>=0 && frame-last<=window+1 &&
+               !(dir==1 && whiffWalk && source.ClearedForwardTap(prior)) &&
                !(dir==1 && source.HasAirIntercept && !source.HasQuietSource && prior.Root.Pursuit?.Run is {Second:-1}) &&
                !(dir==-1 && (lowBack ? source.IsContinuousDownReturn(prior) :
                     source.ExpiredGuardTap(prior) || source.FreshGuardPress(prior) || source.GuardReturnEdge(prior) ||
@@ -205,7 +207,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanAfterWhiff==true)!=source.HasAfterWhiff ||
+        if((opening?.Cast?.Chain?.Sequence?.CanBufferRestart==true)!=source.HasBufferRestart ||
+           (opening?.Cast?.Chain?.Sequence?.CanAfterWhiff==true)!=source.HasAfterWhiff ||
            (opening?.Cast?.Chain?.Sequence?.CanReactionWhiff==true)!=source.HasReactionWhiff ||
            (opening?.Cast?.Chain?.Sequence?.CanInterruptReaction==true)!=source.HasInterruptReaction ||
            (opening?.Cast?.Chain?.Sequence?.CanRecoveryOverlap==true)!=source.HasRecoveryOverlap ||

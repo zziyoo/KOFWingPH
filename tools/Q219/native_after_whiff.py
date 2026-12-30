@@ -83,12 +83,12 @@ def profiles(args):
     return standing,result,friction,f32(float(mul[2][0][1][1]))
 
 
-def verify_route(name,seat,rows,ev,root,pos,standing,profiles,friction,slide_factor):
+def verify_route(name,seat,rows,ev,root,pos,standing,profiles,friction,slide_factor,*,approach=None):
     tracks,fronts,threshold,speed,drag,_=standing
     owner,peer=56+seat,57-seat
     wall=name in WALL
     first=820 if wall else 494
-    start,steps=(WALL|PLANS|REFUSE)[name][-2:]
+    start,steps=approach if approach is not None else (WALL|PLANS|REFUSE)[name][-2:]
     second=start+steps
     idle_start=777 if wall else 493
     x,z=pos(first-1,0),pos(first-1,1)

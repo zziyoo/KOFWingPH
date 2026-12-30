@@ -72,7 +72,7 @@ public sealed partial class SourceActualNeutralProgram
         var b=first?r:l;
         if(owner.HasReselect && chain.Ready>=0)
         {
-            SelectNext(ref left,ref right,l,r,chain.Sequence!,keys);
+            SelectNext(ref left,ref right,l,r,chain,keys);
             return;
         }
         if(!owner.HasReselect && keys.Frame>=600)throw new ArgumentException("Unverified close session length.");

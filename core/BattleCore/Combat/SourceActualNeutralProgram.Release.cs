@@ -73,10 +73,10 @@ public sealed partial class SourceActualNeutralProgram
                host.Frame-host.Punch.LastPressFrame<=AfterPunchWindow && !IsWallRepeat(host) && !IsWhiffPress(host))
             throw new ArgumentException("Inconsistent walk release.");
         var receipt=new SourceWalkRelease(forward,back,f.Time,f.VelocityX,null);
-        return receipt with{Command=ReleaseCommand(receipt,host.Frame,host.PublicRound.Cast.Chain?.Sequence?.Wall)};
+        return receipt with{Command=ReleaseCommand(receipt,host.Frame,host.PublicRound.Cast.Chain?.Sequence?.Wall,host.PublicRound.Cast.Chain)};
     }
 
-    private string? ReleaseCommand(SourceWalkRelease edge,int frame,SourceWallWalk? wall=null)
+    private string? ReleaseCommand(SourceWalkRelease edge,int frame,SourceWallWalk? wall=null,SourceRecast? chain=null)
     {
         int last=Math.Max(edge.Forward,edge.Back);
         int delay=frame-1-last;
@@ -119,7 +119,8 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(keys=="~F,B,F,x")
             {
-                if(Math.Min(edge.Forward,edge.Back)>=0 && frame-Math.Min(edge.Forward,edge.Back)<=window+1)
+                if(Math.Min(edge.Forward,edge.Back)>=0 && frame-Math.Min(edge.Forward,edge.Back)<=window+1 &&
+                   !FreshRelease(chain,edge,frame))
                     throw new ArgumentException("Unresolved opposing direction in command window.");
                 continue;
             }

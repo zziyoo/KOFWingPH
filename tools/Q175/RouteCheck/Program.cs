@@ -5,7 +5,8 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-bool afterWhiff=args.Length==22 && args[14]=="--after-whiff";
+bool restart=args.Length==22 && args[14]=="--buffer-restart";
+bool afterWhiff=restart || args.Length==22 && args[14]=="--after-whiff";
 bool reactionWhiff=afterWhiff || args.Length==22 && args[14]=="--reaction-whiff";
 bool interrupt=reactionWhiff || args.Length==22 && args[14]=="--interrupted-reaction";
 bool recoveringOverlap=interrupt || args.Length==22 && args[14]=="--recovering-overlap";
@@ -38,7 +39,7 @@ bool reversals=standing || args.Length==17 && args[14]=="--reversal";
 bool changes=reversals || args.Length==16 && args[14]=="--edges";
 bool lows=changes || args.Length==15;
 bool exits=args.Length==14 || lows;
-if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM | --guard-walk RETREAT SYSTEM | --guard-motion RETREAT SYSTEM | --neutral-retreat RETREAT SYSTEM | --retreat-contact RETREAT AIR SYSTEM | --close-pursuit RETREAT AIR CHOICES SYSTEM | --air-reply RETREAT AIR CHOICES REPLY SYSTEM | --air-intercept/--air-push/--air-brake/--run-whiff/--walk-intercept/--third-scan/--active-intercept/--run-brake/--push-recheck/--ground-separation/--wall-separation/--partial-wall/--late-wall/--recovering-overlap/--interrupted-reaction/--reaction-whiff/--after-whiff RETREAT AIR CHOICES REPLY INTERCEPT SYSTEM]]] NATIVE");
+if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM | --guard-walk RETREAT SYSTEM | --guard-motion RETREAT SYSTEM | --neutral-retreat RETREAT SYSTEM | --retreat-contact RETREAT AIR SYSTEM | --close-pursuit RETREAT AIR CHOICES SYSTEM | --air-reply RETREAT AIR CHOICES REPLY SYSTEM | --air-intercept/--air-push/--air-brake/--run-whiff/--walk-intercept/--third-scan/--active-intercept/--run-brake/--push-recheck/--ground-separation/--wall-separation/--partial-wall/--late-wall/--recovering-overlap/--interrupted-reaction/--reaction-whiff/--after-whiff/--buffer-restart RETREAT AIR CHOICES REPLY INTERCEPT SYSTEM]]] NATIVE");
 var system=reversals?File.ReadAllBytes(args[^2]):[];
 var retreat=walks?File.ReadAllBytes(args[15]):[];
 var airContact=pursuit?File.ReadAllBytes(args[16]):[];
@@ -48,7 +49,10 @@ var interceptSource=intercepts?File.ReadAllBytes(args[19]):[];
 var p=args.SkipLast(intercepts?8:airReplies?7:closePursuit?6:pursuit?5:walks?4:reversals?3:changes?2:1).Select(File.ReadAllBytes).ToArray();
 BattleSimulation Load(int seat,bool routes)
 {
-    var (a,b)=afterWhiff && routes?SourceActualNeutralProgram.ParseAfterWhiffSession(
+    var (a,b)=restart && routes?SourceActualNeutralProgram.ParseBufferRestartSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource,
+        File.ReadAllBytes(Path.Combine(args[^1],"reaction.json")))
+        :restart || afterWhiff && routes?SourceActualNeutralProgram.ParseAfterWhiffSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource,
         File.ReadAllBytes(Path.Combine(args[^1],"reaction.json")))
         :afterWhiff || reactionWhiff && routes?SourceActualNeutralProgram.ParseReactionWhiffSession(
@@ -274,7 +278,8 @@ static int Code(InputBits x)=>x switch
 
 if(wall)
 {
-    WallCases.Run(args[^1],Load,Keys,air,Elem,Code,Alter,splitWall,lateWall,recoveringOverlap && !afterWhiff,interrupt && !afterWhiff,reactionWhiff && !afterWhiff,afterWhiff);
+    if(restart)WallCases.CheckReleaseCases(args[^1],p[3],Code);
+    WallCases.Run(args[^1],Load,Keys,air,Elem,Code,Alter,splitWall,lateWall,recoveringOverlap && !afterWhiff,interrupt && !afterWhiff,reactionWhiff && !afterWhiff,afterWhiff,restart);
     return;
 }
 

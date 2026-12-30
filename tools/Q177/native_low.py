@@ -33,7 +33,7 @@ def sample(out,code):
         tick++''')
 
 
-def play(out,defs,name,seat,guard=0,dist=0,first='P',rest=(),*,compressed=False,opening=None):
+def play(out,defs,name,seat,guard=0,dist=0,first='P',rest=(),*,compressed=False,opening=None,power=1000):
     keys=[['.']*940 for _ in range(2)]
     plan=list(opening) if opening is not None else [
         walk(386,54),walk(428,65,1),walk(480,1),walk(481,12,key='B'),walk(493,1),punch(494),
@@ -46,7 +46,7 @@ def play(out,defs,name,seat,guard=0,dist=0,first='P',rest=(),*,compressed=False,
         require(keys[role][t:t+count]==['.']*count,'overlapping keys')
         keys[role][t:t+count]=[key]*count
     env=dict(os.environ,SUBJECT=defs[0],CONTROL=defs[1],SLOT='1',SEAT=str(seat),GAP='120',
-             TURN='197',POWER='1000',HOLD='1',NOEXTRA='0',AFTER_A=''.join(keys[0]),AFTER_D=''.join(keys[1]))
+             TURN='197',POWER=str(power),HOLD='1',NOEXTRA='0',AFTER_A=''.join(keys[0]),AFTER_D=''.join(keys[1]))
     command=[str(out/'Opening.test'),'-test.run','^TestBirth$','-test.v']
     path=out/f'{name}-{seat}.log'
     if compressed:

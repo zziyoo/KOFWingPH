@@ -103,6 +103,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanReactionWhiff {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanAfterWhiff {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanBufferRestart {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceWhiffWalk? WhiffWalk {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -149,7 +151,12 @@ public sealed partial record SourceRecast
            (walk.Press<0?walk.Start<=Sequence.Last.Frame:
               walk.Press<=walk.Start || walk.Press!=Sequence.Last.Frame || Sequence.Last.Earlier==null)))
             throw new ArgumentException("Unbound walk after a miss.");
-        if(Sequence.CanAfterWhiff && !Sequence.CanReactionWhiff ||
+        if(Sequence.CanBufferRestart && Sequence is {Wall:null,WhiffWalk:{} renewed} && h.QuietSource &&
+           (Attempt==null || h.LastBackFrame!=Attempt.Turn-1 ||
+            h.LastForwardFrame!=(renewed.Press<0?h.Frame:renewed.Press)-1))
+            throw new ArgumentException("Changed consumed input.");
+        if(Sequence.CanBufferRestart && !Sequence.CanAfterWhiff ||
+           Sequence.CanAfterWhiff && !Sequence.CanReactionWhiff ||
            Sequence.CanReactionWhiff && !Sequence.CanInterruptReaction ||
            Sequence.CanInterruptReaction && !Sequence.CanRecoveryOverlap ||
            Sequence.CanRecoveryOverlap && !Sequence.CanLateWall ||

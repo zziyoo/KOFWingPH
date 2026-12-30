@@ -40,8 +40,9 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private static void SelectNext(ref SourceActualNeutralProgram left,ref SourceActualNeutralProgram right,
-        SourceActualNeutralFrame a,SourceActualNeutralFrame b,SourceNormalSequence sequence,FrameInput keys)
+        SourceActualNeutralFrame a,SourceActualNeutralFrame b,SourceRecast chain,FrameInput keys)
     {
+        var sequence=chain.Sequence!;
         if(sequence.Push is {} push)
         {
             var x=a with{PositionX=push.Left};
@@ -49,7 +50,7 @@ public sealed partial class SourceActualNeutralProgram
             if(ResolvePush(left,right,ref x,ref y,sequence.Wall)!=push || x.PositionX!=a.PositionX || y.PositionX!=b.PositionX)
                 throw new ArgumentException("Displaced walk push.");
         }
-        int count=CheckSelections(left,right,a,b,sequence.Last!,keys.Frame,sequence.Wall);
+        int count=CheckSelections(left,right,a,b,sequence.Last!,keys.Frame,sequence.Wall,chain);
         bool l=keys.Player1==InputBits.LightPunch;
         bool r=keys.Player2==InputBits.LightPunch;
         var latest=sequence.Last!;
@@ -174,7 +175,7 @@ public sealed partial class SourceActualNeutralProgram
     // Match each press with at most one actual contact. Misses must have no
     // overlap on any elapsed active element against the original idle clock.
     private static int CheckSelections(SourceActualNeutralProgram left,SourceActualNeutralProgram right,
-        SourceActualNeutralFrame a,SourceActualNeutralFrame b,SourceNormalChoice last,int frame,SourceWallWalk? wall=null)
+        SourceActualNeutralFrame a,SourceActualNeutralFrame b,SourceNormalChoice last,int frame,SourceWallWalk? wall=null,SourceRecast? chain=null)
     {
         if((a.Session?.Count??0)>left.MixedLimit || (b.Session?.Count??0)>left.MixedLimit)
             throw new ArgumentException("Standing receipt limit.");
@@ -204,7 +205,7 @@ public sealed partial class SourceActualNeutralProgram
                Math.Abs(F(entry.DefenderX))>600 || Math.Abs(F(entry.AttackerX))>600)
                 throw new ArgumentException("Wrong source selection.");
             if(entry.Motion is {} edge && (!owner.HasRelease ||
-                edge.Command!=owner.ReleaseCommand(edge,entry.Frame,wall)))
+                edge.Command!=owner.ReleaseCommand(edge,entry.Frame,wall,chain)))
                 throw new ArgumentException("Stale movement command.");
             int start=entry.Frame;
             if(a.CompletedLaunch is {Route: {} receipt} episode && receipt.Reversal?.Entry==start &&

@@ -28,7 +28,7 @@ def replace(file,old,new):
     file.write_text(source.replace(old,new))
 
 
-def exercise(args,edits=EDITS,option='--active-intercept',boundary=lambda _:687,*,wall_cases=False):
+def exercise(args,edits=EDITS,option='--active-intercept',boundary=lambda _:687,*,wall_cases=False,component_failure=None):
     if len(args)!=22 or args[14]!=option:
         raise ValueError('expected RouteCheck '+option+' arguments')
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
@@ -40,6 +40,9 @@ def exercise(args,edits=EDITS,option='--active-intercept',boundary=lambda _:687,
         program=cli/('WallCases.cs' if wall_cases else 'Program.cs')
         cases='matrix.Keys' if wall_cases else 'cases'
         def target(module):
+            if isinstance(module,tuple):
+                area,name=module
+                return core/area/(name+'.cs')
             return core/'Combat'/('SourceActualNeutralProgram.'+module+'.cs')
         writable={program,*(target(edit[3]) for edit in edits)}
         lean=['-p:DebugType=None','-p:UseAppHost=false','-p:ProduceReferenceAssembly=false'] if wall_cases else []
@@ -67,6 +70,10 @@ def exercise(args,edits=EDITS,option='--active-intercept',boundary=lambda _:687,
                      stdout=PIPE,stderr=STDOUT,text=True,timeout=600)
             prefix=f'InvalidDataException: {case} seat0 t{t}\n'
             red=f'RED {case} seat0 prior rejects at t{boundary(case)}'
+            if component_failure is not None:
+                # Component checks run before the first session is created.
+                prefix=component_failure(case,t)
+                red=prefix
             if test.returncode==0 or prefix not in test.stdout or red not in test.stdout:
                 raise RuntimeError(f'{label} survived or failed elsewhere\n'+test.stdout[-2000:])
             print('killed',label,case,t,flush=True)
