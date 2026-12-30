@@ -3,13 +3,14 @@ using NewKOF.BattleCore.Input;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-if(args.Length is not (11 or 13 or 15 or 16 or 17 or 18))throw new ArgumentException("flight source, push source, native flight, native push, prep source, native prep, detector, command, body, physical, opening geometry; optional idle source and native idle bank pair; optional posture source and paired native peer; optional paired preparation projection; optional paired crouch projection; optional paired walk projection");
+if(args.Length is not (11 or 13 or 15 or 16 or 17 or 18 or 19))throw new ArgumentException("flight source, push source, native flight, native push, prep source, native prep, detector, command, body, physical, opening geometry; optional idle source and native idle bank pair; optional posture source and paired native peer; optional paired preparation projection; optional paired crouch projection; optional paired walk projection; optional paired release projection");
 var bytes=args.Select(File.ReadAllBytes).ToArray();
 var landingSuite=args.Length>=13?new Q252LandingSuite(bytes[0],bytes[2],bytes[11],bytes[12]):null;
 var crossingSuite=args.Length>=15?new Q254CrossingSuite(bytes):null;
 var pairPrepSuite=args.Length>=16?new Q256PairPrepSuite(bytes):null;
 var pairCrouchSuite=args.Length>=17?new Q258CrouchSuite(bytes):null;
-var pairWalkSuite=args.Length==18?new Q260WalkSuite(bytes):null;
+var pairWalkSuite=args.Length>=18?new Q260WalkSuite(bytes):null;
+var pairReleaseSuite=args.Length==19?new Q262ReleaseSuite(bytes):null;
 int checks=0,rejections=0,restores=0,ticks=0,floors=0,pushes=0,normal=0,shorts=0,prepTicks=0;
 string Hash(byte[] x)=>Convert.ToHexString(SHA256.HashData(x)).ToLowerInvariant();
 int N(JsonElement e,string k)=>e.GetProperty(k).GetInt32();
@@ -59,7 +60,7 @@ foreach(var c in native.RootElement.GetProperty("cases").EnumerateArray()){
   var f=new SourceTerryJumpPrepInput(names.Contains("holdfwd"),names.Contains("holdback"),names.Contains("holdup"),names.Contains("holddown"),names.Contains("jump"),true,N(t,"human"),peer.X,peer.Facing);
   jc??=prep.Begin(frontier,f);launch=prep.Step(jc,f);Observe(launch.End,t.GetProperty("end"),route+" prep "+ti);jc=launch.Next;prepTicks++;
  }
- if(pairPrepSuite!=null){var earlier=pairWalkSuite?.Run(route,seat,physical);var initial=pairCrouchSuite?.Run(route,seat,physical,earlier);var pair=pairPrepSuite.Run(route,seat,physical,active,launch!,initial);crossingSuite!.Run(c,pair.Launch,physical,pair.Peer);}
+ if(pairPrepSuite!=null){var earlier=pairWalkSuite?.Run(route,seat,physical);var initial=pairCrouchSuite?.Run(route,seat,physical,earlier);var pair=pairPrepSuite.Run(route,seat,physical,active,launch!,initial);var landed=crossingSuite!.Run(c,pair.Launch,physical,pair.Peer);pairReleaseSuite?.Run(route,seat,physical,landed);}
  else crossingSuite?.Run(c,launch!,physical);
  var cursor=flight.Begin(launch!);Observe(cursor.Pose,c.GetProperty("frontier"),route+" computed F371 launch");
  Refuse(()=>flight.Begin(launch! with{SystemDirection=1}),route+" unproved launch bank");
@@ -113,3 +114,4 @@ crossingSuite?.Finish();
 pairPrepSuite?.Finish();
 pairCrouchSuite?.Finish();
 pairWalkSuite?.Finish();
+pairReleaseSuite?.Finish();

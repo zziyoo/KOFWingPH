@@ -43,7 +43,7 @@ internal sealed class Q254CrossingSuite
         var mut=(byte[])b[13].Clone();mut[0]^=1;
         Refuse(()=>SourceTerryCrossingPairProgram.Parse(b[0],b[1],b[10],b[11],mut),"unreviewed peer source");
     }
-    public void Run(JsonElement route,SourceTerryJumpPrepStep launch,InputBits[] jumperPhysical,SourceTerryJumpPose? computedPeer=null)
+    public (SourceTerryJumpPose Jump,SourceTerryJumpPose Peer) Run(JsonElement route,SourceTerryJumpPrepStep launch,InputBits[] jumperPhysical,SourceTerryJumpPose? computedPeer=null)
     {
         string name=S(route,"route");int start=N(route,"landing"),last=N(route,"endTick");
         var pr=_peers[name];var bank=_banks[name];var nt=pr.GetProperty("ticks").EnumerateArray().ToDictionary(x=>N(x,"tick"));
@@ -57,7 +57,7 @@ internal sealed class Q254CrossingSuite
         Refuse(()=>_program.Begin(launch,peer with{X=peer.X-1}),name+" unproved initial spacing");
         Refuse(()=>_program.Begin(launch,peer with{Facing=-peer.Facing}),name+" unproved initial facing");
         Refuse(()=>_program.Begin(launch,peer with{Control=false}),name+" unproved initial control");
-        bool ended=false;
+        bool ended=false; (SourceTerryJumpPose Jump,SourceTerryJumpPose Peer)? result=null;
         foreach(var t in route.GetProperty("ticks").EnumerateArray()){
             int tick=N(t,"tick");string tag=name+":"+tick;var q=nt[tick];
             Eq(key[tick],N(q,"physical"),tag+" independently retained physical input");
@@ -108,10 +108,10 @@ internal sealed class Q254CrossingSuite
                 Observe(l.Action,t.GetProperty("action"),tag+" computed landing action");
             }
             Observe(s.JumpEnd,t.GetProperty("end"),tag+" committed jumper");
-            if(tick==last){Eq(s.Next==null&&s.JumpEnd.State==0,true,tag+" standing return end");_returns++;ended=true;}
+            if(tick==last){Eq(s.Next==null&&s.JumpEnd.State==0,true,tag+" standing return end");_returns++;ended=true;result=(s.JumpEnd,s.PeerEnd);}
             else {Eq(s.Next!=null,true,tag+" next pair frontier");c=s.Next!;}
         }
-        Eq(ended,true,name+" finite pair closure");
+        Eq(ended,true,name+" finite pair closure");return result??throw new Exception(name+" missing computed closure");
     }
     public void Finish(){
         Eq(_ticks,174,"complete paired actual updates");Eq(_restores,174,"paired restores");
