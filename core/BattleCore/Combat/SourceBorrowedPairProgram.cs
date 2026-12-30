@@ -160,6 +160,14 @@ public sealed class SourceBorrowedPairProgram
             Pushes=c.Pushes+(push.Overlap!=0?1:0),Overlap=push.Overlap};
     }
 
+    internal SourceBorrowedPairCursor AdvanceAuthenticated(SourceBorrowedPairCursor cursor)=>Advance(cursor);
+    internal SourceBorrowedPeerCursor AdvancePeerAuthenticated(SourceBorrowedPeerCursor cursor)=>AdvancePeer(cursor);
+    internal SourcePushActor PeerShape(SourceBorrowedPeerCursor cursor)
+    {
+        var track=GetTrack("issuer",cursor.Animation);
+        return new(cursor.X,cursor.Y,cursor.Facing,_sizes[cursor.State],track.Hurt[cursor.Element-1]);
+    }
+
     public SourceBorrowedPairCursor Step(SourceBorrowedPairEntry trustedEntry,SourceBorrowedPairCursor receipt)
     {
         ArgumentNullException.ThrowIfNull(receipt);
