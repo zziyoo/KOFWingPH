@@ -39,6 +39,10 @@ public sealed partial record SourceOwnedRound
         bool throwing=!Foreign&&Match?.Capture?.Receipt!=null&&f.State is 1500 or 1501;
         bool borrowed=Foreign&&Match?.Capture!=null&&f.State is 1502 or 1406;
         bool swept=Sweep!=null;
+        bool normalReceiver=BorrowedNormal!=null;
+        if(normalReceiver&&(!Foreign||Match?.BorrowOwner!=SourceGroundNormals.BorrowDigest||f.State is not(231 or 232 or 5120))||
+           !normalReceiver&&f.Attack==null&&f.State is 231 or 232)
+            throw new ArgumentException("Unowned borrowed normal projection.");
         // 5110 and 5120 are also used by other state-owning libraries.
         if(swept&&(Match?.SweepOwner!=SourceGroundNormals.SweepDigest||f.State is not(5070 or 5071 or 5110 or 5120))||
            !swept&&f.State is 5070 or 5071)
@@ -49,7 +53,7 @@ public sealed partial record SourceOwnedRound
         int actorTicks=n-(Match?.Clock.Pause?.Frozen??0);
         int extraContacts=special==null?0:CheckSpecialSeat(h,fighter.Id,captured,recovering);
         var bank=Match?.Normals;
-        bool normal=bank!=null&&f.State is >=210 and <500;
+        bool normal=bank!=null&&!normalReceiver&&f.State is >=210 and <500;
         bool free=bank!=null&&Guard==null&&SourceCrouch.IsPose(f.State);
         bool ordered=bank?.Moves==SourceGroundNormals.ExchangeDigest;
         if(d.OriginSite<0||!ordered&&(d.OriginSite!=0||bank?.Filter!=null||bank?.Contacts?.Any(c=>c.Site!=null)==true))
@@ -106,7 +110,7 @@ public sealed partial record SourceOwnedRound
             throw new ArgumentException("Invalid mixed session root or input projection.");
         if(Foreign)
         {
-            if(f.Owned!=null||f.Variables[20]!=0||(win?f.State!=184:!ko&&!normal&&!casting&&!borrowed&&!recovering&&!swept&&f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 850 or 5000 or 5001
+            if(f.Owned!=null||f.Variables[20]!=0||(win?f.State!=184:!ko&&!normal&&!casting&&!borrowed&&!recovering&&!swept&&!normalReceiver&&f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 850 or 5000 or 5001
                 or 10 or 11 or 12 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153))||
                 f.ContactFreeze>0&&f.Attack==null&&!(casting&&f.State==1010))
                 throw new ArgumentException("Public pose or attack ownership drift.");

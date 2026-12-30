@@ -703,9 +703,9 @@ public sealed partial class SourceActualNeutralProgram
         }
         // A normal keyctrl=0 helper has its own action slot without root globals.
         if(cast?.Parent!=null){cast.Execute(this,ref f,seat,Eval,All);return f;}
-        if((battle??prelude?.Round)?.Borrowed!=true)Run(-3);
+        if((battle??prelude?.Round)?.Borrowed!=true&&(battle??prelude?.Round)?.Data.BorrowedNormal is not {Cursor.StateOwned:false})Run(-3);
         Run(-2);
-        if((battle??prelude?.Round)?.Borrowed!=true)Run(-1);
+        if((battle??prelude?.Round)?.Borrowed!=true&&(battle??prelude?.Round)?.Data.BorrowedNormal is not {Cursor.StateOwned:false})Run(-1);
         if(wallSlot && f.State is 10 or 12 &&
            RunPosture(ref f,Eval,_launch!.Low!.Posture,true,trace))return f;
         if(sprint!=null && sprint.Execute(ref f))return f;
@@ -735,6 +735,11 @@ public sealed partial class SourceActualNeutralProgram
         }
         if(prelude?.Round is {} round)
         {
+            if(round.Data.BorrowedNormal!=null)
+            {
+                f=round.AdvanceBorrowedNormal(f);
+                if(f.State!=0)return f;
+            }
             if(round.Data.Sweep!=null)
             {
                 f=round.AdvanceSweep(f);

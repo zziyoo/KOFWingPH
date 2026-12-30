@@ -38,6 +38,7 @@ public sealed partial class SourceActualNeutralProgram
                 var x=actor.OwnedRound!;
                 var y=target.OwnedRound!;
                 if(Ground?.Moves.SweepOwner!=null)ValidateSweepHistory(Ground.Moves,actor,target);
+                if(Ground?.Moves.BorrowOwner!=null)ValidateBorrowHistory(Ground.Moves,actor,target);
                 if(x.Sweep is {} sweep&&
                    (Ground?.Moves.SweepOwner==null||sweep.ContactFrame!=y.LastContact||
                     y.Match?.Normals?.Contacts.LastOrDefault() is not {Guarded:false} sr||
@@ -50,7 +51,7 @@ public sealed partial class SourceActualNeutralProgram
                     throw new ArgumentException("Ground command and receipt libraries must match the session.");
                 var own=Contact.Hit(!x.Foreign);
                 var other=Contact.Hit(x.Foreign);
-                int Hits(SourceOwnedRound d)=>d.Received-(d.Foreign?caught:grabs)-(d.Reaction is {ActiveTicks:0}||d.Sweep is {ActiveTicks:0}||d.Match?.Lethal is {ActiveTicks:0}?1:0);
+                int Hits(SourceOwnedRound d)=>d.Received-(d.Foreign?caught:grabs)-(d.Reaction is {ActiveTicks:0}||d.Sweep is {ActiveTicks:0}||d.BorrowedNormal is {Cursor.ActiveTicks:0}||d.Match?.Lethal is {ActiveTicks:0}?1:0);
                 int Blocks(SourceOwnedRound d)=>d.Blocked-(d.Foreign?0:guards)-(d.GuardHit is {ActiveTicks:0}&&d.Duel!.OriginState!=1010?1:0);
                 int power=(x.Match?.OpeningPower??0)+own.AttackPower*Hits(y)+own.GuardAttackPower*Blocks(y)+
                     other.ReceivePower*Hits(x)+other.GuardReceivePower*Blocks(x);
@@ -207,9 +208,9 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
-    private static string Posture(SourceOwnedRound data)=>data.Sweep is {} sweep?(sweep.ActiveTicks==0?(data.Duel!.StruckState is 10 or 11 or 12 or 130 or 131?"C":"S"):sweep.Cursor.State is 5070 or 5071?"A":"L"):data.Match?.Special?.Recovery!=null?"L":
+    private static string Posture(SourceOwnedRound data)=>data.BorrowedNormal is {} bn?(bn.Cursor.State==231&&bn.Cursor.ActiveTicks>0?"A":bn.Cursor.State==231?"S":"L"):data.Sweep is {} sweep?(sweep.ActiveTicks==0?(data.Duel!.StruckState is 10 or 11 or 12 or 130 or 131?"C":"S"):sweep.Cursor.State is 5070 or 5071?"A":"L"):data.Match?.Special?.Recovery!=null?"L":
         data.Foreign&&data.Match?.Capture is {BorrowedTicks:>0,Landing:-1}&&data.Match.Special is {} b&&b.StateOwner!=b.Seat&&b.AirOwner==b.Seat?"A":data.Match?.Jump?.Posture??data.Match?.Lethal?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??data.Match?.Normals?.Posture??"S";
-    private static string MoveType(SourceActualNeutralFrame f)=>f.State==100 && f.Pursuit?.Run!=null || f.Attack!=null||f.State is 600 or 1010 or 1012 or 1500 or 1501?"A":
+    private static string MoveType(SourceActualNeutralFrame f,SourceOwnedRound? round=null)=>round?.BorrowedNormal is {Cursor.State:231 or 232}?"H":f.State==100 && f.Pursuit?.Run!=null || f.Attack!=null||f.State is 600 or 1010 or 1012 or 1500 or 1501?"A":
         f.State is 1013 or 1014 or 1502 or 1406 or 5000 or 5001 or 5070 or 5071 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
 
     private void ValidateDuelCursor(SourceActualNeutralHostState host)
@@ -218,7 +219,8 @@ public sealed partial class SourceActualNeutralProgram
         var d=host.OwnedRound!;
         var f=host.Root;
         ValidateSweep(host);
-        bool normal=s.Ground?.Moves.Supports(!d.Foreign,f.State)==true;
+        ValidateBorrowedNormal(host);
+        bool normal=d.BorrowedNormal==null&&s.Ground?.Moves.Supports(!d.Foreign,f.State)==true;
         if(d.Match?.Normals is {} bank)
         {
             bool free=SourceCrouch.IsPose(f.State)&&d.Guard==null;
@@ -228,7 +230,7 @@ public sealed partial class SourceActualNeutralProgram
                    host.Punch.Held!=(bank.Button!=null)||d.Duel.Down&&host.LastDirection!=0)||
                bank.Posture!=(normal?s.Ground!.Moves.Posture(!d.Foreign,f.State):free&&f.State!=12?"C":"S")||
                bank.Button!=null&&(!normal||s.Ground!.Buttons[(!d.Foreign,f.State)]!=bank.Button)||
-               free&&!d.Control||f.State is >=210 and <500&&!normal)
+               free&&!d.Control||f.State is >=210 and <500&&!normal&&d.BorrowedNormal==null)
                 throw new ArgumentException("Ground action posture, button or owner drift.");
         }
         if(f.Attack is {} attack)
@@ -270,7 +272,7 @@ public sealed partial class SourceActualNeutralProgram
             d.Duel.StruckState is not(0 or 5001)&&!(s.Ground?.Incoming(d.Foreign,d.Duel)!=null&&
                 d.Duel.StruckState is 120 or 130 or 131)||d.Duel.StruckState==0&&f.VelocityX!=0))
             throw new ArgumentException("Receiver entry velocity or prior state drift.");
-        var extended=s.SpecialGuard(d)??s.Ground?.Incoming(d.Foreign,d.Duel!);
+        var extended=s.SpecialGuard(d)??s.Ground?.Incoming(d.Foreign,d.Duel!,d.GuardHit!=null);
         if(d.Reaction is {} receipt&&extended!=null)s.Ground!.Receiver.Validate(d.Foreign,receipt,extended);
         else if(d.Reaction is {} rx&&!d.Foreign)
         {

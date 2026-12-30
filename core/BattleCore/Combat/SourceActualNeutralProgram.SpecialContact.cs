@@ -14,7 +14,7 @@ public sealed partial class SourceActualNeutralProgram
             var m=d.Match!;
             var b=m.Special!;
             var relation=b.Relation;
-            if(MoveType(roots[1-i])!="H")relation=null;
+            if(MoveType(roots[1-i],pass[1-i].Data)!="H")relation=null;
             else if(d.LastContact==frame&&relation==null)
             {
                 SourceTargetIdentity Id(int seat)=>new(seat,0,0,seat,RoundSerial:m.Clock.Number);

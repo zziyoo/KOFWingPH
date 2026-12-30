@@ -154,18 +154,18 @@ public sealed partial class SourceActualNeutralProgram
                     "animtime" when Data.Match?.Jump!=null&&f.Animation is >=40 and <=47 or 600=>
                         (float)program._match!.Jump.AnimTime(f.Animation,f.AirTime),
                     "p2life" when Data.Match!=null=>(float)(program.Foreign!.SourceLife-peer().Damage),
-                    "p2bodydist y" when Data.Match!=null=>(float)(int)F(peer().Sweep?.Cursor.PositionY??peer().Match!.Knockout?.PositionY??peer().Match!.Special?.PositionY??0),
+                    "p2bodydist y" when Data.Match!=null=>(float)(int)F(peer().BorrowedNormal?.Cursor.PositionY??peer().Sweep?.Cursor.PositionY??peer().Match!.Knockout?.PositionY??peer().Match!.Special?.PositionY??0),
                     // The original global scheduler owns AI activation. A selected
                     // palette may reach a write outside the human-only domain.
                     "palno"=>(float)(Data.BirthPalette?.Slot??1),
-                    "numenemy"=>1f,"numtarget"=>captured||Data.MoveContact>0&&(peer().Reaction!=null||peer().Sweep!=null)?1f:0f,
+                    "numenemy"=>1f,"numtarget"=>captured||Data.MoveContact>0&&(peer().Reaction!=null||peer().Sweep!=null||peer().BorrowedNormal!=null)?1f:0f,
                     "numpartner"=>0f,"hitpausetime"=>(float)f.ContactFreeze,
                     "inguarddist"=>Data.InGuardDistance?1f:0f,
                     "statetype" when Session!=null=>Posture(Data),
                     "p2statetype" when Session!=null=>Posture(peer()),
-                    "movetype" when Session!=null=>MoveType(f),
+                    "movetype" when Session!=null=>MoveType(f,Data),
                     "movetype" when f.State is 150 or 151 or 152 or 153=>"H",
-                    "p2movetype" when Session!=null=>MoveType(enemy),
+                    "p2movetype" when Session!=null=>MoveType(enemy,peer()),
                     "p2movetype" when enemy.State is 150 or 151=>"H",
                     "teammode"=>"single","turns"=>"turns",
                     "movehit"=>Data.Guarded?0f:(float)Data.MoveContact,
@@ -185,7 +185,7 @@ public sealed partial class SourceActualNeutralProgram
                     return h==program._match?.FlashId&&Data.Match?.FlashTime>=0||h==meter&&meter!=0 || h==lib.Switch.State&&Data.SwitchAlive?1f:0f;
                 }
                 if(key=="numtarget"&&captured)return N(0)==Session!.Capture!.Body.HitId?1f:0f;
-                if(key=="numtarget")return N(0)==(IsNormal(f.State)?Session!.Ground!.Moves.Hit(true,f.State).Payment.Id:f.State==600?Data.Match!.Jump!.Air!.HitId:f.State==205?205:lib.Normal.Hit.Id) && Data.MoveContact>0&&(peer().Reaction!=null||peer().Sweep!=null)?1f:0f;
+                if(key=="numtarget")return N(0)==(IsNormal(f.State)?Session!.Ground!.Moves.Hit(true,f.State).Payment.Id:f.State==600?Data.Match!.Jump!.Air!.HitId:f.State==205?205:lib.Normal.Hit.Id) && Data.MoveContact>0&&(peer().Reaction!=null||peer().Sweep!=null||peer().BorrowedNormal!=null)?1f:0f;
                 if(key=="gethitvar")
                     return args[0].GetProperty("value").GetString() switch
                     {
@@ -207,15 +207,16 @@ public sealed partial class SourceActualNeutralProgram
                 if(whom is "enemy" or "enemynear" && (!indexed||Number(eval(target.GetProperty("args")[0]))==0))
                     return field switch
                     {
+                        "animtime" when peer().BorrowedNormal is {Cursor.State:5120} bw=>Session!.Ground!.Moves.BorrowReceiver!.WakeAnimTime(PeerActionAir??enemy.AirTime),
                         "animtime" when peer().Sweep is {} sweep&&enemy.Animation>=5000=>
                             Session!.Ground!.Moves.SweepReaction(peer().Foreign).AnimTime(sweep.Cursor with{AirTime=PeerActionAir??enemy.AirTime}),
                         "animtime" when Session?.Capture is {} capture&&peer().Match!.Special!.Recovery!=null=>
                             (float)capture.Landing.AnimTime(enemy.Animation,PeerActionAir??enemy.AirTime),
                         "roundsexisted"=>(float)((Data.Match?.Clock.Number??1)-1),
-                        "vel y" when Data.Match!=null=>F(peer().Sweep?.Cursor.VelocityY??peer().Match!.Knockout?.VelocityY??peer().Match!.Special?.VelocityY??0),
+                        "vel y" when Data.Match!=null=>F(peer().BorrowedNormal?.Cursor.VelocityY??peer().Sweep?.Cursor.VelocityY??peer().Match!.Knockout?.VelocityY??peer().Match!.Special?.VelocityY??0),
                         "name"=>program._duel?.Name??lib.Name,"authorname"=>program._duel?.Author??lib.Author,
                         "life"=>(float)((program.Foreign??program).SourceLife-peer().Damage),"ctrl"=>peer().Control?1f:0f,
-                        "statetype"=>Posture(peer()),"movetype"=>MoveType(enemy),
+                        "statetype"=>Posture(peer()),"movetype"=>MoveType(enemy,peer()),
                         "facing"=>(float)enemy.Facing,"movehit"=>peer().Guarded?0f:(float)peer().MoveContact,
                         "hitdefattr"=>enemy.Attack!=null?"NA":"absent",
                         "backedgebodydist"=>(float)(int)(600+enemy.Facing*F(enemy.PositionX)-(program.Foreign??program).SourceBack),
@@ -309,13 +310,21 @@ public sealed partial class SourceActualNeutralProgram
         internal bool Apply(int state,int line,string kind,JsonElement effect,int[] bank,
             Func<JsonElement,object> eval,ref SourceActualNeutralFrame f)
         {
+            if(state==-2&&line==699&&kind=="playsnd"&&Session?.Ground?.Moves.BorrowSlide is {} slide)
+            {
+                if(Data.Foreign||peer().BorrowedNormal is not {Cursor.State:232})
+                    throw new ArgumentException("Unlinked borrowed slide owner.");
+                requests.Add(new(seat,state,line,"sound",slide.Group,slide.Sample,slide.Channel)
+                    {Aux=new("lowpriority",line,slide.LowPriority?1:0,0,0,0)});
+                return false;
+            }
             if(state==-2&&kind=="nothitby"&&Session?.Capture is {} capture&&
                 capture.Flight.Exclusions.TryGetValue(line,out var exclude))
             {
                 // Both authenticated controllers write legacy value (slot
                 // zero). A later throw-only mask replaces the earlier SCA.
                 var m=Data.Match!;
-                if(peer().Sweep is {Cursor.State:5120}&&m.SweepOwner!=null)
+                if((peer().Sweep is {Cursor.State:5120}&&m.SweepOwner!=null||peer().BorrowedNormal is {Cursor.State:5120}&&m.BorrowOwner!=null))
                 {
                     // The same original -2 exclusions fire for Trip getup.
                     // They are projected from that independent receipt, not

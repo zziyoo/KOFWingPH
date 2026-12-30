@@ -54,6 +54,31 @@ public sealed partial class SourceActualNeutralProgram
     private static SweepProtection ProjectSweepProtection(SourceGroundNormals? ground,SourceOwnedRound own,SourceOwnedRound enemy,int tick)
     {
         if(ground?.SweepOwner==null)return default;
+        if(own.BorrowedNormal is {} borrowed)
+        {
+            var c=borrowed.Cursor;
+            return SweepProtection.Of(c.Mask0,c.MaskTime0,c.Mask1,c.MaskTime1);
+        }
+        if(own.Match?.BorrowHistory?.LastOrDefault() is {} end)
+        {
+            var c=end.Cursor;
+            int age=tick-end.ContactFrame-c.ActiveTicks;
+            var result=SweepProtection.Of(c.Mask0,c.MaskTime0-age,c.Mask1,c.MaskTime1-age);
+            if(age>=0&&(result.Time0>0||result.Time1>0))return result;
+        }
+        if(!own.Foreign&&enemy.Foreign&&ground.BorrowReceiver is {} borrower)
+        {
+            // The source-owned -2 wake exclusions are evaluated one action
+            // before the victim's own return. The later AT overwrites SCA.
+            var profile=ground.SweepReaction(true).Profile;
+            if(enemy.BorrowedNormal is {Cursor.State:5120} wake&&borrower.WakeAnimTime(wake.Cursor.Time)==0)
+                return SweepProtection.Of(9344,profile.WakeThrowProtection+1);
+            if(enemy.Match?.BorrowHistory?.LastOrDefault() is {} returned)
+            {
+                int age=tick-returned.ContactFrame-returned.Cursor.ActiveTicks;
+                if(age>=0&&age<profile.WakeThrowProtection)return SweepProtection.Of(9344,profile.WakeThrowProtection-age);
+            }
+        }
         if(own.Sweep is {Cursor.State:5120} active)
         {
             var p=ground.SweepReaction(own.Foreign).Profile;

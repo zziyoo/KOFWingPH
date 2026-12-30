@@ -91,8 +91,12 @@ public sealed partial class SourceActualNeutralProgram
             if(down&&map.TryGetValue("/$D,"+key,out var chord))output.Add(chord);
         }
 
-        internal SourceGroundHit? Incoming(bool foreign,SourceDuelSeat origin)=>
-            Moves.Supports(foreign,origin.OriginState)?Moves.Hit(foreign,origin.OriginState,origin.OriginSite):null;
+        internal SourceGroundHit? Incoming(bool foreign,SourceDuelSeat origin,bool blocked=false)
+        {
+            if(!Moves.Supports(foreign,origin.OriginState))return null;
+            var hit=Moves.Hit(foreign,origin.OriginState,origin.OriginSite);
+            return blocked&&Moves.IsBorrowed(foreign,origin.OriginState)?hit with{Fall=false,P2State=0}:hit;
+        }
     }
 
     private SourceActualNeutralHostState? PrepareGround(SourceActualNeutralHostState h,
@@ -105,7 +109,7 @@ public sealed partial class SourceActualNeutralProgram
         var f=h.Root;
         bool down=raw.HasFlag(InputBits.Down);
         bool free=SourceCrouch.IsPose(f.State)&&d.Guard==null;
-        bool active=g.Moves.Supports(!d.Foreign,f.State);
+        bool active=d.BorrowedNormal==null&&g.Moves.Supports(!d.Foreign,f.State);
         if(!active&&!free&&raw is not(InputBits.LightKick or InputBits.HeavyKick or InputBits.HeavyPunch or InputBits.Down)
             &&(!down||(raw&~InputBits.Down) is InputBits.Left or InputBits.Right))return null;
         string? button=(raw&~InputBits.Down) switch
@@ -138,8 +142,8 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed partial class RoundPass
     {
-        internal bool IsNormal(int state)=>Session?.Ground?.Moves.Supports(!Data.Foreign,state)==true;
-        private SourceGroundHit? GroundIncoming=>Session?.SpecialGuard(Data)??Session?.Ground?.Incoming(Data.Foreign,Data.Duel!);
+        internal bool IsNormal(int state)=>Data.BorrowedNormal==null&&Session?.Ground?.Moves.Supports(!Data.Foreign,state)==true;
+        private SourceGroundHit? GroundIncoming=>Session?.SpecialGuard(Data)??Session?.Ground?.Incoming(Data.Foreign,Data.Duel!,Data.GuardHit!=null);
         internal int ExtraFront {get;private set;}
         internal bool BeginGround(int line,ref SourceActualNeutralFrame f,List<SourceActualRequest> output)
         {

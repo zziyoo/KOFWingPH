@@ -15,6 +15,7 @@ public sealed record SourceBorrowedNormalCursor(string Owner,int State,int Time,
     public uint OriginX {get;init;}
     public int OriginAnimation {get;init;}
     public int ActiveTicks {get;init;}
+    public int BorrowedTicks {get;init;}
 }
 
 public sealed class SourceBorrowedNormalReceiver
@@ -70,6 +71,7 @@ public sealed class SourceBorrowedNormalReceiver
         _identity=BorrowDigest+":"+CommonDigest+":-160:160";
     }
 
+    internal int WakeAnimTime(int airTime)=>airTime-_wakeDuration;
     private static int Element(int[] track,int time)
     {
         int t=time;
@@ -113,7 +115,7 @@ public sealed class SourceBorrowedNormalReceiver
 
     private SourceBorrowedNormalCursor Advance(SourceBorrowedNormalCursor f)
     {
-        var c=f with{ActiveTicks=f.ActiveTicks+1};
+        var c=f with{ActiveTicks=f.ActiveTicks+1,BorrowedTicks=f.BorrowedTicks+(f.StateOwned?0:1)};
         if(c.State==231)
         {
             if(c.Time==0)c=c with{Animation=231,AnimationOwned=false};

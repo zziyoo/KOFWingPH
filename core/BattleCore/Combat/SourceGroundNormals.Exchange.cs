@@ -13,6 +13,8 @@ public sealed partial class SourceActualNeutralProgram
     // walk, turn, guard, throw, corner push or competing body has no grant.
     internal int GroundInteriorMargin(SourceActualNeutralHostState h,SourceActualNeutralHostState other)
     {
+        if(_session?.Ground?.Moves.BorrowOwner!=null&&h.OwnedRound is {Foreign:true} b&&
+           (b.BorrowedNormal!=null||b.Match?.BorrowHistory?.LastOrDefault() is {} end&&end.Cursor.PositionX==h.Root.PositionX))return 0;
         if(_session?.Ground?.Moves is not {Identity:SourceGroundNormals.ExchangeDigest} moves||
            h.OwnedRound is not {Foreign:false,Guard:null,GuardHit:null,Duel:{OriginSite:>0} origin} d||
            other.OwnedRound is not {Foreign:true,Match.Normals:{} bank} opponent||
@@ -212,7 +214,7 @@ internal sealed partial class SourceGroundNormals
                 expected=ExpectedFilter(move,entry,move.Air.Duration,end,group);
             }
         }
-        if(Ordered(!x.Foreign,root.State))
+        if(x.BorrowedNormal==null&&Ordered(!x.Foreign,root.State))
         {
             var cursor=root.Attack??throw new ArgumentException("Missing source activation.");
             var active=items.Where(r=>r.Site?.Entry==cursor.EntryFrame).ToArray();

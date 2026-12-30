@@ -44,6 +44,8 @@ public sealed record BattleState
         // receiver's -3 guard while still running that receiver's -2.
         skippedPause+=Fighters.Sum(f=>(long)(f.SourceActualNeutralHost?.OwnedRound?.Match?.Clock.Pause?.Frozen??0)
             +(f.SourceActualNeutralHost?.OwnedRound?.Match?.Capture?.BorrowedTicks??0));
+        skippedPause+=Fighters.Sum(f=> (long)(f.SourceActualNeutralHost?.OwnedRound?.BorrowedNormal?.Cursor.BorrowedTicks??0)
+            +(f.SourceActualNeutralHost?.OwnedRound?.Match?.BorrowHistory?.Sum(r=>r.Cursor.BorrowedTicks)??0));
         // The owned random guard is conditioned on Life > 0. Its last
         // draw is on payment. The peer independently skips draws in pause.
         foreach(var f in Fighters)

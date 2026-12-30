@@ -174,7 +174,7 @@ internal sealed partial class SourceGroundNormals
     private sealed class Move
     {
         internal readonly int State,Entry,Action,Site,Activation,Juggle,Priority,Return,MultiGap;
-        internal readonly bool Ordered, Sweep;
+        internal readonly bool Ordered, Sweep, Borrowed;
         internal readonly Dictionary<int,SourceGroundHit> Sites=new();
         internal readonly (int Site,int Tick)[] Activations;
         internal readonly string Type;
@@ -185,11 +185,11 @@ internal sealed partial class SourceGroundNormals
         internal readonly JsonElement Rows;
 
         internal Move(bool zero,JsonElement body,int action,Track air,int distance,float attack,float receive,
-            int multiGap=0,bool ordered=false,bool sweep=false)
+            int multiGap=0,bool ordered=false,bool sweep=false,bool borrowed=false)
         {
             State=Int(body,"state");
             Ordered=ordered;
-            Sweep=sweep;
+            Sweep=sweep;Borrowed=borrowed;
             var header=body.GetProperty("header");
             int Header(string key)=>header.TryGetProperty(key,out var value)
                 ?int.Parse(value.GetString()!,CultureInfo.InvariantCulture):0;
@@ -351,7 +351,7 @@ internal sealed partial class SourceGroundNormals
                 zero?Q("givepower",1):receivePower/2,Q("guardsound",0),Q("guardsound",1),
                 Int(p,"guard.sparkno"),Number("air.hittime"),Legacy(airX),Legacy(airY),zero?Value("yaccel"):.35f);
             return new(payment,airX,airY,Text(p,"ground.type"),Text(p,"animtype"),Text(p,"guardflag"),
-                false,0,Number("envshake.time"),Number("envshake.freq",60),Number("envshake.ampl",-4))
+                Borrowed&&Int(p,"fall")==1,Borrowed?Int(p,"p2stateno"):0,Number("envshake.time"),Number("envshake.freq",60),Number("envshake.ampl",-4))
                 {CornerPush=zero?Value("ground.cornerpush.veloff"):vx*1.3f};
         }
     }
@@ -406,7 +406,7 @@ internal sealed partial class SourceGroundNormals
     internal void Validate(bool zero,SourceActualNeutralFrame f,int frame,int frozenTicks=0,bool? guarded=null,bool buffered=false)
     {
         var m=Body(zero,f.State);
-        CheckBank(zero,f,buffered,m.Sweep);
+        CheckBank(zero,f,buffered,m.Sweep||m.Borrowed);
         Cursor(m,f);
         var a=f.Attack!;
         if(m.Ordered)
@@ -435,7 +435,7 @@ internal sealed partial class SourceGroundNormals
         ArgumentNullException.ThrowIfNull(random);
         ArgumentNullException.ThrowIfNull(requests);
         var m=Body(zero,f.State);
-        CheckBank(zero,f,buffered,m.Sweep);
+        CheckBank(zero,f,buffered,m.Sweep||m.Borrowed);
         if(seat is not (0 or 1)||frame<0||!float.IsFinite(distance)||distance<=0||
            f.ContactFreeze!=0||moveContact<0||guarded&&moveContact==0||
            m.MultiGap>0&&(moveContact!=0||guarded||buffered||distance<m.MultiGap)||
@@ -518,7 +518,7 @@ internal sealed partial class SourceGroundNormals
     {
         if(attacker.Attack is not {HitDefActive:true})return false;
         var m=Body(zero,attacker.State);
-        CheckBank(zero,attacker,buffered,m.Sweep);
+        CheckBank(zero,attacker,buffered,m.Sweep||m.Borrowed);
         Cursor(m,attacker);
         bool pose=target.State switch
         {

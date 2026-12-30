@@ -4,7 +4,7 @@ namespace NewKOF.BattleCore.Combat;
 
 public sealed partial class SourceActualNeutralProgram
 {
-    private static int RootPriority(SourceActualNeutralFrame root) => MoveType(root) switch
+    private static int RootPriority(SourceActualNeutralFrame root,SourceOwnedRound? round=null) => MoveType(root,round) switch
     {
         "A"=>5, "H"=>3, _=>4
     };
@@ -20,7 +20,8 @@ public sealed partial class SourceActualNeutralProgram
         ValidateMatch(a,b);
         if(a.OwnedRound!.Match?.Clock.Over==true)
         {
-            int Skipped(SourceOwnedRound d)=>d.Duel!.FrozenTicks+Math.Max(0,(d.Match!.OwnedKnockout?.ActiveTicks??0)-1);
+            int Skipped(SourceOwnedRound d)=>d.Duel!.FrozenTicks+Math.Max(0,(d.Match!.OwnedKnockout?.ActiveTicks??0)-1)+
+                (d.Match.BorrowHistory?.Sum(r=>r.Cursor.BorrowedTicks)??0);
             int skipped=Skipped(a.OwnedRound)+Skipped(b.OwnedRound!);
             a=_match!.Restart(this,a,skipped);
             b=_match.Restart(this,b,skipped);
@@ -68,7 +69,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(hosts[i].OwnedRound!.Guard is {} g)lib.Guard.Validate(g);
                 if(hosts[i].OwnedRound!.GuardHit is {} gh)lib.Guard.ValidateHit(gh);
             }
-            queue.Add(new(i,0,RootPriority(root),i));
+            queue.Add(new(i,0,RootPriority(root,hosts[i].OwnedRound),i));
             if(root.Owned is {HelperId: not 0})queue.Add(new(i,_display!.State,2,2+i*2));
             if(hosts[i].OwnedRound!.Match?.FlashTime>=1)queue.Add(new(i,_match!.FlashId,2,3+i*2));
             if(hosts[i].OwnedRound!.SwitchAlive)queue.Add(new(i,lib.Switch.State,2,3+i*2));
@@ -163,7 +164,7 @@ public sealed partial class SourceActualNeutralProgram
                 // action, before the queued meter reads its owner's power.
                 var own=previous[i].OwnedRound!;
                 var other=previous[j].OwnedRound!;
-                if(own.Reaction is {ActiveTicks:0} || own.Sweep is {ActiveTicks:0} || own.GuardHit is {ActiveTicks:0} || own.Match?.Lethal is {ActiveTicks:0})
+                if(own.Reaction is {ActiveTicks:0} || own.Sweep is {ActiveTicks:0} || own.BorrowedNormal is {Cursor.ActiveTicks:0} || own.GuardHit is {ActiveTicks:0} || own.Match?.Lethal is {ActiveTicks:0})
                 {
                     bool guarded=own.GuardHit!=null;
                     var hit=_session?.Incoming(own)??lib.Normal.HitFor(previous[j].Root.PreviousState);
@@ -189,7 +190,7 @@ public sealed partial class SourceActualNeutralProgram
                     p.Data=p.Data with{Damage=p.Data.Damage+damage};
                     requests.Add(new(j,own.Duel?.OriginState??hit.Id,0,guarded?"block":"payment",damage));
                 }
-                if(other.Reaction is {ActiveTicks:0} || other.Sweep is {ActiveTicks:0} || other.GuardHit is {ActiveTicks:0} || other.Match?.Lethal is {ActiveTicks:0})
+                if(other.Reaction is {ActiveTicks:0} || other.Sweep is {ActiveTicks:0} || other.BorrowedNormal is {Cursor.ActiveTicks:0} || other.GuardHit is {ActiveTicks:0} || other.Match?.Lethal is {ActiveTicks:0})
                 {
                     var hit=_session?.Incoming(other)??lib.Normal.HitFor(previous[i].Root.PreviousState);
                     roots[i]=roots[i] with{Power=roots[i].Power+(other.GuardHit!=null?hit.GuardAttackPower:hit.AttackPower)};

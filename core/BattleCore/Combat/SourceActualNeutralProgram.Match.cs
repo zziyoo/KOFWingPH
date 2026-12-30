@@ -151,7 +151,7 @@ public sealed partial class SourceActualNeutralProgram
             var d=winner.OwnedRound!;
             var c=d.Match!.Clock;
             var k=loser.OwnedRound!.Match!.Knockout;
-            if((Ground!=null)!=(d.Match.Normals!=null)||d.Match.SweepOwner!=Ground?.Moves.SweepOwner)
+            if((Ground!=null)!=(d.Match.Normals!=null)||d.Match.SweepOwner!=Ground?.Moves.SweepOwner||d.Match.BorrowOwner!=Ground?.Moves.BorrowOwner)
                 throw new ArgumentException("Mismatched normal authority.");
             if(d.Match.PeerVictoryOwner!=(PeerVictory==null?null:SourcePeerVictory.Digest))
                 throw new ArgumentException("Mismatched victory authority.");
@@ -219,7 +219,7 @@ public sealed partial class SourceActualNeutralProgram
                 d.Match!.Special?.Recovery?.FallCount==1?Special!.Landing.FallDefense:
                 d.Match!.OwnedKnockout!=null&&f.State is 5100 or 5101 or 5110 or 5150
                 ?OwnedKo!.FallDefense:Bits(1);
-            float active=!owner.DefenseMulDelay||!incoming&&MoveType(f)=="H"?F(owner.CustomDefense):1;
+            float active=!owner.DefenseMulDelay||!incoming&&MoveType(f,d)=="H"?F(owner.CustomDefense):1;
             return new(Bits(100f*active*F(fall)/100f),fall);
         }
 

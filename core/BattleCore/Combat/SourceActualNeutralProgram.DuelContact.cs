@@ -24,7 +24,7 @@ public sealed partial class SourceActualNeutralProgram
                 "animtime" when Data.Match?.Knockout!=null&&f.Animation>=5000=>
                     (float)program._match!.Knockout.AnimTime(f.Animation,f.AirTime),
                 "statetype"=>Posture(Data),"p2statetype"=>Posture(peer()),
-                "movetype"=>MoveType(f),"p2movetype"=>MoveType(enemy),
+                "movetype"=>MoveType(f,Data),"p2movetype"=>MoveType(enemy,peer()),
                 "movehit"=>Data.Guarded?0f:(float)Data.MoveContact,"movecontact"=>(float)Data.MoveContact,
                 "inguarddist"=>Data.InGuardDistance?1f:0f,
                 "animtime" when Roll!=null&&f.Animation==Roll.State=>(float)Roll.AnimTime(f.AirTime),
@@ -62,8 +62,8 @@ public sealed partial class SourceActualNeutralProgram
         if(src.State==600&&(!owned||air==null||gap<_match!.Jump.MinimumGap||target.Facing!=-src.Facing||
             !jump!.Connected&&(!air.HitDefActive||target.State!=0||target.Animation!=0||target.VelocityX!=0)))
             throw new ArgumentException("Unproved airborne collision.");
-        bool ordered=lib.Ground?.Moves.Ordered(owned,src.State)==true;
-        var normal=lib.Ground?.Moves.Supports(owned,src.State)==true?
+        bool ordered=pass[i].Data.BorrowedNormal==null&&lib.Ground?.Moves.Ordered(owned,src.State)==true;
+        var normal=pass[i].Data.BorrowedNormal==null&&lib.Ground?.Moves.Supports(owned,src.State)==true?
             lib.Ground.Moves.Hit(owned,src.State,ordered?src.Attack!.HitDefSite:0):null;
         bool threat=src.State==600?gap<air!.GuardDistance:
             normal!=null?gap<lib.Ground!.Moves.GuardDistance(owned,src.State,src.Time):
@@ -89,7 +89,7 @@ public sealed partial class SourceActualNeutralProgram
             if(normal!=null)
             {
                 if(!lib.Ground!.Moves.Contact(owned,src,target,BufferedNormal(src,pass[i].Data,src.Attack!.EntryFrame)))return;
-                if(normal.Fall&&!lib.Ground!.Moves.IsSweep(owned,src.State)||normal.P2State!=0)
+                if((normal.Fall&&!lib.Ground!.Moves.IsSweep(owned,src.State)||normal.P2State!=0)&&!lib.Ground!.Moves.IsBorrowed(owned,src.State))
                     throw new ArgumentException("Unlinked fall or custom victim state.");
                 h=lib.Ground.Moves.Hit(owned,src.State,activation.HitDefSite).Payment;
             }
@@ -117,10 +117,14 @@ public sealed partial class SourceActualNeutralProgram
             OriginPrevious=src.PreviousState,StruckState=target.State,StruckVelocityX=target.VelocityX};
         if(guarded)
         {
+            // Guard resolves the guard transaction, not the authored on-hit
+            // state transfer. Keep the original payment, flag and guard clock.
+            var guardNormal=normal!=null&&lib.Ground!.Moves.IsBorrowed(owned,src.State)?
+                normal with{Fall=false,P2State=0}:normal;
             var pose=defender.Guard.GetValueOrDefault();
             var clock=reblock?lib.OwnGuard.ReenterHit(defender.GuardHit!.Value,target.Facing,normal!):
-                normal!=null?
-                owned?lib.PeerGuard.EnterHit(pose,target.Facing,normal):lib.OwnGuard.EnterHit(pose,target.Facing,normal):
+                guardNormal!=null?
+                owned?lib.PeerGuard.EnterHit(pose,target.Facing,guardNormal):lib.OwnGuard.EnterHit(pose,target.Facing,guardNormal):
                 owned?lib.PeerGuard.EnterHit(pose,target.Facing,Bits(h.Velocity),h.Slide,h.GuardCtrlTime,h.GuardShake):
                 lib.OwnGuard.EnterHit(pose,target.Facing,Bits(h.Velocity),h.Slide,h.GuardCtrlTime,h.GuardShake);
             roots[j]=target with{State=clock.Reaction.State,PreviousState=target.State,Time=0};
@@ -132,8 +136,9 @@ public sealed partial class SourceActualNeutralProgram
             if(target.State!=0&&!opened&&!rehit && !(normal==null&&target.State==5001 && defender.Reaction!=null &&
                 pass[i].Data.LastContact<activation!.EntryFrame))
                 throw new ArgumentException("Unlinked interruption or guard release at contact.");
-            bool sweep=normal?.Fall==true;
-            roots[j]=target with{State=sweep?5070:5000,PreviousState=target.State,Time=0};
+            bool borrowedNormal=lib.Ground?.Moves.IsBorrowed(owned,src.State)==true;
+            bool sweep=normal?.Fall==true&&!borrowedNormal;
+            roots[j]=target with{State=borrowedNormal?231:sweep?5070:5000,PreviousState=target.State,Time=0};
             var receipt=defender with{Control=false,Guard=null,Received=defender.Received+1,Duel=origin};
             if(!owned&&defender.Match is {FinalDefense:not 0x3f800000})
                 throw new ArgumentException("No linked payment against an active damage multiplier.");
@@ -145,6 +150,13 @@ public sealed partial class SourceActualNeutralProgram
                 pass[j].Data=receipt with{Match=owned?
                     match with{Knockout=_match.Knockout.Enter(roots[j],h)}:
                     match with{OwnedKnockout=_match.OwnedKo!.Enter(roots[j],h)}};
+            }
+            else if(borrowedNormal)
+            {
+                if(!owned||target.State!=0||target.VelocityX!=0||target.ContactFreeze!=0)
+                    throw new ArgumentException("Unproved borrowed normal contact.");
+                var clock=lib.Ground!.Moves.BorrowReceiver!;
+                pass[j].Data=receipt with{BorrowedNormal=new(frame,src.State,clock.Enter(target.PositionX,target.Facing,target.Animation))};
             }
             else if(sweep)
             {

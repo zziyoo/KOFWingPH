@@ -21,7 +21,7 @@ public sealed partial class SourceActualNeutralProgram
            b.Seat!=1-z.Seat||b.Recovery!=null||b.Bound||b.Shake!=0||b.Hit!=-1||b.GuardSite!=0||
            b.BindX!=0||b.BindY!=0||z.Attack!=null||z.Command!=new SourceSpecialCommand(z.Command.Raw))
             throw new ArgumentException("Unproved special ownership.");
-        void CheckTarget(SourceOwnedRound round,SourceSpecialBank actor,SourceActualNeutralFrame target)
+        void CheckTarget(SourceOwnedRound round,SourceSpecialBank actor,SourceActualNeutralFrame target,SourceOwnedRound targetRound)
         {
             SourceTargetIdentity Id(int seat)=>new(seat,0,0,seat,RoundSerial:round.Match!.Clock.Number);
             int acquired=round.Match!.Normals!.Acquisition(round.LastContact);
@@ -39,12 +39,12 @@ public sealed partial class SourceActualNeutralProgram
                         acquired=first.Frame;
                 }
             }
-            SourceTargetRelation? link=MoveType(target)=="H"&&acquired>=0?
+            SourceTargetRelation? link=MoveType(target,targetRound)=="H"&&acquired>=0?
                 new(Id(actor.Seat),Id(1-actor.Seat),acquired):null;
             if(link!=actor.Relation)throw new ArgumentException("Acquisition or retirement drift.");
         }
-        CheckTarget(x,b,t);
-        CheckTarget(y,z,f);
+        CheckTarget(x,b,t,y);
+        CheckTarget(y,z,f,x);
         if(command.Progress!=0)
         {
             InputBits forward=f.Facing==1?InputBits.Right:InputBits.Left;

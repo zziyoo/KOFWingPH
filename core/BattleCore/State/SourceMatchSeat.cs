@@ -61,6 +61,12 @@ public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint St
     public SourceNormalBank? Normals {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? SweepOwner {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? BorrowOwner {get;init;}
+    private IReadOnlyList<SourceBorrowedNormalReceipt>? _borrowHistory;
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SourceBorrowedNormalReceipt>? BorrowHistory
+    {get=>_borrowHistory;init=>_borrowHistory=value==null?null:Array.AsReadOnly(value.ToArray());}
     private IReadOnlyList<SourceSweepReceipt>? _sweepHistory;
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceSweepReceipt>? SweepHistory
@@ -153,6 +159,9 @@ public sealed partial record SourceOwnedRound
         if(own.Match is not {} x||peer.Match is not {} y||x.Clock is not {} c||y.Clock!=c||
            x.Owner!=SourceActualNeutralProgram.MatchDigest||x.Owner!=y.Owner||
            own.Duel?.RollOwner==null||peer.Duel?.RollOwner==null||x.Knockout!=null||y.FlashTime!=-1||y.Jump!=null||
+           x.BorrowOwner!=y.BorrowOwner||x.BorrowOwner is not(null or SourceGroundNormals.BorrowDigest)||
+           x.BorrowOwner==null&&(x.BorrowHistory!=null||y.BorrowHistory!=null||own.BorrowedNormal!=null||peer.BorrowedNormal!=null)||
+           x.BorrowOwner!=null&&x.SweepOwner==null||x.BorrowHistory!=null||y.BorrowHistory?.Count>50||
            x.SweepOwner!=y.SweepOwner||x.SweepOwner is not(null or SourceGroundNormals.SweepDigest)||
            x.SweepOwner==null&&(x.SweepHistory!=null||y.SweepHistory!=null)||
            x.SweepHistory is {} sh&&sh.Count>50||y.SweepHistory is {} ph&&ph.Count>50||

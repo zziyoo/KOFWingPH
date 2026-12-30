@@ -16,4 +16,7 @@ internal sealed class Bundle(string folder)
     internal SourceActualNeutralProgram LoadSweep(byte[] wire,byte[] sweeps,byte[] receiver)=>SourceActualNeutralProgram.ParseGroundSweepSession(
         f[0],f[1],f[2],f[3],f[4],f[5],f[6],f[7],f[8],f[9],f[10],f[11],f[12],f[13],f[14],f[15],f[16],
         f[17],f[18],f[19],f[20],f[21],f[22],wire,sweeps,receiver);
+    internal SourceActualNeutralProgram LoadBorrowed(byte[] wire,byte[] sweeps,byte[] receiver,byte[] borrowed,byte[] globals)=>SourceActualNeutralProgram.ParseGroundBorrowedSession(
+        f[0],f[1],f[2],f[3],f[4],f[5],f[6],f[7],f[8],f[9],f[10],f[11],f[12],f[13],f[14],f[15],f[16],
+        f[17],f[18],f[19],f[20],f[21],f[22],wire,sweeps,receiver,borrowed,globals);
 }

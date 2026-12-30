@@ -96,3 +96,94 @@ contact/owner receipt and synchronized attacker/defender payment,
 pause, wake and checkpoint authority. Do not count this as the 24th
 integrated ordinary move. No lethal, concurrent attack, arbitrary
 movement, complete role, graphic or public game admission is claimed.
+
+## Q271B — bounded mixed host
+
+The new opt-in `ParseGroundBorrowedSession` retains Q270's source inputs
+and requires the separately pinned borrowed normal and global cue products.
+The checkpoint discriminator is `Q271/C/MixedBorrowedNormal`. Older
+endpoints reject the new authority; the old checkpoint schema is unchanged.
+
+The state number alone does not identify its owner: the borrowed victim's
+231 is not the receiving character's own normal 231. The live receipt
+separates state ownership, animation ownership, target bank, fall and
+protection clocks. Original inputs select the body, the attacker alone
+receives the hit pause, and the receiving seat executes the borrowed
+body with its own -2 but without its own -3/-1 until SelfState. The
+once-only payment uses the directed contact ledger. Guarding does not
+execute the on-hit state transfer; the guard projection keeps the
+authored guard pause, slide, flag and energy. The bounded receiver may
+reach the stage limit, retains exact binary32 trajectory internally and
+clamps its public visible height at the floor during the crossing sample.
+
+The original Zero global slide controller at -2/699 was separately
+validated against the exact original archive and normalized root AST.
+The source product retains group, sample, channel and low-priority flag;
+it emits a typed sound **request**, not an assertion about audio playback.
+The caller/receiver wake masks are projected into the contact gate and
+validated against both native seats. History and live cursor are replayed
+from their entry origin; a different profile, source or fall clock is rejected.
+
+Generate the additional private source product:
+
+```sh
+for seed in 0 123; do
+  PYTHONHASHSEED="$seed" python3 tools/Q271/borrow_globals.py \
+    --archives "$ARCHIVES" --products "$PRODUCTS" --out "$P/borrow-globals-$seed.json"
+done
+cmp "$P/borrow-globals-0.json" "$P/borrow-globals-123.json"
+```
+
+The 645-byte product digest is
+`33d5c3c52f2099dc187647c5c52381ac93c1b789f23aaf81c73283b00bb4abc6`.
+Run the actual host gate (the physical inputs only are read from the
+native records, never their state, hit or position as gameplay inputs):
+
+```sh
+for variant in observer plain; do
+  dotnet run -c Release --project tools/Q271/HostCheck -- \
+    "$PRODUCTS" "$P/exchange.json" "$P/paired/$variant" "$P/attack.json" \
+    "$P/receiver.json" "$P/borrow-0.json" "$P/borrow-globals-0.json"
+  dotnet run -c Release --project tools/Q271/HostCheck -- \
+    "$PRODUCTS" "$P/exchange.json" "$P/extra/$variant" "$P/attack.json" \
+    "$P/receiver.json" "$P/borrow-0.json" "$P/borrow-globals-0.json" \
+    62-none 70-none 76-none 80-none
+done
+```
+
+Final new gate: each independent native build matched 12/12 base and 8/8
+additional scenarios (7,520 total ticks each, with independently restored
+checkpoints and event sequence equality). 800 active protection samples
+and 68 invalid-authority rejections per build, plus 290 source slide
+requests compared on the observer build. Both sides returned to standing
+control and executed the renewed physical action. Includes high guard,
+low avoidance, whiff, body-owned hits at five distances, and stage-bound
+landing. No other character, unseen state, lethal transfer, simultaneous
+attack, unrestricted stage movement, or graphical/audio presentation
+is certified. The authored MakeDust cue is retained in the source product but is
+not yet connected to a verified presentation request. The old root and prior 23 mixed ordinary routes remain a
+separate regression gate. This is not whole-role import.
+
+### Regression receipt
+
+Re-ran the Q270 sweep gate on the same two native executables (Q271
+probe extends the Q270 probe only with state/AIR owner observation).
+After dropping that additional observer field and the sound fields,
+the 24-scenario native history digest equals Q270's prior
+`6588ad1076feb8a09f1adbb9d9906f251d1d8b6659c3d27fab66cbd0075786dd`.
+Both Q270 host gates pass 24/24, 9,112 ticks/build, 74 authority
+rejections/build; the four wake cases pass 1,524 ticks/build, 296
+mask checks and 22 authority rejections/build. The observer has 16
+and 4 matching landing sound cues respectively. Q8 82/82, Q269
+5/5, Q270 7/7, Q271 9/9 (with original source available); both
+private source-product hash seeds are identical.
+
+The full BattleCore.Tests **sparse** comparison is not a green release
+suite: candidate 3,912 passed / 2,257 failed / 26 skipped; exact Q271A
+source baseline with the same tracked subset 3,897 passed / 2,272
+failed / 26 skipped (6,195 total each). The failed test-name multisets
+contain **zero candidate-only failures** and 15 baseline-only names.
+Private historical generated asset/route fixtures are absent and the
+baseline ran from a separate directory; the 15 differences are not
+credited as fixes. Full fixture-equipped execution and presentation
+acceptance remain open.

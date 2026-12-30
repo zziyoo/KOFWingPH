@@ -90,7 +90,7 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Throw body clock or controller drift.");
         }
         SourceTargetIdentity Id(int seat)=>new(seat,0,0,seat,RoundSerial:m.Clock.Number);
-        SourceTargetRelation? link=MoveType(t)=="H"&&x.LastContact>=0?
+        SourceTargetRelation? link=MoveType(t,y)=="H"&&x.LastContact>=0?
             new(Id(b.Seat),Id(other.Seat),x.LastContact):null;
         if(b.Relation!=link||acquired&&(x.LastContact!=r.Acquired||y.Duel!.OriginState!=body.EntryState||
             y.Duel.OriginPrevious!=r.Origin||y.Duel.StruckState!=0||y.Duel.StruckVelocityX!=0)||
