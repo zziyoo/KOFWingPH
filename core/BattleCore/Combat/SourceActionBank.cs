@@ -78,7 +78,8 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     int Animation, int AirTime, bool Control, int Facing, string Physics, float X, float Y,
     float VelocityX, float VelocityY, int Power, int PowerMax, int SpritePriority, int Juggle,
     SourceActionState Execution, IReadOnlyDictionary<int, float> Floats, SourceRandomState? Random,
-    SourceActionEffect? ActiveHit, SourceActionWidth Width = default, SourceActionSize AttackDistance = default);
+    SourceActionEffect? ActiveHit, SourceActionWidth Width = default, SourceActionSize AttackDistance = default,
+    IReadOnlyList<int>? MotionRepeatCounters = null);
 public sealed record SourceActionStep(SourceActionCursor After, SourceActionPose Display,
     IReadOnlyList<SourceActionEffect> Effects, int Visits);
 
@@ -105,7 +106,7 @@ public sealed partial class SourceActionBank
     };
     private sealed record Site(int Line, Controller Code, int Slot, string? Barrier);
     private sealed record Body(int State, string File, int Line, Dictionary<string, JsonElement> Header,
-        Site[] Sites, int Ordinary, int Motion, bool Repeats);
+        Site[] Sites, int Ordinary, int Motion, bool Repeats, bool RepeatsMotion);
     private readonly Dictionary<int, Body> _states = [];
     private readonly Dictionary<int, ActionAir> _air = [];
     private readonly Dictionary<string, float> _movement = new(StringComparer.Ordinal);
@@ -294,11 +295,11 @@ public sealed partial class SourceActionBank
                 string kind = Text(site, "kind");
                 int at = site.GetProperty("line").GetInt32(), period = site.GetProperty("persistent").GetInt32();
                 bool motion = kind is "veladd" or "velset" or "velmul" or "posadd" or "posset";
-                Need(at > prior && period is >= 0 and <= 128 && (!motion || period <= 1), "Invalid controller order or persistence.");
+                Need(at > prior && period is >= 0 and <= 128, "Invalid controller order or persistence.");
                 prior = at;
                 string? barrier = site.GetProperty("barrier").GetString();
                 var condition = site.GetProperty("condition");
-                ValidateExpression(condition);
+                ValidateExpression(condition, guarded: reason => guarded.Add(new(n, file, at, kind, reason)));
                 var values = Values(site.GetProperty("values"));
                 if (barrier == null) ValidateFields(kind, values);
                 else
@@ -310,7 +311,8 @@ public sealed partial class SourceActionBank
                 sites.Add(new Site(at, code, motion ? ~motions++ : ordinary++, barrier));
             }
             Need(ordinary <= 128 && motions <= 16 && _states.Count < 4096, "Controller budget exceeded.");
-            _states.Add(n, new(n, file, line, header, sites.ToArray(), ordinary, motions, sites.Any(s => s.Code.Persistent > 1)));
+            _states.Add(n, new(n, file, line, header, sites.ToArray(), ordinary, motions,
+                sites.Any(s => s.Slot >= 0 && s.Code.Persistent > 1), sites.Any(s => s.Slot < 0 && s.Code.Persistent > 1)));
         }
         Need(failures.All(r => r.State >= 0 && !_states.ContainsKey(r.State)), "Rejected body was also installed.");
         Rejected = failures.AsReadOnly();
@@ -381,7 +383,13 @@ public sealed partial class SourceActionBank
             return new((SourceActionBlend)a[0].GetInt32(), a[1].GetByte(), a[2].GetByte(), Scalar(3), Scalar(4), Scalar(5));
         }
 
-        public int Start(int element) => element > 0 && element <= _starts.Length ? _starts[element - 1] : 0;
+        public int Start(int element, int elapsed)
+        {
+            if (element <= 0 || element > _starts.Length) return 0;
+            int duration = _elements[element - 1].Time;
+            if (elapsed < 0 || duration >= 0 && elapsed >= duration) elapsed = 0;
+            return checked(_starts[element - 1] + elapsed);
+        }
         public int ElementTime(int clock, int element) => element > 0 && element <= _starts.Length
             ? clock - _starts[element - 1] : throw new InvalidOperationException("Undefined AnimElemTime.");
         public int ElementNo(int clock, int offset)

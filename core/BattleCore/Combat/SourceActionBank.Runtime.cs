@@ -56,7 +56,7 @@ public sealed partial class SourceActionBank
         CheckActor(cursor.Frame, cursor.State, cursor.Facing, cursor.X, cursor.Y, cursor.VelocityX, cursor.VelocityY,
             e.StateType, e.MoveType, cursor.Physics, cursor.Power, cursor.PowerMax, cursor.Floats);
         Need(cursor.Identity == Identity && _states.ContainsKey(cursor.State) && cursor.PreviousState >= 0 &&
-            _air.ContainsKey(cursor.Animation) && cursor.Time >= 0 &&
+            _air.ContainsKey(cursor.Animation) && cursor.Time > 0 &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
@@ -68,23 +68,33 @@ public sealed partial class SourceActionBank
         cursor.Random?.Validate();
         var body = _states[cursor.State];
         Need(e.FiredTicks.Count == body.Ordinary && e.MotionFiredTicks.Count == body.Motion &&
-             body.Repeats == (e.RepeatCounters != null), "Invalid controller cursor.");
+             body.Repeats == (e.RepeatCounters != null) && body.RepeatsMotion == (cursor.MotionRepeatCounters != null) &&
+             (cursor.MotionRepeatCounters == null || cursor.MotionRepeatCounters.Count == body.Motion), "Invalid controller cursor.");
         foreach (var site in body.Sites)
         {
             int slot = site.Slot;
             int fired = slot < 0 ? e.MotionFiredTicks[~slot] : e.FiredTicks[slot];
-            int count = slot < 0 ? 0 : e.RepeatCounters?[slot] ?? 0;
-            Need((site.Barrier == null || fired == -1) && (count == 0 ||
-                fired >= 0 && site.Code.Persistent > 1 && count <= site.Code.Persistent), "Invalid controller history.");
+            int count = slot < 0 ? cursor.MotionRepeatCounters?[~slot] ?? 0 : e.RepeatCounters?[slot] ?? 0;
+            Need((site.Barrier == null || fired == -1) &&
+                (fired < cursor.Time || site.Code.IgnoreHitPause && e.StartedFrame < cursor.Frame - cursor.Time) &&
+                (count == 0 || fired >= 0 && site.Code.Persistent > 1 && count > 0 && count <= site.Code.Persistent),
+                "Invalid controller history.");
         }
         if (cursor.ActiveHit is { } hit)
         {
             Need(hit.Site >= 0 && hit.Site < body.Sites.Length && hit.Kind == "hitdef" && hit.State == cursor.State &&
                  hit.Values != null && e.EvaluatedHitDef.HasValue, "Unbound active HitDef.");
             var site = body.Sites[hit.Site];
+            bool ValidCapture(string key, SourceActionValue value)
+            {
+                var source = site.Code.Values[key];
+                if (Text(source, "kind") == "string")
+                    return value.Integer == 0 && value.Real == null && value.Text == source.GetProperty("value").GetString();
+                return value.Text == null && (value.Real == null || value.Integer == 0 && float.IsFinite(value.Real.Value));
+            }
             Need(site.Code.Kind == "hitdef" && site.Line == hit.Line && site.Slot == e.ActiveHitDef &&
                  hit.Values!.Keys.SequenceEqual(site.Code.Values.Keys) &&
-                 hit.Values.All(p => p.Value.Real is null || float.IsFinite(p.Value.Real.Value)) &&
+                 hit.Values.All(p => ValidCapture(p.Key, p.Value)) &&
                  hit.Values["attr"].Text is { Length: > 0 } attr && attr == Text(site.Code.Values["attr"], "value") &&
                  e.EvaluatedHitDef == ActivePayload(hit, site.Slot, e.EvaluatedHitDef!.Value.Epoch), "Invalid active HitDef binding.");
         }
@@ -111,7 +121,7 @@ public sealed partial class SourceActionBank
         private SourceActionEffect? _active;
         private EvaluatedSourceHitDef? _captured;
         private int[] _fired = [], _motion = [];
-        private int[]? _repeats;
+        private int[]? _repeats, _motionRepeats;
         private bool Frozen => _facts.HitPause > 0;
         private ActionAir Air => _bank._air.TryGetValue(_animation, out var a) ? a :
             throw new InvalidOperationException("Missing AIR " + _animation + ": " +
@@ -195,6 +205,7 @@ public sealed partial class SourceActionBank
             _fired = c.Execution.FiredTicks.ToArray();
             _motion = c.Execution.MotionFiredTicks.ToArray();
             _repeats = c.Execution.RepeatCounters?.ToArray();
+            _motionRepeats = c.MotionRepeatCounters?.ToArray();
         }
 
         private void Turn()
@@ -203,10 +214,10 @@ public sealed partial class SourceActionBank
             _vx = -_vx;
         }
 
-        private void ChangeAnimation(int animation, int element = 1)
+        private void ChangeAnimation(int animation, int element = 1, int elapsed = 0)
         {
             _animation = animation;
-            _airTime = Air.Start(element);
+            _airTime = Air.Start(element, elapsed);
         }
 
         private void Power(int value, bool add) => _power = Math.Clamp(add ? checked(_power + value) : value, 0, _powerMax);
@@ -232,6 +243,7 @@ public sealed partial class SourceActionBank
             _fired = Enumerable.Repeat(-1, body.Ordinary).ToArray();
             _motion = Enumerable.Repeat(-1, body.Motion).ToArray();
             _repeats = body.Repeats ? new int[body.Ordinary] : null;
+            _motionRepeats = body.RepeatsMotion ? new int[body.Motion] : null;
             _contact = default;
             _active = null;
             _captured = null;
@@ -359,8 +371,9 @@ public sealed partial class SourceActionBank
                     Enter(state, animation, ctrl < 0 ? null : ctrl != 0);
                     return true;
                 case "changeanim":
-                    int elem = fields.TryGetValue("elem", out var e) ? Eval(e).AsInt : 1;
-                    ChangeAnimation(Value().AsInt, elem);
+                    int elem = fields.TryGetValue("elem", out var e) ? Eval(e).AsInt : 0;
+                    int elapsed = fields.TryGetValue("elemtime", out var t) ? Eval(t).AsInt : 0;
+                    ChangeAnimation(Value().AsInt, elem, elapsed);
                     break;
                 case "statetypeset":
                     if (fields.TryGetValue("statetype", out var type)) _stateType = Text(type, "value");
@@ -424,10 +437,12 @@ public sealed partial class SourceActionBank
                     int slot = site.Slot;
                     ref int fired = ref (slot < 0 ? ref _motion[~slot] : ref _fired[slot]);
                     if (!SourceControllerProgram.Eligible(code, fired, Frozen)) continue;
-                    if (code.Persistent > 1 && _repeats![slot] > 0 && --_repeats[slot] > 0) continue;
+                    var repeat = slot < 0 ? _motionRepeats : _repeats;
+                    int offset = slot < 0 ? ~slot : slot;
+                    if (code.Persistent > 1 && repeat![offset] > 0 && --repeat[offset] > 0) continue;
                     if (!Eval(code.Condition).Truth) continue;
                     fired = _time;
-                    if (code.Persistent > 1) _repeats![slot] = code.Persistent;
+                    if (code.Persistent > 1) repeat![offset] = code.Persistent;
                     if (!Execute(index, site)) continue;
                     changed = true;
                     break;
@@ -497,7 +512,7 @@ public sealed partial class SourceActionBank
                 var after = new SourceActionCursor(_bank.Identity, checked(_frame + 1), _state, _previous, Frozen ? _time : checked(_time + 1),
                     _animation, Frozen ? _airTime : Air.Advance(_airTime), _ctrl, _facing, _physics, _x, _y, _vx, _vy,
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
-                    _active, _width, _attackDistance);
+                    _active, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats));
                 _bank.ValidateCursor(after);
                 return new(after, pose, _effects.AsReadOnly(), _visits);
             }

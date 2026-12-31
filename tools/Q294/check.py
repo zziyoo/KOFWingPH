@@ -109,6 +109,11 @@ def sample_cases(index):
             yield dict(name='subjects', state=95, facing=face)
             yield dict(name='attributes', state=97, facing=face)
             yield dict(name='zero-duration', state=98, facing=face, previous=11)
+            yield dict(name='motion-repeat', state=98, facing=face, previous=11,
+                       tape=[dict(tickNo=t, hitPause=6-t, hit=1) for t in (2, 3, 4, 5)])
+            yield dict(name='guarded-early', state=99, facing=face, variableWrites={'9': 1},
+                       tape=[dict(tickNo=1, commands=['jab'])])
+            yield dict(name='guarded-fallback', state=99, facing=face)
             for selector in (0, 1):
                 yield dict(name='dynamic', state=96, facing=face, gap=54.5,
                            variables=[0]*6+[selector]+[0]*14+[3]+[0]*38, floats=[0]*7+[.75]+[0]*32,

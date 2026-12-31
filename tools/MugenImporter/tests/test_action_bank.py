@@ -41,6 +41,10 @@ class ActionBankUnitTests(unittest.TestCase):
         left, right = cond['args'][1]['args']
         self.assertEqual(('group', 'binary'), (left['kind'], right['kind']))
         self.assertEqual('command', left['args'][1]['kind'])
+        optional = site('type=ChangeState\nvalue=0\ntrigger1=time=0\ntrigger2=gethitvar(xvel)')
+        self.assertEqual('unresolved', optional['condition']['args'][1]['kind'])
+        with self.assertRaises(ValueError):
+            site('type=ChangeState\nvalue=0\ntrigger1=time=0 || gethitvar(xvel)')
         for condition in ('trigger1=gethitvar(xvel)', 'trigger1=0\ntrigger3=1', 'trigger1=target,stateno=0',
                           'trigger1=var(60)', 'trigger1=fvar(40)', 'trigger1=1\ntriggerbad=1'):
             with self.subTest(condition=condition), self.assertRaises(ValueError):
@@ -172,6 +176,7 @@ class ActionArchiveTests(unittest.TestCase):
         self.assertEqual([92], [r['state'] for r in second['rejected']])
         self.assertIn(-2, [s['state'] for s in second['negativeStates']])
         self.assertEqual([91], [s['state'] for s in second['states'] if any(c['barrier'] for c in s['controllers'])])
+        self.assertEqual(2, summary(second)['guarded'])
         self.assertEqual([901, 401, 401], [int(next(s for s in b['states'] if s['state'] == 73)
                                                       ['header']['anim']['value']) for b in banks])
 

@@ -145,6 +145,28 @@ def expression(value):
     return lower(parse_expression(value)).document()
 
 
+def _condition(node, depth=0):
+    """An unresolved later line is safe only when an earlier line skips it.
+
+    A legacy inline boolean is eager, so the indivisible unit here is the
+    complete trigger line. Structural group errors still reject the body.
+    """
+    need(depth < 40, 'trigger nesting')
+    if node.kind != 'group':
+        return lower(node, depth)
+    left = _condition(node.args[0], depth+1)
+    try:
+        right = _condition(node.args[1], depth+1)
+    except ValueError as exc:
+        need(depth < 39, 'trigger nesting')
+        right = Expr('unresolved', str(exc)[:1024])
+    return Expr('group', node.value, (left, right))
+
+
+def _guarded(node):
+    return node['kind'] == 'unresolved' or any(_guarded(arg) for arg in node['args'])
+
+
 def token(value, pattern):
     value = re.sub(r'\s+', '', value).upper()
     need(re.fullmatch(pattern, value), 'unsupported literal flag ' + value[:64])
@@ -266,7 +288,7 @@ def operands(kind, fields):
     elif kind in ('changestate', 'selfstate'):
         take(('value', 'ctrl', 'anim'), ('value',))
     elif kind == 'changeanim':
-        take(('elem', 'value'), ('value',))
+        take(('elem', 'elemtime', 'value'), ('value',))
     elif kind == 'statetypeset':
         for key, chars in AXES.items():
             param = 'statetype' if key == 'type' else key
@@ -318,11 +340,9 @@ def compile_site(site):
     need(kind and kind == site['type'], 'missing or ambiguous controller')
     # triggerall, repeated numbered clauses and the OR between groups must
     # retain their distinct short-circuit behavior and original site order.
-    condition = lower(trigger_expression(site['entries'])).document()
+    condition = _condition(trigger_expression(site['entries'])).document()
     persistent = literal(fields.pop('persistent', '1'), 0, 128)
     ignore = bool(literal(fields.pop('ignorehitpause', '0'), 0, 1))
-    if kind in MOTION:
-        need(persistent <= 1, 'unsupported motion repeat period')
     try:
         values = operands(kind, fields)
         barrier = None
@@ -684,7 +704,7 @@ def encode(bank):
 
 
 def summary(bank):
-    guarded = [s for s in bank['states'] if any(c['barrier'] for c in s['controllers'])]
+    guarded = [s for s in bank['states'] if any(c['barrier'] or _guarded(c['condition']) for c in s['controllers'])]
     return dict(archive=bank['archive'], compiled=len(bank['states']), guarded=len(guarded),
                 rejected=len({r['state'] for r in bank['rejected']}), air=len(bank['animations']),
                 rejectedAir=len(bank['rejectedAnimations']), negativeBlocks=len(bank['negativeStates']),

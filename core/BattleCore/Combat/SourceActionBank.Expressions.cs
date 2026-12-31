@@ -42,7 +42,8 @@ public sealed partial class SourceActionBank
         return new(int.Parse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
     }
 
-    private static void ValidateExpression(JsonElement node, int depth = 0)
+    private static void ValidateExpression(JsonElement node, int depth = 0,
+        Action<string>? guarded = null, bool conditionalLine = false)
     {
         Need(depth < 40, "Source expression nesting exceeded.");
         Shape(node, "kind", "value", "args");
@@ -55,13 +56,14 @@ public sealed partial class SourceActionBank
             "number" => n == 0,
             "string" => n == 0,
             "command" => n == 0 && op.Length > 0,
+            "unresolved" => n == 0 && op.Length > 0 && guarded != null && conditionalLine,
             "hitdefattr" => n == 0 && int.TryParse(op, NumberStyles.None, CultureInfo.InvariantCulture, out int mask) &&
                 (mask & 7) != 0 && (mask & ~0x7fc7) == 0,
             "symbol" => n == 0 && SymbolKnown(op),
             "unary" => n == 1 && op is "+" or "-" or "!" or "~",
             "binary" => n == 2 && op is "+" or "-" or "*" or "/" or "%" or "=" or "!=" or "<" or ">" or
                 "<=" or ">=" or "&" or "|" or "^" or "&&" or "||" or "^^",
-            "group" => n == 2 && op is "&&" or "||",
+            "group" => guarded != null && n == 2 && op is "&&" or "||",
             "assign" => n == 2 && op == ":=" && Text(a[0], "kind") == "symbol" && Register(Text(a[0], "value"), out _, out _),
             "interval" => n == 3 && op is "=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()",
             "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" &&
@@ -73,13 +75,15 @@ public sealed partial class SourceActionBank
             _ => false
         }, "Unknown or malformed source operand " + kind);
         if (kind == "number") _ = Numeric(op);
-        foreach (var arg in a.EnumerateArray()) ValidateExpression(arg, depth + 1);
+        if (kind == "unresolved") guarded!(op);
+        for (int i = 0; i < n; i++)
+            ValidateExpression(a[i], depth + 1, kind == "group" ? guarded : null, kind == "group" && i == 1);
     }
 
     private static bool PeerField(string key) => key is "time" or "ctrl" or "facing" or "life" or
         "stateno" or "statetype" or "movetype" or "anim" || Register(key, out _, out _);
 
-    private static readonly HashSet<string> HitFields = new(("""
+    private static readonly string[] HitFields = ("""
         attr guardflag hitflag ground.type air.type animtype air.animtype fall.animtype id chainid kill guard.kill
         fall.kill keepstate hitonce air.juggle getpower getpower.2 damage guarddamage givepower givepower.2
         numhits hitsound.bank hitsound.group hitsound.number guardsound.bank guardsound.group guardsound.number
@@ -97,12 +101,14 @@ public sealed partial class SourceActionBank
         palfx.sinadd palfx.sinadd.2 palfx.sinadd.3 palfx.sinadd.4 palfx.invertall palfx.color envshake.time
         envshake.ampl envshake.freq envshake.phase fall.envshake.time fall.envshake.ampl fall.envshake.freq
         fall.envshake.phase
-        """).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
+        """).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
     private static void ValidateFields(string kind, Dictionary<string, JsonElement> values)
     {
         bool Has(string name) => values.ContainsKey(name);
-        bool Only(params string[] names) => values.Keys.All(k => names.Contains(k));
+        // The importer emits the native compiler order. Reordering an object
+        // containing Random or assignment operands would change execution.
+        bool Ordered(params string[] names) => values.Keys.SequenceEqual(names.Where(Has), StringComparer.Ordinal);
         bool Flag(string name, string pattern) => values.TryGetValue(name, out var item) && Text(item, "kind") == "string" &&
             Regex.IsMatch(item.GetProperty("value").GetString()!, @"\A(?:" + pattern + @")\z",
                 RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
@@ -112,23 +118,23 @@ public sealed partial class SourceActionBank
             Text(value, "kind") == "string" && Text(value, "value") is { Length: 1 } flag && allowed.Contains(flag[0]);
         bool ok = kind switch
         {
-            "statedef" => Only("type", "movetype", "physics", "sprpriority", "facep2", "juggle", "x", "y", "anim", "ctrl", "poweradd") &&
+            "statedef" => Ordered("type", "movetype", "physics", "sprpriority", "facep2", "juggle", "x", "y", "anim", "ctrl", "poweradd") &&
                 Axis("type", "SCAU") && Axis("movetype", "IAU") && Axis("physics", "SCANU") && (!Has("y") || Has("x")),
-            "statetypeset" => Only("statetype", "movetype", "physics") && values.Count > 0 &&
+            "statetypeset" => Ordered("statetype", "movetype", "physics") && values.Count > 0 &&
                 (!Has("statetype") || Axis("statetype", "SCA")) && (!Has("movetype") || Axis("movetype", "IA")) &&
                 (!Has("physics") || Axis("physics", "SCAN")),
-            "veladd" or "velset" or "velmul" or "posadd" or "posset" => values.Count > 0 && Only("x", "y"),
+            "veladd" or "velset" or "velmul" or "posadd" or "posset" => values.Count > 0 && Ordered("x", "y"),
             "varset" or "varadd" => values.Count == 1 && Register(values.Keys.Single(), out _, out _),
-            "varrandom" => Has("v") && Only("v", "range", "range.2") && (!Has("range.2") || Has("range")),
-            "varrangeset" => Has("value") != Has("fvalue") && Only("first", "last", "value", "fvalue"),
-            "changestate" or "selfstate" => Has("value") && Only("value", "ctrl", "anim"),
-            "changeanim" => Has("value") && Only("value", "elem"),
-            "ctrlset" or "poweradd" or "powerset" or "sprpriority" or "posfreeze" => Has("value") && Only("value"),
-            "attackdist" => (Has("value") || Has("width")) && Only("value", "value.2", "width", "width.2"),
+            "varrandom" => Has("v") && Ordered("v", "range", "range.2"),
+            "varrangeset" => Has("value") != Has("fvalue") && Ordered("first", "last", "value", "fvalue"),
+            "changestate" or "selfstate" => Has("value") && Ordered("value", "ctrl", "anim"),
+            "changeanim" => Has("value") && Ordered("elem", "elemtime", "value"),
+            "ctrlset" or "poweradd" or "powerset" or "sprpriority" or "posfreeze" => Has("value") && Ordered("value"),
+            "attackdist" => (Has("value") || Has("width")) && Ordered("value", "value.2", "width", "width.2"),
             "playsnd" => Sound("value") &&
-                Only("value.bank", "value.group", "value.number", "channel", "lowpriority", "pan",
+                Ordered("value.bank", "value.group", "value.number", "channel", "lowpriority", "pan",
                     "abspan", "volume", "volumescale", "freqmul", "loop", "priority"),
-            "hitdef" => Flag("attr", "(?:[SCA]+,[NSH][ATP])?") && values.Keys.All(HitFields.Contains) &&
+            "hitdef" => Flag("attr", "(?:[SCA]+,[NSH][ATP])?") && Ordered(HitFields) &&
                 OptionalSound("hitsound") && OptionalSound("guardsound") &&
                 Has("priority") == Has("priority.type") && (!Has("priority") || Flag("priority.type", "HIT|MISS|DODGE")) &&
                 (!Has("guarddamage") || Has("damage")) && (!Has("hitpausedefender") || Has("hitpauseattacker")) &&
@@ -139,11 +145,11 @@ public sealed partial class SourceActionBank
                 new[] { "animtype", "air.animtype", "fall.animtype" }.All(k => !Has(k) ||
                     Flag(k, "LIGHT|MEDIUM|HARD|HEAVY|BACK|UP|DIAGUP")),
             "width" => (Has("player") || Has("edge")) != Has("value") &&
-                Only("player", "player.2", "edge", "edge.2", "value", "value.2"),
-            "makedust" => Only("pos", "pos.2", "pos2", "pos2.2", "spacing"),
-            "hitby" or "nothitby" => Has("value") != Has("value2") && Only("value", "value2", "time") &&
+                Ordered("edge", "edge.2", "player", "player.2", "value", "value.2"),
+            "makedust" => Ordered("spacing", "pos", "pos.2", "pos2", "pos2.2"),
+            "hitby" or "nothitby" => Has("value") != Has("value2") && Ordered("value", "value2", "time") &&
                 Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
-            "assertspecial" => Has("flag") && Only("flag", "flag2", "flag3") && values.Values.All(a =>
+            "assertspecial" => Has("flag") && Ordered("flag", "flag2", "flag3") && values.Values.All(a =>
                 Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK"),
             "turn" or "null" or "movehitreset" or "gravity" => values.Count == 0,
             _ => false
@@ -333,6 +339,7 @@ public sealed partial class SourceActionBank
                 case "number": return Numeric(op);
                 case "string": return SourceActionValue.Literal(op);
                 case "symbol": return Symbol(op);
+                case "unresolved": throw new InvalidOperationException(op);
                 case "hitdefattr": return SourceActionValue.Flag(MatchAttribute(int.Parse(op, CultureInfo.InvariantCulture)));
                 case "command": return SourceActionValue.Flag(
                     (_facts.Commands ?? throw Missing("command clock")).Contains(op, StringComparer.Ordinal));

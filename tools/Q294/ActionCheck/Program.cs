@@ -131,6 +131,15 @@ static class Program
         Reject(n => n["negativeStates"]![0]!["controllers"]![0]!["line"] = 0);
         Reject(n => n["rejected"]![0]!["file"] = "unknown");
         Reject(n => n["states"]![0]!["controllers"]![0]!["kind"] = "helper");
+        Reject(n =>
+        {
+            var entry = n["states"]!.AsArray().Single(s => s!["state"]!.GetValue<int>() == 73)!;
+            var hit = entry["controllers"]!.AsArray().Single(s => s!["kind"]!.GetValue<string>() == "hitdef")!;
+            var fields = hit["values"]!.AsObject();
+            var damage = fields["damage"]!.DeepClone();
+            fields.Remove("damage");
+            fields["damage"] = damage;
+        });
         Reject(n => n["states"]![0]!["controllers"]![0]!["condition"]!["kind"] = "dropped");
         Reject(n => n["animations"]![0]!["elements"]![0]!["time"] = 0);
         Reject(n => n["animations"]![0]!["elements"]![0]!["appearance"]![0] = 4);
@@ -155,6 +164,7 @@ static class Program
         Throws<ArgumentException>(() => b.Step(first.After with { AirTime = 100 }, facts));
         Throws<ArgumentException>(() => b.ValidateCursor(first.After with { Width = new(float.NaN, 0, 0, 0) }));
         Throws<ArgumentException>(() => b.Step(first.After with { Time = 8 }, facts));
+        Throws<ArgumentException>(() => b.Step(first.After with { Time = 0 }, facts));
         Throws<ArgumentException>(() => b.Step(first.After with { Execution = first.After.Execution with { MoveId = "other" } }, facts));
         Throws<SourceActionRefusedException>(() => b.BeginSelected(select, origin with { Variables = new Dictionary<int, int>() }, facts));
         Throws<SourceActionRefusedException>(() => b.BeginSelected(select, origin, facts with { Opponent = null }));
@@ -189,9 +199,24 @@ static class Program
         var alternate = b.Step(pending, facts);
         Check(alternate is { Visits: 2, After.State: 11, After.Time: 1, After.Random.Draws: 1 },
             "Wrong competing route or RNG ownership.");
+        Check(b.Guarded.Any(issue => issue.State == 99 && issue.Reason.Contains("gethitvar")),
+            "Missing unresolved trigger diagnostic.");
+        var guard = b.BeginSelected(select with { State = 99, VariableWrites = new Dictionary<int, int> { [9] = 1 } },
+            origin, facts);
+        Check(Throws<SourceActionRefusedException>(() => b.Step(guard.After, facts)).Issue.Reason.Contains("gethitvar"),
+            "Missing guard silently fell through to a later transition.");
+        Check(b.Step(guard.After, facts with { Commands = ["jab"] }).After.State == 11 &&
+            b.Step(Start(99).After, facts).After.State == 0, "Numbered alternatives were not evaluated in order.");
+        var repeat = Start(98).After;
+        Check(repeat.MotionRepeatCounters is [3, 0], "Motion countdown missing.");
+        Throws<ArgumentException>(() => b.Step(repeat with { MotionRepeatCounters = [4, 0] }, facts));
+        Throws<ArgumentException>(() => b.Step(repeat with { MotionRepeatCounters = null }, facts));
         var hit = b.Step(b.Step(first.After, facts).After, facts);
         Check(hit.After.Execution.EvaluatedHitDef is { Damage: 12 } && hit.Display.Frame.Attack.Count == 1, "Missing HitDef.");
         Throws<ArgumentException>(() => b.ValidateCursor(hit.After with { ActiveHit = null }));
+        var mix = new Dictionary<string, SourceActionValue>(hit.After.ActiveHit!.Values)
+            { ["hitsound.bank"] = new(0, Text: "F") };
+        Throws<ArgumentException>(() => b.ValidateCursor(hit.After with { ActiveHit = hit.After.ActiveHit with { Values = mix } }));
         var paused = b.Step(hit.After, facts with { HitPause = 2, Contact = new(1, 0, 0) });
         var again = b.Step(paused.After, facts with { HitPause = 1, Contact = new(1, 0, 0) });
         Check(again.After.Time == hit.After.Time && again.After.AirTime == hit.After.AirTime &&

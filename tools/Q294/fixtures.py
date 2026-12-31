@@ -300,6 +300,8 @@ x = 2.5
 type = ChangeAnim
 trigger1 = time = 3
 value = 401
+elem = 3
+elemtime = 1
 [State 94, end]
 type = ChangeState
 trigger1 = time = 9
@@ -493,6 +495,17 @@ type = VarSet
 trigger1 = 1
 v = 31
 value = AnimElemNo(0)
+[State 98, repeated motion]
+type = PosAdd
+trigger1 = 1
+persistent = 3
+x = 1.25
+[State 98, repeated during pauses]
+type = VelAdd
+trigger1 = time >= 2
+persistent = 2
+ignorehitpause = 1
+x = .75
 [State 98, actual crouching size]
 type = VarSet
 trigger1 = 1
@@ -503,6 +516,25 @@ type = ChangeState
 trigger1 = time >= 9
 trigger1 = AnimTime = 0
 value = 11
+ctrl = 1
+
+[Statedef 99]
+type = S
+physics = N
+anim = 401
+ctrl = 0
+[State 99, competing guarded read]
+type = ChangeState
+triggerall = time >= 1
+trigger1 = command = "jab"
+trigger2 = var(9)
+trigger2 = gethitvar(xvel)
+value = 11
+ctrl = 1
+[State 99, fallback]
+type = ChangeState
+trigger1 = time >= 1
+value = 0
 ctrl = 1
 '''
 
