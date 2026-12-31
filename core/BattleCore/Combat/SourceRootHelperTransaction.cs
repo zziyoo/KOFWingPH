@@ -56,7 +56,7 @@ public sealed class SourceRootHelpersState
               x.Cursor.Identity!=x.Birth.ActionOwner||x.Cursor.Frame<=x.Birth.CreatedFrame||x.Cursor.Execution.MoveType is not ("I" or "A")||!SourceRootHelper.BoundedHit(x.Birth,x.Cursor)||x.Cursor.Control||x.Cursor.PowerMax!=x.Birth.PowerMax||
               x.Birth.KeyControl!=(x.Commands!=null)||x.Commands is {} clock&&clock.Frame!=x.Cursor.Frame-x.Birth.CreatedFrame-1||
               x.Contact.Hit<0||x.Contact.Guarded<0||x.Contact.Reversed!=0||x.Contact.Hit>x.Cursor.Frame-x.Birth.CreatedFrame||x.Contact.Guarded>x.Cursor.Frame-x.Birth.CreatedFrame||x.Contact.Hit>0&&x.Contact.Guarded>0||
-              (x.TargetNativeId==null)!=(x.TargetHitId==null)||x.TargetNativeId is <0||x.Contact!=default&&x.TargetNativeId==null||
+              (x.TargetNativeId==null)!=(x.TargetHitId==null)||x.TargetNativeId is <0||
               !SourceCandidateHitBySlot.ValidSlots(x.HitBy)||!SourceCandidateHelperPresentationRules.Valid(x.Presentation))||
            instances.Any(x=>x.Birth.ParentNativeId is int p&&instances.Any(y=>y.Birth.NativeId==p&&y.Birth.Seat!=x.Birth.Seat))||
            instances.Select(x=>x.Birth.NativeId).Distinct().Count()!=instances.Count||
@@ -91,7 +91,17 @@ internal sealed class SourceRootHelperTransaction
     {
         _actors=[l,r];_programs=[left,right];_admitGroundReaction=admitGroundReaction;_capacity=before.MaxPerSeat;_next=before.NextInstanceId;_native=before.NextNativeId;
         var inputs=new[]{li,ri};
-        _live=before.Instances.Select(h=>new Pending(h.Birth,h.Cursor,h.Commands,h.HitBy,h.Presentation,h.Contact,h.TargetNativeId,h.TargetHitId,h.Unguardable)).ToList();
+        _live=before.Instances.Select(h=>
+        {
+            var opponent=_actors[1-h.Birth.Seat];
+            // Native actionPrepare drops ordinary targets that have left hit states;
+            // MoveContact remains an independent clock and is not cleared by this.
+            if(h.TargetNativeId is int id&&id!=opponent.NativeActorId)
+                throw new InvalidOperationException("Unbound helper target native ID.");
+            bool keep=opponent.Body.MoveType=="H";
+            return new Pending(h.Birth,h.Cursor,h.Commands,h.HitBy,h.Presentation,h.Contact,
+                keep?h.TargetNativeId:null,keep?h.TargetHitId:null,h.Unguardable);
+        }).ToList();
         _reactionBoundary=l.Root.ContactFreeze!=0||r.Root.ContactFreeze!=0||l.Body.MoveType=="H"||r.Body.MoveType=="H";
         if(l.NativeActorId is not int lid||r.NativeActorId is not int rid||lid>=rid||_native<0||
            l.Body.Scale!=1||r.Body.Scale!=1||_reactionBoundary&&!admitGroundReaction||
@@ -137,7 +147,7 @@ internal sealed class SourceRootHelperTransaction
             Animation:b.KeyControl?0:null,MoveType:b.KeyControl?"I":null,StateType:b.KeyControl?"S":null,
             Control:b.KeyControl?true:null,Facing:b.Facing,Life:b.LifeMax,Variables:ZeroInts(),Floats:ZeroFloats()){NativeId=b.NativeId};
         return new(b.SourceId,c.State,c.Time,c.Animation,c.Execution.MoveType,c.Execution.StateType,c.Control,c.Facing,
-            Life:b.LifeMax,Variables:Ints(c),Floats:c.Floats){NativeId=b.NativeId,HitOver=true};
+            Life:b.LifeMax,Variables:Ints(c),Floats:c.Floats){NativeId=b.NativeId,HitOver=true,VelocityX=c.VelocityX,VelocityY=c.VelocityY};
     }
     internal IReadOnlyList<SourceActionSubject> Subjects(int seat)=>_live.Where(p=>p.Birth.Seat==seat).Select(Subject).ToArray();
     internal void Create(int seat,int phase,int line,string name,IReadOnlyDictionary<string,SourceActionValue> v,string postype="p1",int? creatorInstance=null,(float X,float Y)? rootPosition=null,int? rootFacing=null,int? sourceState=null,int? sourceSite=null)
@@ -179,7 +189,7 @@ internal sealed class SourceRootHelperTransaction
         var a=c.Action;
         return new(c.NativeActorId!.Value,a.State,a.Time,a.Animation,a.Execution.MoveType,a.Execution.StateType,
             a.Control,a.Facing,Math.Max(0,actor.Body.LifeMax-actor.Round.Damage),Ints(a),a.Floats)
-            {NativeId=c.NativeActorId,Power=a.Power,HitOver=actor.Body.HitOver,Win=actor.Body.Win,Lose=actor.Body.Lose,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,DrawGame=roundState is >=0 and <3?false:actor.Body.DrawGame,Palette=actor.Body.Palette,Alive=actor.Body.Alive,LifeMax=actor.Body.LifeMax,PositionX=a.X-cameraX,PositionY=a.Y,Commands=actor.Body.KeyControl?commands.ActiveNames(c.Commands).ToArray():[]};
+            {NativeId=c.NativeActorId,Power=a.Power,HitOver=actor.Body.HitOver,Win=actor.Body.Win,Lose=actor.Body.Lose,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,DrawGame=roundState is >=0 and <3?false:actor.Body.DrawGame,Palette=actor.Body.Palette,Alive=actor.Body.Alive,LifeMax=actor.Body.LifeMax,PositionX=a.X-cameraX,PositionY=a.Y,VelocityX=a.VelocityX,VelocityY=a.VelocityY,Commands=actor.Body.KeyControl?commands.ActiveNames(c.Commands).ToArray():[]};
     }
     private static SourceActionCursor Write(SourceActionCursor a,string slot,SourceActionValue value,bool add)
     {
@@ -340,10 +350,17 @@ internal sealed class SourceRootHelperTransaction
             IReadOnlyList<SourceActionSubject>? enemies=actor.Body.P2RootAuthority&&peerBody.Body.P2RootAuthority&&
                 actor.Body.TeamMode==SourceRouteTeamMode.Single&&peerBody.Body.TeamMode==SourceRouteTeamMode.Single?
                 new[]{RootAt(1-seat)}:null;
+            IReadOnlyList<SourceActionTarget> targets=[];
+            if(h.TargetNativeId is int targetId)
+            {
+                if(enemies?.SingleOrDefault() is not {} target||target.NativeId!=targetId||h.TargetHitId is not int hitId)
+                    throw new InvalidOperationException("Unproved live helper target.");
+                targets=[new(hitId,target)];
+            }
             var facts=new SourceActionFacts(0,h.Contact,new(peer.X,peer.Y,peer.Facing,peer.State,peer.Execution.StateType,peer.Execution.MoveType,
                 Math.Max(0,peerBody.Body.LifeMax-peerBody.Round.Damage),box.Right,-box.Left),commandNames,b.LifeMax,b.LifeMax,
                 host.RoundState,actor.Body.Palette,host.GameTime,AutoTurn:false,CameraX:host.CameraX,SharedRandom:rng,Alive:true,
-                Subjects:new(Helpers:Subjects(seat),Enemies:enemies,NearestEnemies:enemies,TargetHitIds:h.TargetHitId is int targetHit?[targetHit]:[],ProjectileIds:[],ExplodIds:effectContext.Ids()),
+                Subjects:new(Helpers:Subjects(seat),Enemies:enemies,NearestEnemies:enemies,TargetHitIds:targets.Select(t=>t.HitId).ToArray(),ProjectileIds:[],ExplodIds:effectContext.Ids()){Targets=targets},
                 HitCounts:h.Cursor?.HitCounts??new(0,0,0),NativeActorId:b.NativeId){HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,NumPartner=0,NumEnemy=enemies?.Count,DrawGame=host.RoundState is >=0 and <3?false:actor.Body.DrawGame,HitOver=true,Win=actor.Body.Win,WinKo=actor.Body.WinKo,Lose=actor.Body.Lose,MatchOver=actor.Body.MatchOver};
             SourceActionSelection? selected=null;
             if(h.Commands is {} commandClock)

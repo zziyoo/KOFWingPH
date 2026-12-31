@@ -74,9 +74,10 @@ public sealed partial class SourceActionBank
             "assign" => n == 2 && op == ":=" && Text(a[0], "kind") == "symbol" && Register(Text(a[0], "value"), out _, out _),
             "legacy-animelem" => n==2&&op is "=" or "!=" or "<" or ">" or "<=" or ">=",
             "interval" => n == 3 && op is "=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()",
-            "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" or "parent" or "root" &&
+            "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" or "parent" or "root" or "target" &&
                 Text(a[1], "kind") == "symbol" && (PeerField(Text(a[1], "value")) ||
-                op is "root" or "parent" && Text(a[1],"value") is "palno" or "pos x" or "pos y" or "alive" or "lifemax"),
+                op is "root" or "parent" or "target" && Text(a[1],"value") is "palno" or "pos x" or "pos y" or "alive" or "lifemax" ||
+                op is "enemy" or "enemynear" or "target" && Text(a[1],"value") is "vel x" or "vel y"),
             "call" => n == 1 && op is "animelemtime" or "animelemtime-direct" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
                     or "numhelper" or "numexplod" or "numtarget" or "numprojid" or "ishelper" ||
                 n == 2 && op is "min" or "max" ||
@@ -200,7 +201,7 @@ public sealed partial class SourceActionBank
             "bindtoroot" or "bindtoparent" => Has("x")&&Has("y")&&Ordered("time","facing","x","y"),
             "destroyself" => Ordered("removeexplods"),
             "assertspecial" => Has("flag") && Ordered("flag", "flag2", "flag3") && values.Values.All(a =>
-                Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK" or "NOBARDISPLAY"),
+                Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK" or "NOBARDISPLAY" or "UNGUARDABLE"),
             "turn" or "null" or "movehitreset" or "gravity" => values.Count == 0,
             _ => false
         };
@@ -216,6 +217,16 @@ public sealed partial class SourceActionBank
         private IReadOnlyList<SourceActionSubject> Helpers => _facts.RootHelperSpawner?.Subjects(_facts.RootHelperSeat)??_facts.Subjects?.Helpers ?? throw Missing("helpers");
         private IReadOnlyList<int> Projectiles => _facts.Subjects?.ProjectileIds ?? throw Missing("projectiles");
 
+        private SourceActionSubject? Target(int selector)
+        {
+            var targets=_facts.Subjects?.Targets??throw Missing("target inventory");
+            var ids=_facts.Subjects?.TargetHitIds??throw Missing("target IDs");
+            if(targets.Count!=ids.Count||targets.Any(t=>t==null||t.Actor==null||t.Actor.NativeId is null or <0||t.Actor.NativeId==_facts.NativeActorId)||
+                !targets.Select(t=>t.HitId).SequenceEqual(ids)||targets.Select(t=>t.Actor.NativeId).Distinct().Count()!=targets.Count)
+                throw Missing("target ownership");
+            return targets.FirstOrDefault(t=>selector<0||t.HitId==selector)?.Actor;
+        }
+
         private SourceActionValue Peer(string subject, int selector, string member)
         {
             SourceActionSubject? actor = subject switch
@@ -223,6 +234,7 @@ public sealed partial class SourceActionBank
                 "helper" => Helpers.FirstOrDefault(h => selector <= 0 || h.Id == selector),
                 "enemy" => _facts.Subjects?.Enemies?.ElementAtOrDefault(selector),
                 "enemynear" => _facts.Subjects?.NearestEnemies?.ElementAtOrDefault(selector),
+                "target" => Target(selector),
                 "parent" when selector==0 => _facts.HelperContext?.Parent(),
                 "root" when selector==0 => _facts.HelperContext?.Root(),
                 _ => null
@@ -251,6 +263,8 @@ public sealed partial class SourceActionBank
                 "lifemax" => new(actor.LifeMax??throw Unknown()),
                 "pos x" => SourceActionValue.Number(actor.PositionX??throw Unknown()),
                 "pos y" => SourceActionValue.Number(actor.PositionY??throw Unknown()),
+                "vel x" when actor.VelocityX is float vx&&float.IsFinite(vx) => SourceActionValue.Number(vx),
+                "vel y" when actor.VelocityY is float vy&&float.IsFinite(vy) => SourceActionValue.Number(vy),
                 "hitover" => SourceActionValue.Flag(actor.HitOver??throw Unknown()),
                 "win" => SourceActionValue.Flag(actor.Win??throw Unknown()),
                 "lose" => SourceActionValue.Flag(actor.Lose??throw Unknown()),

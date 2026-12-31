@@ -151,11 +151,12 @@ def lower(node, depth=0):
         return check if op == '=' else Expr('unary', '!', (check,))
     elif kind == 'redirect' and len(args) == 2:
         target, member = args
-        need(target.kind in ('call', 'symbol') and target.value in ('enemynear', 'enemy', 'helper','root','parent')
+        need(target.kind in ('call', 'symbol') and target.value in ('enemynear', 'enemy', 'helper','root','parent','target')
              and len(target.args) <= 1 and (target.value not in ('root','parent') or not target.args), 'unresolved positive redirect')
-        need(member.kind == 'symbol' and (member.value in READABLE_PEER or target.value in ('root','parent') and member.value in ('palno','pos x','pos y','alive','lifemax'))
+        need(member.kind == 'symbol' and (member.value in READABLE_PEER or target.value in ('root','parent','target') and member.value in ('palno','pos x','pos y','alive','lifemax')
+             or target.value in ('enemy','enemynear','target') and member.value in ('vel x','vel y'))
              or member.kind == 'call' and member.value in ('var', 'fvar'), 'unresolved redirected read')
-        index = target.args[0] if target.args else Expr('number', '0')
+        index = target.args[0] if target.args else Expr('number', '-1' if target.value=='target' else '0')
         return Expr('subject', target.value, (lower(index, depth+1), lower(member, depth+1)))
     elif kind == 'legacy-animelem':
         return Expr('legacy-animelem',op,tuple(lower(a,depth+1) for a in args))
@@ -526,7 +527,7 @@ def operands(kind, fields, legacy_cns=True):
     elif kind == 'assertspecial':
         for key in ('flag', 'flag2', 'flag3'):
             if key in fields:
-                out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK|NOBARDISPLAY')
+                out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK|NOBARDISPLAY|UNGUARDABLE')
         need('flag' in out, 'missing assertion')
     else:
         need(kind in ('null', 'turn', 'movehitreset', 'gravity','destroyself'), 'unimplemented controller ' + kind)

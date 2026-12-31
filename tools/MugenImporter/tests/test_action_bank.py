@@ -31,6 +31,22 @@ def site(text):
 
 
 class ActionBankUnitTests(unittest.TestCase):
+    def test_live_target_redirect_and_enemy_velocity(self):
+        t=expression('target,alive')
+        self.assertEqual(('subject','target'),(t['kind'],t['value']))
+        self.assertEqual('-1',t['args'][0]['value'])
+        self.assertEqual('alive',t['args'][1]['value'])
+        t=expression('target(17),stateno')
+        self.assertEqual(('17','stateno'),tuple(a['value'] for a in t['args']))
+        e=expression('enemy,vel x')
+        self.assertEqual(('enemy','vel x'),(e['value'],e['args'][1]['value']))
+        a=site('type=AssertSpecial\ntrigger1=1\nflag=unguardable')
+        self.assertIsNone(a['barrier'])
+        self.assertEqual('UNGUARDABLE',a['values']['flag']['value'])
+        blocked=site('type=TargetState\ntriggerall=NumTarget>0\ntrigger1=target,alive\nvalue=4200')
+        self.assertIn('unimplemented controller targetstate',blocked['barrier'])
+        self.assertNotIn('unresolved positive redirect',json.dumps(blocked['condition']))
+
     def test_positive_normal_helper_native_operand_order(self):
         row=site('type=Helper\ntrigger1=Time=2\nname="Proj"\nstateno=1020\nid=1000\npos=1,2\npostype=P1\nhelpertype=normal\nkeyctrl=0\nownpal=1\npersistent=0\nignorehitpause=1')
         self.assertIsNone(row['barrier'])
@@ -88,7 +104,7 @@ class ActionBankUnitTests(unittest.TestCase):
         self.assertEqual('unresolved', optional['condition']['args'][1]['kind'])
         with self.assertRaises(ValueError):
             site('type=ChangeState\nvalue=0\ntrigger1=time=0 || gethitvar(xvel)')
-        for condition in ('trigger1=gethitvar(xvel)', 'trigger1=0\ntrigger3=1', 'trigger1=target,stateno=0',
+        for condition in ('trigger1=gethitvar(xvel)', 'trigger1=0\ntrigger3=1', 'trigger1=target(1,2),stateno=0',
                           'trigger1=var(60)', 'trigger1=fvar(40)', 'trigger1=1\ntriggerbad=1'):
             with self.subTest(condition=condition), self.assertRaises(ValueError):
                 site('type=ChangeState\nvalue=0\n' + condition)

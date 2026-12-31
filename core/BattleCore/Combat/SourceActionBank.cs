@@ -72,11 +72,17 @@ public sealed record SourceActionSubject(int Id, int? State = null, int? Time = 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? LifeMax {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public float? PositionX {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public float? PositionY {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public float? VelocityX {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public float? VelocityY {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyCollection<string>? Commands {get;init;}
 }
+public sealed record SourceActionTarget(int HitId,SourceActionSubject Actor);
 public sealed record SourceActionSubjects(IReadOnlyList<SourceActionSubject>? Helpers = null,
     IReadOnlyList<SourceActionSubject>? Enemies = null, IReadOnlyList<SourceActionSubject>? NearestEnemies = null,
-    IReadOnlyList<int>? TargetHitIds = null, IReadOnlyList<int>? ProjectileIds = null, IReadOnlyList<int>? ExplodIds = null);
+    IReadOnlyList<int>? TargetHitIds = null, IReadOnlyList<int>? ProjectileIds = null, IReadOnlyList<int>? ExplodIds = null)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionTarget>? Targets {get;init;}
+}
 public sealed record SourceActionRegisterWrites(IReadOnlyDictionary<int, int>? Variables = null,
     IReadOnlyDictionary<int, float>? Floats = null);
 
