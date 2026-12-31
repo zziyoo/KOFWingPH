@@ -17,6 +17,7 @@ public sealed record SourceLiveRouteBody(string StateType,string MoveType,float?
     public float? CameraX {get;init;}
     public int? HitPauseLastControllerIndex {get;init;}
     public int? HitShakeOver {get;init;}
+    public bool? HitOver {get;init;}
     public int? CanRecover {get;init;}
     public int? MoveReversed {get;init;}
     public int? RoundsExisted {get;init;}
@@ -29,6 +30,7 @@ public sealed record SourceLiveRouteBody(string StateType,string MoveType,float?
     // Char.ghv.damage, not cumulative round damage or HitDef raw damage.
     public int? GetHitDamage {get;init;}
     public bool? WinKo {get;init;}
+    public bool? Lose {get;init;}
     // Native widthEdge modifiers are separate from Clsn3 player widths.
     public float? EdgeFront {get;init;}
     public float? EdgeBack {get;init;}
@@ -126,9 +128,9 @@ public static class SourceLiveRouteFacts
             void I(string key,int? x){if(x.HasValue)ints.Add(prefix+key,x.Value);}
             void X(string key,float? x){if(x.HasValue&&float.IsFinite(x.Value))floats.Add(prefix+key,x.Value);}
             void S(string key,string x)=>strings.Add(prefix+key,x);
-            I("id",a.NativeActorId);I("teamside",b.TeamSide);I("alive",b.Alive is bool alive?alive?1:0:null);I("gethitvar(damage)",b.GetHitDamage);I("winko",b.WinKo is bool winKo?winKo?1:0:null);I("ctrl",d.Control?1:0);I("roundstate",roundState);I("roundsexisted",b.RoundsExisted);I("roundno",b.RoundNo);if(b.TeamMode is {} mode){S("teammode",mode.ToString().ToLowerInvariant());if(mode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns)I("numpartner",0);}I("stateno",r.State);I("prevstateno",r.PreviousState);I("anim",r.Animation);I("time",r.Time);
+            I("id",a.NativeActorId);I("teamside",b.TeamSide);I("alive",b.Alive is bool alive?alive?1:0:null);I("gethitvar(damage)",b.GetHitDamage);I("winko",b.WinKo is bool winKo?winKo?1:0:null);I("lose",b.Lose is bool lose?lose?1:0:null);I("ctrl",d.Control?1:0);I("roundstate",roundState);I("roundsexisted",b.RoundsExisted);I("roundno",b.RoundNo);if(b.TeamMode is {} mode){S("teammode",mode.ToString().ToLowerInvariant());if(mode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns)I("numpartner",0);}I("stateno",r.State);I("prevstateno",r.PreviousState);I("anim",r.Animation);I("time",r.Time);
             I("power",r.Power);I("powermax",b.PowerMax);I("life",Math.Max(0,b.LifeMax-d.Damage));I("lifemax",b.LifeMax);I("palno",b.Palette);
-            I("facing",r.Facing);I("hitpausetime",r.ContactFreeze);I("hitshakeover",b.HitShakeOver);I("canrecover",b.CanRecover);I("inguarddist",d.InGuardDistance?1:0);I("ishelper",0);I("numenemy",1);
+            I("facing",r.Facing);I("hitpausetime",r.ContactFreeze);I("hitshakeover",b.HitShakeOver);I("hitover",b.HitOver is bool over?over?1:0:null);I("canrecover",b.CanRecover);I("inguarddist",d.InGuardDistance?1:0);I("ishelper",0);I("numenemy",1);
             I("movecontact",d.MoveContact);I("movehit",d.Guarded?0:d.MoveContact);I("moveguarded",d.Guarded?d.MoveContact:0);I("movereversed",b.MoveReversed);
             foreach(int i in a.IntegerSlots??[])I($"var({i})",r.Variables[i]);
             if(a.FloatVariables!=null)foreach(var p in a.FloatVariables)X($"fvar({p.Key})",F(p.Value));

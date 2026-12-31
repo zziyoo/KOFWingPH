@@ -22,7 +22,7 @@ public sealed partial class SourceActionBank
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
         "hitpausetime" or "random" or "power" or "powermax" or "alive" or
         "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
-        "palno" or "gametime" or "ishelper" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
+        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "hitover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
         "movement.crouch.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
@@ -67,7 +67,7 @@ public sealed partial class SourceActionBank
             "group" => guarded != null && n == 2 && op is "&&" or "||",
             "assign" => n == 2 && op == ":=" && Text(a[0], "kind") == "symbol" && Register(Text(a[0], "value"), out _, out _),
             "interval" => n == 3 && op is "=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()",
-            "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" &&
+            "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" or "parent" or "root" &&
                 Text(a[1], "kind") == "symbol" && PeerField(Text(a[1], "value")),
             "call" => n == 1 && op is "animelemtime" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
                     or "numhelper" or "numexplod" or "numtarget" or "numprojid" ||
@@ -81,7 +81,7 @@ public sealed partial class SourceActionBank
             ValidateExpression(a[i], depth + 1, kind == "group" ? guarded : null, kind == "group" && i == 1);
     }
 
-    private static bool PeerField(string key) => key is "time" or "ctrl" or "facing" or "life" or
+    private static bool PeerField(string key) => key is "time" or "ctrl" or "facing" or "life" or "power" or "id" or "hitover" or
         "stateno" or "statetype" or "movetype" or "anim" || Register(key, out _, out _);
 
     private static readonly string[] HitFields = ("""
@@ -126,7 +126,7 @@ public sealed partial class SourceActionBank
                 (!Has("statetype") || Axis("statetype", "SCA")) && (!Has("movetype") || Axis("movetype", "IA")) &&
                 (!Has("physics") || Axis("physics", "SCAN")),
             "veladd" or "velset" or "velmul" or "posadd" or "posset" => values.Count > 0 && Ordered("x", "y"),
-            "varset" or "varadd" => values.Count == 1 && Register(values.Keys.Single(), out _, out _),
+            "varset" or "varadd" or "parentvarset" or "parentvaradd" => values.Count == 1 && Register(values.Keys.Single(), out _, out _),
             "varrandom" => Has("v") && Ordered("v", "range", "range.2"),
             "varrangeset" => Has("value") != Has("fvalue") && Ordered("first", "last", "value", "fvalue"),
             "changestate" or "selfstate" => Has("value") && Ordered("value", "ctrl", "anim"),
@@ -154,7 +154,7 @@ public sealed partial class SourceActionBank
                 Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
             "assertspecial" => Has("flag") && Ordered("flag", "flag2", "flag3") && values.Values.All(a =>
                 Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK"),
-            "turn" or "null" or "movehitreset" or "gravity" => values.Count == 0,
+            "turn" or "null" or "movehitreset" or "gravity" or "destroyself" => values.Count == 0,
             _ => false
         };
         Need(ok && values.Keys.All(key => key.Length <= 2 || key[^2] != '.' || key[^1] is < '2' or > '4' ||
@@ -176,10 +176,14 @@ public sealed partial class SourceActionBank
                 "helper" => Helpers.FirstOrDefault(h => selector <= 0 || h.Id == selector),
                 "enemy" => _facts.Subjects?.Enemies?.ElementAtOrDefault(selector),
                 "enemynear" => _facts.Subjects?.NearestEnemies?.ElementAtOrDefault(selector),
+                "parent" when selector==0 => _facts.HelperContext?.Parent(),
+                "root" when selector==0 => _facts.HelperContext?.Root(),
                 _ => null
             };
             InvalidOperationException Unknown() => Missing($"{subject}({selector}),{member}");
             if (actor == null) throw Unknown();
+            if(subject=="helper"&&_facts.HelperContext!=null&&actor.NativeId is int native&&native==_facts.NativeActorId)
+                return Symbol(member);
             if (Register(member, out bool real, out int i))
             {
                 if (real)
@@ -194,6 +198,9 @@ public sealed partial class SourceActionBank
                 "facing" when actor.Facing is -1 or 1 => new(actor.Facing.Value),
                 "time" when actor.Time >= 0 => new(actor.Time.Value),
                 "life" => new(actor.Life ?? throw Unknown()),
+                "power" => new(actor.Power ?? throw Unknown()),
+                "hitover" => SourceActionValue.Flag(actor.HitOver??throw Unknown()),
+                "id" => new(actor.NativeId ?? throw Unknown()),
                 "stateno" => new(actor.State ?? throw Unknown()),
                 "anim" => new(actor.Animation ?? throw Unknown()),
                 "statetype" when actor.StateType is "S" or "C" or "A" or "L" => SourceActionValue.Literal(actor.StateType),
@@ -253,7 +260,7 @@ public sealed partial class SourceActionBank
                 "movereversed" => new(_contact.Reversed), "hitpausetime" => new(_facts.HitPause),
                 "random" => new((_random ?? throw Missing("shared RNG")).Next()),
                 "numproj" => new(Projectiles.Count),
-                "power" => new(_power), "powermax" => new(_powerMax),
+                "power" => new(_facts.HelperContext?.Power()??_power), "powermax" => new(_powerMax),
                 "data.life" => new(_bank.Profile.Life), "data.power" => new(_bank.Profile.PowerMax),
                 "size.xscale" => SourceActionValue.Number(_bank.Profile.ScaleX),
                 "size.yscale" => SourceActionValue.Number(_bank.Profile.ScaleY),
@@ -272,7 +279,10 @@ public sealed partial class SourceActionBank
                 "p2movetype" => SourceActionValue.Literal(Opponent.MoveType),
                 "p2statetype" => SourceActionValue.Literal(Opponent.StateType),
                 "p2stateno" => new(Opponent.State), "p2life" => new(Opponent.Life),
-                "ishelper" => new(0), "pos x" => SourceActionValue.Number(_x - _facts.CameraX), "pos y" => SourceActionValue.Number(_y),
+                "ishelper" => SourceActionValue.Flag(_facts.HelperContext!=null),
+                "teamside" => new(_facts.TeamSide is >=0 and <=2 ?_facts.TeamSide.Value:throw Missing(op)),
+                "numpartner" => new(_facts.NumPartner is >=0 ?_facts.NumPartner.Value:throw Missing(op)),
+                "hitover" => SourceActionValue.Flag(_facts.HitOver??throw Missing(op)), "pos x" => SourceActionValue.Number(_x - _facts.CameraX), "pos y" => SourceActionValue.Number(_y),
                 "vel x" => SourceActionValue.Number(_vx), "vel y" => SourceActionValue.Number(_vy),
                 "p2dist x" => SourceActionValue.Number(Distance(true)), "p2bodydist x" => SourceActionValue.Number(Distance(true, true)),
                 "p2dist y" or "p2bodydist y" => SourceActionValue.Number(Distance(false)),

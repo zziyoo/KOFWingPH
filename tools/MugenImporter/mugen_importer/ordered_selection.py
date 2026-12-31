@@ -80,6 +80,21 @@ def controller(sec):
         # All admitted ordered banks prove the legacy (MUGEN) DEF dialect.
         effect={'kind':'defencemulset','value':expression(attrs['value']),
                 'multype':expression(attrs.get('multype','0')),'onhit':expression(attrs.get('onhit','1'))}
+    elif kind == 'helper':
+        from .combat_profile import split_values
+        # The pinned legacy Helper compiler has no sprpriority parameter.
+        # Only a normal keyctrl=0, same-scale P1 helper is admitted here.
+        allowed={'id','stateno','helpertype','keyctrl','name','postype','pos','facing','ownpal','pausemovetime','supermovetime','sprpriority'}
+        pos=split_values(attrs.get('pos','0,0'))
+        name=attrs.get('name','""')
+        if (set(attrs)<=allowed and {'id','stateno'}<=set(attrs) and attrs.get('helpertype','normal').lower()=='normal'
+            and attrs.get('keyctrl','0')=='0' and attrs.get('postype','p1').lower()=='p1'
+            and len(pos)==2 and re.fullmatch(r'"[^"\\]{0,128}"',name)
+            and re.fullmatch(r'[+-]?\d{1,10}',attrs.get('sprpriority','0'))):
+            effect={'kind':'helper-root','name':name[1:-1],'x':expression(pos[0]),'y':expression(pos[1])}
+            for field,default in {'id':'0','stateno':'0','facing':'1','ownpal':'0','pausemovetime':'0','supermovetime':'0'}.items():
+                effect[field]=expression(attrs.get(field,default))
+        else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'attackmulset' and set(attrs)=={'value'}:
         effect={'kind':'attackmulset','value':expression(attrs['value'])}
     elif kind == 'modifyexplod' and 'scale' in attrs and set(attrs)<={'id','scale'}:
@@ -116,7 +131,7 @@ def controller(sec):
         effect={'kind':'stopsnd-local','channel':expression(attrs['channel'])}
     elif kind == 'assertspecial' and 'flag' in attrs and set(attrs)<={'flag','flag2','flag3'}:
         flags=[attrs[k].lower() for k in ('flag','flag2','flag3') if k in attrs]
-        if all(f in ('noairguard','nojugglecheck') for f in flags):
+        if all(f in ('noairguard','nojugglecheck','noshadow') for f in flags):
             effect={'kind':'assertspecial-local','flags':flags}
         else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind in ('displaytoclipboard','appendtoclipboard') and 'text' in attrs and set(attrs)<={'text','params'}:
@@ -139,7 +154,8 @@ def controller(sec):
                 effect.update(text=quoted[1:-1],params=values)
             else:effect={'kind':'unsupported','sourceKind':kind}
         else:effect={'kind':'unsupported','sourceKind':kind}
-    elif kind != 'null' or attrs:
+    # Native Null compiler returns nullStateController without evaluating attributes.
+    elif kind != 'null':
         effect = {'kind': 'unsupported', 'sourceKind': kind}
     if effect_gaps:
         effect={'kind':'unsupported','sourceKind':kind,'reason':'; '.join(effect_gaps)}

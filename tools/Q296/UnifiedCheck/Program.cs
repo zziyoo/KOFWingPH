@@ -22,7 +22,7 @@ try{entry=b.BeginSelected(proof,Origin(1,0),initialFacts);self=entry.After;peer=
 catch(SourceActionRefusedException e)when(args.Length>1&&args[1]=="actual"){Console.WriteLine($"own state 0 entry refused: {e.Message}");return;}
 if(args.Length>1&&args[1] is "ids" or "damage")Check(entry.Effects.Any(e=>e.Kind=="afterimage"&&e.Values["time"].AsInt==1),"entry emits a real AfterImage reset request");
 var cursor=root.Adopt(self,root.Commands.Begin(),17);
-SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,RoundNo=1,TeamMode=SourceRouteTeamMode.Single,TeamSide=seat+1,Alive=true,GetHitDamage=0,WinKo=false,EdgeBack=0,EdgeFront=0,LegacyEdgeBodyOffsets=true,GameWidth=320,GameHeight=240,RootDrawOffsetX=0,RootDrawOffsetY=0},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value)),nativeActorId:seat==0?17:64) with{Labels=root.Labels,StageBounds=new(-160,160),TargetHitIds=[],Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
+SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,RoundNo=1,TeamMode=SourceRouteTeamMode.Single,TeamSide=seat+1,Alive=true,GetHitDamage=0,WinKo=false,Lose=false,HitOver=true,EdgeBack=0,EdgeFront=0,LegacyEdgeBodyOffsets=true,GameWidth=320,GameHeight=240,RootDrawOffsetX=0,RootDrawOffsetY=0},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value)),nativeActorId:seat==0?17:64) with{Labels=root.Labels,StageBounds=new(-160,160),TargetHitIds=[],Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
 var lhs=Actor(0,self);var rhs=Actor(1,peer);var rect=b.PlayerBox(peer.Execution.StateType);
 var facts=initialFacts with{NativeActorId=17,Opponent=new(peer.X,peer.Y,peer.Facing,peer.State,peer.Execution.StateType,peer.Execution.MoveType,b.Profile.Life,rect.Right,-rect.Left),GameTime=self.Frame,SharedRandom=self.Random};
 if(args.Length>1&&args[1]=="actual")
@@ -40,10 +40,10 @@ if(args.Length>1&&args[1]=="actual")
     Console.WriteLine($"actual controlled roots: {accepted} advanced, {refused} refused; no native parity claimed");
     return;
 }
-if(args.Length>1&&args[1]=="actualpair")
+if(args.Length>1&&args[1] is "actualpair" or "actualhelpers")
 {
     var pair=new SourceUnifiedRootPairProgram(root,root);
-    var first=new SourceUnifiedRootPairCursor(cursor,root.Adopt(peer,root.Commands.Begin(),64),new SourceExplodsState(1,[],[]),self.Random);
+    var first=new SourceUnifiedRootPairCursor(cursor,root.Adopt(peer,root.Commands.Begin(),64),new SourceExplodsState(1,[],[]),self.Random){Helpers=args[1]=="actualhelpers"?new SourceRootHelpersState(1,65,128,[]):null};
     foreach(var keys in new[]{SourceCommandKeys.None,SourceCommandKeys.X,SourceCommandKeys.Y,SourceCommandKeys.A,SourceCommandKeys.B,SourceCommandKeys.Right|SourceCommandKeys.X,SourceCommandKeys.Down|SourceCommandKeys.X})
     {
         var current=first;int count=0;
@@ -61,15 +61,15 @@ if(args.Length>1&&args[1]=="actualpair")
             var lf=Live(l,r,17);var rf=Live(r,l,64);
             var step=pair.Step(current,left,right,li,ri,lf,rf);
             var replay=pair.Step(SourceUnifiedRootPairCheckpoint.Restore(SourceUnifiedRootPairCheckpoint.Capture(current)),left,right,li,ri,lf,rf);
-            Check(step.Status==replay.Status&&step.Reason==replay.Reason&&SourceUnifiedRootPairCheckpoint.Capture(step.After).SequenceEqual(SourceUnifiedRootPairCheckpoint.Capture(replay.After)),"actual pair checkpoint replay");
+            Check(step.Status==replay.Status&&step.Reason==replay.Reason&&step.RefusedPhase==replay.RefusedPhase&&step.RefusedLine==replay.RefusedLine&&SourceUnifiedRootPairCheckpoint.Capture(step.After).SequenceEqual(SourceUnifiedRootPairCheckpoint.Capture(replay.After)),"actual pair checkpoint replay");
             if(step.Status!=SourceUnifiedRootStatus.Advanced)
             {
                 Check(step.After==current,"actual pair refusal committed");
-                Console.WriteLine($"{keys}: {count} frames, next refused seat {step.RefusedSeat}: {step.Reason}");break;
+                Console.WriteLine($"{keys}: {count} frames, next refused seat {step.RefusedSeat} {step.RefusedPhase} line {step.RefusedLine}: {step.Reason}");break;
             }
             current=step.After;count++;
         }
-        if(count==24)Console.WriteLine($"{keys}: {count} controlled dual-root frames, end {current.Left.Action.State}/{current.Right.Action.State}, Explods={current.Explods.Instances.Count}");
+        if(count==24)Console.WriteLine($"{keys}: {count} controlled dual-root frames, end {current.Left.Action.State}/{current.Right.Action.State}, Explods={current.Explods.Instances.Count}, Helpers={current.Helpers?.Instances.Count}");
     }
     Console.WriteLine("controlled roots only, no collisions or native parity claimed");
     return;

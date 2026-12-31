@@ -40,12 +40,12 @@ PROFILE_FIELDS = set('''data.life data.power size.xscale size.yscale size.height
 SYMBOLS = set('''id time animtime anim stateno prevstateno statetype movetype ctrl facing
     movecontact movehit moveguarded movereversed hitcount uniqhitcount guardcount hitpausetime random power powermax
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life palno
-    gametime ishelper'''.split()) | {
+    gametime ishelper teamside numpartner hitover'''.split()) | {
     'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
 CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
          'animelemtime': 1, 'animelemno': 1, 'animexist': 1, 'selfanimexist': 1, 'var': 1, 'fvar': 1,
          'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1}
-READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'stateno', 'statetype', 'movetype', 'anim'}
+READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'power', 'hitover', 'stateno', 'statetype', 'movetype', 'anim', 'id'}
 HEADER_ORDER = ('hitcountpersist', 'movehitpersist', 'hitdefpersist', 'sprpriority', 'facep2',
                 'juggle', 'velset', 'anim', 'ctrl', 'poweradd')
 # Keep the native parameter order (including potential RNG draws), independent
@@ -122,8 +122,8 @@ def lower(node, depth=0):
         return check if op == '=' else Expr('unary', '!', (check,))
     elif kind == 'redirect' and len(args) == 2:
         target, member = args
-        need(target.kind in ('call', 'symbol') and target.value in ('enemynear', 'enemy', 'helper')
-             and len(target.args) <= 1, 'unresolved positive redirect')
+        need(target.kind in ('call', 'symbol') and target.value in ('enemynear', 'enemy', 'helper','root','parent')
+             and len(target.args) <= 1 and (target.value not in ('root','parent') or not target.args), 'unresolved positive redirect')
         need(member.kind == 'symbol' and member.value in READABLE_PEER
              or member.kind == 'call' and member.value in ('var', 'fvar'), 'unresolved redirected read')
         index = target.args[0] if target.args else Expr('number', '0')
@@ -273,7 +273,7 @@ def operands(kind, fields):
     elif kind == 'varrangeset':
         need(('value' in fields) != ('fvalue' in fields), 'expected one variable range family')
         take(('first', 'last', 'value', 'fvalue'))
-    elif kind in ('varset', 'varadd'):
+    elif kind in ('varset', 'varadd','parentvarset','parentvaradd'):
         if 'value' in fields:
             index = 'v' if 'v' in fields else 'fv'
             need(index in fields, 'missing variable slot')
@@ -331,7 +331,7 @@ def operands(kind, fields):
                 out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK')
         need('flag' in out, 'missing assertion')
     else:
-        need(kind in ('null', 'turn', 'movehitreset', 'gravity'), 'unimplemented controller ' + kind)
+        need(kind in ('null', 'turn', 'movehitreset', 'gravity','destroyself'), 'unimplemented controller ' + kind)
     finish(fields)
     return out
 

@@ -36,7 +36,12 @@ public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, f
 /// Enemy and EnemyNear order are separate from the P2 reference. Null means unobserved.</summary>
 public sealed record SourceActionSubject(int Id, int? State = null, int? Time = null, int? Animation = null,
     string? MoveType = null, string? StateType = null, bool? Control = null, int? Facing = null, int? Life = null,
-    IReadOnlyDictionary<int, int>? Variables = null, IReadOnlyDictionary<int, float>? Floats = null);
+    IReadOnlyDictionary<int, int>? Variables = null, IReadOnlyDictionary<int, float>? Floats = null)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? Power {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? NativeId {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? HitOver {get;init;}
+}
 public sealed record SourceActionSubjects(IReadOnlyList<SourceActionSubject>? Helpers = null,
     IReadOnlyList<SourceActionSubject>? Enemies = null, IReadOnlyList<SourceActionSubject>? NearestEnemies = null,
     IReadOnlyList<int>? TargetHitIds = null, IReadOnlyList<int>? ProjectileIds = null, IReadOnlyList<int>? ExplodIds = null);
@@ -51,7 +56,16 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     float CameraX = 0, SourceRandomState? SharedRandom = null, bool? Alive = null,
     SourceActionSubjects? Subjects = null, SourceActionRegisterWrites? PriorWrites = null,
     SourceActionSizes? Sizes = null, bool OwnState = true, bool GlobalPaused = false,
-    SourceActionHitCounts? HitCounts = null,int? NativeActorId = null);
+    SourceActionHitCounts? HitCounts = null,int? NativeActorId = null)
+{
+    [JsonIgnore] internal SourceActionHelperContext? HelperContext {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? TeamSide {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? NumPartner {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? HitOver {get;init;}
+}
+internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
+    Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power);
+
 
 public readonly record struct SourceActionBox(int Left, int Top, int Right, int Bottom);
 public enum SourceActionBlend { None, Add, Subtract, SubtractAdd }
@@ -106,7 +120,10 @@ public sealed record SourceActionTransfer(int From, int To, SourceActionTransfer
     int? ControllerIndex, int? SourceLine, bool KeepHitCounts, bool KeepContact, bool KeepHitDef = false);
 public sealed record SourceActionStep(SourceActionCursor After, SourceActionPose Display,
     IReadOnlyList<SourceActionEffect> Effects, int Visits, SourceActionContact Contact,
-    IReadOnlyList<SourceActionTransfer> Transfers, SourceActionCollision Local);
+    IReadOnlyList<SourceActionTransfer> Transfers, SourceActionCollision Local)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool Destroyed {get;init;}
+}
 
 public sealed class SourceActionRefusedException(SourceActionIssue issue)
     : InvalidOperationException($"State {issue.State}, {issue.File}:{issue.Line} ({issue.Kind}): {issue.Reason}")

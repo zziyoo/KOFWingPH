@@ -142,7 +142,7 @@ public sealed partial class SourceActionBank
         private SourceActionHitCounts? _counts;
         private SourceActionEffect? _active;
         private EvaluatedSourceHitDef? _captured;
-        private bool _hitKnown, _inherited;
+        private bool _hitKnown, _inherited, _destroyed;
         private int[] _fired = [], _motion = [];
         private int[]? _repeats, _motionRepeats;
         private bool Frozen => _facts.HitPause > 0;
@@ -257,7 +257,11 @@ public sealed partial class SourceActionBank
             (_airTime, _airElement) = Air.Start(element, elapsed);
         }
 
-        private void Power(int value, bool add) => _power = Math.Clamp(add ? checked(_power + value) : value, 0, _powerMax);
+        private void Power(int value, bool add)
+        {
+            if(_facts.HelperContext!=null){if(add&&value==0)return;throw new InvalidOperationException("Helper shared root power write requires host settlement.");}
+            _power=Math.Clamp(add?checked(_power+value):value,0,_powerMax);
+        }
 
         private void Enter(int state, int? animation, bool? control, SourceActionTransferKind kind, int? site = null)
         {
@@ -439,6 +443,14 @@ public sealed partial class SourceActionBank
                     var operand = fields.Single();
                     Write(operand.Key, Eval(operand.Value), _kind == "varadd");
                     break;
+                case "parentvarset": case "parentvaradd":
+                    var parent=_facts.HelperContext??throw Missing("helper parent authority");
+                    var parentOperand=fields.Single();
+                    parent.ParentWrite(parentOperand.Key,Eval(parentOperand.Value),_kind=="parentvaradd");
+                    break;
+                case "destroyself":
+                    if(_facts.HelperContext!=null){_destroyed=true;return true;}
+                    break;
                 case "varrandom":
                     int slot = Eval(fields["v"]).AsInt;
                     int min = 0, max = fields.TryGetValue("range", out var range) ? Eval(range).AsInt : 1000;
@@ -498,6 +510,7 @@ public sealed partial class SourceActionBank
                     fired = _time;
                     if (code.Persistent > 1) repeat![offset] = code.Persistent;
                     if (!Execute(index, site)) continue;
+                    if(_destroyed)return;
                     changed = true;
                     break;
                 }
@@ -563,7 +576,7 @@ public sealed partial class SourceActionBank
                     Enter(selected.State, selected.Animation, selected.Control, SourceActionTransferKind.Selection);
                 }
                 Controllers();
-                if (!Frozen) Integrate();
+                if (!Frozen&&!_destroyed) Integrate();
                 var pose = Air.Pose(_airTime, _airElement);
                 int nextClock = Frozen ? _airTime : Air.Advance(_airTime);
                 var localHit = _inherited ? null : _captured;
@@ -581,7 +594,7 @@ public sealed partial class SourceActionBank
                 _bank.ValidateCursor(after);
                 var local = new SourceActionCollision(_bank.LocalBoxes(pose.Frame.Attack), _bank.LocalBoxes(pose.Frame.Hurt),
                     _bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));
-                return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly(), local);
+                return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly(), local){Destroyed=_destroyed};
             }
             catch (SourceActionRefusedException) { throw; }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or ArithmeticException or KeyNotFoundException)

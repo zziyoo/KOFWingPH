@@ -8,9 +8,17 @@ namespace NewKOF.BattleCore.Combat;
 
 /// <summary>Candidate state for a deterministic two-root object frame. Not a full battle cursor.</summary>
 public sealed record SourceUnifiedRootPairCursor(SourceUnifiedRootCursor Left,SourceUnifiedRootCursor Right,
-    SourceExplodsState Explods,SourceRandomState? Random);
+    SourceExplodsState Explods,SourceRandomState? Random)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootHelpersState? Helpers {get;init;}
+}
 public sealed record SourceUnifiedRootPairStep(SourceUnifiedRootStatus Status,SourceUnifiedRootPairCursor After,
-    int? RefusedSeat=null,string? Reason=null,SourceUnifiedRootStep? Left=null,SourceUnifiedRootStep? Right=null);
+    int? RefusedSeat=null,string? Reason=null,SourceUnifiedRootStep? Left=null,SourceUnifiedRootStep? Right=null)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceRootHelperStep>? HelperSteps {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? RefusedPhase {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? RefusedLine {get;init;}
+}
 
 /// <summary>Root scans in explicit seat order over host-supplied boundary facts. The object
 /// inventory and RNG are staged across both scans and advanced once; no contact,
@@ -28,19 +36,28 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
             throw new ArgumentException("Mixed dual-root object boundary.");
         if(lf.SharedRandom is {} lr&&lr!=before.Random||rf.SharedRandom is {} rr&&rr!=before.Random)
             throw new ArgumentException("Mixed dual-root RNG boundary.");
-        var first=left.StepOrdered(before.Left,li,l,r,lf with{SharedRandom=before.Random},false);
-        if(first.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,0,first.Reason);
+        SourceRootHelperTransaction? helpers;
+        try{helpers=before.Helpers is {} live?new(live,l,r,left,right):null;}
+        catch(InvalidOperationException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message);}
+        var first=left.StepOrdered(before.Left,li,l,r,lf with{SharedRandom=before.Random},false,helpers);
+        if(first.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,0,first.Reason){RefusedPhase=first.RefusedPhase,RefusedLine=first.RefusedLine};
         var staged=first.ExplodsAfterControllers??before.Explods;
         var second=right.StepOrdered(before.Right,ri,r with{Explods=staged},l with{Explods=staged},
-            rf with{SharedRandom=first.After.Action.Random??before.Random},first.ExplodsAfterControllers!=null);
-        if(second.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,1,second.Reason);
+            rf with{SharedRandom=first.After.Action.Random??before.Random},first.ExplodsAfterControllers!=null,helpers);
+        if(second.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,1,second.Reason){RefusedPhase=second.RefusedPhase,RefusedLine=second.RefusedLine};
         bool changed=first.ExplodsAfterControllers!=null||second.ExplodsAfterControllers!=null;
         var final=second.ExplodsAfterControllers??staged;
         try
         {
             var committed=SourceRootExplodClock.Advance(final,tick,l,r,first.After.Action,second.After.Action,SourceObjectPause.None,changed);
-            return new(SourceUnifiedRootStatus.Advanced,new(first.After,second.After,committed,second.After.Action.Random??first.After.Action.Random??before.Random),Left:first,Right:second);
+            var rng=second.After.Action.Random??first.After.Action.Random??before.Random;
+            var la=first.After;var ra=second.After;
+            SourceRootHelpersState? helperState=null;IReadOnlyList<SourceRootHelperStep>? helperSteps=null;
+            if(helpers!=null)
+                (la,ra,helperState,rng,helperSteps)=helpers.Advance(la,ra,lf,rf,rng);
+            return new(SourceUnifiedRootStatus.Advanced,new(la,ra,committed,rng){Helpers=helperState},Left:first,Right:second){HelperSteps=helperSteps};
         }
+        catch(SourceActionRefusedException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message){RefusedPhase="helper/positive",RefusedLine=e.Issue.Line};}
         catch(InvalidOperationException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message);}
     }
 }
@@ -68,6 +85,9 @@ public static class SourceUnifiedRootPairCheckpoint
            state.Explods.Instances.Any(e=>e.RootVisual is not {} v||e.CreatedFrame>=tick||e.Time>tick-e.CreatedFrame||
              v.NativeActorId!=(e.Owner.Seat==0?l:r)||v.ActionOwner!=(e.Owner.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)))
             throw new ArgumentException("Unproved root object checkpoint.");
+        if(state.Helpers is {} helpers&&helpers.Instances.Any(h=>h.Cursor.Frame!=tick||h.Birth.RootNativeId!=(h.Birth.Seat==0?l:r)||
+            h.Birth.NativeId==l||h.Birth.NativeId==r||h.Birth.ActionOwner!=(h.Birth.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)))
+            throw new ArgumentException("Unproved helper checkpoint owner.");
         state.Random?.Validate();
     }
     public static byte[] Capture(SourceUnifiedRootPairCursor state){Validate(state);return JsonSerializer.SerializeToUtf8Bytes(new Wire(1,state),Options);}

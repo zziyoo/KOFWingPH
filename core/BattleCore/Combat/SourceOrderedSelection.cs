@@ -17,6 +17,8 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal Func<string,int?>? LiveInteger {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal Func<int,bool>? KnownUndefinedLegacyAnimElem {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootExplodTransaction? ExplodTransaction {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal SourceRootHelperTransaction? HelperTransaction {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal int HelperSeat {get;init;}
 }
 public sealed record SourceRouteSoundStop(int Phase,int SourceLine,int NativeActorId,int Channel);
 public sealed record SourceRouteDiagnostic(int Phase,int SourceLine,string Kind,string Text,IReadOnlyList<SourceActionValue> Parameters);
@@ -44,7 +46,7 @@ public sealed class SourceOrderedSelection
     private static readonly HashSet<string> IntegerSymbols=new(StringComparer.Ordinal)
         {"id","ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
          "life","lifemax","palno","numproj","numhelper","numenemy","numpartner","numtarget","movecontact","movehit","moveguarded","movereversed",
-         "alive","winko","facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper",
+         "alive","winko","lose","facing","hitpausetime","hitshakeover","hitover","canrecover","inguarddist","ishelper",
          "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted","backedgedist","frontedgedist","backedgebodydist","frontedgebodydist"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
         {"gamewidth","gameheight","p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
@@ -87,6 +89,12 @@ public sealed class SourceOrderedSelection
                 Need(effect.EnumerateObject().Count()==keys.Length+2,"Invalid Explod shape.");
                 foreach(string key in keys)ValidateExpr(effect.GetProperty(key),0);
             }
+            if(effect.GetProperty("kind").GetString()=="helper-root")
+            {
+                string[] keys=["id","stateno","x","y","facing","ownpal","pausemovetime","supermovetime"];
+                Need(effect.EnumerateObject().Count()==keys.Length+2&&effect.GetProperty("name").GetString() is {Length:<=128},"Invalid root Helper shape.");
+                foreach(string key in keys)ValidateExpr(effect.GetProperty(key),0);
+            }
             if(effect.GetProperty("kind").GetString()=="attackmulset")
                 Need(effect.EnumerateObject().Count()==2&&effect.TryGetProperty("value",out _),"Invalid AttackMulSet shape.");
             if(effect.GetProperty("kind").GetString()=="modifyexplod-root")
@@ -107,7 +115,7 @@ public sealed class SourceOrderedSelection
             if(effect.GetProperty("kind").GetString()=="assertspecial-local")
             {
                 var flags=effect.GetProperty("flags");
-                Need(flags.GetArrayLength() is >=1 and <=3&&flags.EnumerateArray().All(f=>f.GetString() is "noairguard" or "nojugglecheck"),"Invalid local assertion.");
+                Need(flags.GetArrayLength() is >=1 and <=3&&flags.EnumerateArray().All(f=>f.GetString() is "noairguard" or "nojugglecheck" or "noshadow"),"Invalid local assertion.");
             }
             if(effect.GetProperty("kind").GetString()=="varrandom")
             {
@@ -221,6 +229,16 @@ public sealed class SourceOrderedSelection
                         defense=SourceRootDefense.FromNative(defenseValue,reciprocal,onHit);
                         if(!defense.Value.Valid)throw new Gap("unproved defense multiplier");
                         continue;
+                    case "helper-root":
+                        var helpers=facts.HelperTransaction??throw new Gap("missing live root Helper transaction");
+                        if(!helpers.HasCapacity(facts.HelperSeat))continue;
+                        bool HasRandom(JsonElement e)=>e.GetProperty("kind").GetString()=="assign"||e.GetProperty("kind").GetString()=="symbol"&&e.GetProperty("value").GetString()=="random"||
+                            e.GetProperty("args").EnumerateArray().Any(HasRandom);
+                        var helperFields=effect.EnumerateObject().Where(p=>p.Name is not ("kind" or "name")).ToArray();
+                        if(helperFields.Any(p=>HasRandom(p.Value)))throw new Gap("unproved helper operand RNG order");
+                        var helperValues=helperFields.ToDictionary(p=>p.Name,p=>eval.Read(p.Value).Diagnostic(),StringComparer.Ordinal);
+                        helpers.Create(facts.HelperSeat,phase,row.GetProperty("line").GetInt32(),effect.GetProperty("name").GetString()!,helperValues);
+                        continue;
                     case "attackmulset":
                         attack=new(eval.Read(effect.GetProperty("value")).Numeric());
                         if(!attack.Value.Valid)throw new Gap("unproved attack multiplier");
@@ -255,7 +273,7 @@ public sealed class SourceOrderedSelection
                         continue;
                     case "assertspecial-local":
                         foreach(var f in effect.GetProperty("flags").EnumerateArray())
-                            assertions|=f.GetString()=="noairguard"?SourceRootAssertions.NoAirGuard:SourceRootAssertions.NoJuggleCheck;
+                            assertions|=f.GetString() switch{"noairguard"=>SourceRootAssertions.NoAirGuard,"nojugglecheck"=>SourceRootAssertions.NoJuggleCheck,"noshadow"=>SourceRootAssertions.NoShadow,_=>throw new Gap("unproved local assertion")};
                         continue;
                     case "displaytoclipboard":
                     case "appendtoclipboard":
@@ -308,6 +326,28 @@ public sealed class SourceOrderedSelection
         public int NativeId()=>IntegerFact("id");
         private int IntegerFact(string key)
         {
+            if(facts.HelperTransaction is {} helpers)
+            {
+                int seat=facts.HelperSeat;string member=key;
+                foreach(string prefix in new[]{"enemy(0),","enemynear(0),"})if(member.StartsWith(prefix,StringComparison.Ordinal))
+                {seat=1-seat;member=member[prefix.Length..];break;}
+                if(member=="numhelper")return helpers.Count(seat);
+                if(member.StartsWith("numhelper(",StringComparison.Ordinal)&&member.EndsWith(')')&&
+                    int.TryParse(member.AsSpan(10,member.Length-11),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int helperId))
+                    return helpers.Count(seat,helperId);
+                if(member.StartsWith("helper(",StringComparison.Ordinal)&&member.IndexOf("),",StringComparison.Ordinal) is int end&&end>7&&
+                   int.TryParse(member.AsSpan(7,end-7),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int selector))
+                {
+                    var h=helpers.Subjects(seat).FirstOrDefault(a=>selector<=0||a.Id==selector);
+                    string field=member[(end+2)..];
+                    if(h is null)throw new Gap("missing helper "+selector);
+                    int? result=field switch{"stateno"=>h.State,"time"=>h.Time,"anim"=>h.Animation,"facing"=>h.Facing,
+                        "id"=>h.NativeId,"ishelper"=>1,"ctrl"=>h.Control is bool ctrl?ctrl?1:0:null,_=>null};
+                    if(field.StartsWith("var(",StringComparison.Ordinal)&&field.EndsWith(')')&&
+                       int.TryParse(field.AsSpan(4,field.Length-5),out int slot)&&h.Variables is {} vars&&vars.TryGetValue(slot,out int v))result=v;
+                    return result??throw new Gap("missing helper read: "+field);
+                }
+            }
             if(facts.ExplodTransaction is {} transaction)
             {
                 if(key=="numexplod")return transaction.Count();
