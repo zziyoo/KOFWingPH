@@ -306,7 +306,7 @@ public sealed partial class SourceActionBank
             _captured = c.CurrentHit;
             _hitKnown = true;
             _inherited = c.InheritedHit.HasValue;
-            if (Frozen) _width = c.Width;
+            _width = _facts.PreparedWidth ?? (Frozen ? c.Width : default);
             _attackDistance = c.AttackDistance;
             _fired = c.Execution.FiredTicks.ToArray();
             _motion = c.Execution.MotionFiredTicks.ToArray();

@@ -16,6 +16,15 @@ class OrderedSelectionTest(unittest.TestCase):
         wire=json.dumps(bank,sort_keys=True).encode()
         src=SourceInputs({'x.cmd':source,**(extra or {})},info={'commandMember':'x.cmd'})
         return compile_selection(src,'',wire,bank['archive'])
+    def test_width_parameter_order_and_implicit_second_axis(self):
+        row=self.make('[State -1,A]\ntype=Width\ntrigger1=1\nedge=10\nplayer=4,5\nvalue=99')['controllers'][0]['effect']
+        self.assertEqual(['kind','edge','player'], list(row))
+        self.assertEqual(['10'], [v['value'] for v in row['edge']])
+        self.assertEqual(['4','5'], [v['value'] for v in row['player']])
+        row=self.make('[State -1,B]\ntype=Width\ntrigger1=1\nvalue=3,4')['controllers'][0]['effect']
+        self.assertEqual('width-root',row['kind'])
+        self.assertEqual(['3','4'],[v['value'] for v in row['value']])
+
     def test_guard_throw_mask_not_admitted_in_selection(self):
         row=self.make('[State -1,A]\ntype=NotHitBy\ntrigger1=1\nvalue=,AT\ntime=1')['controllers'][0]
         self.assertEqual('unsupported',row['effect']['kind'])

@@ -152,6 +152,13 @@ def controller(sec, guard_masks=False):
         else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'stopsnd' and set(attrs)=={'channel'}:
         effect={'kind':'stopsnd-local','channel':expression(attrs['channel'])}
+    elif kind == 'width' and attrs and set(attrs)<={'edge','player','value'}:
+        from .combat_profile import split_values
+        keys=[k for k in ('edge','player') if k in attrs] or ['value']
+        vectors={k:split_values(attrs[k]) for k in keys}
+        if all(1<=len(v)<=2 and all(v) for v in vectors.values()):
+            effect={'kind':'width-root',**{k:[expression(x) for x in v] for k,v in vectors.items()}}
+        else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'assertspecial' and 'flag' in attrs and set(attrs)<={'flag','flag2','flag3'}:
         flags=[attrs[k].lower() for k in ('flag','flag2','flag3') if k in attrs]
         if all(f in ('noairguard','nojugglecheck','noshadow') for f in flags):

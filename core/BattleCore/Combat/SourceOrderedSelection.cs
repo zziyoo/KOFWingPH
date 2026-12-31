@@ -23,6 +23,7 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyDictionary<string,IReadOnlyCollection<string>>? SubjectCommands {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyDictionary<string,string>? HitAttributes {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal int? HelperScriptId {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal SourceRootWidthTransaction? WidthTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootGuardMask {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootReactionVisual {get;init;}
 }
@@ -113,6 +114,18 @@ public sealed class SourceOrderedSelection
                 Need(effect.EnumerateObject().Count()==keys.Length+2+(keyControl?1:0)+(screen?1:0)&&effect.GetProperty("name").GetString() is {Length:<=128},"Invalid root Helper shape.");
                 if(keyControl){ValidateExpr(keyctrl,0);Need(keyctrl.GetProperty("kind").GetString()=="number"&&keyctrl.GetProperty("value").GetString()=="1","Invalid helper keyctrl.");}
                 foreach(string key in keys)ValidateExpr(effect.GetProperty(key),0);
+            }
+            if(effect.GetProperty("kind").GetString()=="width-root")
+            {
+                var vectors=effect.EnumerateObject().Where(p=>p.Name!="kind").ToArray();
+                Need(vectors.Length is 1 or 2&&vectors.All(v=>v.Name is "edge" or "player" or "value")&&
+                    (!vectors.Any(v=>v.Name=="value")||vectors.Length==1),"Invalid root Width shape.");
+                foreach(var v in vectors)
+                {
+                    Need(v.Value.ValueKind==JsonValueKind.Array&&v.Value.GetArrayLength() is 1 or 2,"Invalid Width vector.");
+                    foreach(var e in v.Value.EnumerateArray())ValidateExpr(e,0);
+                }
+                continue;
             }
             if(effect.GetProperty("kind").GetString()=="attackmulset")
                 Need(effect.EnumerateObject().Count()==2&&effect.TryGetProperty("value",out _),"Invalid AttackMulSet shape.");
@@ -289,6 +302,16 @@ public sealed class SourceOrderedSelection
                         var helperValues=helperFields.ToDictionary(p=>p.Name,p=>eval.Read(p.Value).Diagnostic(),StringComparer.Ordinal);
                         helpers.Create(facts.HelperSeat,phase,row.GetProperty("line").GetInt32(),effect.GetProperty("name").GetString()!,helperValues,effect.TryGetProperty("postype",out var anchor)?anchor.GetString()!:"p1",facts.HelperCreatorInstance);
                         continue;
+                    case "width-root":
+                        var widthTx=facts.WidthTransaction??throw new Gap("missing live root Width transaction");
+                        foreach(var name in new[]{"edge","player","value"})
+                        {
+                            if(!effect.TryGetProperty(name,out var vector))continue;
+                            float front=eval.Read(vector[0]).Numeric();
+                            float back=vector.GetArrayLength()==2?eval.Read(vector[1]).Numeric():0;
+                            widthTx.Set(name,front,back);
+                        }
+                        continue;
                     case "attackmulset":
                         attack=new(eval.Read(effect.GetProperty("value")).Numeric());
                         if(!attack.Value.Valid)throw new Gap("unproved attack multiplier");
@@ -425,6 +448,7 @@ public sealed class SourceOrderedSelection
                 if(key.StartsWith("numexplod(",StringComparison.Ordinal)&&key.EndsWith(')')&&
                    int.TryParse(key.AsSpan(10,key.Length-11),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int id))return transaction.Count(id);
             }
+            if(facts.WidthTransaction?.Integer(key) is int widthFact)return widthFact;
             return facts.Integers.TryGetValue(key,out var value)?value:facts.LiveInteger?.Invoke(key)??throw new Gap("missing live integer: "+key);
         }
         public Value FloatVariable(int index)
@@ -453,6 +477,7 @@ public sealed class SourceOrderedSelection
                     throw new Gap("missing helper float read: "+field);
                 }
             }
+            if(facts.WidthTransaction?.Float(key) is float widthFact)return Value.Float(widthFact);
             return facts.Floats.TryGetValue(key,out var value)?Value.Float(value):throw new Gap("missing live float: "+key);
         }
         private static Value Boolean(bool b)=>Value.Int(b?1:0);
