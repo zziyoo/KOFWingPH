@@ -42,9 +42,9 @@ internal sealed class SourceRootExplodTransaction
         if(!anchor.Valid)throw new InvalidOperationException("Unproved Explod world projection.");
         return (new(SourceFloat32.Project(anchor.X),SourceFloat32.Project(anchor.Y),0,0),anchor.NonExact?anchor:null);
     }
-    internal void Create(int phase,int site,int line,string postype,IReadOnlyDictionary<string,SourceActionValue> v)
-        =>CreateAt(phase,_actor.Root.State,site,line,postype,v,BitConverter.UInt32BitsToSingle(_actor.Root.PositionX),
-            _actor.Body.PositionY??throw new InvalidOperationException("Missing root Y."),_actor.Root.Facing);
+    internal void Create(int phase,int site,int line,string postype,IReadOnlyDictionary<string,SourceActionValue> v,(float X,float Y)? position=null)
+        =>CreateAt(phase,_actor.Root.State,site,line,postype,v,position?.X??BitConverter.UInt32BitsToSingle(_actor.Root.PositionX),
+            position?.Y??_actor.Body.PositionY??throw new InvalidOperationException("Missing root Y."),_actor.Root.Facing);
     internal void CreateAt(int phase,int state,int site,int line,string postype,IReadOnlyDictionary<string,SourceActionValue> v,float actorX,float actorY,int actorFacing)
     {
         if((_helper?.NativeId??_actor.NativeActorId) is not int nativeId)throw new InvalidOperationException("Missing Explod actor authority.");

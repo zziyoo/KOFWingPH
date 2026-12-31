@@ -24,6 +24,15 @@ class OrderedSelectionTest(unittest.TestCase):
         row=self.make('[State -1,B]\ntype=VelSet\ntrigger1=1\nx=2\nredirectid=7')['controllers'][0]['effect']
         self.assertEqual('unsupported',row['kind'])
 
+    def test_ordered_position_operands(self):
+        for kind in ("PosAdd","PosSet"):
+            row=self.make("[State -1,A]\ntype="+kind+"\ntrigger1=1\ny=pos x\nx=2")["controllers"][0]["effect"]
+            self.assertEqual(["kind","x","y"],list(row))
+            self.assertEqual(kind.lower()+"-root",row["kind"])
+        for extra in ("z=0","redirectid=7"):
+            row=self.make("[State -1,B]\ntype=PosAdd\ntrigger1=1\nx=2\n"+extra)["controllers"][0]["effect"]
+            self.assertEqual("unsupported",row["kind"])
+
     def test_width_parameter_order_and_implicit_second_axis(self):
         row=self.make('[State -1,A]\ntype=Width\ntrigger1=1\nedge=10\nplayer=4,5\nvalue=99')['controllers'][0]['effect']
         self.assertEqual(['kind','edge','player'], list(row))

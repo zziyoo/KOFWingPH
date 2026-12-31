@@ -308,6 +308,7 @@ public sealed partial class SourceActionBank
             _inherited = c.InheritedHit.HasValue;
             _width = _facts.PreparedWidth ?? (Frozen ? c.Width : default);
             if(_facts.PreparedVelocity is {} velocity)(_vx,_vy)=velocity;
+            if(_facts.PreparedPosition is {} position)(_x,_y)=position;
             _attackDistance = c.AttackDistance;
             _fired = c.Execution.FiredTicks.ToArray();
             _motion = c.Execution.MotionFiredTicks.ToArray();

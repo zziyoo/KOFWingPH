@@ -40,7 +40,10 @@ public partial class RoundLab : Node2D
     private SourceImportedRoundProgram? _program;
     private SourceImportedRoundCursor? _round;
     private string _status="Loading";
-    private bool _blocked,_debug,_smoke,_startupSmoke;
+    private bool _blocked,_debug,_smoke,_startupSmoke,_movementSmoke,_guardSmoke,_lowGuard,_basicSmoke;
+    private Key _basicKey=Key.J;
+    private bool _rightMoved,_leftCrouched,_rightCrouched,_guarded;
+    private float _startRightX;
     private int _smokeTick,_smokePaid,_draws;
     private bool _smokeMoved,_smokeAttack,_smokeRecovered;
     private float _startX;
@@ -62,8 +65,12 @@ public partial class RoundLab : Node2D
             string root=Arg("--data",Path.Combine(ProjectSettings.GlobalizePath("res://"),"private-data"));
             string[] roles=[Arg("--left","3"),Arg("--right","0")];
             _startupSmoke=args.Contains("--startup-smoke");
-            _smoke=args.Contains("--smoke")||_startupSmoke;
-            if(_smoke&&!_startupSmoke){_x0=55;_x1=120;}
+            _movementSmoke=args.Contains("--movement-smoke");
+            _guardSmoke=args.Contains("--guard-smoke");_lowGuard=args.Contains("--low");
+            _basicSmoke=args.Contains("--basic-smoke");
+            _basicKey=Arg("--button","a") switch{"x"=>Key.U,"y"=>Key.I,"b"=>Key.K,"c"=>Key.L,"z"=>Key.O,_=>Key.J};
+            _smoke=args.Contains("--smoke")||_startupSmoke||_movementSmoke||_guardSmoke||_basicSmoke;
+            if(_guardSmoke||_basicSmoke){_x0=-35;_x1=35;}else if(_smoke&&!_startupSmoke&&!_movementSmoke){_x0=55;_x1=120;}
             for(int i=0;i<2;i++)
             {
                 string dir=Path.Combine(root,"banks",roles[i]);
@@ -81,7 +88,7 @@ public partial class RoundLab : Node2D
     {
         if(_program==null)return;
         _round=_program.Begin(_x0,_x1,1);_blocked=false;_held.Clear();
-        _status="LIVE SOURCE ROUND";_startX=_round.Left.Action.X;
+        _status="LIVE SOURCE ROUND";_startX=_round.Left.Action.X;_startRightX=_round.Right.Action.X;
     }
     public override void _Input(InputEvent ev)
     {
@@ -110,6 +117,21 @@ public partial class RoundLab : Node2D
     private void SmokeInput()
     {
         // Same Godot keyboard event path as a real player; no direct source input injection.
+        if(_movementSmoke)
+        {
+            if(_smokeTick==0){Press(Key.D,true);Press(Key.Left,true);}
+            if(_smokeTick==8){Press(Key.D,false);Press(Key.Left,false);Press(Key.S,true);Press(Key.Down,true);}
+            if(_smokeTick==20){Press(Key.S,false);Press(Key.Down,false);}
+            return;
+        }
+        if(_guardSmoke||_basicSmoke)
+        {
+            var k=_guardSmoke?Key.J:_basicKey;
+            if(_smokeTick==0)Press(k,true);
+            if(_smokeTick==1){Press(k,false);if(_guardSmoke)Press(Key.Right,true);}
+            if(_smokeTick==2&&_guardSmoke&&_lowGuard)Press(Key.Down,true);
+            return;
+        }
         if(_smokeTick==0){Press(Key.D,true);Press(Key.Right,true);}
         if(_smokeTick==28){Press(Key.D,false);Press(Key.Right,false);}
         if(_smokeTick==29)Press(Key.U,true);
@@ -133,16 +155,21 @@ public partial class RoundLab : Node2D
             if(_smoke)
             {
                 _smokeMoved|=_round.Left.Action.X!=_startX;
+                _rightMoved|=_round.Right.Action.X!=_startRightX;
+                _leftCrouched|=_round.Left.Action.Execution.StateType=="C";
+                _rightCrouched|=_round.Right.Action.Execution.StateType=="C";
+                _guarded|=_round.Ground?.Receipt.Guarded==true;
                 _smokeAttack|=_round.Left.Action.Execution.MoveType=="A";
                 _smokePaid=_round.Continuity?.Paid.Count??0;
                 _smokeRecovered|=_smokePaid>0&&_round.Ground?.Recovered==true;
                 _smokeTick++;
-                if(_startupSmoke&&_smokeTick>=12||!_startupSmoke&&_smokeTick>=50)
+                if(_startupSmoke&&_smokeTick>=12||_movementSmoke&&_smokeTick>=34||(_guardSmoke||_basicSmoke)&&(_smokeRecovered||_smokeTick>=90)||!_startupSmoke&&!_movementSmoke&&!_guardSmoke&&!_basicSmoke&&_smokeTick>=50)
                 {
                     var wire=SourceImportedRoundCheckpoint.Capture(_round);
                     bool replay=SourceImportedRoundCheckpoint.Capture(SourceImportedRoundCheckpoint.Restore(wire)).SequenceEqual(wire);
-                    GD.Print($"LAB SMOKE {_smokeTick} ticks keyboard moved={_smokeMoved} attack={_smokeAttack} paid={_smokePaid} recovered={_smokeRecovered} checkpoint={replay} drawCalls={_draws}");
-                    GetTree().Quit(replay&&(_startupSmoke?_smokePaid==0:_smokeMoved&&_smokeAttack&&_smokePaid==1&&_smokeRecovered)?0:4);
+                    GD.Print($"LAB SMOKE {_smokeTick} ticks keyboard moved={_smokeMoved}/{_rightMoved} crouched={_leftCrouched}/{_rightCrouched} attack={_smokeAttack} paid={_smokePaid} guarded={_guarded} recovered={_smokeRecovered} checkpoint={replay} drawCalls={_draws}");
+                    bool pass=_startupSmoke?_smokePaid==0:_movementSmoke?_smokeMoved&&_rightMoved&&_leftCrouched&&_rightCrouched&&_round.Left.Action.Execution.StateType=="S"&&_round.Right.Action.Execution.StateType=="S":_guardSmoke?_smokePaid==1&&_guarded&&_smokeRecovered&&(!_lowGuard||_rightCrouched):_basicSmoke?_smokePaid==1&&_smokeAttack&&_smokeRecovered:_smokeMoved&&_smokeAttack&&_smokePaid==1&&_smokeRecovered;
+                    GetTree().Quit(replay&&pass?0:4);
                 }
             }
         }

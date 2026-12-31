@@ -96,6 +96,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal float CornerPushOffset {get;init;}
     [JsonIgnore] internal SourceActionWidth? PreparedWidth {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedVelocity {get;init;}
+    [JsonIgnore] internal (float X,float Y)? PreparedPosition {get;init;}
     [JsonIgnore] internal SourceActionHelperContext? HelperContext {get;init;}
     [JsonIgnore] internal SourceRootExplodTransaction? ExplodContext {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? TeamSide {get;init;}

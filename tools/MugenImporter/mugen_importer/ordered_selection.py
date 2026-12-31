@@ -153,7 +153,7 @@ def controller(sec, guard_masks=False):
         else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'stopsnd' and set(attrs)=={'channel'}:
         effect={'kind':'stopsnd-local','channel':expression(attrs['channel'])}
-    elif kind in ('velset','veladd','velmul') and attrs and set(attrs)<={'x','y'}:
+    elif kind in ('velset','veladd','velmul','posset','posadd') and attrs and set(attrs)<={'x','y'}:
         effect={'kind':kind+'-root',**{k:expression(attrs[k]) for k in ('x','y') if k in attrs}}
     elif kind == 'width' and attrs and set(attrs)<={'edge','player','value'}:
         from .combat_profile import split_values

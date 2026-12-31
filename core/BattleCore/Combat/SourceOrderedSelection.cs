@@ -116,10 +116,10 @@ public sealed class SourceOrderedSelection
                 if(keyControl){ValidateExpr(keyctrl,0);Need(keyctrl.GetProperty("kind").GetString()=="number"&&keyctrl.GetProperty("value").GetString()=="1","Invalid helper keyctrl.");}
                 foreach(string key in keys)ValidateExpr(effect.GetProperty(key),0);
             }
-            if(effect.GetProperty("kind").GetString() is "velset-root" or "veladd-root" or "velmul-root")
+            if(effect.GetProperty("kind").GetString() is "velset-root" or "veladd-root" or "velmul-root" or "posset-root" or "posadd-root")
             {
                 var axes=effect.EnumerateObject().Where(p=>p.Name!="kind").ToArray();
-                Need(axes.Length is 1 or 2&&axes.All(a=>a.Name is "x" or "y"),"Invalid root velocity shape.");
+                Need(axes.Length is 1 or 2&&axes.All(a=>a.Name is "x" or "y"),"Invalid root position/velocity shape.");
                 foreach(var axis in axes)ValidateExpr(axis.Value,0);
                 continue;
             }
@@ -308,12 +308,17 @@ public sealed class SourceOrderedSelection
                         var helperFields=effect.EnumerateObject().Where(p=>p.Name is not ("kind" or "name" or "postype")).ToArray();
                         if(helperFields.Any(p=>HasRandom(p.Value)))throw new Gap("unproved helper operand RNG order");
                         var helperValues=helperFields.ToDictionary(p=>p.Name,p=>eval.Read(p.Value).Diagnostic(),StringComparer.Ordinal);
-                        helpers.Create(facts.HelperSeat,phase,row.GetProperty("line").GetInt32(),effect.GetProperty("name").GetString()!,helperValues,effect.TryGetProperty("postype",out var anchor)?anchor.GetString()!:"p1",facts.HelperCreatorInstance);
+                        helpers.Create(facts.HelperSeat,phase,row.GetProperty("line").GetInt32(),effect.GetProperty("name").GetString()!,helperValues,effect.TryGetProperty("postype",out var anchor)?anchor.GetString()!:"p1",facts.HelperCreatorInstance,facts.WidthTransaction?.CurrentPosition);
                         continue;
                     case "velset-root": case "veladd-root": case "velmul-root":
                         var velocityTx=facts.VelocityTransaction??throw new Gap("missing native root velocity transaction");
                         foreach(var axis in new[]{"x","y"})
                             if(effect.TryGetProperty(axis,out var operand))velocityTx.Write(kind,axis,eval.Read(operand).Numeric());
+                        continue;
+                    case "posset-root": case "posadd-root":
+                        var positionTx=facts.WidthTransaction??throw new Gap("missing native root position transaction");
+                        foreach(var axis in new[]{"x","y"})
+                            if(effect.TryGetProperty(axis,out var positionOperand))positionTx.Move(kind,axis,eval.Read(positionOperand).Numeric());
                         continue;
                     case "width-root":
                         var widthTx=facts.WidthTransaction??throw new Gap("missing live root Width transaction");
@@ -350,7 +355,7 @@ public sealed class SourceOrderedSelection
                         var fields=effect.EnumerateObject().Where(p=>p.Name is not ("kind" or "postype")).ToArray();
                         if(fields.Any(p=>RandomOperand(p.Value)))throw new Gap("unproved native Explod random operand order");
                         var operands=fields.ToDictionary(p=>p.Name,p=>eval.Read(p.Value).Diagnostic(),StringComparer.Ordinal);
-                        transaction.Create(phase,i,row.GetProperty("line").GetInt32(),effect.GetProperty("postype").GetString()!,operands);
+                        transaction.Create(phase,i,row.GetProperty("line").GetInt32(),effect.GetProperty("postype").GetString()!,operands,facts.WidthTransaction?.CurrentPosition);
                         continue;
                     case "playsnd-local":
                         int soundActor=eval.NativeId();

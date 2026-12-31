@@ -86,13 +86,13 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                 {
                     step=left.StepOrdered(la,li,l with{Explods=staged},r with{Explods=staged},
                         lf with{SharedRandom=rng},changed,helpers,right.Actions,
-                        ra.Action.Frame==tick?ra.Action:before.Right.Action,rightNames,ra.Action.Frame==tick?null:ra.Action.Width,ra.Action.Frame==tick?null:(ra.Action.VelocityX,ra.Action.VelocityY));
+                        ra.Action.Frame==tick?ra.Action:before.Right.Action,rightNames,ra.Action.Frame==tick?null:ra.Action.Width,ra.Action.Frame==tick?null:(ra.Action.VelocityX,ra.Action.VelocityY),second?.OrderedPosition);
                 }
                 else
                 {
                     step=right.StepOrdered(ra,ri,r with{Explods=staged},l with{Explods=staged},
                         rf with{SharedRandom=rng},changed,helpers,left.Actions,
-                        la.Action.Frame==tick?la.Action:before.Left.Action,leftNames,la.Action.Frame==tick?null:la.Action.Width,la.Action.Frame==tick?null:(la.Action.VelocityX,la.Action.VelocityY));
+                        la.Action.Frame==tick?la.Action:before.Left.Action,leftNames,la.Action.Frame==tick?null:la.Action.Width,la.Action.Frame==tick?null:(la.Action.VelocityX,la.Action.VelocityY),first?.OrderedPosition);
                 }
                 if(step.Status!=SourceUnifiedRootStatus.Advanced)
                     return new(SourceUnifiedRootStatus.Refused,before,seat,step.Reason){RefusedPhase=step.RefusedPhase,RefusedLine=step.RefusedLine};

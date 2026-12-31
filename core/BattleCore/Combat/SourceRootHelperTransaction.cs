@@ -128,7 +128,7 @@ internal sealed class SourceRootHelperTransaction
             Life:b.LifeMax,Variables:Ints(c),Floats:c.Floats){NativeId=b.NativeId,HitOver=true};
     }
     internal IReadOnlyList<SourceActionSubject> Subjects(int seat)=>_live.Where(p=>p.Birth.Seat==seat).Select(Subject).ToArray();
-    internal void Create(int seat,int phase,int line,string name,IReadOnlyDictionary<string,SourceActionValue> v,string postype="p1",int? creatorInstance=null)
+    internal void Create(int seat,int phase,int line,string name,IReadOnlyDictionary<string,SourceActionValue> v,string postype="p1",int? creatorInstance=null,(float X,float Y)? rootPosition=null)
     {
         if(_reactionBoundary&&!_admitGroundReaction)throw new InvalidOperationException("Unlinked helper creation during ground reaction.");
         var actor=_actors[seat];var bank=_programs[seat].Actions;
@@ -149,8 +149,8 @@ internal sealed class SourceRootHelperTransaction
         if(postype=="p1")
         {
             int sourceFacing=creator?.Cursor?.Facing??creator?.Birth.Facing??actor.Root.Facing;
-            x=(creator?.Cursor?.X??creator?.Birth.X??BitConverter.UInt32BitsToSingle(actor.Root.PositionX))+F("x")*sourceFacing;
-            y=(creator?.Cursor?.Y??creator?.Birth.Y??py)+F("y");nativeFacing=face*sourceFacing;
+            x=(creator?.Cursor?.X??creator?.Birth.X??rootPosition?.X??BitConverter.UInt32BitsToSingle(actor.Root.PositionX))+F("x")*sourceFacing;
+            y=(creator?.Cursor?.Y??creator?.Birth.Y??rootPosition?.Y??py)+F("y");nativeFacing=face*sourceFacing;
         }
         else if(postype is "left" or "right"&&actor.Body.ScreenLeft is float edge&&actor.Body.GameWidth is float width)
         {
