@@ -37,13 +37,13 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
         if(lf.SharedRandom is {} lr&&lr!=before.Random||rf.SharedRandom is {} rr&&rr!=before.Random)
             throw new ArgumentException("Mixed dual-root RNG boundary.");
         SourceRootHelperTransaction? helpers;
-        try{helpers=before.Helpers is {} live?new(live,l,r,left,right):null;}
+        try{helpers=before.Helpers is {} live?new(live,l,r,left,right,li,ri):null;}
         catch(InvalidOperationException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message);}
-        var first=left.StepOrdered(before.Left,li,l,r,lf with{SharedRandom=before.Random},false,helpers);
+        var first=left.StepOrdered(before.Left,li,l,r,lf with{SharedRandom=before.Random},false,helpers,right.Actions);
         if(first.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,0,first.Reason){RefusedPhase=first.RefusedPhase,RefusedLine=first.RefusedLine};
         var staged=first.ExplodsAfterControllers??before.Explods;
         var second=right.StepOrdered(before.Right,ri,r with{Explods=staged},l with{Explods=staged},
-            rf with{SharedRandom=first.After.Action.Random??before.Random},first.ExplodsAfterControllers!=null,helpers);
+            rf with{SharedRandom=first.After.Action.Random??before.Random},first.ExplodsAfterControllers!=null,helpers,left.Actions);
         if(second.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,1,second.Reason){RefusedPhase=second.RefusedPhase,RefusedLine=second.RefusedLine};
         bool changed=first.ExplodsAfterControllers!=null||second.ExplodsAfterControllers!=null;
         var final=second.ExplodsAfterControllers??staged;

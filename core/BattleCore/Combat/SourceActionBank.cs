@@ -42,6 +42,10 @@ public sealed record SourceActionSubject(int Id, int? State = null, int? Time = 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? NativeId {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? HitOver {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Win {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? Palette {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public float? PositionX {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public float? PositionY {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyCollection<string>? Commands {get;init;}
 }
 public sealed record SourceActionSubjects(IReadOnlyList<SourceActionSubject>? Helpers = null,
     IReadOnlyList<SourceActionSubject>? Enemies = null, IReadOnlyList<SourceActionSubject>? NearestEnemies = null,
@@ -164,6 +168,7 @@ public sealed partial class SourceActionBank
     public string DefinitionSource { get; }
     public bool MultipleDefinitions { get; }
     public SourceActionProfile Profile { get; }
+    internal float Gravity=>_movement["yaccel"];
     public bool GlobalEffectsLinked => false;
     public bool BattleAdmitted => false;
     public IReadOnlyCollection<int> States => _states.Keys;

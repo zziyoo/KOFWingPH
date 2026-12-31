@@ -57,6 +57,7 @@ public sealed partial class SourceActionBank
             "number" => n == 0,
             "string" => n == 0,
             "command" => n == 0 && op.Length > 0,
+            "subject-command" => n==1 && op is "root" or "parent" && Text(a[0],"kind")=="command",
             "unresolved" => n == 0 && op.Length > 0 && guarded != null && conditionalLine,
             "hitdefattr" => n == 0 && int.TryParse(op, NumberStyles.None, CultureInfo.InvariantCulture, out int mask) &&
                 (mask & 7) != 0 && (mask & ~0x7fc7) == 0,
@@ -68,7 +69,8 @@ public sealed partial class SourceActionBank
             "assign" => n == 2 && op == ":=" && Text(a[0], "kind") == "symbol" && Register(Text(a[0], "value"), out _, out _),
             "interval" => n == 3 && op is "=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()",
             "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" or "parent" or "root" &&
-                Text(a[1], "kind") == "symbol" && PeerField(Text(a[1], "value")),
+                Text(a[1], "kind") == "symbol" && (PeerField(Text(a[1], "value")) ||
+                op is "root" or "parent" && Text(a[1],"value") is "palno" or "pos x" or "pos y"),
             "call" => n == 1 && op is "animelemtime" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
                     or "numhelper" or "numexplod" or "numtarget" or "numprojid" ||
                 n == 2 && op is "min" or "max" ||
@@ -205,6 +207,9 @@ public sealed partial class SourceActionBank
                 "time" when actor.Time >= 0 => new(actor.Time.Value),
                 "life" => new(actor.Life ?? throw Unknown()),
                 "power" => new(actor.Power ?? throw Unknown()),
+                "palno" => new(actor.Palette??throw Unknown()),
+                "pos x" => SourceActionValue.Number(actor.PositionX??throw Unknown()),
+                "pos y" => SourceActionValue.Number(actor.PositionY??throw Unknown()),
                 "hitover" => SourceActionValue.Flag(actor.HitOver??throw Unknown()),
                 "win" => SourceActionValue.Flag(actor.Win??throw Unknown()),
                 "id" => new(actor.NativeId ?? throw Unknown()),
@@ -366,6 +371,9 @@ public sealed partial class SourceActionBank
                 case "symbol": return Symbol(op);
                 case "unresolved": throw new InvalidOperationException(op);
                 case "hitdefattr": return SourceActionValue.Flag(MatchAttribute(int.Parse(op, CultureInfo.InvariantCulture)));
+                case "subject-command":
+                    var subject=op=="root"?_facts.HelperContext?.Root():_facts.HelperContext?.Parent();
+                    return SourceActionValue.Flag((subject?.Commands??throw Missing(op+",command")).Contains(Text(args[0],"value"),StringComparer.Ordinal));
                 case "command": return SourceActionValue.Flag(
                     (_facts.Commands ?? throw Missing("command clock")).Contains(op, StringComparer.Ordinal));
                 case "assign": return Write(Text(args[0], "value"), Eval(args[1]), false);

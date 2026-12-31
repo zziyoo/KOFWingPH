@@ -83,15 +83,17 @@ def controller(sec):
     elif kind == 'helper':
         from .combat_profile import split_values
         # The pinned legacy Helper compiler has no sprpriority parameter.
-        # Only a normal keyctrl=0, same-scale P1 helper is admitted here.
+        # Only normal keyctrl 0 or 1, same-scale P1 helpers are admitted here.
         allowed={'id','stateno','helpertype','keyctrl','name','postype','pos','facing','ownpal','pausemovetime','supermovetime','sprpriority'}
         pos=split_values(attrs.get('pos','0,0'))
         name=attrs.get('name','""')
         if (set(attrs)<=allowed and {'id','stateno'}<=set(attrs) and attrs.get('helpertype','normal').lower()=='normal'
-            and attrs.get('keyctrl','0')=='0' and attrs.get('postype','p1').lower()=='p1'
+            and attrs.get('keyctrl','0') in ('0','1') and attrs.get('postype','p1').lower() in ('p1','left','right')
             and len(pos)==2 and re.fullmatch(r'"[^"\\]{0,128}"',name)
             and re.fullmatch(r'[+-]?\d{1,10}',attrs.get('sprpriority','0'))):
             effect={'kind':'helper-root','name':name[1:-1],'x':expression(pos[0]),'y':expression(pos[1])}
+            if attrs.get('keyctrl','0')=='1':effect['keyctrl']=expression('1')
+            if attrs.get('postype','p1').lower()!='p1':effect['postype']=attrs['postype'].lower()
             for field,default in {'id':'0','stateno':'0','facing':'1','ownpal':'0','pausemovetime':'0','supermovetime':'0'}.items():
                 effect[field]=expression(attrs.get(field,default))
         else:effect={'kind':'unsupported','sourceKind':kind}

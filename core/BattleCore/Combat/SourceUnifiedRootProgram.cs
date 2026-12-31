@@ -113,9 +113,11 @@ public sealed class SourceUnifiedRootProgram
         Need((facts.PriorWrites?.Variables?.Count??0)==0&&(facts.PriorWrites?.Floats?.Count??0)==0,"Unified program owns prior writes.");
         if(facts.SharedRandom is {} shared){shared.Validate();Need(a.Random is null||shared.InitialSeed==a.Random.Value.InitialSeed&&shared.Draws>=a.Random.Value.Draws,"Mixed RNG cursor.");}
     }
+    internal (SourceRouteChoice Choice,SourceRandomState? Random) SelectHelper(SourceCommandBankCursor clock,SourceRouteFacts facts,SourceRandomState? random)
+        =>_selection.SelectTransaction(Commands,clock,facts,random);
     public SourceUnifiedRootStep Step(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
         =>StepOrdered(cursor,input,self,peer,facts,false);
-    internal SourceUnifiedRootStep StepOrdered(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,bool preserveExplodRemovals,SourceRootHelperTransaction? helperTransaction=null)
+    internal SourceUnifiedRootStep StepOrdered(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,bool preserveExplodRemovals,SourceRootHelperTransaction? helperTransaction=null,SourceActionBank? peerBank=null)
     {
         Validate(cursor,input,self,peer,facts);
         SourceUnifiedRootStep Refuse(string phase,string? reason,int? line=null)=>new(SourceUnifiedRootStatus.Refused,cursor,phase,reason,RefusedLine:line);
@@ -130,7 +132,14 @@ public sealed class SourceUnifiedRootProgram
             route=route with{Integers=values};
         }
         var constants=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal){["const(data.life)"]=Actions.Profile.Life};
-        route=route with{Integers=constants};
+        var scalarConstants=new Dictionary<string,float>(route.Floats,StringComparer.Ordinal){["const(movement.yaccel)"]=Actions.Gravity};
+        if(peerBank!=null)
+        {
+            Need(peerBank.Archive==peer.Archive&&peerBank.Identity==peer.Root.Owner,"Unbound peer source constants.");
+            scalarConstants["enemy(0),const(movement.yaccel)"]=peerBank.Gravity;
+            scalarConstants["enemynear(0),const(movement.yaccel)"]=peerBank.Gravity;
+        }
+        route=route with{Integers=constants,Floats=scalarConstants};
         var transaction=self.Explods==null?null:new SourceRootExplodTransaction(self,Actions,preserveExplodRemovals);
         if(facts.Subjects?.ExplodIds is {} ids&&transaction is not null)Need(ids.SequenceEqual(transaction.Ids()),"Contradictory root Explod inventory.");
         if(helperTransaction!=null&&facts.Subjects?.Helpers!=null)return Refuse("host","Competing helper inventory supplied to candidate.");

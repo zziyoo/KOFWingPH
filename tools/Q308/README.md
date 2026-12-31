@@ -1,0 +1,6 @@
+# Q308：独立命令 Helper 与原生负状态读取
+普通同尺度 Helper 的 keyctrl 0/1 分开处理。keyctrl=1 在出生当帧看到空命令（固定引擎 char.go 的 helperInit、commandUpdate、actionRun 与 update）；已有 Helper 下帧在根扫描前使用自己的 CMD 缓冲、实际物理键和 Helper 自身朝向更新，不继承根的预输入。候选检查点储存命令缓冲及出生相对时钟，晚阶段拒绝时与两根、共享随机一起原子回退。出生预头部 ctrl、anim、state/move type 采用固定引擎初始化值；执行实际 -1 行并接续正状态，现有 Helper 的合法换态执行目标首帧。当前范围仍为受控正常操作的无暂停、无接触、闲置自身状态 Helper；出生帧 -1 换态、AI 特例、嵌套 Helper、无证的状态/效果等明确拒绝。Root/Parent 的 Command、PalNo、Pos X/Y 使用各自真实候选读值，同尺度、相机相对位置与独立命令明确分开。
+新增 P1 之外 Left/Right 的屏幕 Helper 出生锚点，要求宿主明确提供相机 ScreenPos[0] 与原生游戏宽度（不能拿相机中心或舞台边界冒充）；屏幕朝向不随父根转向。根负状态的自身/对手 DEF yaccel 由绑定的动作库读取，对手 GetHitVar(hittime) 由明确宿主读值提供；未知拒绝，原生重置为 -1。负状态触发表达式支持已验证的常量索引 var/fvar 赋值，并保留条件为假时已发生的写入；HitDefAttr 只承认原生先检查 MoveType 的 I/H 确定非攻击分支，A 的活动攻击属性仍不猜测。
+## 验证
+运行 `python tools/Q308/fixtures.py "$PRIVATE/q308" "$PINNED_ENGINE"`、`dotnet run --project tools/Q308/CommandHelperCheck -- "$PRIVATE/q308/products"`。双角色合成源覆盖出生空命令、反向独立缓冲、根/父读取、非零相机、不同调色板、真实 -1 写入与已有 Helper 换态、共享随机、屏幕出生、未知屏幕位置及受击时间拒绝、伪造命令时钟拒绝、触发表达式写入、原子回退及逐字节回放。不是完整原生物理或正式对局验证。
+五个原包共25份 source 产品重编，16份逐字节一致，五份 CMD 均不变；已编译正状态570→573，新增卢卡尔12000、20000、克隆零20000，不删除既有状态。卢卡尔12000的27个正控制器现可生成候选动作库；特瑞99999的88个原控制器及其根创建点已通过静态入口。实际双根候选仍在 Helper 执行前遇到其他真实源负状态：卢卡尔 -2 line2988 DisplayToClipboard，特瑞 -2 line737 const(data.attack)。未跳过，未宣称实际角色导入完成。

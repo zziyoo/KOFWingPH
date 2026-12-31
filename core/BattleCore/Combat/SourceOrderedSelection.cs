@@ -19,6 +19,7 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootExplodTransaction? ExplodTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootHelperTransaction? HelperTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal int HelperSeat {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyDictionary<string,IReadOnlyCollection<string>>? SubjectCommands {get;init;}
 }
 public sealed record SourceRouteSoundStop(int Phase,int SourceLine,int NativeActorId,int Channel);
 public sealed record SourceRouteDiagnostic(int Phase,int SourceLine,string Kind,string Text,IReadOnlyList<SourceActionValue> Parameters);
@@ -92,7 +93,11 @@ public sealed class SourceOrderedSelection
             if(effect.GetProperty("kind").GetString()=="helper-root")
             {
                 string[] keys=["id","stateno","x","y","facing","ownpal","pausemovetime","supermovetime"];
-                Need(effect.EnumerateObject().Count()==keys.Length+2&&effect.GetProperty("name").GetString() is {Length:<=128},"Invalid root Helper shape.");
+                bool keyControl=effect.TryGetProperty("keyctrl",out var keyctrl);
+                bool screen=effect.TryGetProperty("postype",out var postype);
+                if(screen)Need(postype.GetString() is "left" or "right","Invalid Helper screen anchor.");
+                Need(effect.EnumerateObject().Count()==keys.Length+2+(keyControl?1:0)+(screen?1:0)&&effect.GetProperty("name").GetString() is {Length:<=128},"Invalid root Helper shape.");
+                if(keyControl){ValidateExpr(keyctrl,0);Need(keyctrl.GetProperty("kind").GetString()=="number"&&keyctrl.GetProperty("value").GetString()=="1","Invalid helper keyctrl.");}
                 foreach(string key in keys)ValidateExpr(effect.GetProperty(key),0);
             }
             if(effect.GetProperty("kind").GetString()=="attackmulset")
@@ -234,10 +239,10 @@ public sealed class SourceOrderedSelection
                         if(!helpers.HasCapacity(facts.HelperSeat))continue;
                         bool HasRandom(JsonElement e)=>e.GetProperty("kind").GetString()=="assign"||e.GetProperty("kind").GetString()=="symbol"&&e.GetProperty("value").GetString()=="random"||
                             e.GetProperty("args").EnumerateArray().Any(HasRandom);
-                        var helperFields=effect.EnumerateObject().Where(p=>p.Name is not ("kind" or "name")).ToArray();
+                        var helperFields=effect.EnumerateObject().Where(p=>p.Name is not ("kind" or "name" or "postype")).ToArray();
                         if(helperFields.Any(p=>HasRandom(p.Value)))throw new Gap("unproved helper operand RNG order");
                         var helperValues=helperFields.ToDictionary(p=>p.Name,p=>eval.Read(p.Value).Diagnostic(),StringComparer.Ordinal);
-                        helpers.Create(facts.HelperSeat,phase,row.GetProperty("line").GetInt32(),effect.GetProperty("name").GetString()!,helperValues);
+                        helpers.Create(facts.HelperSeat,phase,row.GetProperty("line").GetInt32(),effect.GetProperty("name").GetString()!,helperValues,effect.TryGetProperty("postype",out var anchor)?anchor.GetString()!:"p1");
                         continue;
                     case "attackmulset":
                         attack=new(eval.Read(effect.GetProperty("value")).Numeric());
@@ -426,8 +431,12 @@ public sealed class SourceOrderedSelection
                         if(IntegerFact("ishelper")==0)return Boolean(false);
                         throw new Gap("non-root helper selection is out of scope");
                     }
-                    if(op=="const"&&args.Length==1&&args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString()=="data.life")return Value.Int(IntegerFact("const(data.life)"));
-                    if(op=="gethitvar"&&args.Length==1&&args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString()=="damage")return Value.Int(IntegerFact("gethitvar(damage)"));
+                    if(op=="const"&&args.Length==1&&args[0].GetProperty("kind").GetString()=="symbol")
+                    {
+                        if(args[0].GetProperty("value").GetString()=="data.life")return Value.Int(IntegerFact("const(data.life)"));
+                        if(args[0].GetProperty("value").GetString()=="movement.yaccel")return FloatFact("const(movement.yaccel)");
+                    }
+                    if(op=="gethitvar"&&args.Length==1&&args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString() is "damage" or "hittime")return Value.Int(IntegerFact($"gethitvar({args[0].GetProperty("value").GetString()})"));
                     if(args.Length==1)
                     {
                         var a=Read(args[0]);
@@ -452,9 +461,9 @@ public sealed class SourceOrderedSelection
                     var subject=args[0];var member=args[1];
                     string subjectName=subject.GetProperty("value").GetString()!;
                     var subjectArgs=subject.GetProperty("args").EnumerateArray().ToArray();
-                    if(subjectName is not ("enemynear" or "enemy" or "helper")||subjectArgs.Length>1||
+                    if(subjectName is not ("enemynear" or "enemy" or "helper" or "root" or "parent")||subjectArgs.Length>1||
                         subject.GetProperty("kind").GetString() is not ("symbol" or "call")||
-                        (subjectName=="helper"&&subjectArgs.Length!=1))throw new Gap("unsupported source redirect subject");
+                        (subjectName=="helper"&&subjectArgs.Length!=1)||(subjectName is "root" or "parent"&&(subjectArgs.Length!=0||facts.SubjectCommands==null)))throw new Gap("unsupported source redirect subject");
                     int selector=subjectArgs.Length==0?0:Read(subjectArgs[0]).Integer();
                     if(selector<0)throw new Gap("unproved redirect selector");
                     string prefix=$"{subjectName}({selector}),";
@@ -470,13 +479,30 @@ public sealed class SourceOrderedSelection
                     }
                     if(member.GetProperty("kind").GetString()=="call"&&parameters.Length==1)
                     {
-                        if(field=="gethitvar"&&parameters[0].GetProperty("kind").GetString()=="symbol"&&parameters[0].GetProperty("value").GetString()=="damage")return Value.Int(IntegerFact(prefix+"gethitvar(damage)"));
+                        if(field=="const"&&parameters[0].GetProperty("kind").GetString()=="symbol"&&parameters[0].GetProperty("value").GetString()=="movement.yaccel")
+                            return FloatFact(prefix+"const(movement.yaccel)");
+                        if(field=="gethitvar"&&parameters[0].GetProperty("kind").GetString()=="symbol"&&parameters[0].GetProperty("value").GetString() is "damage" or "hittime")return Value.Int(IntegerFact(prefix+$"gethitvar({parameters[0].GetProperty("value").GetString()})"));
                         int n=Read(parameters[0]).Integer();
                         if(field=="var"&&n is >=0 and <60)return Value.Int(IntegerFact(prefix+$"var({n})"));
                         if(field=="fvar"&&n is >=0 and <40)return FloatFact(prefix+$"fvar({n})");
                         if(field is "animelemtime" or "numprojid" or "numhelper" or "numtarget" or "selfanimexist" or "numexplod" or "projcontacttime" or "projhittime" or "projguardedtime")return Value.Int(IntegerFact(prefix+$"{field}({n})"));
                     }
                     throw new Gap("unsupported source redirect member");
+                case "assign" when op==":="&&args.Length==2:
+                    var target=args[0];
+                    string? family=target.GetProperty("value").GetString();
+                    var sub=target.GetProperty("args");
+                    if(target.GetProperty("kind").GetString()!="call"||family is not ("var" or "fvar")||
+                       sub.GetArrayLength()!=1||sub[0].GetProperty("kind").GetString()!="number"||
+                       !int.TryParse(sub[0].GetProperty("value").GetString(),NumberStyles.None,CultureInfo.InvariantCulture,out int slot)||
+                       slot<0||slot>=(family=="var"?60:40))throw new Gap("unproved assignment register");
+                    var assigned=Read(args[1]);
+                    if(family=="var")
+                    {
+                        // Use the same checked numeric conversion as this candidate VarSet.
+                        int v=assigned.Integer();writes[slot]=v;return Value.Int(v);
+                    }
+                    float fv=assigned.Numeric();floatWrites[slot]=fv;return Value.Float(fv);
                 case "unary" when args.Length==1:
                     if(op=="-"&&args[0].GetProperty("kind").GetString()=="number"&&args[0].GetProperty("value").GetString()=="2147483648")return Value.Int(int.MinValue);
                     var u=Read(args[0]);
@@ -490,12 +516,52 @@ public sealed class SourceOrderedSelection
                     bool inside=(op[^2]=='['?Compare(x,lo)>=0:Compare(x,lo)>0)&&(op[^1]==']'?Compare(x,hi)<=0:Compare(x,hi)<0);
                     return Boolean(op.StartsWith('=')?inside:!inside);
                 case "binary" when args.Length==2:
+                    if(args[1].GetProperty("kind").GetString()=="attr-mask")
+                    {
+                        string[] mask=args[1].GetProperty("value").GetString()!.Split(',');
+                        if(op is not ("=" or "!=")||mask.Length<2||mask[0].Length==0||mask[0].Any(ch=>!"SCA".Contains(ch))||
+                           mask.Skip(1).Any(t=>t is not ("NA" or "NT" or "NP" or "SA" or "ST" or "SP" or "HA" or "HT" or "HP" or "AA" or "AT" or "AP" or "N" or "S" or "H" or "A")))
+                            throw new Gap("unproved source HitDefAttr mask");
+                        var operand=args[0];string key="movetype";
+                        if(operand.GetProperty("kind").GetString()=="redirect")
+                        {
+                            var red=operand.GetProperty("args");
+                            if(red.GetArrayLength()!=2||red[1].GetProperty("kind").GetString()!="symbol"||red[1].GetProperty("value").GetString()!="hitdefattr")
+                                throw new Gap("unproved HitDefAttr redirect");
+                            string? targetName=red[0].GetProperty("value").GetString();
+                            var targetArgs=red[0].GetProperty("args");
+                            if(targetName is not ("enemy" or "enemynear")||targetArgs.GetArrayLength()>1)
+                                throw new Gap("unproved HitDefAttr subject");
+                            int hitSelector=targetArgs.GetArrayLength()==0?0:Read(targetArgs[0]).Integer();
+                            if(hitSelector!=0)throw new Gap("unproved HitDefAttr selector");
+                            key=$"{targetName}(0),movetype";
+                        }
+                        else if(operand.GetProperty("kind").GetString()!="symbol"||operand.GetProperty("value").GetString()!="hitdefattr")
+                            throw new Gap("unproved HitDefAttr expression");
+                        // Native Char.hitDefAttr first requires MT_A. Do not invent an active payload.
+                        if(!facts.Strings.TryGetValue(key,out var move)||move is not ("I" or "H"))throw new Gap("unproved active HitDefAttr");
+                        return Boolean(op=="!=");
+                    }
                     // CNS command trigger compiles to a named command boolean, not string equality.
                     if(args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString()=="command")
                     {
                         var name=Read(args[1]);
                         if(name.Kind!=2||op is not ("=" or "!="))throw new Gap("unproved CMD predicate");
                         return Boolean(active.Contains(name.S!)==(op=="="));
+                    }
+                    if(args[0].GetProperty("kind").GetString()=="redirect")
+                    {
+                        var red=args[0].GetProperty("args");
+                        if(red.GetArrayLength()==2&&red[1].GetProperty("kind").GetString()=="symbol"&&red[1].GetProperty("value").GetString()=="command")
+                        {
+                            string? redirected=red[0].GetProperty("value").GetString();
+                            if(redirected is not ("root" or "parent")||red[0].GetProperty("args").GetArrayLength()!=0||
+                               facts.SubjectCommands==null||!facts.SubjectCommands.TryGetValue(redirected,out var names)||op is not ("=" or "!="))
+                                throw new Gap("unproved redirected CMD predicate");
+                            var name=Read(args[1]);
+                            if(name.Kind!=2)throw new Gap("unproved redirected CMD name");
+                            return Boolean(names.Contains(name.S!,StringComparer.Ordinal)==(op=="="));
+                        }
                     }
                     // The legacy compiler emits a flagged TeamMode comparison.
                     // Require a real mode from this actor's match-side history.

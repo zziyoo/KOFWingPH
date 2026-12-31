@@ -140,7 +140,7 @@ def lower(node, depth=0):
         target, member = args
         need(target.kind in ('call', 'symbol') and target.value in ('enemynear', 'enemy', 'helper','root','parent')
              and len(target.args) <= 1 and (target.value not in ('root','parent') or not target.args), 'unresolved positive redirect')
-        need(member.kind == 'symbol' and member.value in READABLE_PEER
+        need(member.kind == 'symbol' and (member.value in READABLE_PEER or target.value in ('root','parent') and member.value in ('palno','pos x','pos y'))
              or member.kind == 'call' and member.value in ('var', 'fvar'), 'unresolved redirected read')
         index = target.args[0] if target.args else Expr('number', '0')
         return Expr('subject', target.value, (lower(index, depth+1), lower(member, depth+1)))
@@ -154,6 +154,13 @@ def lower(node, depth=0):
              'unproved nonliteral integer exponent')
         base,exponent=(literal(x.value,0,2147483647) for x in pair)
         return Expr('number',str(_literal_integer_power(base,exponent,legacy)))
+    elif kind == 'binary' and args[0].kind == 'redirect' and args[0].args[1] == Expr('symbol','command'):
+        target=args[0].args[0]
+        need(target.kind=='symbol' and target.value in ('root','parent') and not target.args
+             and op in ('=','!=') and args[1].kind=='string' and 0<len(args[1].value)<=1024,
+             'unproved redirected command comparison')
+        cmd=Expr('subject-command',target.value,(Expr('command',args[1].value),))
+        return cmd if op=='=' else Expr('unary','!', (cmd,))
     elif kind == 'binary' and args[0] == Expr('symbol', 'command'):
         need(op in ('=', '!=') and args[1].kind == 'string' and 0 < len(args[1].value) <= 1024,
              'nonliteral command comparison')
