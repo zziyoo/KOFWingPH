@@ -124,12 +124,21 @@ public sealed partial class FriendRoom
             _file.WriteLine("round,next,confirmed,verified,periodMs,updateMs,pollApplyMs,flushMs,commits,confirmMs,hashMs,batchMs,sceneMs,renderMs,postMs,jitMs,gcMs,betweenJitMs,betweenGcMs,mainBytes,rttMs,blocked,repairsSent,repairsReceived,repairFirst,copyFirst,threadCpuMs,confirmedViewMs,witnessMs,qpc,qpcHz,entryNext,entryConfirmed,entryVerified,pollConfirmed,unblocked,barrierMs,summaryMs,transitionMs,exitPhase,waitMask,waitEndMs,enetThrottle,enetCounter,enetIntervalMs");
         }
 
-        public void PrepareTrace()
+        private static (int, int, int, int) Counters(FriendLink link) =>
+            (link.RepairsSent, link.RepairsReceived, link.Delivery.RepairFirst, link.Delivery.CopyFirst);
+
+        public void PrepareTrace(FriendLink link)
         {
             // Begin calls Write before the first sample exists. Compile the
             // formatters without emitting, clearing or adjusting any samples.
             _ = ThreadTicks();
             _ = FormatTick();
+            _ = Counters(link);
+            // Compiling the callers alone leaves the first value-type list
+            // insertions and their generated accessors on the measured tick.
+            _ = new List<AdvanceSpan>(1) { new(0, 0, 0, 0, 0) };
+            var span = new CommitSpan(0, 0, 0, 0, 0, 0, 0, 0);
+            _ = new List<CommitSpan>(1) { span with { Send = 0, End = 0 } };
             Prepare((Action)Write);
             Prepare((Action<long, int, RollbackSession, FriendLink>)Begin);
             Prepare((Action)Polled);
@@ -139,6 +148,12 @@ public sealed partial class FriendRoom
             Prepare((Action<int, int, long, long, long>)Recorded);
             Prepare((Action)BeforeHashSend);
             Prepare((Action)AfterHashSend);
+            Prepare((Action<double>)Commit);
+            Prepare((Action<double>)Hash);
+            Prepare((Action<double>)Replay);
+            Prepare((Action<double, double>)Published);
+            Prepare((Action<double>)Scene);
+            Prepare((Action)BeforeFlush);
             Prepare((Action<FriendLink, Phase>)End);
         }
 
@@ -168,10 +183,7 @@ public sealed partial class FriendRoom
             _confirm = _hash = _batch = _view = 0;
             _render = _post = null;
             _count = 0;
-            _sent = link.RepairsSent;
-            _received = link.RepairsReceived;
-            _first = link.Delivery.RepairFirst;
-            _copy = link.Delivery.CopyFirst;
+            (_sent, _received, _first, _copy) = Counters(link);
             // Reason sampling could not advance at entry, before this poll resolves any gaps.
             _blocked = session.ConfirmedState.Round.IsFinished ? "terminalHash" :
                 session.CanAdvance ? "none" : session.CurrentState.Round.IsFinished ? "predictionEnd" :

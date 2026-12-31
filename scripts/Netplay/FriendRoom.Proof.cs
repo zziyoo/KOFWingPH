@@ -60,6 +60,10 @@ public sealed partial class FriendRoom
                     step.EventAnchors, step.ObjectContacts));
                 if (seen != null && step.Events.Count > 0)
                 {
+                    // The empty opening event list never invokes BattleEvent equality.
+                    if (_witness && seen.Count == 0 &&
+                        !step.Events.SequenceEqual(Array.AsReadOnly(step.Events.ToArray())))
+                        throw new InvalidOperationException("Event comparison preparation failed.");
                     foreach (var e in step.Events) seen.Add((1, e.EventId));
                     _ = FormatFrame(1, new(frame, 0, input, state, step));
                 }
@@ -101,15 +105,20 @@ public sealed partial class FriendRoom
         var inputs = new InputBuffer();
         var sample = inputs.Prepare(0);
         RollbackConfirmation confirmed = default;
-        scratch.ReplayedBatch += static _ => { };
+        if (_out != null)
+        {
+            scratch.Replayed += static t => _ = FormatReplay(1, t);
+            scratch.ReplayedBatch += static b => _ = FormatBatch(1, b);
+        }
+        var scratchHashes = new List<double>();
         scratch.Confirmed += c => confirmed = c;
-        scratch.HashMeasured += static _ => { };
+        scratch.HashMeasured += scratchHashes.Add;
         bool bundle = _transport == DuelTransport.Redundant;
         var remote = new DuelPacket(bundle ? DuelOp.InputBundle : DuelOp.Input, 1, 0, (ushort)InputBits.Right);
         if (!scratch.TryAdvance(sample.Player1) || !poses.Project(scratch, 1) ||
             !channels.Receive(bundle ? DuelChannels.Inputs : DuelChannels.Control, remote,
                 p => scratch.ReceiveInput(p.Frame, (InputBits)p.Value)) ||
-            scratch.RollbackCount != 1 || scratch.ConfirmedFrame != 0)
+            scratch.RollbackCount != 1 || scratch.ConfirmedFrame != 0 || scratchHashes.Count != 1 || scratch.IsWaiting)
             throw new InvalidOperationException("Rollback preparation failed.");
         inputs.Commit(sample);
         channels.Send(new(DuelOp.Input, 1, 0, (ushort)sample.Player1), 0);
@@ -131,6 +140,10 @@ public sealed partial class FriendRoom
         Prepare((Action<bool>)TrackWait);
         Prepare((Action<int>)ProbeKeyboard);
         Prepare((Action<int, InputBits>)ValidateProbeBits);
+        Prepare((Action<int, int, InputBits>)SampleFeedback);
+        Prepare((Action<RollbackConfirmation>)ConfirmFeedback);
+        Prepare((Action)DrawFeedback);
+        Prepare((Action)CaptureFight);
         Prepare((Func<RollbackConfirmation, bool, double>)_scene.CommitNetworkFrame);
         Prepare((Action<RollbackSession, double>)_scene.DrawNetworkMovement);
         _scene.PrepareNetworkPresentation();
@@ -140,13 +153,19 @@ public sealed partial class FriendRoom
             feedback.Sample(0, 0, InputBits.Right, 0);
             feedback.Confirm(first.StateAfter, 0);
             feedback.Draw(first.StateAfter, 0, null, 0);
-            _trace.PrepareTrace();
+            _ = _scene.NetworkClip(Seat);
+            _trace.PrepareTrace(_link!);
         }
         if (_out != null)
         {
+            // Prime the stream path with a real header. Keep the frame log's
+            // buffering, byte boundaries and all measured counters unchanged.
+            _timings!.Flush();
+            _ = _frames!.BaseStream.Position;
             _ = FormatFrame(1, confirmed);
             Prepare((Action)RecordRound);
             Prepare((Action<RollbackConfirmation>)RecordFrame);
+            Prepare((Action<RollbackTiming>)RecordReplay);
             Prepare((Action<RollbackBatch>)RecordBatch);
             Prepare((Action<BattleState, BattleState, double>)RecordCorrection);
         }
@@ -195,8 +214,11 @@ public sealed partial class FriendRoom
         _batchJit += b.JitMilliseconds;
         _batchMs.Add(b.Milliseconds);
         _tick?.Replay(b.Milliseconds);
-        _batches!.Write(FormattableString.Invariant($"{_round},{b.StartFrame},{b.Length},{b.Milliseconds:F6},{b.AllocatedBytes},{b.Gen0},{b.Gen1},{b.Gen2},{b.PauseMilliseconds:F6},{b.JitMilliseconds:F6},"));
+        _batches!.Write(FormatBatch(_round, b));
     }
+
+    private static string FormatBatch(int round, RollbackBatch b) =>
+        FormattableString.Invariant($"{round},{b.StartFrame},{b.Length},{b.Milliseconds:F6},{b.AllocatedBytes},{b.Gen0},{b.Gen1},{b.Gen2},{b.PauseMilliseconds:F6},{b.JitMilliseconds:F6},");
 
     private void RecordCorrection(BattleState before, BattleState after, double ms)
     {
@@ -280,8 +302,11 @@ public sealed partial class FriendRoom
     private void RecordReplay(RollbackTiming tick)
     {
         _replayMs.Add(tick.Milliseconds);
-        _timings?.WriteLine(FormattableString.Invariant($"{_round},{tick.Frame},{tick.Milliseconds:F6}"));
+        _timings?.WriteLine(FormatReplay(_round, tick));
     }
+
+    private static string FormatReplay(int round, RollbackTiming tick) =>
+        FormattableString.Invariant($"{round},{tick.Frame},{tick.Milliseconds:F6}");
 
     private void RecordFrame(RollbackConfirmation c)
     {

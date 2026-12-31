@@ -15,6 +15,10 @@ EVENT_PATH = ('FeedbackDirector::TryConsume(', 'ProjectileVisualLayer::Create(',
               'BattleScene::CueStyle(', 'FeedbackGeometry::Anchor(', 'CombatFeedbackLayer::Spawn(',
               'BattleScene::ReplacesHitFlash(', 'BattleScene::TargetVisual(', 'FighterVisual::FlashUntil(')
 EVENTS = ('MoveStarted', 'ProjectileBlocked', 'ThrowHit')
+TRACE_PATH = ('FriendLink::get_RepairsSent(', 'FriendLink::get_RepairsReceived(',
+              'DuelDelivery::get_RepairFirst(', 'DuelDelivery::get_CopyFirst(',
+              'FriendRoom::SampleFeedback(', 'FriendRoom::ConfirmFeedback(', 'FriendRoom::DrawFeedback(',
+              'TickTrace::Hash(', 'TickTrace::Commit(', 'TickTrace::Published(', 'TickTrace::Scene(')
 
 
 def loads(path, pid):
@@ -69,7 +73,8 @@ def examine_events(base, entries, samples, start, check):
             require(earlier and not late, f'{base}: expected {method} only before first advance')
 
 
-def examine(folder, check, verbose, events=False):
+def examine(folder, check, verbose, events=False, trace=False):
+    startup = PREPARED + (TRACE_PATH if trace else ())
     for seat, role in (('p1', 'host'), ('p2', 'join')):
         pid = int((folder/(role+'.pid')).read_text())
         entries = list(loads(folder/f'jit-{pid}.dump', pid))
@@ -87,7 +92,7 @@ def examine(folder, check, verbose, events=False):
             examine_events(folder/seat, entries, samples, start, check)
         if check:
             witness = json.loads((folder/seat/'report.json').read_text(encoding='utf-8-sig'))['witness']
-            expected = [m for m in PREPARED if witness or not m.startswith('MatchSession::StepExact(')]
+            expected = [m for m in startup if witness or not m.startswith('MatchSession::StepExact(')]
             absent = [m for m in expected if not any(ts < start and m in n for ts, n in entries)]
             require(not absent, f'{seat}: no earlier main-thread load for {absent}')
         for t in samples[first:first+2]:
@@ -95,7 +100,7 @@ def examine(folder, check, verbose, events=False):
             start = int(t['qpc'])
             end = start + round(float(t['updateMs'])*10**6)
             names = [name for ts, name in entries if start <= ts <= end]
-            missed = [m for m in PREPARED if any(m in n for n in names)]
+            missed = [m for m in startup if any(m in n for n in names)]
             print(folder.name, seat, 'entry', t['entryNext'], 'loads', len(names),
                   'mainJitMs', t['jitMs'], 'late', ','.join(missed) or '-')
             if verbose:
@@ -111,5 +116,6 @@ if __name__ == '__main__':
     parser.add_argument('--check', action='store_true', help='Require earlier loads and reject late loads of selected methods')
     parser.add_argument('--verbose', action='store_true')
     parser.add_argument('--events', action='store_true', help='Also check first-use work through the first Terry throw')
+    parser.add_argument('--trace', action='store_true', help='Include initial counter reads and feedback callbacks')
     args = parser.parse_args()
-    examine(args.run, args.check, args.verbose, args.events)
+    examine(args.run, args.check, args.verbose, args.events, args.trace)
