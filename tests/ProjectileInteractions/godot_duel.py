@@ -56,13 +56,17 @@ def fighter_file(folder, seat, variant):
     return dest
 
 
-def check_entities(log, variant):
+def entity_states(log):
     # Read ID, owner, both velocities and TTL from actual BattleScene states.
-    states = {
+    return {
         int(frame): [tuple(int(fields[i]) for i in (0, 1, 6, 7, 8))
                      for fields in (entry.split(",") for entry in rows.split(";") if entry)]
         for frame, rows in re.findall(r"^\[EntityAudit\] .*?state=(\d+) .*?projectiles=(.*)$", log, re.M)
     }
+
+
+def check_entities(log, variant):
+    states = entity_states(log)
     speed = 6 * 65536
     if variant == "burst":
         pairs = [[(i+1, 0, speed, 0, 84+i), (i+2, 1, -speed, 0, 84+i)] for i in (0, 2, 4)]
@@ -90,8 +94,7 @@ def check_entities(log, variant):
 
 
 def run(binary, project, folder, variant, health, events):
-    keys = ["1:down:Key1", "5:down:J", "7:down:Comma", "9:down:Enter",
-            "11:up:J", "11:up:Comma", "11:up:Enter"]
+    keys = []
     response = {"clash": (28, "Slash"), "burst": (28, "Slash"), "mirror": (43, "K")}.get(variant, (43, "Period"))
     actions = [(28, "Slash" if variant == "mirror" else "U"), response]
     if variant in REPEATED:
@@ -100,12 +103,21 @@ def run(binary, project, folder, variant, health, events):
             actions.append((67, "Period"))
     for frame, key in actions:
         keys.extend([f"{frame}:down:{key}", f"{frame + 2}:up:{key}"])
+    fighters = [fighter_file(folder, i, variant) for i in (0, 1)]
+    log = capture(binary, project, folder, variant, health, events, keys, fighters, 120)
+    check_entities(log, variant)
+    print(f"PASS {variant}  HP {health}  {events}", flush=True)
+
+
+def capture(binary, project, folder, variant, health, events, keys, fighters, half_distance):
+    boot = ["1:down:Key1", "5:down:J", "7:down:Comma", "9:down:Enter",
+            "11:up:J", "11:up:Comma", "11:up:Enter"]
     # --shot enables CaptureHelper. Stop before it tries to read a headless viewport.
     args = [binary, "--headless", "--path", project, "--fixed-fps", "60", "--quit-after", "100",
             "--", "--frozen-default-bindings", "--capture-input-only", "--visual-audit", "--entity-audit",
-            "--duel=120", "--player-recovery-rules", f"--shot={folder / 'unused.png'}", "--shotframes=130",
-            *[f"--p{i + 1}-fighter-file={fighter_file(folder, i, variant)}" for i in (0, 1)],
-            *["--renderkey=" + k for k in keys]]
+            f"--duel={half_distance}", "--player-recovery-rules", f"--shot={folder / 'unused.png'}", "--shotframes=130",
+            *[f"--p{i + 1}-fighter-file={fighter}" for i, fighter in enumerate(fighters)],
+            *["--renderkey=" + k for k in boot + keys]]
     env = {**os.environ, "XDG_DATA_HOME": str(folder), "APPDATA": str(folder)}
     proc = subprocess.run(args, cwd=project, env=env, capture_output=True, text=True, timeout=90)
     log = proc.stdout + proc.stderr
@@ -115,15 +127,79 @@ def run(binary, project, folder, variant, health, events):
     errors = [line for line in log.splitlines() if line.startswith(("ERROR:", "SCRIPT ERROR:"))]
     if proc.returncode or errors or actual != events or not frames or tuple(map(int, frames[-1])) != (89, *health):
         raise RuntimeError(f"{variant} exit={proc.returncode} errors={errors} events={actual} final={frames[-1:]}")
-    check_entities(log, variant)
-    print(f"PASS {variant}  HP {health}  {actual}")
+    return log
+
+
+def wave_keys(seat, strong):
+    down, forward, light, heavy = [("S", "D", "J", "K"), ("Down", "Left", "Comma", "Period")][seat]
+    punch = heavy if strong else light
+    return [f"28:down:{down}", f"29:down:{forward}", f"30:up:{down}", f"30:down:{punch}",
+            f"31:up:{punch}", f"31:up:{forward}"]
+
+
+def run_terry(binary, project):
+    roster = json.loads((project / "data/roster.json").read_text(encoding="utf-8-sig"))
+    visible = {c["fighterId"]: c["fighterPath"] for c in roster["characters"] if not c.get("hidden", False)}
+    profiles = [visible["TerryStrongRisingTackle" + suffix] for suffix in ("", "Mode1", "Mode2")]
+    # Render-frame 28 is logic tick 19 in this Boot scenario. No changes to either move set.
+    for mode, path in enumerate(profiles):
+        for strong in (False, True):
+            variant = f"terry-{mode}-236{'C' if strong else 'A'}"
+            damage = (123 if strong else 92) if mode == 0 else 0
+            events = ([(41, "Hit", i, damage) for i in (0, 1)] if mode == 0 else
+                      [(39 if strong else 36, "Clash", 0, 0)])
+            health = (1000 - damage,) * 2
+            with TemporaryDirectory() as scratch:
+                capture(binary, project, Path(scratch), variant, health, events,
+                        wave_keys(0, strong) + wave_keys(1, strong), [path, path], 78)
+            print(f"PASS {variant}  HP {health}  {events}", flush=True)
+
+    def rect(x1, x2, y1, y2):
+        return {k: {"numerator": v, "denominator": 1}
+                for k, v in dict(minX=x1, maxX=x2, minY=y1, maxY=y2).items()}
+
+    # Temporary opt-in copies match ProjectileWindowTerryTests. Keep the 1070 definition
+    # on mode2 and the fixed-damage window on default, which has no corresponding 1050 move.
+    for caster in (0, 1):
+        variant = f"terry-opt-in-p{caster + 1}"
+        with TemporaryDirectory() as scratch:
+            folder = Path(scratch)
+            paths = []
+            for seat in (0, 1):
+                path = profiles[2 if seat == caster else 0]
+                doc = json.loads((project / path.removeprefix("res://")).read_text(encoding="utf-8-sig"))
+                moves = {m["moveId"]: m for m in doc["moves"]}
+                if seat == caster:
+                    moves["TerryPowerWave1050"]["projectiles"][0]["interaction"] = {
+                        "reflectable": True,
+                        "reflectionSpans": [{"firstFrame": 6, "lastFrame": 6, "boxes": [rect(20, 30, 4, 32)]}]}
+                else:
+                    for move in ("TerryStandLightPunch200", "TerryStandLightPunch205"):
+                        moves[move]["reversals"] = [{
+                            "firstFrame": 0, "lastFrame": 11, "sourceHitstop": 0, "targetHitstop": 0,
+                            "projectileResponse": "Reflect", "reflectionFixedDamage": 73, "boxes": [rect(0, 50, 0, 50)]}]
+                paths.append(folder / f"p{seat + 1}.json")
+                paths[-1].write_text(json.dumps(doc), encoding="utf-8")
+            jab = "J" if caster else "Comma"
+            keys = wave_keys(caster, False) + [f"45:down:{jab}", f"46:up:{jab}"]
+            events = [(41, "Reflected", 1 - caster, 0), (49, "Hit", 1 - caster, 73)]
+            health = (1000, 927) if caster else (927, 1000)
+            states = entity_states(capture(binary, project, folder, variant, health, events, keys, paths, 78))
+            speed = (-4 if caster else 4) * 65536
+            for tick, expected in ((41, [(1, caster, speed, 0, 296)]), (42, [(1, 1 - caster, -speed, 0, 295)]), (89, [])):
+                if states.get(tick) != expected:
+                    raise RuntimeError(f"{variant} tick {tick} expected {expected}, got {states.get(tick)}")
+            print(f"PASS {variant}  HP {health}  {events}", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", required=True, type=Path, help="Godot .NET executable")
     parser.add_argument("--project", type=Path, default=ROOT, help="Built game directory")
+    parser.add_argument("--terry", action="store_true", help="Also test six real mirrors and two temporary opt-in duels")
     options = parser.parse_args()
     for case in CASES:
         with TemporaryDirectory() as scratch:
             run(options.binary.resolve(), options.project.resolve(), Path(scratch), *case)
+    if options.terry:
+        run_terry(options.binary.resolve(), options.project.resolve())
