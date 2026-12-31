@@ -100,6 +100,13 @@ internal sealed class FriendLink : IDisposable
                 if (Connected || (_target != null && remote != _target) || LocalAddress(remote, false) != _local)
                     throw new InvalidDataException("Unexpected peer.");
                 _peer = peer;
+                // Every frame's reliable Hash generates ACKs. After an RTT
+                // increase they can drive ENet's throttle to zero long before
+                // its default 5 s reference refreshes, starving channel 1.
+                // Retain congestion feedback and the same send cadence. Update
+                // the RTT reference sooner and lower by one per slow ACK.
+                if (Transport == DuelTransport.Redundant)
+                    peer.ThrottleConfigure(interval: 250, acceleration: 2, deceleration: 1);
                 _host.RefuseNewConnections(true);
                 connected();
             }
