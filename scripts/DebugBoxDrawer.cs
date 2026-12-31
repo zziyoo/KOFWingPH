@@ -101,6 +101,16 @@ public partial class DebugBoxDrawer : Node2D
             DrawRect(ToScreenRect(pushbox), new Color(0.2f, 1f, 0.3f, 0.9f),
                 filled: false, width: 2f);
 
+            // Mirror the kernel's explicit projectile response windows, including startup and recovery.
+            if (fighter.MoveId is { } moveId && definition.FindMoveById(moveId) is { } move &&
+                fighter.HitstopRemainingFrames == 0 && !state.SuperPause.Frozen(i))
+                foreach (var response in move.Reversals)
+                    if (response.ProjectileResponse != ProjectileResponse.LegacyReversal && response.IsActive(fighter))
+                        for (int k = 0; k < response.Boxes.Count; k++)
+                            DrawRect(ToScreenRect(response.WorldBox(fighter, k)),
+                                response.ProjectileResponse == ProjectileResponse.Reflect ? ReflectionColor : ClashColor,
+                                filled: false, width: 2f);
+
             // Hitbox：红色半透明（仅 Active 生效帧存在）。
             foreach (FixedRect hitbox in FighterBoxes.GetActiveHitboxes(fighter, definition))
                 DrawRect(ToScreenRect(hitbox), new Color(1f, 0.15f, 0.1f, 0.45f));
@@ -126,11 +136,20 @@ public partial class DebugBoxDrawer : Node2D
                 GD.Print($"[ProjectileBoxAudit] state={state.Frame} id={projectile.ProjectileId} type={projectile.TypeId} " +
                     $"age={definition.LifetimeFrames-projectile.RemainingLifetime} facing={projectile.SpawnFacing} box={rect}");
             }
-            if (hitbox is not { } box)
-                continue;
+            if (hitbox is { } box)
+            {
+                DrawRect(ToScreenRect(box), new Color(1f, 0.6f, 0.1f, 0.55f));
+                DrawRect(ToScreenRect(box), new Color(1f, 0.85f, 0.2f, 0.95f), filled: false, width: 2f);
+            }
 
-            DrawRect(ToScreenRect(box), new Color(1f, 0.6f, 0.1f, 0.55f));
-            DrawRect(ToScreenRect(box), new Color(1f, 0.85f, 0.2f, 0.95f), filled: false, width: 2f);
+            // Independent outlines remain visible even when the attack is inactive or shares the same edges.
+            if (definition.Interaction is { } policy && !(policy.FreezeDuringSuperPause && state.SuperPause.IsActive))
+            {
+                foreach (var clash in BattleSimulation.ProjectileInteractionBoxesForDisplay(projectile, definition, false))
+                    DrawRect(ToScreenRect(clash), ClashColor, filled: false, width: 4f);
+                foreach (var reflect in BattleSimulation.ProjectileInteractionBoxesForDisplay(projectile, definition, true))
+                    DrawRect(ToScreenRect(reflect), ReflectionColor, filled: false, width: 2f);
+            }
         }
 
         // A single-use HitDef may be spent before Godot draws its commit.
@@ -166,6 +185,9 @@ public partial class DebugBoxDrawer : Node2D
             }
         }
     }
+
+    private static readonly Color ClashColor = new(0.68f, 0.35f, 1f);
+    private static readonly Color ReflectionColor = new(1f, 0.2f, 0.72f);
 
     private void DrawGuardThreat(GuardThreatArea? threat)
     {

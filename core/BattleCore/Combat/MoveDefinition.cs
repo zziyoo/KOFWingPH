@@ -354,10 +354,11 @@ public MoveDefinition(
         {
             MoveReversal reversal = reversalCopy[i];
             if (reversal.LastFrame >= moveLength || (i > 0 && reversalCopy[i - 1].LastFrame >= reversal.FirstFrame) ||
+                reversal.ProjectileResponse == ProjectileResponse.LegacyReversal &&
                 attackCopy.Any(attack => attack.FirstActiveFrame < activeFrames &&
                     (long)startupFrames + attack.FirstActiveFrame <= reversal.LastFrame &&
                     (long)startupFrames + Math.Min(activeFrames - 1, attack.LastActiveFrame) >= reversal.FirstFrame))
-                throw new ArgumentException("A reversal needs a distinct window within the move's single attack slot.", nameof(reversals));
+                throw new ArgumentException("Reversal windows must be disjoint and fit the move. Legacy reversals cannot share a live strike.", nameof(reversals));
         }
         Reversals = Array.AsReadOnly(reversalCopy);
 
@@ -390,9 +391,10 @@ public MoveDefinition(
         // 飞行道具（D99）：出生帧必须在 Active 阶段内，类型 ID 在本招式内唯一。
         ProjectileDefinition[] projectileCopy = (projectiles ?? Array.Empty<ProjectileDefinition>()).ToArray();
         var seenProjectileIds = new HashSet<string>(StringComparer.Ordinal);
+        var slots = new List<(int Frame, ProjectileDefinition Definition)>();
         foreach (ProjectileDefinition definition in projectileCopy)
         {
-            if (definition.SpawnAtActiveFrame >= activeFrames)
+            if (definition.SpawnAtActiveFrame >= activeFrames || definition.AdditionalSpawnFrames?[^1] >= activeFrames)
                 throw new ArgumentException(
                     $"招式 {moveId} 的投掷物 {definition.ProjectileTypeId} 出生帧非法" +
                     $"（spawnAtActiveFrame={definition.SpawnAtActiveFrame}，ActiveFrames={activeFrames}）。",
@@ -400,7 +402,15 @@ public MoveDefinition(
             if (!seenProjectileIds.Add(definition.ProjectileTypeId))
                 throw new ArgumentException(
                     $"招式 {moveId} 内投掷物类型 ID 重复：{definition.ProjectileTypeId}。", nameof(projectiles));
+            slots.Add((definition.SpawnAtActiveFrame, definition));
+            if (definition.AdditionalSpawnFrames is { } extra)
+                foreach (int frame in extra) slots.Add((frame, definition));
         }
+        // One positive Int32 in FighterState, one bit per attempted birth (including cap rejections).
+        if (slots.Count > 31)
+            throw new ArgumentException("At most 31 projectile birth slots fit ProjectileSpawnMask.", nameof(projectiles));
+        ProjectileSlots = slots.AsReadOnly();
+        HasEarlyProjectileSlots = projectileCopy.Any(p => p.ParticipatesAtBirth);
 
         if (projectileCopy.Any(p => p.ReflectionHelper is not null) &&
             (projectileCopy.Length != 1 || Reversals.Count != 0 || compressProjectileFormation))
@@ -571,6 +581,8 @@ public MoveDefinition(
 
     /// <summary>飞行道具定义（阶段 08D，D99；只读，可为空列表 = 本招式不发射道具）。</summary>
     public IReadOnlyList<ProjectileDefinition> Projectiles { get; }
+    internal IReadOnlyList<(int Frame, ProjectileDefinition Definition)> ProjectileSlots { get; }
+    internal bool HasEarlyProjectileSlots { get; }
 
     /// <summary>招式总帧数（诊断用）。</summary>
     public SourceControllerProgram? SourceProgram { get; }

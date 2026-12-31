@@ -848,8 +848,38 @@ public sealed class MoveAirMotionDto
 
 public sealed class MoveReversalDto
 {
+    private JsonElement _reflectionDamageMultiplier;
+    private int? _reflectionFixedDamage;
+    private string? _reflectionDirection;
+
     [JsonPropertyName("reflectionDamageMultiplier")]
-    public JsonElement ReflectionDamageMultiplier { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public JsonElement ReflectionDamageMultiplier
+    {
+        get => _reflectionDamageMultiplier;
+        set
+        {
+            if (_reflectionDamageMultiplier.ValueKind != JsonValueKind.Undefined)
+                throw new JsonException("Duplicate reflectionDamageMultiplier.");
+            _reflectionDamageMultiplier = value;
+        }
+    }
+
+    [JsonPropertyName("reflectionFixedDamage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ReflectionFixedDamage
+    {
+        get => _reflectionFixedDamage;
+        set => _reflectionFixedDamage = ProjectileField.Once(_reflectionFixedDamage, value);
+    }
+
+    [JsonPropertyName("reflectionDirection")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ReflectionDirection
+    {
+        get => _reflectionDirection;
+        set => _reflectionDirection = ProjectileField.Once(_reflectionDirection, value);
+    }
 
     [JsonPropertyName("projectileResponse")]
     public string? ProjectileResponse { get; set; }
@@ -1294,8 +1324,27 @@ public sealed class ReflectionHelperDto
     public int? ReturnFrames { get; set; }
 }
 
+internal static class ProjectileField
+{
+    internal static T Once<T>(T current, T value, [System.Runtime.CompilerServices.CallerMemberName] string field = "")
+    {
+        if (current is not null || value is null)
+            throw new JsonException($"{field} cannot be null or repeated.");
+        return value;
+    }
+}
+
 public sealed class ProjectileDto
 {
+    private List<int>? _additionalSpawnFrames;
+    [JsonPropertyName("additionalSpawnFrames")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<int>? AdditionalSpawnFrames
+    {
+        get => _additionalSpawnFrames;
+        set => _additionalSpawnFrames = ProjectileField.Once(_additionalSpawnFrames, value);
+    }
+
     [JsonPropertyName("reflectionHelper")]
     public ReflectionHelperDto? ReflectionHelper { get; set; }
     [JsonPropertyName("interaction")]
@@ -1329,12 +1378,73 @@ public sealed class ProjectileDto
     public FractionDto? EdgeBound { get; set; }
 }
 
+public sealed class ProjectileBoxSpanDto
+{
+    private int? _firstFrame, _lastFrame;
+    private List<HurtboxDto>? _boxes;
+
+    [JsonPropertyName("firstFrame")]
+    public int? FirstFrame
+    {
+        get => _firstFrame;
+        set => _firstFrame = ProjectileField.Once(_firstFrame, value);
+    }
+
+    [JsonPropertyName("lastFrame")]
+    public int? LastFrame
+    {
+        get => _lastFrame;
+        set => _lastFrame = ProjectileField.Once(_lastFrame, value);
+    }
+
+    [JsonPropertyName("boxes")]
+    public List<HurtboxDto>? Boxes
+    {
+        get => _boxes;
+        set => _boxes = ProjectileField.Once(_boxes, value);
+    }
+}
+
 public sealed class ProjectileInteractionDto
 {
+    private List<ProjectileBoxSpanDto>? _clashSpans, _reflectionSpans;
+    private HurtboxDto? _clashHitbox, _reflectionHitbox;
+    private int? _maxReflections;
+    [JsonPropertyName("clashSpans")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ProjectileBoxSpanDto>? ClashSpans
+    {
+        get => _clashSpans;
+        set => _clashSpans = ProjectileField.Once(_clashSpans, value);
+    }
+    [JsonPropertyName("reflectionSpans")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ProjectileBoxSpanDto>? ReflectionSpans
+    {
+        get => _reflectionSpans;
+        set => _reflectionSpans = ProjectileField.Once(_reflectionSpans, value);
+    }
     [JsonPropertyName("clashHitbox")]
-    public HurtboxDto? ClashHitbox { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HurtboxDto? ClashHitbox
+    {
+        get => _clashHitbox;
+        set => _clashHitbox = ProjectileField.Once(_clashHitbox, value);
+    }
+    [JsonPropertyName("reflectionHitbox")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HurtboxDto? ReflectionHitbox
+    {
+        get => _reflectionHitbox;
+        set => _reflectionHitbox = ProjectileField.Once(_reflectionHitbox, value);
+    }
     [JsonPropertyName("maxReflections")]
-    public int? MaxReflections { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? MaxReflections
+    {
+        get => _maxReflections;
+        set => _maxReflections = ProjectileField.Once(_maxReflections, value);
+    }
     [JsonPropertyName("freezeDuringSuperPause")]
     public bool FreezeDuringSuperPause { get; set; }
     [JsonPropertyName("reflectable")]

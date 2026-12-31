@@ -183,7 +183,12 @@ public sealed record FighterAuthoringView(
         move.Reversals.Select(reversal => new AuthoringReversal(reversal.FirstFrame, reversal.LastFrame,
             reversal.Boxes.Select(ToBox).ToArray(), reversal.SourceHitstop, reversal.TargetHitstop,
             reversal.ProjectileResponse.ToString())
-            { ReflectionDamageMultiplier = reversal.ReflectionDamageUnits.HasValue ? reversal.ReflectionDamageMultiplier : null }).ToArray(),
+            {
+                ReflectionDamageMultiplier = reversal.ReflectionDamageUnits.HasValue ? reversal.ReflectionDamageMultiplier : null,
+                ReflectionFixedDamage = reversal.ReflectionFixedDamage,
+                ReflectionDirection = reversal.ReflectionDirection == ProjectileReflectionDirection.ReverseHorizontal
+                    ? null : reversal.ReflectionDirection.ToString()
+            }).ToArray(),
         move.Attacks.Select((attack, index) => ToAttack(attack, index)).ToArray(),
         move.ContactResetTicks.ToArray(),
         move.Cancels.Select(cancel => new AuthoringCancel(cancel.TargetMoveId, cancel.WindowFirstFrame,
@@ -262,7 +267,8 @@ public sealed record FighterAuthoringView(
         projectile.Timeline?.HitSpans.Select(span => new AuthoringProjectileSpan(span.FirstFrame, span.LastFrame,
             ToBox(span.LocalHitbox), ToAttack(span.Hit, 0), span.GuardDamage, span.ContactOnEdge,
             span.LaunchGravity?.ToDouble(), ToLaunchReaction(span.LaunchReaction), ToLaunchReaction(span.AirLaunchReaction),
-            span.ClashHitbox is { } box ? ToBox(box) : null, span.RequiresTargetAheadOfOwner)).ToArray() ?? []);
+            span.ClashHitbox is { } box ? ToBox(box) : null, span.RequiresTargetAheadOfOwner)).ToArray() ?? [])
+        { AdditionalSpawnFrames = projectile.AdditionalSpawnFrames };
 
     private static AuthoringBox ToBox(FixedRect rect) => new(
         rect.MinX.ToDouble(), rect.MaxX.ToDouble(), rect.MinY.ToDouble(), rect.MaxY.ToDouble());
@@ -365,6 +371,8 @@ public sealed record AuthoringReversal(
     string ProjectileResponse = "LegacyReversal")
 {
     public decimal? ReflectionDamageMultiplier { get; init; }
+    public int? ReflectionFixedDamage { get; init; }
+    public string? ReflectionDirection { get; init; }
 }
 
 public sealed record AuthoringAirTech(string[] Buttons, int MinimumReactionFrames, double MinimumHeight,
@@ -432,7 +440,10 @@ public sealed record AuthoringProjectile(
     double SpeedX, double SpeedY, double? EdgeBound, int HitFirstActiveFrame, int HitLastActiveFrame,
     int HitDamage, int HitGuardDamage, bool HasTimeline, int? MovementFrames, int HitSpanCount,
     bool? ContactOnSpawnFrame, bool? RemoveAfterFirstContact, bool? ProjectileClash,
-    ProjectileInteractionProfile? Interaction = null, AuthoringAttack? Hit = null, AuthoringProjectileSpan[]? HitSpans = null);
+    ProjectileInteractionProfile? Interaction = null, AuthoringAttack? Hit = null, AuthoringProjectileSpan[]? HitSpans = null)
+{
+    public IReadOnlyList<int>? AdditionalSpawnFrames { get; init; }
+}
 
 public sealed record AuthoringProjectileSpan(int FirstFrame, int LastFrame, AuthoringBox LocalHitbox,
     AuthoringAttack Hit, int GuardDamage, bool ContactOnEdge, double? LaunchGravity,

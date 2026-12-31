@@ -2,6 +2,10 @@ using NewKOF.BattleCore.Numerics;
 
 namespace NewKOF.BattleCore.State;
 
+/// <summary>The last responding move, independent of the fighter's current action.
+/// Its non-overlapping window identifies the policy a restored roster must supply.</summary>
+public readonly record struct ProjectileReflectionSource(string MoveId, int FirstFrame, Facing ResponderFacing, Facing IncomingFacing);
+
 /// <summary>
 /// 一个<b>飞行道具实体</b>（阶段 08D，D99）。它是 <see cref="BattleState"/> 的一部分，
 /// 与角色一样是权威数据：位置、速度、剩余寿命全部使用定点数与逻辑帧，
@@ -43,19 +47,37 @@ public readonly record struct ProjectileState(
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? ReflectionDamageUnits { get; init; }
 
+    /// <summary>Optional replacement for the hit amount before ordinary roster scaling. Zero is intentional.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? ReflectionFixedDamage { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ProjectileReflectionSource? ReflectedBy { get; init; }
+
     /// <summary>Fractional entity rules need the pre-scale sample to preserve HitDef rounding.
     /// Absent on spawn latches and older snapshots, whose payload already includes BaseScale.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsUnscaledEntitySample { get; init; }
+
+    internal bool HasReflectionPolicy =>
+        ReflectionDamageUnits.HasValue || ReflectionFixedDamage.HasValue || ReflectedBy.HasValue || IsUnscaledEntitySample;
 
     /// <summary>Resource and combat definition origin stays fixed when hit ownership changes.</summary>
     public int DefinitionOwner => DefinitionOwnerFighterId ?? OwnerFighterId;
     /// <summary>校验基本不变式（非法实体不允许进入快照）。</summary>
     public void Validate()
     {
-        if ((ReflectionDamageUnits.HasValue || IsUnscaledEntitySample) && (IsHelperReturn || ReflectionCount == 0 ||
+        if (HasReflectionPolicy && (IsHelperReturn || ReflectionCount == 0 ||
             (DefinitionOwner == OwnerFighterId) != (ReflectionCount % 2 == 0)))
             throw new InvalidOperationException("Invalid reflected projectile ownership.");
+        if (ReflectionFixedDamage is < 0 || ReflectionFixedDamage.HasValue &&
+            (ReflectionDamageUnits.HasValue || !ReflectedBy.HasValue))
+            throw new InvalidOperationException("Invalid fixed projectile damage.");
+        if (ReflectedBy is { } source && (string.IsNullOrWhiteSpace(source.MoveId) || source.FirstFrame < 0 ||
+            source.ResponderFacing is not (Facing.Left or Facing.Right) ||
+            source.IncomingFacing is not (Facing.Left or Facing.Right) || SpawnFacing is null ||
+            VelocityX != FixedPoint.Zero && (VelocityX > FixedPoint.Zero) != (SpawnFacing == Facing.Right)))
+            throw new InvalidOperationException("Invalid reflection source or direction.");
         if (IsUnscaledEntitySample && (SpawnFacing is null || DynamicDamagePayload is null or > 1_000_000))
             throw new InvalidOperationException("Invalid unscaled projectile damage sample.");
         if (ReflectionDamageUnits is { } scale && (scale == Combat.FighterDefinition.MultiplierScale ||

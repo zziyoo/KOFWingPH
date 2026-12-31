@@ -68,7 +68,7 @@ public sealed partial class BattleSimulation
                         p.VelocityY != FixedPoint.Zero || p.VelocityX == FixedPoint.Zero ||
                         p.SpawnFacing != (right ? Facing.Left : Facing.Right) ||
                         p.VelocityX != (right ? -def.SpeedX : def.SpeedX) ||
-                        !HasInteractionHitbox(p, def) || !sensor.Overlaps(ClashBox(p, def)))
+                        !InteractionBoxes(p, def, reflect: true).Intersects(sensor, touch: false))
                         continue;
                     if (selected < 0 || p.ProjectileId < alive[selected].ProjectileId)
                         selected = i;

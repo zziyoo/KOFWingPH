@@ -27,7 +27,8 @@ internal static class ReplayV29
             "SourceGameTimeBase", "TargetAcquisitions", "SourceTargets", "SourceTargetedBy",
             "SourceTargetRoundSerial", "SourceTargetSelection"],
         [typeof(LaunchReactionProfile)] = ["GroundSlam"],
-        [typeof(ProjectileState)] = ["IsHelperReturn", "ReflectionDamageUnits", "IsUnscaledEntitySample"],
+        [typeof(ProjectileState)] = ["IsHelperReturn", "ReflectionDamageUnits", "ReflectionFixedDamage", "ReflectedBy",
+            "IsUnscaledEntitySample"],
         [typeof(FighterState)] = [
             "ReflectionHelper", "PendingReturn", "StrikeSequence", "SequenceReaction", "Var9Latch",
             "HitContext", "RootReversal", "SourceLiteral", "SourceAction", "SourceAttackSamples",

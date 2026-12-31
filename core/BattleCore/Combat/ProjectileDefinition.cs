@@ -42,7 +42,8 @@ public sealed class ProjectileDefinition
         ProjectileTimeline? timeline = null,
         FixedPoint? edgeBound = null,
         ProjectileInteractionProfile? interaction = null,
-        ReflectionHelperProfile? reflectionHelper = null)
+        ReflectionHelperProfile? reflectionHelper = null,
+        IReadOnlyList<int>? additionalSpawnFrames = null)
     {
         ArgumentNullException.ThrowIfNull(hit);
         if (hit.HitPriority.HasValue)
@@ -86,6 +87,25 @@ public sealed class ProjectileDefinition
         if (spawnAtActiveFrame < 0)
             throw new ArgumentOutOfRangeException(nameof(spawnAtActiveFrame), spawnAtActiveFrame,
                 "投掷物出生帧不能为负。");
+        if (additionalSpawnFrames is not null)
+        {
+            if (additionalSpawnFrames.Count == 0 || reflectionHelper != null)
+                throw new ArgumentException("Only ordinary projectile definitions can have extra birth slots.", nameof(additionalSpawnFrames));
+            var copy = additionalSpawnFrames.ToArray();
+            int last = spawnAtActiveFrame;
+            foreach (int frame in copy)
+            {
+                if (frame <= last)
+                    throw new ArgumentException("Additional birth slots must follow the first in strictly increasing order.", nameof(additionalSpawnFrames));
+                last = frame;
+            }
+            AdditionalSpawnFrames = Array.AsReadOnly(copy);
+        }
+        if (interaction?.ClashSpans?[^1].LastFrame >= lifetimeFrames ||
+            interaction?.ReflectionSpans?[^1].LastFrame >= lifetimeFrames)
+            throw new ArgumentException("Projectile interaction spans must fit the lifetime.", nameof(interaction));
+        if (interaction?.ClashSpans != null && timeline?.HitSpans.Any(span => span.ClashHitbox != null) == true)
+            throw new ArgumentException("Choose either clashSpans or the per-hit clashHitbox.", nameof(interaction));
 
         if (timeline is not null && (timeline.MovementFrames > lifetimeFrames ||
             timeline.HitSpans[^1].LastFrame >= lifetimeFrames || timeline.GuardThreatFrames > lifetimeFrames))
@@ -144,6 +164,10 @@ public sealed class ProjectileDefinition
     /// <summary>在 Active 阶段的哪一经过帧生成（0 起始）。</summary>
     public int SpawnAtActiveFrame { get; }
 
+    /// <summary>Further independent births of this definition in the same move instance.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<int>? AdditionalSpawnFrames { get; }
+
     public ProjectileTimeline? Timeline { get; }
 
     /// <summary>
@@ -154,6 +178,12 @@ public sealed class ProjectileDefinition
     public FixedPoint? EdgeBound { get; }
 
     public ProjectileInteractionProfile? Interaction { get; }
+
+    internal bool HasInteractionHitDefAtBirth => Interaction != null && Timeline?.ContactOnSpawnFrame == true;
+    internal bool ParticipatesAtBirth => HasInteractionHitDefAtBirth || Interaction?.InteractsAtBirth == true;
+
+    internal bool NeedsFlightFacing => Timeline != null || Interaction is { HasLocalBoxes: true } or { Reflectable: true };
+    internal bool ReportsProjectileId => ReflectionHelper != null || Interaction != null || AdditionalSpawnFrames != null;
 
     /// <summary>When set, the spawn slot creates a sensor. Only its first contact fires this definition.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

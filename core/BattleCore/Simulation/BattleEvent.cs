@@ -123,9 +123,9 @@ public enum BattleEventType
 /// <summary>
 /// 一条确定性战斗事件（阶段 06C，D82）。不可变值类型。
 ///
-/// <para><b>EventId（D82）</b>：= Frame × 16 + 帧内序号（0 起始）——同初态同输入必得
+/// <para><b>EventId（D82）</b>：= Frame × BattleSimulation.EventIdStride + 帧内序号（0 起始）——同初态同输入必得
 /// 相同 EventId 与事件顺序；绝不使用 Guid/时钟/随机数/渲染帧号。
-/// 每帧事件数硬上限 16（超出显式抛异常，防静默碰撞）；帧号上限见
+/// 旧角色每帧保留 16 个 ID，显式多枚交互对局预留更大区间。默认帧号上限见
 /// <see cref="MaxFrameForEventIds"/>（int 空间约 25.9 天连续对局，超出同样显式失败）。</para>
 ///
 /// <para><b>帧内排序（D82）</b>：按权威阶段固定——① MoveStarted（攻击者 ID 升序）；
@@ -146,7 +146,6 @@ public readonly record struct BattleEvent(
     string? MoveId,
     int Amount)
 {
-    /// <summary>每帧事件数上限（EventId 帧内 4 位空间）。</summary>
     public string? ThrowId { get; init; }
     public int? ProjectileId { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -171,6 +170,8 @@ public readonly record struct BattleEvent(
     }
 
     public const int MaxEventsPerFrame = 16;
+    /// <summary>Reserved for multi-shot interaction rosters, including durable all-pairs clashes.</summary>
+    public const int ProjectileEventsPerFrame = 4096;
 
     /// <summary>
     /// EventId 可用的最大逻辑帧号：<c>MaxFrameForEventIds × 16 + 15 ≤ int.MaxValue</c>。

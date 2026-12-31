@@ -33,12 +33,34 @@ public sealed record ReflectionHelperProfile
     public int ReturnFrames { get; }
 }
 
+/// <summary>Inclusive entity ages, measured from birth (age zero). Gaps have no boxes.</summary>
+public sealed class ProjectileBoxSpan
+{
+    public ProjectileBoxSpan(int firstFrame, int lastFrame, IReadOnlyList<FixedRect> boxes)
+    {
+        if (firstFrame < 0 || lastFrame < firstFrame || lastFrame >= ProjectileDefinition.MaxLifetimeFrames)
+            throw new ArgumentException("Projectile box ages must be ordered and within the entity lifetime.");
+        ArgumentNullException.ThrowIfNull(boxes);
+        if (boxes.Count == 0)
+            throw new ArgumentException("Use a gap between spans for an inactive window.", nameof(boxes));
+        FirstFrame = firstFrame;
+        LastFrame = lastFrame;
+        Boxes = GroundHurtboxes.CopyLocalBoxes(boxes, nameof(boxes));
+    }
+
+    public int FirstFrame { get; }
+    public int LastFrame { get; }
+    public IReadOnlyList<FixedRect> Boxes { get; }
+}
+
 /// <summary>Opt-in projectile interaction rules. Null retains the legacy clash contract.</summary>
 public sealed record ProjectileInteractionProfile
 {
     public ProjectileInteractionProfile(bool reflectable = false, bool destructibleByStrikes = false,
         bool clashesWithProjectiles = true, int clashHits = 1, int priority = 0,
-        bool freezeDuringSuperPause = false, FixedRect? clashHitbox = null, int? maxReflections = null)
+        bool freezeDuringSuperPause = false, FixedRect? clashHitbox = null, int? maxReflections = null,
+        IReadOnlyList<ProjectileBoxSpan>? clashSpans = null,
+        IReadOnlyList<ProjectileBoxSpan>? reflectionSpans = null, FixedRect? reflectionHitbox = null)
     {
         if (clashHits is < 1 or > 64)
             throw new ArgumentOutOfRangeException(nameof(clashHits));
@@ -49,6 +71,18 @@ public sealed record ProjectileInteractionProfile
                 "Only reflectable shots can specify a limit of 1..1200.");
         if (clashHitbox is { } local)
             ClashHitbox = GroundHurtboxes.CopyLocalBoxes([local], nameof(clashHitbox))[0];
+        if (clashSpans != null && (clashHitbox.HasValue || !(clashesWithProjectiles || destructibleByStrikes)))
+            throw new ArgumentException("clashSpans requires clash or destruction and replaces clashHitbox.", nameof(clashSpans));
+        if (reflectionSpans != null && (!reflectable || reflectionHitbox.HasValue))
+            throw new ArgumentException("reflectionSpans requires reflectable and replaces reflectionHitbox.", nameof(reflectionSpans));
+        if (reflectionHitbox is { } sensor)
+        {
+            if (!reflectable)
+                throw new ArgumentException("reflectionHitbox requires reflectable.", nameof(reflectionHitbox));
+            ReflectionHitbox = GroundHurtboxes.CopyLocalBoxes([sensor], nameof(reflectionHitbox))[0];
+        }
+        ClashSpans = CopySpans(clashSpans, nameof(clashSpans));
+        ReflectionSpans = CopySpans(reflectionSpans, nameof(reflectionSpans));
         MaxReflections = maxReflections;
         Reflectable = reflectable;
         DestructibleByStrikes = destructibleByStrikes;
@@ -69,9 +103,40 @@ public sealed record ProjectileInteractionProfile
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public FixedRect? ClashHitbox { get; }
 
+    /// <summary>Independent Reflect box for the ordinary shot or active timeline hit span.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FixedRect? ReflectionHitbox { get; }
+
     /// <summary>Optional lifetime ownership-transfer limit. Reaching it leaves the shot in flight.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? MaxReflections { get; }
+
+    /// <summary>Independent projectile clash and strike-erasure geometry. No hit span is required.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ProjectileBoxSpan>? ClashSpans { get; }
+
+    /// <summary>Only the incoming projectile's Reflect sensor. Never used for clash, strikes or body damage.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ProjectileBoxSpan>? ReflectionSpans { get; }
+
+    internal bool HasLocalBoxes => ClashHitbox.HasValue || ReflectionHitbox.HasValue || ClashSpans != null || ReflectionSpans != null;
+    internal bool InteractsAtBirth => ClashSpans?[0].FirstFrame == 0 || ReflectionSpans?[0].FirstFrame == 0;
+
+    private static IReadOnlyList<ProjectileBoxSpan>? CopySpans(IReadOnlyList<ProjectileBoxSpan>? spans, string name)
+    {
+        if (spans is null) return null;
+        if (spans.Count == 0)
+            throw new ArgumentException("An interaction track must contain at least one span.", name);
+        var copy = spans.ToArray();
+        int end = -1;
+        foreach (var span in copy)
+        {
+            if (span is null || span.FirstFrame <= end)
+                throw new ArgumentException("Interaction spans must be ordered and non-overlapping.", name);
+            end = span.LastFrame;
+        }
+        return Array.AsReadOnly(copy);
+    }
 }
 
 public enum ProjectileResponse { LegacyReversal, Destroy, Reflect }

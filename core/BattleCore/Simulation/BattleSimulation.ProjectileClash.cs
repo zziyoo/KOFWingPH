@@ -10,29 +10,34 @@ public sealed partial class BattleSimulation
         ProjectileState b, ProjectileDefinition db, bool explicitBox, HashSet<int> redirected,
         out FixedPoint x, out FixedPoint y)
     {
-        var left = ClashBox(a, da);
-        var right = ClashBox(b, db);
+        var first = InteractionBoxes(a, da, reflect: false);
+        var second = InteractionBoxes(b, db, reflect: false);
         x = y = FixedPoint.Zero;
-        if (left.Overlaps(right))
-        {
-            x = (a.PositionX + b.PositionX) / 2;
-            y = (a.PositionY + b.PositionY) / 2;
-            return true;
-        }
+        if (first.Count == 0 || second.Count == 0) return false;
+        for (int i = 0; i < first.Count; i++)
+            if (second.Intersects(first[i], touch: false))
+            {
+                x = (a.PositionX + b.PositionX) / 2;
+                y = (a.PositionY + b.PositionY) / 2;
+                return true;
+            }
 
-        // Preserve endpoint-only replays. A turn or a new span at this endpoint
-        // must never project a different owner, velocity or box into the past.
-        if (!explicitBox ||
-            redirected.Contains(a.ProjectileId) || redirected.Contains(b.ProjectileId) ||
-            !Continuous(a, da) || !Continuous(b, db)) return false;
+        // A fresh span, birth or change of owner has no earlier trajectory under
+        // this geometry. Historical shots without explicit boxes use endpoints.
+        if (!explicitBox || !first.Continuous || !second.Continuous ||
+            redirected.Contains(a.ProjectileId) || redirected.Contains(b.ProjectileId))
+            return false;
+        for (int i = 0; i < first.Count; i++)
+            for (int j = 0; j < second.Count; j++)
+                if (Crossing(a, da, first[i], b, db, second[j], out x, out y))
+                    return true;
+        return false;
+    }
 
-        static bool Continuous(ProjectileState p, ProjectileDefinition d)
-        {
-            if (d.Timeline is not { } timeline) return true;
-            int age = d.LifetimeFrames - p.RemainingLifetime;
-            return timeline.HitAt(age)?.FirstFrame < age;
-        }
-
+    private static bool Crossing(ProjectileState a, ProjectileDefinition da, FixedRect left,
+        ProjectileState b, ProjectileDefinition db, FixedRect right, out FixedPoint x, out FixedPoint y)
+    {
+        x = y = FixedPoint.Zero;
         // t runs backwards from the current tick. Clip both axes to the SAME open
         // interval of positive overlap. Compare exact fractions, even for subpixel boxes.
         long enter = 0, enterDen = 1, exit = 1, exitDen = 1;
@@ -53,9 +58,12 @@ public sealed partial class BattleSimulation
             !Clip(right.MinY - left.MaxY, right.MaxY - left.MinY, b.VelocityY - a.VelocityY))
             return false;
 
-        // Separating pairs already paid at the old endpoint, except on the very first flight.
-        if (startedInside && a.RemainingLifetime < da.LifetimeFrames - 1 &&
-            b.RemainingLifetime < db.LifetimeFrames - 1) return false;
+        // An ordinary first flight can start inside an untested overlap. If both
+        // definitions opted into age-zero clash, that overlap has already been paid.
+        static bool HadPreviousTick(ProjectileState p, ProjectileDefinition d) =>
+            d.LifetimeFrames - p.RemainingLifetime > 1 ||
+            d.Interaction?.ClashSpans?[0].FirstFrame == 0 || d.HasInteractionHitDefAtBirth;
+        if (startedInside && HadPreviousTick(a, da) && HadPreviousTick(b, db)) return false;
 
         // Anchor feedback at the middle of the crossing, not past the other wave.
         var t = (FixedPoint.FromFraction(enter, enterDen) + FixedPoint.FromFraction(exit, exitDen)) / 2;

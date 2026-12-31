@@ -2,11 +2,14 @@ using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
 
+public enum ProjectileReflectionDirection { ReverseHorizontal, ResponderFacing }
+
 /// <summary>An inclusive move-tick window for a facing-relative Clsn1 reversal.</summary>
 public sealed class MoveReversal
 {
     public MoveReversal(int firstFrame, int lastFrame, IReadOnlyList<FixedRect> boxes, int sourceHitstop, int targetHitstop,
-        ProjectileResponse projectileResponse = ProjectileResponse.LegacyReversal, decimal? reflectionDamageMultiplier = null)
+        ProjectileResponse projectileResponse = ProjectileResponse.LegacyReversal, decimal? reflectionDamageMultiplier = null,
+        int? reflectionFixedDamage = null, ProjectileReflectionDirection? reflectionDirection = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(firstFrame);
         if (lastFrame < firstFrame)
@@ -20,13 +23,17 @@ public sealed class MoveReversal
             throw new ArgumentOutOfRangeException(nameof(targetHitstop));
         if (!Enum.IsDefined(projectileResponse))
             throw new ArgumentOutOfRangeException(nameof(projectileResponse));
-        if (reflectionDamageMultiplier is { } factor)
-        {
-            if (projectileResponse != ProjectileResponse.Reflect)
-                throw new ArgumentException("Only Reflect can set a reflection damage multiplier.", nameof(reflectionDamageMultiplier));
-            if (factor != 1m)
-                ReflectionDamageUnits = FighterDefinition.MultiplierUnits(factor, nameof(reflectionDamageMultiplier));
-        }
+        if (projectileResponse != ProjectileResponse.Reflect &&
+            (reflectionDamageMultiplier.HasValue || reflectionFixedDamage.HasValue || reflectionDirection.HasValue))
+            throw new ArgumentException("Only Reflect can set the return's damage or direction.");
+        if (reflectionFixedDamage < 0 || reflectionFixedDamage.HasValue && reflectionDamageMultiplier.HasValue)
+            throw new ArgumentException("Use either a non-negative fixed damage or a multiplier.", nameof(reflectionFixedDamage));
+        if (reflectionDamageMultiplier is { } factor && factor != 1m)
+            ReflectionDamageUnits = FighterDefinition.MultiplierUnits(factor, nameof(reflectionDamageMultiplier));
+        if (reflectionDirection.HasValue && !Enum.IsDefined(reflectionDirection.Value))
+            throw new ArgumentOutOfRangeException(nameof(reflectionDirection));
+        ReflectionFixedDamage = reflectionFixedDamage;
+        ReflectionDirection = reflectionDirection ?? ProjectileReflectionDirection.ReverseHorizontal;
 
         FirstFrame = firstFrame;
         LastFrame = lastFrame;
@@ -44,6 +51,14 @@ public sealed class MoveReversal
     public ProjectileResponse ProjectileResponse { get; }
     internal int? ReflectionDamageUnits { get; }
     public decimal ReflectionDamageMultiplier => ReflectionDamageUnits / (decimal)FighterDefinition.MultiplierScale ?? 1m;
+    public int? ReflectionFixedDamage { get; }
+    public ProjectileReflectionDirection ReflectionDirection { get; }
+
+    public bool IsActive(FighterState actor) =>
+        actor.IsInMove && actor.MoveElapsedFrames >= FirstFrame && actor.MoveElapsedFrames <= LastFrame;
+
+    public FixedRect WorldBox(FighterState actor, int index) =>
+        Boxes[index].ToWorld(actor.PositionX, actor.PositionY, actor.Facing);
 }
 
 /// <summary>A proposed reversal of one opposing strike in the common pre-settlement view.</summary>
@@ -89,19 +104,12 @@ public static class MoveReversalResolver
         if (!source.IsInMove || targets.Count == 0)
             return null;
 
-        bool facingRight = source.Facing == Facing.Right;
         foreach (MoveReversal reversal in reversals)
         {
-            if (source.MoveElapsedFrames < reversal.FirstFrame || source.MoveElapsedFrames > reversal.LastFrame)
-                continue;
-
-            foreach (FixedRect local in reversal.Boxes)
+            if (!reversal.IsActive(source)) continue;
+            for (int i = 0; i < reversal.Boxes.Count; i++)
             {
-                var world = new FixedRect(
-                    source.PositionX + (facingRight ? local.MinX : -local.MaxX),
-                    source.PositionX + (facingRight ? local.MaxX : -local.MinX),
-                    source.PositionY + local.MinY,
-                    source.PositionY + local.MaxY);
+                var world = reversal.WorldBox(source, i);
                 foreach (T target in targets)
                     if (world.IntersectsOrTouches(boxOf(target)))
                         return (reversal, target);

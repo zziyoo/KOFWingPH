@@ -606,8 +606,8 @@ public static partial class FighterDataLoader
             Fraction(dto.HorizontalRetention, source, path + ".horizontalRetention"),
             dto.ClampAtGround ?? false);
 
-    private static MoveReversal BuildMoveReversal(MoveReversalDto dto, string source, string path) =>
-        new(RequiredInt(dto.FirstFrame, source, path + ".firstFrame"),
+    private static MoveReversal BuildMoveReversal(MoveReversalDto dto, string source, string path) => Guard(
+        () => new MoveReversal(RequiredInt(dto.FirstFrame, source, path + ".firstFrame"),
             RequiredInt(dto.LastFrame, source, path + ".lastFrame"),
             BuildArray(dto.Boxes, source, path + ".boxes", BuildHurtbox),
             RequiredInt(dto.SourceHitstop, source, path + ".sourceHitstop"),
@@ -616,7 +616,15 @@ public static partial class FighterDataLoader
                 ? ParseEnum<ProjectileResponse>(response, source, path + ".projectileResponse")
                 : ProjectileResponse.LegacyReversal,
             dto.ReflectionDamageMultiplier.ValueKind == JsonValueKind.Undefined ? null :
-                ReadMultiplier(dto.ReflectionDamageMultiplier, source, path + ".reflectionDamageMultiplier"));
+                ReadMultiplier(dto.ReflectionDamageMultiplier, source, path + ".reflectionDamageMultiplier"),
+            dto.ReflectionFixedDamage,
+            dto.ReflectionDirection switch
+            {
+                null => null,
+                "ReverseHorizontal" => ProjectileReflectionDirection.ReverseHorizontal,
+                "ResponderFacing" => ProjectileReflectionDirection.ResponderFacing,
+                _ => throw Fail(source, path + ".reflectionDirection", "Expected ReverseHorizontal or ResponderFacing.")
+            }), source, path);
 
     private static MovePositionStep BuildMovePositionStep(MovePositionStepDto dto, string source, string path) =>
         new(RequiredInt(dto.Frame, source, path + ".frame"), Fraction(dto.X, source, path + ".x"));
@@ -841,15 +849,26 @@ public static partial class FighterDataLoader
                 interaction.Reflectable, interaction.DestructibleByStrikes, interaction.ClashesWithProjectiles,
                 interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause,
                 interaction.ClashHitbox is { } box ? BuildHurtbox(box, source, path + ".interaction.clashHitbox") : null,
-                interaction.MaxReflections) : null,
+                interaction.MaxReflections,
+                interaction.ClashSpans is null ? null : BuildArray(interaction.ClashSpans, source,
+                    path + ".interaction.clashSpans", BuildProjectileBoxSpan),
+                interaction.ReflectionSpans is null ? null : BuildArray(interaction.ReflectionSpans, source,
+                    path + ".interaction.reflectionSpans", BuildProjectileBoxSpan),
+                interaction.ReflectionHitbox is { } sensor ? BuildHurtbox(sensor, source, path + ".interaction.reflectionHitbox") : null) : null,
             reflectionHelper: dto.ReflectionHelper is { } helper ? new ReflectionHelperProfile(
                 BuildHurtbox(helper.Sensor ?? throw Fail(source, path + ".reflectionHelper.sensor", "Missing sensor."),
                     source, path + ".reflectionHelper.sensor"),
                 RequiredInt(helper.ListeningFrames, source, path + ".reflectionHelper.listeningFrames"),
                 RequiredInt(helper.ReturnFrames, source, path + ".reflectionHelper.returnFrames"),
                 helper.SensorTimeline is null ? null : BuildArray(helper.SensorTimeline, source,
-                    path + ".reflectionHelper.sensorTimeline", BuildMoveHurtboxSpan)) : null),
+                    path + ".reflectionHelper.sensorTimeline", BuildMoveHurtboxSpan)) : null,
+            additionalSpawnFrames: dto.AdditionalSpawnFrames),
         source, path);
+
+    private static ProjectileBoxSpan BuildProjectileBoxSpan(ProjectileBoxSpanDto dto, string source, string path) =>
+        Guard(() => new ProjectileBoxSpan(RequiredInt(dto.FirstFrame, source, path + ".firstFrame"),
+            RequiredInt(dto.LastFrame, source, path + ".lastFrame"),
+            BuildArray(dto.Boxes, source, path + ".boxes", BuildHurtbox)), source, path);
 
     private static ProjectileHitSpan BuildProjectileHitSpan(ProjectileHitSpanDto dto, string source, string path) => Guard(
         () => new ProjectileHitSpan(

@@ -41,6 +41,8 @@ public sealed record BattleState
     internal void RequireExclusiveSequence(bool entering = false)
     {
         if (!entering && StateVersion != StrikeSequenceVersion) return;
+        if (entering && Projectiles.Any(p => p.HasReflectionPolicy))
+            throw new NotSupportedException("A reflected shot from a common window cannot enter the isolated sensor.");
         if (RootThrow != null || NormalThrow != null || ImportedThrow != null || SourceObjects != null ||
             TargetAcquisitions != null || SourceTargets != null || SourceTargetedBy != null ||
             SourceTargetRoundSerial != null || SourceTargetSelection != null || SourceOpening != null ||
@@ -214,13 +216,18 @@ public sealed record BattleState
         foreach (ProjectileState projectile in projectileCopy)
         {
             projectile.Validate();
-            if (stateVersion < 30 && (projectile.ReflectionDamageUnits.HasValue || projectile.IsUnscaledEntitySample))
-                throw new ArgumentException("Extended reflection damage requires snapshot version 30.", nameof(stateVersion));
+            if (projectile.HasReflectionPolicy && (stateVersion < 30 || stateVersion == StrikeSequenceVersion))
+                throw new ArgumentException("A common reflection policy needs a v30 or newer non-sensor snapshot.", nameof(stateVersion));
             if (projectile.IsHelperReturn && (stateVersion != StrikeSequenceVersion || Round.IsFinished || RoundOutro.IsActive))
                 throw new ArgumentException("A live helper return requires an active version 43 snapshot.", nameof(projectiles));
             if (stateVersion < 28 && (projectile.DefinitionOwnerFighterId is not null ||
                 projectile.RemainingClashHits is not null || projectile.ReflectionCount != 0))
                 throw new ArgumentException("Projectile interaction state requires snapshot version 28.", nameof(stateVersion));
+            // The isolated v43 sensor consumes an incoming ID and spawns a separate return.
+            // Standard duel reflections keep the ID and alternate owners at every transfer.
+            if (stateVersion != StrikeSequenceVersion &&
+                (projectile.OwnerFighterId == projectile.DefinitionOwner) != (projectile.ReflectionCount % 2 == 0))
+                throw new ArgumentException("Projectile ownership does not match the number of transfers.", nameof(projectiles));
             if (!seenIds.Add(projectile.ProjectileId))
                 throw new ArgumentException(
                     $"投掷物 ID 重复：{projectile.ProjectileId}（同一快照内必须唯一）。", nameof(projectiles));
