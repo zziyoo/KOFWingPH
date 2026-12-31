@@ -32,6 +32,12 @@ METRICS = ('updateMs', 'renderMs', 'postMs', 'batchMs', 'periodMs', 'firstStepMs
            'overlapWorkMs', 'otherWorkMs', 'overlapWorkCpuMs', 'otherWorkCpuMs')
 
 
+def paired_grid():
+    """Keep the run and re-audit order identical, including alternating the two builds."""
+    for i, fixture in enumerate(GRID):
+        yield fixture, (3, 2) if i % 2 else (2, 3)
+
+
 def percentiles(scope, version, display, data):
     for metric in METRICS:
         v = sorted(data.columns[metric])
@@ -314,6 +320,7 @@ def summarize(out, folders, grid):
     runs, tails, tables = [], [], []
     pools = defaultdict(Samples)
     fixtures, builds = defaultdict(Counter), defaultdict(set)
+    names = {}
     settings = set()
     require(len(set(f.name for f in folders)) == len(folders), 'Duplicate run name')
     for folder in folders:
@@ -327,7 +334,9 @@ def summarize(out, folders, grid):
             if version == 3:
                 require(all(s['waits'] is not None and s['cpuSamples'] == s['updatesMs']['n']
                             for s in info['seats'].values()), 'Incomplete candidate trace')
-            fixtures[version][info['delay'], load['profile'], info['matches']] += 1
+            fixture = info['delay'], load['profile'], info['matches']
+            fixtures[version][fixture] += 1
+            names[version, fixture] = folder.name
             builds[version].add(tuple(sorted(load['assemblies'].items())))
             observer = load.get('observer') or {}
             settings.add((display, observer.get('intervalMs'), observer.get('workItems')))
@@ -350,6 +359,13 @@ def summarize(out, folders, grid):
     if grid:
         require(set(fixtures) == {2, 3} and all(v == GRID for v in fixtures.values()), 'Incomplete network grid')
         require(len(settings) == 1 and all(len(v) == 1 for v in builds.values()), 'Mixed builds or display settings')
+        # A shell glob groups versions and sorts profiles lexically. Restore
+        # acquisition order from audited settings, preserving order within runs.
+        order = {names[v, fixture]: (i, j) for i, (fixture, vs) in enumerate(paired_grid())
+                 for j, v in enumerate(vs)}
+        runs.sort(key=lambda r: order[r['run']])
+        tails.sort(key=lambda r: order[r['run']])
+        tables.sort(key=lambda r: order[r['scope']])
         for (version, display, scope), data in sorted(pools.items()):
             tables.extend(percentiles(scope, version, display, data))
     out.mkdir(exist_ok=False, parents=True)

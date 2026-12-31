@@ -7,7 +7,7 @@ import sys
 
 from rollback_l3_summary import require
 from rollback_l8_pair import assemblies
-from rollback_l9_summary import GRID, audit, summarize
+from rollback_l9_summary import audit, paired_grid, summarize
 
 
 def run(a):
@@ -17,8 +17,8 @@ def run(a):
     require(builds[2] != builds[3], 'Select distinct builds')
     driver = Path(__file__).with_name('rollback_l8_pair.py')
     runs = []
-    for i, (delay, profile, matches) in enumerate(GRID):
-        for version in ((3, 2) if i % 2 else (2, 3)):
+    for (delay, profile, matches), versions in paired_grid():
+        for version in versions:
             name = f'v{version}-d{delay}-{profile}-m{matches}'
             folder = a.out/name
             print(name, flush=True)
