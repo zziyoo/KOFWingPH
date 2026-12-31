@@ -69,6 +69,8 @@ public sealed partial class FriendRoom
         private double _published, _witness;
         private long? _cpuStart;
         private double? _cpuMs;
+        private int _waitMask;
+        private double? _waitEndMs;
 
         // Kernel + user scheduled time, in 100 ns units. Windows accounts in coarse
         // increments. Use only for long tails and totals, not sub-millisecond timing.
@@ -79,8 +81,27 @@ public sealed partial class FriendRoom
         private static extern bool GetThreadTimes(IntPtr thread, out long created, out long exited,
             out long kernel, out long user);
 
-        private static long? ThreadTicks() => OperatingSystem.IsWindows() &&
-            GetThreadTimes(GetCurrentThread(), out _, out _, out long kernel, out long user) ? kernel + user : null;
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Timespec
+        {
+            public long Seconds, Nanoseconds;
+        }
+
+        [DllImport("libc", EntryPoint = "clock_gettime")]
+        private static extern int ReadClock(int id, out Timespec time);
+
+        private static long? ThreadTicks()
+        {
+            if (OperatingSystem.IsWindows() &&
+                GetThreadTimes(GetCurrentThread(), out _, out _, out long kernel, out long user))
+                return kernel + user;
+            // Linux LP64 timespec. Compare scheduled time to the same thread's
+            // wall span. Their difference alone cannot identify the wait cause.
+            const int clockThreadCpuTimeId = 3;
+            if (OperatingSystem.IsLinux() && IntPtr.Size == 8 && ReadClock(clockThreadCpuTimeId, out var t) == 0)
+                return t.Seconds * TimeSpan.TicksPerSecond + t.Nanoseconds / 100;
+            return null;
+        }
         private int _round, _frame, _confirmed, _verified, _count, _sent, _received, _first, _copy;
         private double _period, _poll, _flush, _elapsed, _confirm, _hash, _batch, _view, _rtt;
         private double _jit, _gc, _betweenGc, _betweenJit;
@@ -99,7 +120,25 @@ public sealed partial class FriendRoom
             _wire.WriteLine("seq,qpc,localUs,dir,channel,round,op,frame,value");
             _file = new StreamWriter(Path.Combine(folder, "ticks.csv"), append: false,
                 encoding: new System.Text.UTF8Encoding(false), bufferSize: 65536);
-            _file.WriteLine("round,next,confirmed,verified,periodMs,updateMs,pollApplyMs,flushMs,commits,confirmMs,hashMs,batchMs,sceneMs,renderMs,postMs,jitMs,gcMs,betweenJitMs,betweenGcMs,mainBytes,rttMs,blocked,repairsSent,repairsReceived,repairFirst,copyFirst,threadCpuMs,confirmedViewMs,witnessMs,qpc,qpcHz,entryNext,entryConfirmed,entryVerified,pollConfirmed,unblocked,barrierMs,summaryMs,transitionMs,exitPhase");
+            _file.WriteLine("round,next,confirmed,verified,periodMs,updateMs,pollApplyMs,flushMs,commits,confirmMs,hashMs,batchMs,sceneMs,renderMs,postMs,jitMs,gcMs,betweenJitMs,betweenGcMs,mainBytes,rttMs,blocked,repairsSent,repairsReceived,repairFirst,copyFirst,threadCpuMs,confirmedViewMs,witnessMs,qpc,qpcHz,entryNext,entryConfirmed,entryVerified,pollConfirmed,unblocked,barrierMs,summaryMs,transitionMs,exitPhase,waitMask,waitEndMs");
+        }
+
+        public void PrepareTrace()
+        {
+            // Begin calls Write before the first sample exists. Compile the
+            // formatters without emitting, clearing or adjusting any samples.
+            _ = ThreadTicks();
+            _ = FormatTick();
+            Prepare((Action)Write);
+            Prepare((Action<long, int, RollbackSession, FriendLink>)Begin);
+            Prepare((Action)Polled);
+            Prepare((Action<RollbackSession>)Waiting);
+            Prepare((Action<double>)WaitEnded);
+            Prepare((Action<int, int, long, long>)Advanced);
+            Prepare((Action<int, int, long, long, long>)Recorded);
+            Prepare((Action)BeforeHashSend);
+            Prepare((Action)AfterHashSend);
+            Prepare((Action<FriendLink, Phase>)End);
         }
 
         public void Begin(long start, int round, RollbackSession session, FriendLink link)
@@ -115,6 +154,8 @@ public sealed partial class FriendRoom
             _entryVerified = session.VerifiedFrame;
             _check = _summary = _transition = 0;
             _published = _witness = 0;
+            _waitMask = 0;
+            _waitEndMs = null;
             bool same = _round == round && _start != 0;
             _period = same ? Stopwatch.GetElapsedTime(_start, start).TotalMilliseconds : 0;
             _betweenGc = same ? (gc - _lastGc).TotalMilliseconds : 0;
@@ -143,6 +184,17 @@ public sealed partial class FriendRoom
             _freed = _blocked != "none" && _atEntry.CanAdvance;
         }
         public void BeforeFlush() => _beforeFlush = Stopwatch.GetTimestamp();
+
+        // TrackWait runs after Poll. An entry may have been blocked but freed
+        // by Poll, and a real wait can encounter more than one limit.
+        public void Waiting(RollbackSession s)
+        {
+            if (s.NextFrame - s.ConfirmedState.Frame >= s.MaxRollback) _waitMask |= 1;
+            if (s.NextFrame - (s.VerifiedFrame + 1) >= RollbackSession.History) _waitMask |= 2;
+            if (s.CurrentState.Round.IsFinished) _waitMask |= 4;
+        }
+
+        public void WaitEnded(double ms) => _waitEndMs = ms;
         public void Commit(double ms) { _confirm += ms; _count++; }
         public void Hash(double ms) => _hash += ms;
         public void Replay(double ms) => _batch += ms;
@@ -184,11 +236,14 @@ public sealed partial class FriendRoom
             _post = Elapsed(_start);
         }
 
+        private string FormatTick() =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"{_round},{_frame},{_confirmed},{_verified},{_period:F4},{_elapsed:F4},{_poll:F4},{_flush:F4},{_count},{_confirm:F4},{_hash:F4},{_batch:F4},{_view:F4},{_render:F4},{_post:F4},{_jit:F4},{_gc:F4},{_betweenJit:F4},{_betweenGc:F4},{_bytes},{_rtt:F2},{_blocked},{_sent},{_received},{_first},{_copy},{_cpuMs:F4},{_published:F4},{_witness:F4},{_start},{Stopwatch.Frequency},{_entryNext},{_entryConfirmed},{_entryVerified},{_polledConfirmed},{(_freed ? 1 : 0)},{_check:F4},{_summary:F4},{_transition:F4},{_exit},{_waitMask},{_waitEndMs:F4}");
+
         private void Write()
         {
             if (!_pending) return;
-            _file.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                $"{_round},{_frame},{_confirmed},{_verified},{_period:F4},{_elapsed:F4},{_poll:F4},{_flush:F4},{_count},{_confirm:F4},{_hash:F4},{_batch:F4},{_view:F4},{_render:F4},{_post:F4},{_jit:F4},{_gc:F4},{_betweenJit:F4},{_betweenGc:F4},{_bytes},{_rtt:F2},{_blocked},{_sent},{_received},{_first},{_copy},{_cpuMs:F4},{_published:F4},{_witness:F4},{_start},{Stopwatch.Frequency},{_entryNext},{_entryConfirmed},{_entryVerified},{_polledConfirmed},{(_freed ? 1 : 0)},{_check:F4},{_summary:F4},{_transition:F4},{_exit}"));
+            _file.WriteLine(FormatTick());
             _pending = false;
         }
 

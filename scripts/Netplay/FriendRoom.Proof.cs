@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Godot;
+using NewKOF.BattleCore.Match;
 using NewKOF.BattleCore.Netplay;
 using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
@@ -32,7 +34,7 @@ public sealed partial class FriendRoom
     private static double Elapsed(long start) => Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 
     // Exercise first-use combat paths before Ready, using an immutable starting point and
-    // a throwaway simulation. No match, session, input buffer or effect sink is advanced.
+    // throwaway sessions. No live match, input buffer or effect sink is advanced.
     private double _pipelineMs;
     private void WarmUp()
     {
@@ -61,28 +63,73 @@ public sealed partial class FriendRoom
         _warmGcMs = GC.GetTotalPauseDuration().TotalMilliseconds - gc;
     }
 
-    // Prime the real confirmation and mismatch paths on disposable objects. Compile
-    // presentation entry points without calling them or installing audio/effect sinks.
+    private static void Prepare(Delegate method) =>
+        System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(method.Method.MethodHandle);
+
+    // Prime confirmation, mismatches and the match observer before Ready. This
+    // match is disconnected from the room, presentation sinks and actual input.
     private void WarmPipeline(BattleSimulation simulation, BattleState initial)
     {
-        var scratch = new BattleSession(initial, simulation: simulation).StartRollback(0, 0, 8);
+        var frames = new PresentationFrameBuffer();
+        var match = new MatchSession(MatchRules.CreateDefault(), (_, _) => simulation.Roster, _ => initial,
+            framePresented: frames.Enqueue, stageFactory: _ => _scene.StageRuntime!.Definition, roundEndOutro: true);
+        match.StartMatch();
+        var scratch = _witness
+            ? new RollbackSession(simulation, initial, 0, 0, 8, requirePeerHashes: true)
+            : match.CurrentRound!.StartRollback(0, 0, 8);
+        var channels = new DuelChannels(_transport, static (_, _) => { });
+        var opening = new DuelPacket(DuelOp.Open, 1, Digest: new byte[32]);
+        channels.Send(DuelPacket.Hello(0, 0, 0, 0, 8, _transport), 0);
+        channels.OpenRound(opening, scratch);
+        channels.Receive(DuelChannels.Control, opening, static _ => true);
+        var poses = new PredictedPoseTimeline(static () => { }, static _ => { });
+        var inputs = new InputBuffer();
+        var sample = inputs.Prepare(0);
+        RollbackConfirmation confirmed = default;
         scratch.ReplayedBatch += static _ => { };
-        scratch.Confirmed += static _ => { };
+        scratch.Confirmed += c => confirmed = c;
         scratch.HashMeasured += static _ => { };
-        if (!scratch.TryAdvance(InputBits.None) || !scratch.ReceiveInput(0, InputBits.Right) ||
+        bool bundle = _transport == DuelTransport.Redundant;
+        var remote = new DuelPacket(bundle ? DuelOp.InputBundle : DuelOp.Input, 1, 0, (ushort)InputBits.Right);
+        if (!scratch.TryAdvance(sample.Player1) || !poses.Project(scratch, 1) ||
+            !channels.Receive(bundle ? DuelChannels.Inputs : DuelChannels.Control, remote,
+                p => scratch.ReceiveInput(p.Frame, (InputBits)p.Value)) ||
             scratch.RollbackCount != 1 || scratch.ConfirmedFrame != 0)
             throw new InvalidOperationException("Rollback preparation failed.");
+        inputs.Commit(sample);
+        channels.Send(new(DuelOp.Input, 1, 0, (ushort)sample.Player1), 0);
+        var hash = new DuelPacket(DuelOp.Hash, 1, 0, confirmed.Hash);
+        channels.Send(hash, 0);
+        if (!channels.Receive(DuelChannels.Control, hash, p => scratch.ReceiveHash(p.Frame, p.Value)) ||
+            scratch.VerifiedFrame != 0)
+            throw new InvalidOperationException("Verification preparation failed.");
+        channels.Repair(1, 0);
+        if (_witness) BattleScene.CheckWitness(match, confirmed);
+        var first = frames.Drain().Single();
+        if (first.LogicFrame != 0 || !match.IsFrameSyncIntact || !ReferenceEquals(initial, _scene.CurrentBattleState))
+            throw new InvalidOperationException("Warm-up leaked into live round.");
 
         if (!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeCompiled) return;
-        static void Prepare(Delegate method) =>
-            System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(method.Method.MethodHandle);
         Prepare((Action<RollbackConfirmation>)Commit);
         Prepare((Action<double>)UpdateFight);
+        Prepare((Action)TrySeal);
+        Prepare((Action<bool>)TrackWait);
+        Prepare((Action<int>)ProbeKeyboard);
+        Prepare((Action<int, InputBits>)ValidateProbeBits);
         Prepare((Func<RollbackConfirmation, bool, double>)_scene.CommitNetworkFrame);
         Prepare((Action<RollbackSession, double>)_scene.DrawNetworkMovement);
-        _scene.PrepareNetworkPresentation();
+        _scene.PrepareNetworkPresentation(first);
+        if (_trace != null)
+        {
+            var feedback = new InputFeedbackTrace(1, 1, initial);
+            feedback.Sample(0, 0, InputBits.Right, 0);
+            feedback.Confirm(first.StateAfter, 0);
+            feedback.Draw(first.StateAfter, 0, null, 0);
+            _trace.PrepareTrace();
+        }
         if (_out != null)
         {
+            _ = FormatFrame(1, confirmed);
             Prepare((Action)RecordRound);
             Prepare((Action<RollbackConfirmation>)RecordFrame);
             Prepare((Action<RollbackBatch>)RecordBatch);
@@ -115,10 +162,13 @@ public sealed partial class FriendRoom
         {
             _stalls++;
             if (_waitStart == 0) _waitStart = Now;
+            _tick?.Waiting(_session);
         }
         else if (_waitStart != 0)
         {
-            _waitMs.Add((Now - _waitStart) * 1000);
+            double ms = (Now - _waitStart) * 1000;
+            _waitMs.Add(ms);
+            _tick?.WaitEnded(ms);
             _waitStart = 0;
         }
     }
@@ -227,9 +277,12 @@ public sealed partial class FriendRoom
             if (!_events.Add((_round, e.EventId))) throw new InvalidDataException("Repeated confirmed effect.");
             _roundEvents++;
         }
-        _frames?.WriteLine($"{_round},{c.Frame},{(ushort)c.Input.Player1},{(ushort)c.Input.Player2},{c.Hash:X16}," +
-            string.Join('|', c.Step.Events.Select(e => $"{e.EventId}-{e.Type}")));
+        _frames?.WriteLine(FormatFrame(_round, c));
     }
+
+    private static string FormatFrame(int round, RollbackConfirmation c) =>
+        $"{round},{c.Frame},{(ushort)c.Input.Player1},{(ushort)c.Input.Player2},{c.Hash:X16}," +
+        string.Join('|', c.Step.Events.Select(e => $"{e.EventId}-{e.Type}"));
 
     private void RecordRound()
     {

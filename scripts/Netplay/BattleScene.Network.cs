@@ -1,4 +1,5 @@
 using Godot;
+using NewKOF.BattleCore.Match;
 using NewKOF.BattleCore.Netplay;
 using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.State;
@@ -24,13 +25,7 @@ public partial class BattleScene
         if (witness)
         {
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
-            if (_match.CurrentBattleState?.Frame != confirmed.Frame || !_match.State.IsRoundLive)
-                throw new InvalidOperationException("Duplicate or missing presentation frame.");
-            _match.StepExact(1, _ => confirmed.Input);
-            ulong hash = RollbackCheckpoint.ComputeHash(_match.CurrentBattleState!);
-            if (hash != confirmed.Hash ||
-                !_match.CurrentRound!.LastCommittedStep!.Events.SequenceEqual(confirmed.Step.Events))
-                throw new InvalidDataException($"Offline divergence at {confirmed.Frame} ({hash:X16} vs {confirmed.Hash:X16}).");
+            CheckWitness(_match, confirmed);
             witnessMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         }
         else if (!ReferenceEquals(_match.CurrentBattleState, confirmed.Step.State) || !_match.IsFrameSyncIntact)
@@ -40,10 +35,44 @@ public partial class BattleScene
         return witnessMs;
     }
 
-    internal void PrepareNetworkPresentation()
+    internal static void CheckWitness(MatchSession match, RollbackConfirmation confirmed)
     {
-        Action drain = DrainPresentationFrames;
-        System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(drain.Method.MethodHandle);
+        if (match.CurrentBattleState?.Frame != confirmed.Frame || !match.State.IsRoundLive)
+            throw new InvalidOperationException("Duplicate or missing presentation frame.");
+        match.StepExact(1, _ => confirmed.Input);
+        ulong hash = RollbackCheckpoint.ComputeHash(match.CurrentBattleState!);
+        if (hash != confirmed.Hash ||
+            !match.CurrentRound!.LastCommittedStep!.Events.SequenceEqual(confirmed.Step.Events))
+            throw new InvalidDataException($"Offline divergence at {confirmed.Frame} ({hash:X16} vs {confirmed.Hash:X16}).");
+    }
+
+    private delegate void FrameObserver(in PresentationFrame frame);
+    private delegate void PoseObserver(in PresentationFrame frame, bool paused);
+    private delegate void CueObserver(FeedbackCue cue, in PresentationFrame frame);
+
+    internal void PrepareNetworkPresentation(PresentationFrame first)
+    {
+        static void Prepare(Delegate method) =>
+            System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(method.Method.MethodHandle);
+        Prepare((Action)DrainPresentationFrames);
+        Prepare((FrameObserver)ApplySourceRoundFade);
+        Prepare((FrameObserver)ApplySourceObjectSounds);
+        Prepare((PoseObserver)ObserveConfirmedPose);
+        Prepare((PoseObserver)ObserveBodies);
+        Prepare((Action)ForkNetworkPoses);
+        Prepare((Action<PresentationFrame>)ObserveNetworkPoses);
+        Prepare((CueObserver)ApplyCue);
+
+        // Preparing Drain does not compile the nested projection, LINQ and
+        // animation clocks. Observe one scratch frame on independent clocks.
+        // Never Apply a fork: its render nodes are shared with the live scene.
+        var grab = _throwVisual.Fork();
+        grab.Observe(first.StateAfter, first.Events, _activeRoster);
+        if (_visual1 != null) new FighterVisual(_visual1, grab).ObserveFrame(first, 0, ResolveGuardStance(first, 0));
+        if (_visual2 != null) new FighterVisual(_visual2, grab).ObserveFrame(first, 1, ResolveGuardStance(first, 1));
+        var projectiles = new ProjectileVisualLayer();
+        try { projectiles.Observe(first, maxFrozen: false); }
+        finally { projectiles.Free(); }
     }
 
     internal void CenterNetworkCamera() => UpdateManagedCamera();
