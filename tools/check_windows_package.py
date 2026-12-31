@@ -10,6 +10,10 @@ import json
 import mmap
 from pathlib import Path
 import re
+import struct
+import subprocess
+
+from verify_tournament import DATA, inventory, write_index, verify as verify_index
 
 from check_windows_super_sparks import read_directory, verify as verify_sparks
 
@@ -21,7 +25,43 @@ def sha(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def verify(pack, source=None):
+def require_tournament_feature(config):
+    # Godot 4.7 project.binary settings: ECFG, count, then length-prefixed name and Variant.
+    if config[:4] != b"ECFG":
+        raise ValueError("Invalid project.binary")
+    offset = 4
+
+    def number():
+        nonlocal offset
+        if offset + 4 > len(config):
+            raise ValueError("Truncated project.binary")
+        offset += 4
+        return struct.unpack_from("<I", config, offset - 4)[0]
+
+    def field():
+        nonlocal offset
+        length = number()
+        if length > len(config) - offset:
+            raise ValueError("Invalid project.binary field")
+        offset += length
+        return config[offset-length:offset]
+
+    found = False
+    for _ in range(number()):
+        name, value = field(), field()
+        if name != b"_custom_features":
+            continue
+        if found or len(value) < 8:
+            raise ValueError("Ambiguous custom features")
+        kind, size = struct.unpack_from("<II", value)
+        if kind != 4 or size > len(value) - 8 or b"newkof_tournament" not in value[8:8+size].split(b","):
+            raise ValueError("Missing newkof_tournament feature")
+        found = True
+    if not found or offset != len(config):
+        raise ValueError("Missing or invalid tournament feature")
+
+
+def verify(pack, source=None, tournament=False):
     verify_sparks(pack)
     rows = read_directory(pack)
     referenced = set()
@@ -63,6 +103,22 @@ def verify(pack, source=None):
                 refs(item)
         elif isinstance(value, str) and value.startswith('res://'):
             resource(value)
+
+    if tournament:
+        require_tournament_feature(read("project.binary"))
+        seen = set()
+        for name in rows:
+            folded = name.casefold()
+            if (folded in seen or "\\" in name or any(part in ("", ".", "..") for part in name.split("/"))
+                    or folded.endswith(("/pack.json", ".gd", ".gdc", ".gd.remap", ".gdextension", ".pck"))
+                    or "mugenpreview" in folded
+                    or folded.startswith("data/imported-characters/") or not (
+                        folded.startswith(("data/", "scripts/", "scenes/", ".godot/"))
+                        or folded in ("project.binary", "icon.svg", "icon.svg.import", "third_party_notices.txt"))):
+                raise ValueError(f"Unexpected tournament PCK entry: {name}")
+            seen.add(folded)
+        for slot in ("menu", "select", "battle-dawn"):
+            resource(f"data/audio/bgm/{slot}.mp3")
 
     documents = {}
     for name in rows:
@@ -130,10 +186,33 @@ def verify(pack, source=None):
     if source:
         for name in documents:
             original = source / name
-            if original.is_file() and original.read_bytes() != read(name):
+            if (tournament or original.is_file()) and (not original.is_file() or original.read_bytes() != read(name)):
                 raise ValueError(f'source/export mismatch: {name}')
+        if tournament:
+            for folder in ('stages', 'presentation', 'localization'):
+                for file in (source / 'data' / folder).glob('*.json'):
+                    if file.relative_to(source).as_posix() not in documents:
+                        raise ValueError(f'missing official {folder} data: {file.name}')
     return {'pckEntries': len(rows), 'resourceReferences': len(referenced), 'profiles': profiles,
             'superSparks': 'passed', 'allEntryChecksums': 'passed', 'nativeOptionalAbsences': optional_absences}
+
+
+def tournament_source(package, source):
+    # Keep private authorized art inputs out of Git, but require a clean, identifiable
+    # code base. Also compare runtime dependencies, not only the two game assemblies.
+    subprocess.run(['git', '-C', str(source), 'diff', '--quiet', 'HEAD', '--'], check=True)
+    untracked = subprocess.check_output([
+        'git', '-C', str(source), 'ls-files', '--others', '--exclude-standard', '--',
+        'scripts', 'scenes', 'core', 'data', 'tools', '*.csproj', '*.props', '*.targets',
+    ], text=True)
+    if untracked:
+        raise ValueError(f'Untracked source inputs in event checkout: {untracked.splitlines()[:5]}')
+    build = source / '.godot/mono/temp/bin/ExportRelease/win-x64'
+    expected = {f"{DATA}/{path.name}": sha(path) for path in build.iterdir() if path.is_file()}
+    actual = {name: digest for name, digest in inventory(package).items() if name.startswith(DATA + '/')}
+    if not expected or actual != expected:
+        raise ValueError("Tournament runtime files differ from the clean Windows build")
+    return subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()
 
 
 def main():
@@ -141,10 +220,15 @@ def main():
     parser.add_argument('package', type=Path)
     parser.add_argument('--source', type=Path)
     parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--tournament-lock', type=Path, help='Issue a pinned index after all release checks')
     args = parser.parse_args()
+    if args.tournament_lock and not args.source:
+        parser.error('A tournament index requires --source')
+    if args.tournament_lock and args.report.resolve().is_relative_to(args.package.resolve()):
+        parser.error('Keep the verification report outside the tournament package')
     package = args.package.resolve()
     with (package / 'NewKOF.pck').open('rb') as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as pack:
-        report = verify(pack, args.source.resolve() if args.source else None)
+        report = verify(pack, args.source.resolve() if args.source else None, bool(args.tournament_lock))
     names = ['NewKOF.exe', 'NewKOF.pck', 'data_NewKOF_windows_x86_64/NewKOF.dll',
              'data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll']
     report['files'] = {name: sha(package / name) for name in names}
@@ -158,10 +242,19 @@ def main():
             if not path.is_file() or sha(path) != report['files']['data_NewKOF_windows_x86_64/' + name]:
                 raise ValueError(f'compiled source/export assembly mismatch: {name}')
         report['sourceAssemblies'] = 'passed (ExportRelease Windows x64)'
+    if args.tournament_lock:
+        revision = tournament_source(package, source)
+        digest = write_index(package, args.tournament_lock, revision)
+        verified = verify_index(package, args.tournament_lock, digest)
+        report['tournament'] = {'commit': revision, 'indexSha256': digest, 'files': len(verified['files'])}
+        print(f'Tournament index SHA-256 (publish separately): {digest}')
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'Package resources passed: {report["pckEntries"]} entries; {len(report["profiles"])} fighters.')
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (ValueError, KeyError, OSError, TypeError, struct.error, subprocess.CalledProcessError) as exc:
+        raise SystemExit(f"Package verification failed: {exc}") from exc

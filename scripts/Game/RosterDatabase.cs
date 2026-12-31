@@ -46,6 +46,8 @@ public sealed class RosterDatabase
     public FighterCatalog Catalog { get; }
     public IReadOnlyList<RosterEntry> Selectable { get; }
 
+    internal RosterDatabase WithAdditional(IEnumerable<RosterEntry> rows) => new(Entries.Concat(rows).ToArray());
+
     public RosterEntry Get(string fighterId) =>
         _byId.TryGetValue(fighterId, out var entry)
             ? entry

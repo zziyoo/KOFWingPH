@@ -115,10 +115,8 @@ public sealed partial class StageVisualLayer : Node2D
     {
         if (_textures.TryGetValue(path, out var texture))
             return texture;
-        if (!ResourceLoader.Exists(path, "Texture2D"))
-            return null;
         long perfLoad = PerfProbe.Begin();
-        texture = ResourceLoader.Load<Texture2D>(path);
+        texture = ExternalResources.Texture(path);
         PerfProbe.End("stage-texture-load", perfLoad, $"path={path}");
         if (texture is not null)
             _textures[path] = texture;
@@ -173,6 +171,7 @@ public sealed partial class StageVisualLayer : Node2D
             Texture2D? texture = LoadTexture(frame.SpritePath);
             if (texture is not null)
                 node.Sprite.Texture = texture;
+            node.Sprite.FlipH = frame.FlipH;
             float frameScale = MixedLayers ? 1f : _stage.WorldScale;
             node.Sprite.Position = node.TileBase + new Vector2(frame.X * frameScale, frame.Y * frameScale);
         }

@@ -42,7 +42,11 @@ internal static class ResourceWarmup
 
     public static void Request(string path, string typeHint = "")
     {
-        if (Disabled || string.IsNullOrEmpty(path) || Requested.Contains(path))
+        if (Disabled || string.IsNullOrEmpty(path) || ExternalResources.IsExternal(path) || Requested.Contains(path))
+            return;
+        // The dummy rendering backend can race a thumbnail load with a threaded texture
+        // upload when a test scrolls through the carousel. Keep its texture loads synchronous.
+        if (typeHint == "Texture2D" && DisplayServer.GetName() == "headless")
             return;
         Requested.Add(path);
         if (!ResourceLoader.Exists(path))
@@ -111,10 +115,12 @@ internal static class ResourceWarmup
     {
         if (string.IsNullOrEmpty(visualId) || !NewKOF.BattleCore.Presentation.SpriteBinding.ValidId(visualId))
             return;
+        if (ExternalResources.TryVisual(visualId, out _)) return; // decoded and validated at startup
         NewKOF.MugenSpriteVisual.Prefetch(visualId);
         if (!Disabled && RequestedFighterAudio.Add(visualId))
             WaitingFighterAudio.Add(visualId);
-        string[] roots = { "res://data/characters/", "res://data/imported-characters/" };
+        string[] roots = ResourcePolicy.Tournament ? new[] { "res://data/characters/" }
+            : new[] { "res://data/characters/", "res://data/imported-characters/" };
         string? directory = null;
         foreach (string root in roots)
         {

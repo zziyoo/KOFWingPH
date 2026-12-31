@@ -1,5 +1,7 @@
 # NewKOF 角色编辑器接口
 
+希望在普通版试用原创角色、修改已有角色数值或加入地图和 BGM，请先看 [外置资源包与赛事打包](EXTERNAL_RESOURCES.md)。其中包含静音示例、变体命令、数据格式和实际启动校验方法。
+
 R17 增量接口及未定正式规则见 [r17/MECHANISM_DESIGN.md](r17/MECHANISM_DESIGN.md)。完整可加载示例为 [examples/R17EditorExample.fighter.json](examples/R17EditorExample.fighter.json)，合成数值仅验证接口。仍使用角色 schema v2、binding v2、roster v1。
 
 R17 四角色接入过程见 [R17_ACCEPTANCE.md](R17_ACCEPTANCE.md)。显示名固定为卢卡尔、草薙京、古力查力度、克隆零；仅按 fighterId 或 visualId 关联战斗和美术数据，不从显示名或压缩包名反推 ID。每名角色有独立 fighterId、visualId、战斗文件、表现文件、binding、图集、SND 样本清单、头像/立绘及动态出招表来源。未经完整战斗验收的条目必须保持 `hidden=true`。当前四条均为动作/资源验证配置，不能把源 CNS 中存在的数据说成用户没有提供。

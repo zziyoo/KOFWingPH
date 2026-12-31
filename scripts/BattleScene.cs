@@ -244,6 +244,7 @@ public partial class BattleScene : Node2D
 
     public override void _Ready()
     {
+        if (!ResourcePolicy.AllowEntry(this)) return;
         long perfReady = PerfProbe.Begin();
         _fighter1Node = GetNodeOrNull<Node2D>("Fighter1");
         _fighter2Node = GetNodeOrNull<Node2D>("Fighter2");
@@ -2273,7 +2274,7 @@ public partial class BattleScene
     /// </summary>
     private static Dictionary<string, AnimationSet>? _presentationSetsCache;
 
-    private static Dictionary<string, AnimationSet> LoadPresentationSets()
+    internal static Dictionary<string, AnimationSet> LoadPresentationSets()
     {
         if (_presentationSetsCache is not null)
             return _presentationSetsCache;
@@ -2337,9 +2338,8 @@ public partial class BattleScene
 
     /// <summary>按角色取表现配置；缺失时用显式 fallback（不改变战斗结果）。</summary>
     private AnimationSet SetFor(string fighterId) =>
-        _presentationSets.TryGetValue(fighterId, out AnimationSet? set)
-            ? set
-            : AnimationSet.CreateFallback(fighterId, FallbackColor(fighterId));
+        ExternalResources.Presentation(fighterId) ?? _presentationSets.GetValueOrDefault(fighterId)
+            ?? AnimationSet.CreateFallback(fighterId, FallbackColor(fighterId));
 
     /// <summary>缺资源时的稳定可区分颜色（同一角色每次相同）。</summary>
     private static string FallbackColor(string fighterId)

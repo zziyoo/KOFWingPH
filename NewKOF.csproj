@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>NewKOF</RootNamespace>
     <AssemblyName>NewKOF</AssemblyName>
+    <DefineConstants Condition="'$(NewKofTournamentBuild)'=='true'">$(DefineConstants);NEWKOF_TOURNAMENT</DefineConstants>
 
     <!--
       默认编译项会递归收集 **/*.cs，从而把下面这些目录里的生成文件也纳入编译，
@@ -21,6 +22,10 @@
     -->
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
   </PropertyGroup>
+
+  <ItemGroup Condition="'$(NewKofTournamentBuild)'=='true'">
+    <AssemblyMetadata Include="NewKofTournamentLockedV1" Value="true" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- 表现层源码：仅 scripts 目录。 -->

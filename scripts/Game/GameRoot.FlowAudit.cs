@@ -9,7 +9,7 @@ public sealed partial class GameRoot
     internal void PrintFlowAudit(int render)
     {
         bool tableAudit = _trainingMoveList && OS.GetCmdlineUserArgs().Contains("--ui-move-list-audit");
-        bool menuAudit = (_screen is Screen.MainMenu or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus)
+        bool menuAudit = (_screen is Screen.MainMenu or Screen.ResourcePacks or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus)
             && OS.GetCmdlineUserArgs().Contains("--ui-menu-audit");
         if (tableAudit || menuAudit)
         {

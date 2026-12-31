@@ -55,3 +55,7 @@ docs/**/*.import
 
 # Q uses the two pinned C test images locally only.
 /tools/R19F/art/
+
+# Development copy only. Installed packs live outside res://.
+mods/*
+!mods/.gdignore

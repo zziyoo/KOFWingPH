@@ -87,7 +87,12 @@ public sealed class StageRuntime
         using var access = Godot.FileAccess.Open(path, Godot.FileAccess.ModeFlags.Read)
             ?? throw new InvalidOperationException($"Cannot read stage: {path}");
         using var document = JsonDocument.Parse(access.GetAsText());
-        JsonElement root = document.RootElement;
+        return Parse(document.RootElement, path);
+    }
+
+    internal static StageRuntime Parse(JsonElement root, string path, PackAssets? pack = null)
+    {
+        string Texture(string value) => pack is null ? value : pack.Texture(value);
         if (root.GetProperty("schemaVersion").GetInt32() != 1)
             throw new InvalidOperationException($"Unsupported stage schema: {path}");
         float worldScale = (float)root.GetProperty("worldScale").GetDouble();
@@ -128,7 +133,7 @@ public sealed class StageRuntime
                 {
                     frames.Add(new StageFrame
                     {
-                        SpritePath = frame.GetProperty("sprite").GetString() ?? string.Empty,
+                        SpritePath = Texture(frame.GetProperty("sprite").GetString() ?? string.Empty),
                         X = frame.GetProperty("x").GetInt32(),
                         Y = frame.GetProperty("y").GetInt32(),
                         Time = frame.GetProperty("time").GetInt32(),
@@ -170,7 +175,7 @@ public sealed class StageRuntime
                 SourceScale = sourceScale,
                 Trans = layer.GetProperty("trans").GetString() ?? "none",
                 AlphaSource = Math.Clamp((float)alpha[0].GetDouble() / 256f, 0f, 1f),
-                SpritePath = layer.TryGetProperty("sprite", out var sprite) ? sprite.GetString() : null,
+                SpritePath = layer.TryGetProperty("sprite", out var sprite) ? Texture(sprite.GetString() ?? "") : null,
                 Action = layer.TryGetProperty("action", out var action) ? action.GetInt32() : 0,
                 Frames = frames,
             });
@@ -182,10 +187,16 @@ public sealed class StageRuntime
 
         string bgm = root.TryGetProperty("bgm", out var bgmJson) ? bgmJson.GetString() ?? string.Empty : string.Empty;
         string guessed = $"res://data/audio/bgm/{stageId}.wav";
-        if (string.IsNullOrEmpty(bgm) && ResourceLoader.Exists(guessed))
+        if (pack is null && string.IsNullOrEmpty(bgm) && ResourceLoader.Exists(guessed))
             bgm = guessed;
         Stage3DSettings? settings = null;
         string thumbnail = root.TryGetProperty("thumbnail", out var thumb) ? thumb.GetString() ?? "" : "";
+        if (pack is not null)
+        {
+            if (declared) throw new InvalidDataException("External scenes are not supported");
+            thumbnail = pack.Texture(thumbnail);
+            if (bgm.Length > 0) bgm = pack.Audio(bgm);
+        }
         if (declared)
         {
             try { settings = Stage3DSettings.Parse(visual); }
@@ -206,7 +217,7 @@ public sealed class StageRuntime
             Category = root.TryGetProperty("category", out var category)
                 ? category.GetString() ?? "competitive" : "competitive",
             Author = root.GetProperty("author").GetString() ?? string.Empty,
-            SourcePath = root.GetProperty("source").GetString() ?? path,
+            SourcePath = pack is not null ? path : root.GetProperty("source").GetString() ?? path,
             WorldScale = worldScale,
             ZOffset = root.GetProperty("zOffset").GetInt32(),
             Camera = new StageCamera

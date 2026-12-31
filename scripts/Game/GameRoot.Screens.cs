@@ -92,6 +92,8 @@ public sealed partial class GameRoot
         build.Position = new Vector2(102, 338);
         build.Size = new Vector2(760, 28);
         _ui.AddChild(build);
+        if (ResourcePolicy.Tournament || ExternalResources.Packs.Count + ExternalResources.Rejections.Count > 0)
+            AddLabel(_ui, ResourceSummary, new Vector2(102, 374), new Vector2(760, 30), 18, _bold, ResourceColor);
         var prompt = GameUi.Label(L10n.T("title.prompt"), 32, _extra, GameUi.Gold,
             HorizontalAlignment.Left);
         prompt.Position = new Vector2(102, 448);
@@ -169,6 +171,8 @@ public sealed partial class GameRoot
         foot.Position = new Vector2(72, 660);
         foot.Size = new Vector2(900, 26);
         _ui.AddChild(foot);
+        AddLabel(_ui, "← / →   " + ResourceSummary, new Vector2(705, 656), new Vector2(510, 32),
+            17, _bold, ResourceColor, HorizontalAlignment.Right);
     }
 
     private void BuildCharacterSelect()
@@ -204,6 +208,7 @@ public sealed partial class GameRoot
     {
         Color border = ready ? GameUi.Gold : new Color(1, 1, 1, 0.18f);
         var panel = AddPanel(rect, GameUi.Panel, border, 12);
+        if (ExternalResources.IsExternal(entry.FighterPath)) title += "   ·   MOD";
         AddLabel(panel, title, new Vector2(22, 14), new Vector2(170, 30), 18, _bold,
             ready ? GameUi.Gold : GameUi.Muted);
         AddLabel(panel, ready ? L10n.T("select.ready") : L10n.T("select.choosing"), new Vector2(240, 14),
@@ -290,7 +295,10 @@ public sealed partial class GameRoot
             row.AddChild(GameUi.Image(entry.PortraitPath, new Rect2(8, 8, 52, 60)));
             AddLabel(row, (i + 1) + "  " + entry.LocalName, new Vector2(72, 8),
                 new Vector2(250, 28), 22, active ? _extra : _bold, active ? GameUi.Gold : GameUi.Text);
-            AddLabel(row, entry.LocalSubtitle, new Vector2(72, 38), new Vector2(250, 22), 14, _regular,
+            string subtitle = ExternalResources.IsExternal(entry.FighterPath)
+                ? "MOD  ·  " + (entry.LocalSubtitle.Length > 0 ? entry.LocalSubtitle : entry.FighterId)
+                : entry.LocalSubtitle;
+            AddLabel(row, subtitle, new Vector2(72, 38), new Vector2(204, 22), 14, _regular,
                 GameUi.Muted);
             AddPaletteLabel(row, seat, i, new Vector2(280, 24), 196);
         }
@@ -354,7 +362,7 @@ public sealed partial class GameRoot
             new Color(0.85f, 0.68f, 0.25f, 0.30f), 8);
         AddLabel(detail, L10n.StageName(sel.StageId, sel.DisplayName), new Vector2(24, 12),
             new Vector2(650, 42), 30, _extra, Colors.White);
-        AddLabel(detail, L10n.T("stage.preview"), new Vector2(24, 58), new Vector2(400, 24), 14,
+        AddLabel(detail, L10n.T("stage.preview") + (ExternalResources.IsExternal(sel.SourcePath) ? "  ·  MOD" : ""), new Vector2(24, 58), new Vector2(400, 24), 14,
             _regular, GameUi.Muted);
         AddLabel(detail, string.IsNullOrEmpty(sel.Author) ? "" : L10n.T("stage.author") + "  " + sel.Author,
             new Vector2(24, 86), new Vector2(600, 24), 14, _bold, GameUi.Text);
@@ -1535,7 +1543,7 @@ public sealed partial class GameRoot
         _resultIndex = 0;
         _hud.Visible = false;
         _ui.Visible = true;
-        _audio.PlayBgm("res://data/audio/bgm/menu.mp3");
+        _audio.PlayBgm(ExternalResources.Bgm("menu", "res://data/audio/bgm/menu.mp3"));
         Rebuild();
     }
 
