@@ -286,7 +286,7 @@ public sealed class SourceImportedRoundProgram
     public SourceImportedRoundStep StepCornerCombat(SourceImportedRoundCursor before,SourceImportedRoundInput input)
         =>StepCore(before,input,true,true,true,true,true,true,true);
 
-    /// <summary>Opt-in source jump, separated airborne motion and native landing; unlinked air collisions/crossover refuse.</summary>
+    /// <summary>Opt-in source jump, native landing, body push and neutral crossover; unsupported contact routes refuse.</summary>
     public SourceImportedRoundStep StepAirCombat(SourceImportedRoundCursor before,SourceImportedRoundInput input)
         =>StepCore(before,input,true,true,true,true,true,true,true,true);
 
@@ -340,13 +340,13 @@ public sealed class SourceImportedRoundProgram
         return Math.Clamp(Math.Clamp(x,left,right),_bounds.XMin,_bounds.XMax);
     }
 
-    private float[] PushGround(SourceActionStep[] poses)
+    private float[] PushGround(SourceActionStep[] poses,bool allowCross=false)
     {
         var l=poses[0].After;var r=poses[1].After;
         l=l with{X=ClampGround(l,l.X)};r=r with{X=ClampGround(r,r.X)};
         var a=World(poses[0].Local.Player,l);var b=World(poses[1].Local.Player,r);
         float overlap=Math.Min(a.Right,b.Right)-Math.Max(a.Left,b.Left);
-        if(l.X>=r.X||r.X-l.X<.0001f)throw new InvalidOperationException("Unlinked native ground crossover or axis tie.");
+        if(!allowCross&&(l.X>=r.X||r.X-l.X<.0001f))throw new InvalidOperationException("Unlinked native ground crossover or axis tie.");
         if(l.PushDisabled||r.PushDisabled||overlap<=0||a.Top>b.Bottom||b.Top>a.Bottom)return [l.X,r.X];
         if(poses.Any(p=>p.Display.Frame.Appearance.Angle!=0||p.Display.Frame.Appearance.ScaleX!=1||p.Display.Frame.Appearance.ScaleY!=1))
             throw new InvalidOperationException("Unlinked transformed native push boxes.");
@@ -355,11 +355,17 @@ public sealed class SourceImportedRoundProgram
         var lp=_programs[0].Actions.Profile.BodyPush!;var rp=_programs[1].Actions.Profile.BodyPush!;
         float average=(lp.Factor+rp.Factor)/2,total=lp.Weight+rp.Weight;
         float lMove=overlap*(average*rp.Weight/total),rMove=overlap*(average*lp.Weight/total);
-        float lx=ClampGround(l,l.X-lMove),rx=ClampGround(r,r.X+rMove);
+        int sign=l.X<r.X?-1:l.X>r.X?1:
+            l.Execution.MoveType=="H"&&r.Execution.MoveType!="H"?-l.Facing:
+            l.Execution.MoveType!="H"&&r.Execution.MoveType=="H"?r.Facing:
+            l.Execution.MoveType=="A"&&r.Execution.MoveType!="A"?r.Facing:
+            l.Execution.MoveType!="A"&&r.Execution.MoveType=="A"?-l.Facing:
+            l.Y<r.Y?r.Facing:-l.Facing;
+        float lx=ClampGround(l,l.X+sign*lMove),rx=ClampGround(r,r.X-sign*rMove);
         float lActual=Math.Abs(lx-l.X),rActual=Math.Abs(rx-r.X);
         bool lc=lActual+.0001f<lMove,rc=rActual+.0001f<rMove;
-        if(lc&&!rc&&rx>r.X)rx=ClampGround(r,rx+Math.Max(0,overlap*rp.Factor-rActual));
-        else if(rc&&!lc&&lx<l.X)lx=ClampGround(l,lx-Math.Max(0,overlap*lp.Factor-lActual));
+        if(lc&&!rc&&rx!=r.X)rx=ClampGround(r,rx-sign*Math.Max(0,overlap*rp.Factor-rActual));
+        else if(rc&&!lc&&lx!=l.X)lx=ClampGround(l,lx+sign*Math.Max(0,overlap*lp.Factor-lActual));
         return [lx,rx];
     }
 
@@ -435,6 +441,31 @@ public sealed class SourceImportedRoundProgram
             if(before.Ground is {Recovered:true,AttackerFreeze:>0})return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked freeze after recovery.");
             scan=before with{Continuity=continuity,Ground=before.Ground?.Recovered==true?null:before.Ground};
         }
+        if(airMode)
+        {
+            SourceUnifiedRootCursor TurnAtInput(int seat,SourceUnifiedRootCursor root,SourceActionCursor enemy)
+            {
+                var a=root.Action;
+                if(!a.Control||a.Execution.StateType is not ("S" or "C")||a.Y!=0||
+                    (enemy.X-a.X)*a.Facing>=0||a.BorrowedStateOwner!=null||Freeze(seat,scan.Ground)>0)return root;
+                if(a.State is not (0 or 11 or 20)&&!(a.State==52&&_programs[seat].Actions.ReadAir(a.Animation,a.AirTime,a.AirElement).Pose.AnimTime==0))return root;
+                int anim=a.Execution.StateType=="S"?5:6;
+                if(a.Animation!=anim)
+                {
+                    var pose=_programs[seat].Actions.ReadAir(anim,0).Pose;
+                    a=a with{Animation=anim,AirTime=0,AirElement=pose.Element};
+                }
+                return root with{Action=a with{Facing=-a.Facing,VelocityX=-a.VelocityX}};
+            }
+            try
+            {
+                var turnedLeft=TurnAtInput(0,scan.Left,r);
+                var turnedRight=TurnAtInput(1,scan.Right,l);
+                scan=scan with{Pair=scan.Pair with{Left=turnedLeft,Right=turnedRight}};
+                l=turnedLeft.Action;r=turnedRight.Action;
+            }
+            catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message);}
+        }
         SourceImportedGuardPair? previousGuard=before.Guard;
         bool[] backs=[Back(input.Left,l.Facing),Back(input.Right,r.Facing)];
         if(guardMode)
@@ -442,7 +473,7 @@ public sealed class SourceImportedRoundProgram
             previousGuard??=new(new(false,false,false),new(false,false,false));
             try
             {
-                var roots=new[]{before.Left,before.Right};
+                var roots=new[]{scan.Left,scan.Right};
                 var keys=new[]{input.Left,input.Right};
                 for(int seat=0;seat<2;seat++)
                 {
@@ -570,17 +601,13 @@ public sealed class SourceImportedRoundProgram
             try
             {
                 float[] positions;
-                if(!airborne)positions=PushGround(acts);
+                if(!airborne)positions=PushGround(acts,airMode);
                 else
                 {
                     var lp=acts[0].After;var rp=acts[1].After;
                     bool FloorAllowed(int seat,SourceActionCursor actor)=>actor.Y<=0||ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)&&actor.State is 5030 or 5035 or 5040 or 5050 or 5101 or 5200 or 5210 or 291 or 292 or 293&& (actor.State==5101||actor.VelocityY>0)&&actor.Y<=Math.Abs(actor.VelocityY)+(actor.State==5101?Math.Max(_programs[seat].Actions.DownBounceOffsetY,_programs[seat].Actions.DownBounceGroundLevel):actor.State==5200?Math.Max(0,_programs[seat].Actions.GroundRecoverLevel):Math.Max(0,_programs[seat].Actions.AirGetHitGroundLevel));
                     if(!FloorAllowed(0,lp)||!FloorAllowed(1,rp))throw new InvalidOperationException("Unlinked native floor penetration.");
-                    lp=lp with{X=ClampGround(lp,lp.X)};rp=rp with{X=ClampGround(rp,rp.X)};
-                    if(lp.X>=rp.X||!lp.PushDisabled&&!rp.PushDisabled&&Penetrates(World(acts[0].Local.Player,lp),World(acts[1].Local.Player,rp))&&
-                        acts[0].Local.Hurt.Any(h=>acts[1].Local.Hurt.Any(k=>Touches(World(h,lp),World(k,rp)))))
-                        throw new InvalidOperationException("Unlinked airborne push or crossover.");
-                    positions=[lp.X,rp.X];
+                    positions=PushGround(acts,true);
                 }
                 for(int seat=0;seat<2;seat++)acts[seat]=acts[seat] with{After=acts[seat].After with{X=positions[seat]}};
                 next=next with{Left=next.Left with{Action=next.Left.Action with{X=positions[0]}},
@@ -677,7 +704,7 @@ public sealed class SourceImportedRoundProgram
                     with{Decisions=decisions};
         }
         var a=World(acts[0].Local.Player,next.Left.Action);var b=World(acts[1].Local.Player,next.Right.Action);
-        if(next.Left.Action.X>=next.Right.Action.X||!pushingMode&&(!InStage(a)||!InStage(b)||Penetrates(a,b)))
+        if(!airMode&&next.Left.Action.X>=next.Right.Action.X||!pushingMode&&(!InStage(a)||!InStage(b)||Penetrates(a,b)))
             return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked wall, crossover or player push.") with{Decisions=decisions};
         var committed=new SourceImportedRoundCursor(next,_bounds,masks[0],masks[1],ground,nextGuard,continuity,directionalMode,pushingMode,cornerMode,airMode);
         try{committed.Validate();}
