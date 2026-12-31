@@ -3,6 +3,7 @@ import argparse
 from contextlib import contextmanager
 from copy import deepcopy
 import csv
+from itertools import product
 import json
 from pathlib import Path
 import shutil
@@ -10,6 +11,30 @@ from tempfile import TemporaryDirectory
 
 from rollback_l3_summary import require, rows
 from rollback_l8_audit import SEATS, audit, check_recovery
+from rollback_l9_overlap import covering, intersections, shift
+
+
+def check_overlap():
+    # Exhaust the occupancy patterns of two tiny clocks. A real update
+    # boundary must not count twice, even for a span rotated across zero.
+    def spans(bits):
+        result = []
+        for i, busy in enumerate(bits):
+            if busy:
+                start = result.pop()[0] if i and bits[i-1] else i
+                result.append((start, i+1))
+        return result
+
+    for n in range(1, 7):
+        for x, y in product(product((False, True), repeat=n), repeat=2):
+            a, b = spans(x), spans(y)
+            for offset in range(n):
+                rotated = shift(b, n, offset)
+                overlap = intersections(a, rotated)
+                expected = [x[t] and y[(t-offset) % n] for t in range(n)]
+                require(sum(q-p for p, q in rotated) == sum(y) and
+                        sum(q-p for p, q in overlap) == sum(expected) and
+                        [covering(overlap, t) for t in range(n)] == expected, 'Incorrect rotated overlap')
 
 
 def challenge_controls(receipt):
@@ -149,6 +174,7 @@ if __name__ == '__main__':
     parser.add_argument('--controls', type=Path, help='JSON result of a successful three-way audit')
     parser.add_argument('--route', type=Path, help='Also mutate a candidate step capture')
     args = parser.parse_args()
+    check_overlap()
     if args.controls:
         challenge_controls(args.controls)
     mixed_versions(args.mixed_versions)
