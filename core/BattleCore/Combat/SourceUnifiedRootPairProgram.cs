@@ -37,34 +37,54 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
             throw new ArgumentException("Mixed dual-root object boundary.");
         if(lf.SharedRandom is {} lr&&lr!=before.Random||rf.SharedRandom is {} rr&&rr!=before.Random)
             throw new ArgumentException("Mixed dual-root RNG boundary.");
+        // Validate the original host snapshots before any staged register
+        // write can replace a field. In particular a stale/forged root register
+        // must not be silently corrected by the helper transaction.
+        left.Validate(before.Left,li,l,r,lf);
+        right.Validate(before.Right,ri,r,l,rf);
         SourceRootHelperTransaction? helpers;
         try{helpers=before.Helpers is {} live?new(live,l,r,left,right,li,ri):null;}
         catch(InvalidOperationException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message);}
         // Native updates both buffers before scanning either root. For legacy redirected
         // command-name resolution, only a shared exact CMD bank is admitted here.
-        IReadOnlyCollection<string>? leftNames=null,rightNames=null;
-        if(left.Commands.Identity==right.Commands.Identity)
+        IReadOnlyCollection<string> ownLeft=l.Body.KeyControl?left.Commands.ActiveNames(left.Commands.Step(before.Left.Commands,li)).ToArray():[];
+        IReadOnlyCollection<string> ownRight=r.Body.KeyControl?right.Commands.ActiveNames(right.Commands.Step(before.Right.Commands,ri)).ToArray():[];
+        IReadOnlyCollection<string>? leftNames=left.Commands.Identity==right.Commands.Identity?ownLeft:null,rightNames=leftNames!=null?ownRight:null;
+        helpers?.BindRootCommands(ownLeft,ownRight);
+        // Keep the original bounded root host; before a root scan, reflect only
+        // actual register writes from eligible earlier Helpers, not guessed actor state.
+        SourceLiveRouteActor Registers(SourceLiveRouteActor actor,SourceUnifiedRootCursor cursor)
         {
-            leftNames=l.Body.KeyControl?left.Commands.ActiveNames(left.Commands.Step(before.Left.Commands,li)).ToArray():[];
-            rightNames=r.Body.KeyControl?right.Commands.ActiveNames(right.Commands.Step(before.Right.Commands,ri)).ToArray():[];
+            if(cursor.Action.Frame!=tick)return actor;
+            var action=cursor.Action;
+            var ints=actor.Root.Variables.ToArray();
+            foreach(int i in actor.IntegerSlots!)ints[i]=action.Execution.Variables[$"var({i})"];
+            return actor with{Root=actor.Root with{Variables=ints},FloatVariables=action.Floats.ToDictionary(v=>v.Key,v=>BitConverter.SingleToUInt32Bits(v.Value))};
         }
-        var first=left.StepOrdered(before.Left,li,l,r,lf with{SharedRandom=before.Random},false,helpers,right.Actions,before.Right.Action,rightNames);
-        if(first.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,0,first.Reason){RefusedPhase=first.RefusedPhase,RefusedLine=first.RefusedLine};
-        var staged=first.ExplodsAfterControllers??before.Explods;
-        var second=right.StepOrdered(before.Right,ri,r with{Explods=staged},l with{Explods=staged},
-            rf with{SharedRandom=first.After.Action.Random??before.Random},first.ExplodsAfterControllers!=null,helpers,left.Actions,before.Left.Action,leftNames);
-        if(second.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,1,second.Reason){RefusedPhase=second.RefusedPhase,RefusedLine=second.RefusedLine};
-        bool changed=first.ExplodsAfterControllers!=null||second.ExplodsAfterControllers!=null;
-        var final=second.ExplodsAfterControllers??staged;
         try
         {
-            var rng=second.After.Action.Random??first.After.Action.Random??before.Random;
-            var la=first.After;var ra=second.After;
+            var la=before.Left;var ra=before.Right;var rng=before.Random;var staged=before.Explods;bool changed=false;
             SourceRootHelpersState? helperState=null;IReadOnlyList<SourceRootHelperStep>? helperSteps=null;
+            void Early(int seat)
+            {
+                if(helpers==null)return;
+                (la,ra,_,rng,_,staged)=helpers.Advance(la,ra,lf,rf,rng,staged,changed,seat);
+                changed=true;
+                l=Registers(l,la);r=Registers(r,ra);
+            }
+            Early(0);
+            var first=left.StepOrdered(la,li,l with{Explods=staged},r with{Explods=staged},lf with{SharedRandom=rng},changed,helpers,right.Actions,ra.Action,rightNames);
+            if(first.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,0,first.Reason){RefusedPhase=first.RefusedPhase,RefusedLine=first.RefusedLine};
+            la=first.After;rng=la.Action.Random??rng;staged=first.ExplodsAfterControllers??staged;changed|=first.ExplodsAfterControllers!=null;
+            Early(1);
+            var second=right.StepOrdered(ra,ri,r with{Explods=staged},l with{Explods=staged},
+                rf with{SharedRandom=rng},changed,helpers,left.Actions,before.Left.Action,leftNames);
+            if(second.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,1,second.Reason){RefusedPhase=second.RefusedPhase,RefusedLine=second.RefusedLine};
+            ra=second.After;rng=ra.Action.Random??rng;var final=second.ExplodsAfterControllers??staged;changed|=second.ExplodsAfterControllers!=null;
             if(helpers!=null)
             {
                 (la,ra,helperState,rng,helperSteps,final)=helpers.Advance(la,ra,lf,rf,rng,final,changed);
-                changed=true; // helper frame snapshot already separated previous-world receipts
+                changed=true;
             }
             var committed=SourceRootExplodClock.Advance(final,tick,l,r,la.Action,ra.Action,SourceObjectPause.None,changed,helperState);
             return new(SourceUnifiedRootStatus.Advanced,new(la,ra,committed,rng){Helpers=helperState,HelperNoBarDisplay=helperSteps?.Any(s=>s.Presentation.HasFlag(SourceCandidateHelperPresentation.NoBarDisplay))==true},Left:first,Right:second){HelperSteps=helperSteps};
@@ -100,7 +120,7 @@ public static class SourceUnifiedRootPairCheckpoint
              !SourceRootExplodClock.Owned(e,e.Owner.Seat==0?l:r,state.Helpers,tick-1)))
             throw new ArgumentException("Unproved root object checkpoint.");
         if(state.Helpers is {} helpers&&helpers.Instances.Any(h=>h.Cursor.Frame!=tick||h.Birth.RootNativeId!=(h.Birth.Seat==0?l:r)||
-            h.Birth.NativeId==l||h.Birth.NativeId==r||h.Birth.ActionOwner!=(h.Birth.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)))
+            h.Birth.NativeId==l||h.Birth.NativeId==r||h.Birth.ParentNativeId==(h.Birth.Seat==0?r:l)||h.Birth.ActionOwner!=(h.Birth.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)))
             throw new ArgumentException("Unproved helper checkpoint owner.");
         state.Random?.Validate();
     }

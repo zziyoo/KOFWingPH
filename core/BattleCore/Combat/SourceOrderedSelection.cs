@@ -19,6 +19,7 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootExplodTransaction? ExplodTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootHelperTransaction? HelperTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal int HelperSeat {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal int? HelperCreatorInstance {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyDictionary<string,IReadOnlyCollection<string>>? SubjectCommands {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyDictionary<string,string>? HitAttributes {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal int? HelperScriptId {get;init;}
@@ -244,7 +245,7 @@ public sealed class SourceOrderedSelection
                         var helperFields=effect.EnumerateObject().Where(p=>p.Name is not ("kind" or "name" or "postype")).ToArray();
                         if(helperFields.Any(p=>HasRandom(p.Value)))throw new Gap("unproved helper operand RNG order");
                         var helperValues=helperFields.ToDictionary(p=>p.Name,p=>eval.Read(p.Value).Diagnostic(),StringComparer.Ordinal);
-                        helpers.Create(facts.HelperSeat,phase,row.GetProperty("line").GetInt32(),effect.GetProperty("name").GetString()!,helperValues,effect.TryGetProperty("postype",out var anchor)?anchor.GetString()!:"p1");
+                        helpers.Create(facts.HelperSeat,phase,row.GetProperty("line").GetInt32(),effect.GetProperty("name").GetString()!,helperValues,effect.TryGetProperty("postype",out var anchor)?anchor.GetString()!:"p1",facts.HelperCreatorInstance);
                         continue;
                     case "attackmulset":
                         attack=new(eval.Read(effect.GetProperty("value")).Numeric());

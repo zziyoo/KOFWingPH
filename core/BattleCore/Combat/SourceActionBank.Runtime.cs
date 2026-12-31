@@ -365,7 +365,12 @@ public sealed partial class SourceActionBank
             // Materialize parameters once in compiler order, including side effects in
             // expressions. Reading a HitDef later never draws Random a second time.
             var values = new Dictionary<string, SourceActionValue>(StringComparer.Ordinal);
-            foreach (var (name, value) in site.Code.Values) values.Add(name, Eval(value));
+            foreach (var (name, value) in site.Code.Values)
+            {
+                var evaluated=Eval(value);
+                if(evaluated.LegacyUndefined)throw new InvalidOperationException("Unproved legacy AnimElem controller operand.");
+                values.Add(name,evaluated);
+            }
             var receipt = new SourceActionEffect(_state, _time, index, site.Line, _kind,
                 new ReadOnlyDictionary<string, SourceActionValue>(values));
             _effects.Add(receipt);

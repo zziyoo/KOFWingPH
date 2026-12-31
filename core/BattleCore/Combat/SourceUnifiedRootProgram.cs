@@ -75,7 +75,7 @@ public sealed class SourceUnifiedRootProgram
     }
     private static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     private static bool Same(float? x,float y)=>x is float value&&Bits(value)==Bits(y);
-    private void Validate(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
+    internal void Validate(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
     {
         var a=cursor.Action;var r=self.Root;var b=self.Body;
         Actions.ValidateCursor(a);_=Commands.ActiveNames(cursor.Commands);

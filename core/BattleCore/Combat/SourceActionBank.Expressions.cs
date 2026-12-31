@@ -67,11 +67,12 @@ public sealed partial class SourceActionBank
                 "<=" or ">=" or "&" or "|" or "^" or "&&" or "||" or "^^",
             "group" => guarded != null && n == 2 && op is "&&" or "||",
             "assign" => n == 2 && op == ":=" && Text(a[0], "kind") == "symbol" && Register(Text(a[0], "value"), out _, out _),
+            "legacy-animelem" => n==2&&op is "=" or "!=" or "<" or ">" or "<=" or ">=",
             "interval" => n == 3 && op is "=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()",
             "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" or "parent" or "root" &&
                 Text(a[1], "kind") == "symbol" && (PeerField(Text(a[1], "value")) ||
                 op is "root" or "parent" && Text(a[1],"value") is "palno" or "pos x" or "pos y" or "alive" or "lifemax"),
-            "call" => n == 1 && op is "animelemtime" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
+            "call" => n == 1 && op is "animelemtime" or "animelemtime-direct" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
                     or "numhelper" or "numexplod" or "numtarget" or "numprojid" ||
                 n == 2 && op is "min" or "max" ||
                 n == 3 && op is "ifelse" or "cond",
@@ -343,6 +344,11 @@ public sealed partial class SourceActionBank
 
         private static SourceActionValue Binary(string op, SourceActionValue a, SourceActionValue b)
         {
+            if(a.LegacyUndefined||b.LegacyUndefined)
+            {
+                if(op is "&&" or "||" or "^^")return SourceActionValue.Flag(op=="&&"?a.Truth&&b.Truth:op=="||"?a.Truth||b.Truth:a.Truth!=b.Truth);
+                throw new InvalidOperationException("Unproved legacy AnimElem numeric expression.");
+            }
             bool real = a.Real.HasValue || b.Real.HasValue;
             if (op is "=" or "!=")
             {
@@ -378,6 +384,13 @@ public sealed partial class SourceActionBank
                 case "string": return SourceActionValue.Literal(op);
                 case "symbol": return Symbol(op);
                 case "unresolved": throw new InvalidOperationException(op);
+                case "legacy-animelem":
+                    int elem=Eval(args[0]).AsInt;
+                    if(elem<=0)throw new InvalidOperationException("Invalid legacy AnimElem index.");
+                    // Native compiler's OC_jsf8 skips comparison on the undefined
+                    // result. Do not let numeric conversion turn it into element zero.
+                    if(!Air.ContainsElement(elem))return new SourceActionValue(){LegacyUndefined=true};
+                    return Binary(op,new(Air.ElementTime(_airTime,elem)),Eval(args[1]));
                 case "hitdefattr": return SourceActionValue.Flag(MatchAttribute(int.Parse(op, CultureInfo.InvariantCulture)));
                 case "subject-command":
                     var subject=op=="root"?_facts.HelperContext?.Root():_facts.HelperContext?.Parent();
@@ -386,13 +399,26 @@ public sealed partial class SourceActionBank
                     (_facts.Commands ?? throw Missing("command clock")).Contains(op, StringComparer.Ordinal));
                 case "assign": return Write(Text(args[0], "value"), Eval(args[1]), false);
             }
-            var x = Eval(args[0]);
+            // Direct native AnimElemTime outside the known AIR element table
+            // returns Undefined; numeric comparisons convert it to 0. Legacy
+            // AnimElem still uses its own old checked path. Missing AIR remains a gap.
+            SourceActionValue CompareOperand(JsonElement operand)
+            {
+                if(Text(operand,"kind")=="call"&&Text(operand,"value")=="animelemtime-direct")
+                {
+                    int element=Eval(operand.GetProperty("args")[0]).AsInt;
+                    return new(Air.ContainsElement(element)?Air.ElementTime(_airTime,element):0);
+                }
+                return Eval(operand);
+            }
+            bool comparison=kind=="binary"&&op is "=" or "!=" or "<" or ">" or "<=" or ">=";
+            var x = comparison?CompareOperand(args[0]):Eval(args[0]);
             switch (kind)
             {
                 case "unary":
                     return op switch
                     {
-                        "!" => SourceActionValue.Flag(!x.Truth), "~" => new(~x.AsInt),
+                        "!" => x.LegacyUndefined?x:SourceActionValue.Flag(!x.Truth), "~" => new(~x.AsInt),
                         "-" => x.Real.HasValue ? SourceActionValue.Number(-x.AsFloat) : new(checked(-x.AsInt)),
                         _ => x
                     };
@@ -400,7 +426,7 @@ public sealed partial class SourceActionBank
                 // clause evaluates both operands, including writes or Random draws.
                 case "group":
                     return SourceActionValue.Flag(op == "&&" ? x.Truth && Eval(args[1]).Truth : x.Truth || Eval(args[1]).Truth);
-                case "binary": return Binary(op, x, Eval(args[1]));
+                case "binary": return Binary(op, x, comparison?CompareOperand(args[1]):Eval(args[1]));
                 case "subject": return Peer(op, x.AsInt, Text(args[1], "value"));
                 case "interval":
                     var low = Eval(args[1]);
@@ -417,7 +443,7 @@ public sealed partial class SourceActionBank
                             var yes = Eval(args[1]);
                             var no = Eval(args[2]);
                             return x.Truth ? yes : no;
-                        case "animelemtime": return new(Air.ElementTime(_airTime, x.AsInt));
+                        case "animelemtime-direct": case "animelemtime": return new(Air.ElementTime(_airTime, x.AsInt));
                         case "animelemno": return new(Air.ElementNo(_airTime, _airElement, x.AsInt));
                         case "animexist":
                         case "selfanimexist":

@@ -100,10 +100,11 @@ public sealed record SourceActionCollision(IReadOnlyList<SourceActionLocalBox> A
 /// <summary>One parameter value captured when the controller fired. Exactly one of integer, real and text.</summary>
 public readonly record struct SourceActionValue(int Integer, float? Real = null, string? Text = null)
 {
-    [JsonIgnore] public int AsInt => Text is not null ? throw new InvalidOperationException("Expected number.")
+    [JsonIgnore] internal bool LegacyUndefined {get;init;}
+    [JsonIgnore] public int AsInt => LegacyUndefined ? throw new InvalidOperationException("Unproved legacy AnimElem numeric operand.") : Text is not null ? throw new InvalidOperationException("Expected number.")
         : Real is float f ? checked((int)f) : Integer;
-    [JsonIgnore] public float AsFloat => Text is null ? Real ?? Integer : throw new InvalidOperationException("Expected number.");
-    [JsonIgnore] internal bool Truth => AsFloat != 0;
+    [JsonIgnore] public float AsFloat => LegacyUndefined ? throw new InvalidOperationException("Unproved legacy AnimElem numeric operand.") : Text is null ? Real ?? Integer : throw new InvalidOperationException("Expected number.");
+    [JsonIgnore] internal bool Truth => !LegacyUndefined&&AsFloat != 0;
     internal static SourceActionValue Flag(bool value) => new(value ? 1 : 0);
     internal static SourceActionValue Number(float value) => float.IsFinite(value) ? new(0, value)
         : throw new InvalidOperationException("Nonfinite source result.");
@@ -628,6 +629,7 @@ public sealed partial class SourceActionBank
                  "AIR element does not belong to this clock.");
         }
 
+        public bool ContainsElement(int element)=>element>0&&element<=_starts.Length;
         public int ElementTime(int clock, int element) => element > 0 && element <= _starts.Length
             ? clock - _starts[element - 1] : throw new InvalidOperationException("Undefined AnimElemTime.");
         public int ElementNo(int clock, int element, int offset)

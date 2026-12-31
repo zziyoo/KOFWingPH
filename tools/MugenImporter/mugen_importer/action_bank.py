@@ -128,6 +128,8 @@ def lower(node, depth=0):
                  'unresolved constant ' + key)
             return Expr('symbol', key)
         need(op in CALLS and len(args) == CALLS[op], 'unresolved function ' + op)
+        if op == 'animelemtime':
+            return Expr('call','animelemtime-direct',tuple(lower(a,depth+1) for a in args))
         if op in ('var', 'fvar'):
             need(args[0].kind == 'number', 'dynamic register')
             return Expr('symbol', variable(op, args[0].value))
@@ -145,7 +147,7 @@ def lower(node, depth=0):
         index = target.args[0] if target.args else Expr('number', '0')
         return Expr('subject', target.value, (lower(index, depth+1), lower(member, depth+1)))
     elif kind == 'legacy-animelem':
-        return lower(Expr('binary', op, (Expr('call', 'animelemtime', args[:1]), args[1])), depth + 1)
+        return Expr('legacy-animelem',op,tuple(lower(a,depth+1) for a in args))
     elif kind == 'binary' and op == '**':
         legacy=_POWER_LEGACY.get()
         need(legacy is not None,'unproved native exponent dialect')
@@ -369,6 +371,11 @@ def operands(kind, fields):
                 vector(out, key, fields.pop(key))
     elif kind in ('hitby', 'nothitby'):
         values = [k for k in ('value', 'value2') if k in fields]
+        if kind == 'hitby' and values == ['value', 'value2'] and fields['value'] == fields['value2'] == '':
+            # Legacy compiler gives value precedence; both explicitly empty means a
+            # positive, zero-mask slot 0, not two slots or missing data.
+            fields.pop('value2')
+            values = ['value']
         need(len(values) == 1, 'unresolved HitBy slot')
         key, = values
         out[key] = token(fields.pop(key), MASK)
