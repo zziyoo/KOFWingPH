@@ -70,6 +70,7 @@ public sealed partial class FriendRoom
         private long? _cpuStart;
         private double? _cpuMs;
         private int _waitMask;
+        private (int Value, int Counter, int Interval) _throttle;
         private double? _waitEndMs;
 
         // Kernel + user scheduled time, in 100 ns units. Windows accounts in coarse
@@ -120,7 +121,7 @@ public sealed partial class FriendRoom
             _wire.WriteLine("seq,qpc,localUs,dir,channel,round,op,frame,value");
             _file = new StreamWriter(Path.Combine(folder, "ticks.csv"), append: false,
                 encoding: new System.Text.UTF8Encoding(false), bufferSize: 65536);
-            _file.WriteLine("round,next,confirmed,verified,periodMs,updateMs,pollApplyMs,flushMs,commits,confirmMs,hashMs,batchMs,sceneMs,renderMs,postMs,jitMs,gcMs,betweenJitMs,betweenGcMs,mainBytes,rttMs,blocked,repairsSent,repairsReceived,repairFirst,copyFirst,threadCpuMs,confirmedViewMs,witnessMs,qpc,qpcHz,entryNext,entryConfirmed,entryVerified,pollConfirmed,unblocked,barrierMs,summaryMs,transitionMs,exitPhase,waitMask,waitEndMs");
+            _file.WriteLine("round,next,confirmed,verified,periodMs,updateMs,pollApplyMs,flushMs,commits,confirmMs,hashMs,batchMs,sceneMs,renderMs,postMs,jitMs,gcMs,betweenJitMs,betweenGcMs,mainBytes,rttMs,blocked,repairsSent,repairsReceived,repairFirst,copyFirst,threadCpuMs,confirmedViewMs,witnessMs,qpc,qpcHz,entryNext,entryConfirmed,entryVerified,pollConfirmed,unblocked,barrierMs,summaryMs,transitionMs,exitPhase,waitMask,waitEndMs,enetThrottle,enetCounter,enetIntervalMs");
         }
 
         public void PrepareTrace()
@@ -225,6 +226,7 @@ public sealed partial class FriendRoom
             _verified = _atEntry.VerifiedFrame;
             _cpuMs = (ThreadTicks() - _cpuStart) / 10000d;
             _rtt = link.Rtt;
+            _throttle = link.ThrottleSample();
             _pending = true;
             _exit = phase;
         }
@@ -238,7 +240,7 @@ public sealed partial class FriendRoom
 
         private string FormatTick() =>
             string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                $"{_round},{_frame},{_confirmed},{_verified},{_period:F4},{_elapsed:F4},{_poll:F4},{_flush:F4},{_count},{_confirm:F4},{_hash:F4},{_batch:F4},{_view:F4},{_render:F4},{_post:F4},{_jit:F4},{_gc:F4},{_betweenJit:F4},{_betweenGc:F4},{_bytes},{_rtt:F2},{_blocked},{_sent},{_received},{_first},{_copy},{_cpuMs:F4},{_published:F4},{_witness:F4},{_start},{Stopwatch.Frequency},{_entryNext},{_entryConfirmed},{_entryVerified},{_polledConfirmed},{(_freed ? 1 : 0)},{_check:F4},{_summary:F4},{_transition:F4},{_exit},{_waitMask},{_waitEndMs:F4}");
+                $"{_round},{_frame},{_confirmed},{_verified},{_period:F4},{_elapsed:F4},{_poll:F4},{_flush:F4},{_count},{_confirm:F4},{_hash:F4},{_batch:F4},{_view:F4},{_render:F4},{_post:F4},{_jit:F4},{_gc:F4},{_betweenJit:F4},{_betweenGc:F4},{_bytes},{_rtt:F2},{_blocked},{_sent},{_received},{_first},{_copy},{_cpuMs:F4},{_published:F4},{_witness:F4},{_start},{Stopwatch.Frequency},{_entryNext},{_entryConfirmed},{_entryVerified},{_polledConfirmed},{(_freed ? 1 : 0)},{_check:F4},{_summary:F4},{_transition:F4},{_exit},{_waitMask},{_waitEndMs:F4},{_throttle.Value},{_throttle.Counter},{_throttle.Interval}");
 
         private void Write()
         {

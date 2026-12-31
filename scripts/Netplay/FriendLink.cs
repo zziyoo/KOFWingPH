@@ -32,6 +32,13 @@ internal sealed class FriendLink : IDisposable
     public long Sent { get; private set; }
     public long Received { get; private set; }
 
+    // Called only by the optional trace, after Flush. ENet may retire a
+    // queued unsequenced command before sending the UDP datagram.
+    internal (int Value, int Counter, int Interval) ThrottleSample() => _peer == null ? default :
+        ((int)_peer.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottle),
+         (int)_peer.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottleCounter),
+         (int)_peer.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottleInterval));
+
     public FriendLink(bool host, string address, int port, DuelTransport transport = DuelTransport.Reliable)
     {
         if (port is < 1024 or > 65535) throw new ArgumentException("Port must be 1024–65535.");
