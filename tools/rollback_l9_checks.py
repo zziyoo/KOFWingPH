@@ -86,6 +86,94 @@ def check_clock():
             pack([1.1, 1.2, 2.3, 4.6])['median'] == 1.75, 'Incorrect trimmed clusters or median')
 
 
+def check_wrap():
+    from rollback_l9_ordered import reliable_numbers
+
+    # Start with a handshake and two rounds of hashes. Copy traffic never
+    # consumes a channel-0 number. A Seal/Open pair consumes two.
+    def messages():
+        for op in ('Hello', 'Manifest', 'Ready', 'Open'):
+            yield op, 1, 0, 0
+        for batch in range(2):
+            for f in range(65527 if not batch else 65531):
+                yield 'Hash', batch+1, f, 0
+            yield 'HashRequest', batch+1, 2, 0
+            yield 'InputBundle', batch+1, 9, 0
+            yield 'HashCopy', batch+1, 3, 0
+            yield 'Seal', batch+1, 0, 0
+            yield 'Open', batch+2, 0, 0
+            for f in range(3):
+                yield 'Input', batch+2, f, 0
+
+    result = [(n, seq) for key, n, seq in reliable_numbers(messages()) if key[0] == 'Input']
+    require(result == [(65534, 65534), (65535, 65535), (65536, 0),
+                       (131070, 65534), (131071, 65535), (131072, 0)], 'Wrong wrapped reliable sequence')
+
+
+def check_checkpoints():
+    """Replay five slow status writes against the real jitter loop with an in-memory UDP clock."""
+    from collections import Counter
+    import runpy, struct
+    from unittest.mock import patch
+
+    def replay(deferred):
+        with TemporaryDirectory() as name:
+            folder = Path(name)
+            script = str(Path(__file__).with_name('rollback_loopback.py'))
+            args = [script, '27863', 'jitter', name, '--record-ordered']
+            if deferred:
+                args.append('--defer-stats')
+            # 200 packets each way, ten milliseconds apart. The original jitter
+            # profile includes 47th-packet drops, reordering and duplicates.
+            addresses = [('127.0.0.1', p) for p in (27863, 27865)]
+            arrivals = []
+            for seq in range(1, 201):
+                for side in (0, 1):
+                    data = struct.pack('!HHBBHH', 0x8000, seq, 134, 0, seq, 17)
+                    data += struct.pack('<2sBBBIQ', b'NK', 3, 6, 1, seq, side)
+                    arrivals.append((seq*10_000_000 + side*500_000, data, addresses[1-side]))
+            incoming = list(reversed(arrivals))
+            sent, writes = [], []
+            now = 0
+
+            def ready(readers, writers, errors, timeout):
+                nonlocal now
+                due = now + max(1, round(timeout * 10**9))
+                available = incoming and incoming[-1][0] <= due
+                now = max(now, incoming[-1][0]) if available else due
+                return (readers if available else [], [], [])
+
+            def write(path, content):
+                nonlocal now
+                if path.name == 'shaper.json':
+                    writes.append(json.loads(content))
+                    i = len(writes)-3  # Ready, then first poll at time zero.
+                    if 0 <= i < 5:
+                        now += (112857354, 216174907, 462929273, 445581205, 403502793)[i]
+                return len(content)
+
+            with patch('sys.argv', args), patch('time.monotonic', lambda: now/1e9), \
+                 patch('time.monotonic_ns', lambda: now), patch('select.select', ready), \
+                 patch.object(Path, 'write_text', write), \
+                 patch.object(Path, 'exists', lambda p: now >= 3_000_000_000 if p.name == 'finish' else p.is_file()), \
+                 patch('socket.socket') as udp:
+                relay = udp.return_value.__enter__.return_value
+                relay.recvfrom.side_effect = lambda n: incoming.pop()[1:]
+                relay.sendto.side_effect = lambda b, a: sent.append((now, b, a))
+                runpy.run_path(script)
+            require(not incoming and writes[0]['toHost']['received'] == 0 and
+                    all(writes[-1][k]['received'] == 200 for k in ('toGuest', 'toHost')), 'Incomplete status')
+            events = {(b, addresses[1-addresses.index(a)]): t for t, b, a in arrivals}
+            lag = [t-events[b, a] for t, b, a in sent]
+            return len(writes), max(lag), Counter((b, a) for t, b, a in sent)
+
+    before, after = replay(False), replay(True)
+    require(before[0] > 5 and before[1] > 10**9, 'Did not reproduce the slow relay')
+    require(after[0] == 2 and 0 < after[1] <= 171_000_001 and before[2] == after[2] and sum(after[2].values()) == 405,
+            'Deferred loop still writes during play or changes packet selection')
+    print('status writes, maximum ns', before[:2], after[:2], 'unchanged packets', sum(after[2].values()))
+
+
 def challenge_controls(receipt):
     """A causal comparison must use the very same candidate for the copy-loss control."""
     case = json.loads(receipt.read_text())
@@ -251,6 +339,28 @@ def challenge_retry(source):
         reject('background/ordered.csv', 'Inconsistent datagram drop', lambda r: r.update(sentNs=r['arrivalNs']))
 
 
+def challenge_wrap(source):
+    _, receipt = audit(source)
+    wrap = receipt['ordered']['p2']['wraps'][0]
+    require(receipt['matches'] == 50 and wrap['previous'] < 65536 <= wrap['index'],
+            'Use a recorded fifty-match jitter run')
+    def hit(row):
+        return (row['sender'] == '1' and row['op'] == wrap['op'] and int(row['round']) == wrap['round']
+                and int(row['frame']) == wrap['frame'] and int(row['sequence']) == wrap['sequence'])
+    with mutations(source) as reject:
+        reject('ordered.csv', 'Invalid reliable sequence #', lambda r: r.update(sequence=65535), hit)
+
+
+def challenge_deferred(source):
+    _, receipt = audit(source)
+    require(receipt['load'].get('deferStats'), 'Use a deferred ordered jitter run')
+    with mutations(source) as reject:
+        reject('load.json', 'relay accounting', lambda r: r.pop('deferStats'))
+        reject('shaper.json', 'relay accounting', lambda r: r.pop('deferStats'))
+        reject('ordered.json', 'relay accounting', lambda r: r['stopChecks'].clear())
+        reject('ordered.json', 'relay accounting', lambda r: r['checkpoints'].append((1, 2)))
+
+
 def challenge_ack(source):
     """An earlier reliable message may have been delivered yet remain unacknowledged."""
     _, receipt = audit(source)
@@ -311,9 +421,13 @@ if __name__ == '__main__':
     parser.add_argument('--sweep', type=Path, help='Also mutate the F905 marker for an F886 recovery')
     parser.add_argument('--retry', type=Path, help='Also mutate a captured reliable retry')
     parser.add_argument('--ack', type=Path, help='Also mutate an R2 F2 ACK control with a joint F178 retry')
+    parser.add_argument('--deferred', type=Path, help='Also mutate a deferred jitter run')
+    parser.add_argument('--wrap', type=Path, help='Also mutate the first recorded sequence after wrap')
     args = parser.parse_args()
     check_overlap()
     check_clock()
+    check_wrap()
+    check_checkpoints()
     if args.controls:
         challenge_controls(args.controls)
     mixed_versions(args.mixed_versions)
@@ -325,6 +439,10 @@ if __name__ == '__main__':
         challenge_retry(args.retry)
     if args.ack:
         challenge_ack(args.ack)
+    if args.deferred:
+        challenge_deferred(args.deferred)
+    if args.wrap:
+        challenge_wrap(args.wrap)
     if args.stall:
         challenge_stall(args.stall)
     if args.sweep:

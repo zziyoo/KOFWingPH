@@ -110,9 +110,10 @@ def run(args):
                 args.transport != 'redundant' or args.hold_ms != 2265 or
                 (args.matches, args.round, args.frame) not in ((3, 5, 2), (6, 11, 536))):
             raise ValueError('Use retry with background jitter, D2, to P2, three matches R5 F2 or six R11 F536')
-    if args.record_ordered and (args.profile != 'jitter' or args.record_enet or
-                                args.matches > 10 or args.transport != 'redundant'):
-        raise ValueError('Use --record-ordered only for one to ten redundant jitter matches')
+    if args.record_ordered and (args.profile != 'jitter' or args.record_enet or args.transport != 'redundant'):
+        raise ValueError('Use --record-ordered only for redundant jitter matches')
+    if args.defer_stats and not args.record_ordered:
+        raise ValueError('Use --defer-stats with --record-ordered')
     if args.partial_reply and (args.profile != 'hold' or args.background_jitter or args.delay != 2 or args.matches != 1):
         raise ValueError('Use --partial-reply with D2 and one isolated hold')
     if args.stall_input or args.sweep_input:
@@ -172,6 +173,8 @@ def run(args):
                     cmd.append('--record-enet')
                 if args.record_ordered:
                     cmd.append('--record-ordered')
+                if args.defer_stats:
+                    cmd.append('--defer-stats')
             launch_relay(cmd, folder)
             if args.background_jitter:
                 # P1 <-> hash relay <-> original L7 jitter relay <-> P2.
@@ -220,7 +223,9 @@ def run(args):
         for _, evidence in relays:
             (evidence/'finish').touch()
         ordered = args.profile == 'retry' or args.record_ordered
-        exits = [relay.wait(timeout=30 if ordered else 5) for relay, _ in relays]
+        # Both peers are already stopped. The ordered relay now serializes
+        # its in-memory packet capture, which can span up to 50 matches.
+        exits = [relay.wait(timeout=max(30, 2*args.matches) if ordered else 5) for relay, _ in relays]
         status = next((code for code in exits if code), 0)
         elapsed = time.monotonic() - start
         delta = {k: v - initial[k] for k, v in cpu().items() if k in initial}
@@ -238,6 +243,8 @@ def run(args):
             load['sweepInput'] = True
         if ordered:
             load['recordOrdered'] = True
+        if args.defer_stats:
+            load['deferStats'] = True
         if args.profile == 'retry':
             load['retryLosses'] = args.retry_losses or 3
         if args.ack_losses:
@@ -256,6 +263,8 @@ if __name__ == '__main__':
     p.add_argument('--profile', choices=('clean', 'once', 'hold', 'retry', 'burst', 'loss', 'jitter', 'step'), default='hold')
     p.add_argument('--record-ordered', action='store_true',
                    help='Observe channel-0 Hash and Input attempts before jitter. Automatic for retry.')
+    p.add_argument('--defer-stats', action='store_true',
+                   help='With --record-ordered, write relay statistics at startup and exit only')
     p.add_argument('--retry-losses', type=int, choices=(3, 4),
                    help='Discard this many reliable attempts at the first relay (retry only, default 3)')
     p.add_argument('--sample-host', action='store_true', help='Also record Linux aggregate CPU steal ticks')

@@ -15,7 +15,11 @@ host = ("127.0.0.1", port)
 peer = None
 capture = None
 ordered = "--record-ordered" in sys.argv[4:]
+deferred = "--defer-stats" in sys.argv[4:]
 checkpoints = []
+stop_checks = []
+if deferred and not ordered:
+    raise ValueError("Use --defer-stats with --record-ordered")
 if ordered and (profile != "jitter" or "--record-enet" in sys.argv[4:]):
     raise ValueError("Use --record-ordered with jitter only")
 if profile == "step" or "--record-enet" in sys.argv[4:] or ordered:
@@ -84,6 +88,8 @@ def schedule_burst(side, seq, data, now):
 
 def save():
     summary = dict(profile=profile, toHost=stats[0], toGuest=stats[1], gap=gap_log)
+    if deferred:
+        summary["deferStats"] = True
     if profile == "burst":
         summary["burst"] = burst
     (folder / "shaper.json").write_text(json.dumps(summary))
@@ -97,12 +103,22 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
     while True:
         now = clock()
         if now >= check:
+            # Keep the L7 schedule by default. A slow write on this same
+            # thread prevents both reads and due packets from proceeding.
+            if not deferred:
+                if ordered:
+                    start = monotonic_ns()
+                save()
+                if ordered:
+                    checkpoints.append((start, monotonic_ns()))
             if ordered:
                 start = monotonic_ns()
-            save()
+            done = (folder / "finish").exists()
             if ordered:
-                checkpoints.append((start, monotonic_ns()))
-            if (folder / "finish").exists():
+                stop_checks.append((start, monotonic_ns()))
+            if done:
+                if deferred:
+                    save()
                 break
             check = now + 0.25
         while flight and flight[0][0] <= now:
@@ -177,7 +193,7 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
 
 if ordered:
     from rollback_l9_ordered import write
-    write(capture, folder, checkpoints)
+    write(capture, folder, checkpoints, stop_checks)
 elif capture:
     capture.write(folder)
 

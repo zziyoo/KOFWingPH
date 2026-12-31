@@ -465,7 +465,7 @@ def audit(folder):
     if any(k in load for k in ('ackLosses', 'ackDelayMs', 'ackDropCopies')) or 'ackLosses' in shaper or 'earlyHash' in shaper:
         from rollback_l9_ack import inspect
         result['earlyAck'] = inspect(folder, result, shaper, wires, hz)
-    if load.get('recordOrdered') or load['profile'] == 'retry':
+    if load.get('recordOrdered') or load['profile'] == 'retry' or load.get('deferStats') or shaper.get('deferStats'):
         from rollback_l9_ordered import inspect
         require(load.get('recordOrdered'), 'Missing ordered observation')
         result['ordered'] = inspect(folder, result, wires, hz)
