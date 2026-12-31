@@ -1617,11 +1617,18 @@ public sealed record SourceActionState
         foreach(int tick in MotionFiredTicks)hash.Add(tick);
         return hash.ToHashCode();
     }
-    public void Validate(bool persistentObject=false,bool unarmedActor=false) {
+    public void Validate(bool persistentObject=false,bool unarmedActor=false) =>
+        ValidateExecution(persistentObject,unarmedActor,3600);
+
+    // A positive root may idle for longer than a bounded move. The bank checks
+    // its own elapsed clock and body ownership before calling this path.
+    internal void ValidatePositive(int elapsed) => ValidateExecution(false,false,elapsed);
+
+    private void ValidateExecution(bool persistentObject,bool unarmedActor,int tickLimit) {
         if(RangeTeamAge is <0 or >=15)throw new ArgumentException("Invalid source range team age.");
         if(RepeatCounters is not null && (RepeatCounters.Count!=FiredTicks.Count || RepeatCounters.Any(c=>c is <0 or >128)))throw new ArgumentException("Invalid source repeat counters.");
-        if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t< -1 || !persistentObject && t>3600) ||
-            MotionFiredTicks.Count>16 || MotionFiredTicks.Any(t=>t is < -1 or >3600) ||
+        if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t< -1 || !persistentObject && t>tickLimit) ||
+            MotionFiredTicks.Count>16 || MotionFiredTicks.Any(t=>t< -1 || t>tickLimit) ||
             ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") && !(persistentObject && MoveType=="H") ||
             StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I" && !(persistentObject && MoveType=="H" || unarmedActor && MoveType=="A")) ||
             ContactEpoch<0 || ContactEpoch>3600 ||

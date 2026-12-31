@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from mugen_importer.action_bank import (_air, _legacy_distance, compile_bank, compile_site,
+from mugen_importer.action_bank import (_air, _appearance, _compiler_source, _legacy_distance, compile_bank, compile_site,
     encode, expression, header, operands, summary)
 from mugen_importer.command_bank import compile_bank as command_bank
 from mugen_importer.source_ir import build_ir
@@ -38,7 +38,7 @@ class ActionBankUnitTests(unittest.TestCase):
         left, right = cond['args'][1]['args']
         self.assertEqual(('group', 'binary'), (left['kind'], right['kind']))
         self.assertEqual('command', left['args'][1]['kind'])
-        for condition in ('trigger1=numhelper(40)', 'trigger1=0\ntrigger3=1', 'trigger1=enemy,stateno=0',
+        for condition in ('trigger1=gethitvar(xvel)', 'trigger1=0\ntrigger3=1', 'trigger1=target,stateno=0',
                           'trigger1=var(60)', 'trigger1=fvar(40)', 'trigger1=1\ntriggerbad=1'):
             with self.subTest(condition=condition), self.assertRaises(ValueError):
                 site('type=ChangeState\nvalue=0\n' + condition)
@@ -79,6 +79,24 @@ class ActionBankUnitTests(unittest.TestCase):
         for version in ('', '04,14,2002', '1.2', '1.x', '1,0'):
             self.assertTrue(_legacy_distance(version))
 
+    def test_draw_parameters_and_malformed_elements(self):
+        row = '0,0,0,0,2,'
+        self.assertEqual([1, 140, 255, 0x3fa00000, 0x3f400000, 0xc1400000],
+                         _appearance(row+'hv,AS140D256,1.25,.75,-12'))
+        self.assertEqual([1, 120, 0], _appearance(row+',AS120')[:3])
+        self.assertEqual([3, 140, 255], _appearance(row+',SAS140')[:3])
+        for suffix in ('invalid', 'HH', ',A2', ',A,inf', ',A,,,nan', ',A,1,1,1,1'):
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                _appearance(row+suffix)
+
+    def test_compiler_sections_keep_source_lines_and_isolate_post_state(self):
+        text = '[Statedef 1]\r\n[State 1]\r\n[Statedef +1]\r\n[State +1]'
+        self.assertEqual(['[Statedef 1]', '[State 1]', '[Statedef -10]', '[State +1]'],
+                         _compiler_source('file', text).splitlines())
+        for extra in ('[Statedef missing]', '[Statedef 1', '[Other]\n[State 1]'):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                _compiler_source('file', text+'\n'+extra)
+
 
 @unittest.skipUnless(ENGINE, 'select a pinned private engine with Q294_ENGINE')
 class ActionArchiveTests(unittest.TestCase):
@@ -99,7 +117,7 @@ class ActionArchiveTests(unittest.TestCase):
             self.assertFalse(bank['globalEffectsLinked'] or bank['battleAdmitted'])
             self.assertIn(-1, [s['state'] for s in bank['negativeStates']])
             self.assertFalse(any(k in bank for k in ('ticks', 'snapshots', 'trajectory')))
-        self.assertEqual(9, summary(first)['compiled'])
+        self.assertEqual(13, summary(first)['compiled'])
         self.assertFalse(second['truncateDistance'])
         self.assertTrue(third['truncateDistance'])
         self.assertEqual([92], [r['state'] for r in second['rejected']])
@@ -121,6 +139,15 @@ class ActionArchiveTests(unittest.TestCase):
                          '[Begin Action 401]\n200,0,0,0,9\n'), self.engine)
         self.assertIn(401, [a['animation'] for a in b['rejectedAnimations']])
         self.assertIn(73, [s['state'] for s in b['rejected']])
+
+    def test_command_crlf_identity_and_global_only_alias(self):
+        cmd = samples.COMMANDS.replace('\n', '\r\n')
+        extra = '[Statedef +1]\n[State +1]\ntype=Null\ntrigger1=1\n'
+        archive = samples.archive(self.root/'external.zip', cmd=cmd, code=samples.EXTRA + extra)
+        b = compile_bank(archive, self.engine)
+        self.assertEqual(command_bank(archive, self.engine, True)['commandSource'], b['commandSource'])
+        self.assertIn(-10, [s['state'] for s in b['negativeStates']])
+        self.assertNotIn(1, [s['state'] for s in b['states']])
 
     def test_engine_and_common_ownership_are_mandatory(self):
         a = samples.archive(self.root/'a.zip')

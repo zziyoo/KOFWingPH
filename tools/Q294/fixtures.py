@@ -31,6 +31,11 @@ ground.back = 13
 ground.front = 17
 air.back = 12
 air.front = 16
+[Velocity]
+walk.fwd = 2.5
+walk.back = -1.75
+run.fwd = 5.25,0
+run.back = -3.5,-1.5
 [Movement]
 stand.friction = .8
 crouch.friction = .75
@@ -52,24 +57,24 @@ type = ChangeState
 trigger1 = ctrl && command = "jab"
 value = 73
 '''
-RETURN_AIR = ''.join(f'[Begin Action {n}]\n200,0,0,0,3\n' for n in (0, 5, 6, 10, 11, 12, 47))
+RETURN_AIR = ''.join(f'[Begin Action {n}]\n200,0,0,0,3\n' for n in (0, 5, 6, 10, 11, 12, 20, 21, 47, 100, 105))
 EXTRA_AIR = '''[Begin Action 401]
 Clsn2Default: 1
 Clsn2[0] = 11,0,-13,-39
-200,0,5,0,2,H
+200,0,5,0,2,H,AS180D256,1.25,.75,12.5
 LoopStart
 Clsn1: 1
 Clsn1[0] = 7,-25,39,-11
-200,0,0,8,1,V
-200,0,0,0,2
+200,0,0,8,1,V,A1
+200,0,0,0,2,,SAS120D45
 [Begin Action 402]
 200,0,0,0,1
 200,0,0,0,-1
 [Begin Action 403]
 200,0,0,0,3
 [Begin Action 404]
-200,0,2,3,1,HV
-200,0,0,0,1
+200,0,2,3,1,HV,S
+200,0,0,0,1,,SS52D106
 '''
 EXTRA = '''
 [Statedef -2]
@@ -252,7 +257,7 @@ physics = N
 anim = 401
 [State 92, unsupported condition]
 type = ChangeState
-trigger1 = numhelper(42)
+trigger1 = gethitvar(xvel)
 value = 0
 [State 92, fallback]
 type = ChangeState
@@ -288,10 +293,100 @@ type = ChangeState
 trigger1 = time = 9
 value = 0
 ctrl = 1
+
+[Statedef 95]
+type = S
+movetype = A
+physics = N
+anim = 401
+ctrl = 0
+[State 95, living subjects]
+type = VarSet
+triggerall = numhelper(41) = 0
+trigger1 = !numtarget && !numexplod(1) && !numproj && !numprojid(2)
+trigger1 = enemynear,ctrl
+v = 6
+value = enemy,life
+[State 95, helper]
+type = VarSet
+triggerall = numhelper(41) > 0
+trigger1 = helper(41),stateno = 55
+v = 7
+value = helper(41),var(3)
+[State 95, end]
+type = ChangeState
+trigger1 = animtime = 0
+value = 0
+ctrl = 1
+
+[Statedef 96]
+type = S
+movetype = A
+physics = N
+anim = 401
+ctrl = 0
+velset = 1,0
+[State 96, carry the override through hitpause]
+type = Width
+trigger1 = time = 2
+player = 6.25, -4
+edge = 1, 2
+[State 96, alternate width]
+type = Width
+trigger1 = time = 4
+value = -45
+[State 96, dynamic distance]
+type = VarSet
+trigger1 = 1
+ignorehitpause = 1
+fv = 9
+value = p2bodydist x
+[State 96, requests]
+type = PlaySnd
+trigger1 = time = 1
+value = S1, var(6)
+channel = 0
+[State 96, attr]
+type = NotHitBy
+trigger1 = !time
+value = SCA, NA, NT
+time = 3
+[State 96, dynamic hit]
+type = HitDef
+trigger1 = AnimElem = 2
+attr = S, SA
+hitflag = MAF
+guardflag = MA
+animtype = Medium
+priority = 4, Hit
+damage = floor((ifelse(var(6),34,19)-var(21))*fvar(7)), 0
+pausetime = 2,4
+guard.pausetime = 3
+getpower = 20, 10
+givepower = 12, 6
+hitsound = S1,2
+guardsound = F2,0
+sparkno = S777
+guard.sparkno = 40
+sparkxy = -10, -32
+ground.type = Low
+ground.velocity = -2.5, 0
+air.velocity = -1.25, -4
+ground.hittime = 10
+ground.slidetime = 12
+[State 96, distance]
+type = AttackDist
+trigger1 = time = 3
+value = 52
+[State 96, end]
+type = ChangeState
+trigger1 = time >= 6
+value = 0
+ctrl = 1
 '''
 
 
-def archive(path, cmd=COMMANDS, code=EXTRA, air=EXTRA_AIR, *, version='1.0', common=True, additional=None):
+def archive(path, cmd=COMMANDS, code=EXTRA, air=EXTRA_AIR, *, version='1.0', common=True, additional=None, base=BASE):
     definition = f'''[Info]
 name = "Local action sample"
 displayname = "Local action sample"
@@ -310,7 +405,7 @@ sprite = actor.sff
     with ZipFile(path, 'x') as z:
         z.writestr('actor.def', definition)
         z.writestr('actor.cmd', cmd)
-        z.writestr('actor.cns', BASE + code)
+        z.writestr('actor.cns', base + code)
         z.writestr('actor.air', RETURN_AIR + air)
         z.writestr('actor.sff', empty_sprite())
         if additional:
@@ -324,3 +419,16 @@ def owned(directory):
     start = text.index('[Statedef 73]')
     return [archive(directory/'combined.zip', text[:start], text[start:], (combined/'owned.air').read_text()),
             archive(directory/'different.zip'), archive(directory/'legacy.zip', version='04,14,2002')]
+
+
+def repository_samples(directory):
+    # Preserve the repository-authored bodies and AIR. Add only the DEF harness,
+    # neutral animations and data sections absent from the standalone sources.
+    for folder, stem in (('r19-e2', 'pilot'), ('r19-e3', 'routes'), ('generic-import', 'sample')):
+        base = ROOT/'tests/fixtures'/folder/stem
+        text = base.with_suffix('.cns').read_text()
+        start = text.index('[Command]')
+        split = text.index('[Statedef ', text.index('[Statedef -1]') + 1)
+        data = BASE if '[Size]' not in text[:start] else BASE[:BASE.index('[Size]')] + text[:start]
+        yield archive(directory/(stem+'.zip'), text[start:split], text[split:], base.with_suffix('.air').read_text(),
+                      base=data)

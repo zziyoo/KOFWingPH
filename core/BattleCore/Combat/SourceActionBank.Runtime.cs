@@ -53,19 +53,20 @@ public sealed partial class SourceActionBank
         ArgumentNullException.ThrowIfNull(cursor);
         ArgumentNullException.ThrowIfNull(cursor.Execution);
         var e = cursor.Execution;
-        e.Validate();
         CheckActor(cursor.Frame, cursor.State, cursor.Facing, cursor.X, cursor.Y, cursor.VelocityX, cursor.VelocityY,
             e.StateType, e.MoveType, cursor.Physics, cursor.Power, cursor.PowerMax, cursor.Floats);
         Need(cursor.Identity == Identity && _states.ContainsKey(cursor.State) && cursor.PreviousState >= 0 &&
-            _air.ContainsKey(cursor.Animation) && cursor.Time is >= 0 and <= 3601 &&
+            _air.ContainsKey(cursor.Animation) && cursor.Time >= 0 &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
         _air[cursor.Animation].Check(cursor.AirTime);
+        Need(float.IsFinite(cursor.Width.PlayerFront) && float.IsFinite(cursor.Width.PlayerBack) &&
+             float.IsFinite(cursor.Width.EdgeFront) && float.IsFinite(cursor.Width.EdgeBack), "Invalid Width modifier.");
+        e.ValidatePositive(cursor.Time);
         cursor.Random?.Validate();
         var body = _states[cursor.State];
         Need(e.FiredTicks.Count == body.Ordinary && e.MotionFiredTicks.Count == body.Motion &&
-             e.FiredTicks.Concat(e.MotionFiredTicks).All(t => t <= cursor.Time) &&
              body.Repeats == (e.RepeatCounters != null), "Invalid controller cursor.");
         foreach (var site in body.Sites)
         {
@@ -101,7 +102,8 @@ public sealed partial class SourceActionBank
         private int _state, _previous, _started, _time, _facing, _airTime, _animation, _power, _priority, _juggle, _epoch;
         private int _visits, _line;
         private string _kind = "selection", _file = "external", _stateType, _moveType, _physics;
-        private float _x, _y, _vx, _vy, _width;
+        private float _x, _y, _vx, _vy;
+        private SourceActionWidth _width;
         private bool _ctrl, _freezePosition, _noFaceP2, _noAutoTurn;
         private SourceActionContact _contact;
         private SourceActionEffect? _active;
@@ -132,6 +134,11 @@ public sealed partial class SourceActionBank
                     p.StateType is "S" or "C" or "A" or "L" && p.MoveType is "A" or "I" or "H" &&
                     (!p.Front.HasValue || float.IsFinite(p.Front.Value)) && (!p.Back.HasValue || float.IsFinite(p.Back.Value)),
                     "Invalid opposing root.");
+            if (facts.Sizes is { } sizes)
+            {
+                static bool Valid(SourceActionSize size) => float.IsFinite(size.Front) && float.IsFinite(size.Back);
+                Need(Valid(sizes.Standing) && Valid(sizes.Crouching) && Valid(sizes.Airborne), "Invalid root sizes.");
+            }
             _frame = o.Frame;
             _state = o.State;
             _stateType = o.StateType;
@@ -147,6 +154,8 @@ public sealed partial class SourceActionBank
             else Need(_airTime == 0, "AIR clock without animation.");
             _variables = o.Variables.ToDictionary(k => Slot(k.Key), k => k.Value, StringComparer.Ordinal);
             _floats = new(o.Floats);
+            if (facts.SharedRandom is { } shared && o.Random is { } prior)
+                Need(shared.InitialSeed == prior.InitialSeed && shared.Draws >= prior.Draws, "Foreign or rewound shared RNG.");
             if ((facts.SharedRandom ?? o.Random) is { } rng) _random = new(rng);
         }
 
@@ -162,6 +171,7 @@ public sealed partial class SourceActionBank
             _epoch = c.Execution.ContactEpoch;
             _active = c.ActiveHit;
             _captured = c.Execution.EvaluatedHitDef;
+            if (Frozen) _width = c.Width;
             _fired = c.Execution.FiredTicks.ToArray();
             _motion = c.Execution.MotionFiredTicks.ToArray();
             _repeats = c.Execution.RepeatCounters?.ToArray();
@@ -278,8 +288,15 @@ public sealed partial class SourceActionBank
                     _captured = _active == null ? null : ActivePayload(receipt, site.Slot, _epoch);
                     break;
                 case "width":
-                    if (values.TryGetValue("value", out var width) || values.TryGetValue("player", out width))
-                        _width = width.AsFloat;
+                    if (values.TryGetValue("value", out var width))
+                    {
+                        float back = values.GetValueOrDefault("value.2").AsFloat;
+                        _width = new(width.AsFloat, back, width.AsFloat, back);
+                    }
+                    if (values.TryGetValue("player", out var player))
+                        _width = _width with { PlayerFront = player.AsFloat, PlayerBack = values.GetValueOrDefault("player.2").AsFloat };
+                    if (values.TryGetValue("edge", out var edge))
+                        _width = _width with { EdgeFront = edge.AsFloat, EdgeBack = values.GetValueOrDefault("edge.2").AsFloat };
                     break;
                 case "assertspecial":
                     foreach (var value in values.Values)
@@ -329,7 +346,7 @@ public sealed partial class SourceActionBank
                 case "turn": Turn(); break;
                 case "veladd": case "velset": case "velmul": case "posset": case "posadd": Motion(fields); break;
                 case "hitdef": case "playsnd": case "width": case "hitby": case "nothitby":
-                case "assertspecial": case "attackdist":
+                case "assertspecial": case "attackdist": case "makedust":
                     Effect(index, site);
                     break;
                 case "null": break;
@@ -398,13 +415,22 @@ public sealed partial class SourceActionBank
                     "Selection belongs to another source.");
             try
             {
+                // For example -2 host writes, followed by -1 writes even on ticks
+                // that did not produce a new state. No host snapshots are installed.
+                if (_facts.PriorWrites?.Variables is { } vars)
+                    foreach (var (index, value) in vars) Write(Slot(index), new(value), false);
+                if (_facts.PriorWrites?.Floats is { } floats)
+                    foreach (var (index, value) in floats)
+                    {
+                        Need(index is >= 0 and < 40 && float.IsFinite(value), "Invalid float write.");
+                        _floats[index] = value;
+                    }
                 if (selected != null)
                 {
                     if (selected.VariableWrites != null)
                         foreach (var (index, value) in selected.VariableWrites) Write(Slot(index), new(value), false);
                     Enter(selected.State, selected.Animation, selected.Control);
                 }
-                if (_time > 3600) throw new InvalidOperationException("State controller clock budget exceeded.");
                 Controllers();
                 if (!Frozen) Integrate();
                 var pose = Air.Pose(_airTime);
@@ -413,9 +439,10 @@ public sealed partial class SourceActionBank
                 {
                     EvaluatedHitDef = _captured, RepeatCounters = _repeats == null ? null : Array.AsReadOnly(_repeats)
                 };
-                var after = new SourceActionCursor(_bank.Identity, checked(_frame + 1), _state, _previous, Frozen ? _time : _time + 1,
+                var after = new SourceActionCursor(_bank.Identity, checked(_frame + 1), _state, _previous, Frozen ? _time : checked(_time + 1),
                     _animation, Frozen ? _airTime : Air.Advance(_airTime), _ctrl, _facing, _physics, _x, _y, _vx, _vy,
-                    _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State, _active);
+                    _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
+                    _active, _width);
                 _bank.ValidateCursor(after);
                 return new(after, pose, _effects.AsReadOnly(), _visits);
             }

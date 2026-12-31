@@ -21,17 +21,36 @@ public sealed record SourceActionOrigin(int Frame, int State, string StateType, 
 public sealed record SourceActionOpponent(float X, float Y, int Facing, int State, string StateType, string MoveType,
     int Life, float? Front = null, float? Back = null);
 public readonly record struct SourceActionContact(int Hit, int Guarded, int Reversed);
+public readonly record struct SourceActionSize(float Front, float Back);
+public sealed record SourceActionSizes(SourceActionSize Standing, SourceActionSize Crouching, SourceActionSize Airborne);
+public readonly record struct SourceActionWidth(float PlayerFront, float PlayerBack, float EdgeFront, float EdgeBack);
+
+/// <summary>Read-only observations. Helpers are living owned helpers in creation order.
+/// Enemy and EnemyNear order are separate from the P2 reference. Null means unobserved.</summary>
+public sealed record SourceActionSubject(int Id, int? State = null, int? Time = null, int? Animation = null,
+    string? MoveType = null, string? StateType = null, bool? Control = null, int? Facing = null, int? Life = null,
+    IReadOnlyDictionary<int, int>? Variables = null, IReadOnlyDictionary<int, float>? Floats = null);
+public sealed record SourceActionSubjects(IReadOnlyList<SourceActionSubject>? Helpers = null,
+    IReadOnlyList<SourceActionSubject>? Enemies = null, IReadOnlyList<SourceActionSubject>? NearestEnemies = null,
+    IReadOnlyList<int>? TargetHitIds = null, IReadOnlyList<int>? ProjectileIds = null, IReadOnlyList<int>? ExplodIds = null);
+public sealed record SourceActionRegisterWrites(IReadOnlyDictionary<int, int>? Variables = null,
+    IReadOnlyDictionary<int, float>? Floats = null);
 
 /// <summary>Live observations before this positive phase. The host owns contact, negative states,
 /// stage bounds, push, command clocks, global pauses and inter-actor scheduling.</summary>
 public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact, SourceActionOpponent? Opponent = null,
     IReadOnlyCollection<string>? Commands = null, int? Life = null, int? LifeMax = null, int? RoundState = null,
     int? PalNo = null, int? GameTime = null, float? Front = null, bool AutoTurn = true,
-    float CameraX = 0, SourceRandomState? SharedRandom = null, bool? Alive = null);
+    float CameraX = 0, SourceRandomState? SharedRandom = null, bool? Alive = null,
+    SourceActionSubjects? Subjects = null, SourceActionRegisterWrites? PriorWrites = null,
+    SourceActionSizes? Sizes = null);
 
 public readonly record struct SourceActionBox(int Left, int Top, int Right, int Bottom);
+public enum SourceActionBlend { None, Add, Subtract, SubtractAdd }
+public readonly record struct SourceActionAppearance(SourceActionBlend Blend, byte SourceAlpha, byte DestinationAlpha,
+    float ScaleX, float ScaleY, float Angle);
 public sealed record SourceActionElement(int Group, int Image, int X, int Y, int Time, string Flip,
-    IReadOnlyList<SourceActionBox> Attack, IReadOnlyList<SourceActionBox> Hurt);
+    IReadOnlyList<SourceActionBox> Attack, IReadOnlyList<SourceActionBox> Hurt, SourceActionAppearance Appearance);
 public sealed record SourceActionPose(int Animation, int AirTime, int AnimTime, int Element, int ElementTime,
     SourceActionElement Frame);
 
@@ -57,7 +76,7 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     int Animation, int AirTime, bool Control, int Facing, string Physics, float X, float Y,
     float VelocityX, float VelocityY, int Power, int PowerMax, int SpritePriority, int Juggle,
     SourceActionState Execution, IReadOnlyDictionary<int, float> Floats, SourceRandomState? Random,
-    SourceActionEffect? ActiveHit);
+    SourceActionEffect? ActiveHit, SourceActionWidth Width = default);
 public sealed record SourceActionStep(SourceActionCursor After, SourceActionPose Display,
     IReadOnlyList<SourceActionEffect> Effects, int Visits);
 
@@ -75,6 +94,7 @@ public sealed partial class SourceActionBank
     private static readonly Dictionary<string, string> EngineFiles = new(StringComparer.Ordinal)
     {
         [Common] = "d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0",
+        ["src/common.go"] = "1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b",
         ["src/compiler.go"] = "34d82a65dac5e51077781833ef0c76f3a6790216dfd71a7afcb9237dc2adf6fb",
         ["src/compiler_functions.go"] = "9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96",
         ["src/char.go"] = "57f7da76316ab4afa926a1ead4236679b7425838e9c8716cda2c24fc13e77fed",
@@ -146,7 +166,7 @@ public sealed partial class SourceActionBank
     private SourceActionBank(JsonElement root, string digest)
     {
         Shape(root, "schema", "engine", "engineFiles", "archive", "definition", "definitionSource", "commandSource",
-            "members", "order", "precedence", "equivalentAir", "commonReturns", "truncateDistance", "movement",
+            "members", "order", "precedence", "equivalentAir", "commonReturns", "truncateDistance", "movement", "velocity",
             "states", "animations", "rejected", "rejectedAnimations", "negativeStates", "scope", "globalEffectsLinked", "battleAdmitted");
         Need(Text(root, "schema") == "source-action-bank-v1" && Text(root, "engine") == Engine &&
              Text(root, "scope") == "positive-root-only" && !root.GetProperty("globalEffectsLinked").GetBoolean() &&
@@ -172,6 +192,15 @@ public sealed partial class SourceActionBank
             float value = BitConverter.UInt32BitsToSingle(p.Value.GetUInt32());
             Need(value >= 0 && value <= (p.Name.EndsWith(".friction", StringComparison.Ordinal) ? 1 : 256),
                 "Invalid source movement.");
+            _movement.Add(p.Name, value);
+        }
+        var velocity = root.GetProperty("velocity");
+        Shape(velocity, "velocity.walk.fwd.x", "velocity.walk.back.x", "velocity.run.fwd.x",
+            "velocity.run.fwd.y", "velocity.run.back.x", "velocity.run.back.y");
+        foreach (var p in velocity.EnumerateObject())
+        {
+            float value = BitConverter.UInt32BitsToSingle(p.Value.GetUInt32());
+            Need(Math.Abs(value) <= 256, "Invalid velocity constant.");
             _movement.Add(p.Name, value);
         }
         var failures = new List<SourceActionIssue>();
@@ -202,7 +231,7 @@ public sealed partial class SourceActionBank
             int n = row.GetProperty("state").GetInt32(), line = row.GetProperty("line").GetInt32();
             string file = Text(row, "file");
             Need(n is >= 0 and <= 9_999_999 && line > 0 &&
-                 (order.Contains(file) || common && file == Common && n is 0 or 10 or 11 or 12 or 52),
+                 (order.Contains(file) || common && file == Common && n is 0 or 10 or 11 or 12 or 20 or 52 or 100 or 105 or 106),
                  "Invalid positive state definition.");
             var header = Values(row.GetProperty("header"));
             ValidateFields("statedef", header);
@@ -275,17 +304,29 @@ public sealed partial class SourceActionBank
             int i = 0;
             foreach (var cell in cells.EnumerateArray())
             {
-                Shape(cell, "group", "image", "x", "y", "time", "flip", "attack", "hurt");
+                Shape(cell, "group", "image", "x", "y", "time", "flip", "attack", "hurt", "appearance");
                 int duration = cell.GetProperty("time").GetInt32();
                 var flip = cell.GetProperty("flip").GetString();
                 Need((duration is > 0 and <= 3600 || i == count - 1 && duration == -1) &&
                      flip is "" or "H" or "V" or "HV" or "VH", "Unsupported AIR frame.");
                 _elements[i] = new(cell.GetProperty("group").GetInt32(), cell.GetProperty("image").GetInt32(),
                     cell.GetProperty("x").GetInt32(), cell.GetProperty("y").GetInt32(), duration, flip!,
-                    Boxes(cell.GetProperty("attack")), Boxes(cell.GetProperty("hurt")));
+                    Boxes(cell.GetProperty("attack")), Boxes(cell.GetProperty("hurt")), Appearance(cell.GetProperty("appearance")));
                 _starts[i++] = _total;
                 _total = duration == -1 ? -1 : checked(_total + duration);
             }
+        }
+
+        private static SourceActionAppearance Appearance(JsonElement a)
+        {
+            Need(a.GetArrayLength() == 6 && a[0].GetInt32() is >= 0 and <= 3, "Invalid AIR blend.");
+            float Scalar(int i)
+            {
+                float value = BitConverter.UInt32BitsToSingle(a[i].GetUInt32());
+                Need(Math.Abs(value) <= 3600, "Invalid AIR draw parameter.");
+                return value;
+            }
+            return new((SourceActionBlend)a[0].GetInt32(), a[1].GetByte(), a[2].GetByte(), Scalar(3), Scalar(4), Scalar(5));
         }
 
         public int Start(int element) => element > 0 && element <= _starts.Length ? _starts[element - 1] : 0;

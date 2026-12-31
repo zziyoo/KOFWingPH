@@ -12,11 +12,11 @@ static class Program
         string[]? Commands = null);
     private sealed record Case(string Name, int State, int Ticks, int Facing, float Gap, int Seed, int Previous,
         int Power, int MaxPower, int Life, float Front, float Back, int? Animation = null, bool? Control = null,
-        Dictionary<int, int>? Writes = null, Tick[]? Tape = null, int[]? Variables = null, float[]? Floats = null,
-        float Velocity = 0);
+        Dictionary<int, int>? VariableWrites = null, Tick[]? Tape = null, int[]? Variables = null, float[]? Floats = null,
+        float Velocity = 0, float InitialY = 0, float InitialVy = 0, SourceActionSizes? Sizes = null);
 
     private static SourceActionOrigin Origin(Case c) => new(0, c.Previous, c.Previous == 11 ? "C" : "S", "I",
-        c.Previous == 11 ? "C" : "S", true, c.Facing, 0, 0, c.Velocity, 0, c.Power, c.MaxPower,
+        c.Previous == 11 ? "C" : "S", true, c.Facing, 0, c.InitialY, c.Velocity, c.InitialVy, c.Power, c.MaxPower,
         Enumerable.Range(0, 60).ToDictionary(i => i, i => c.Variables?[i] ?? 0),
         Enumerable.Range(0, 40).ToDictionary(i => i, i => c.Floats?[i] ?? 0f),
         c.Previous, 0, SourceRandomState.Begin(c.Seed));
@@ -24,13 +24,16 @@ static class Program
     private static SourceActionFacts Facts(Case c, int t)
     {
         var tick = c.Tape?.SingleOrDefault(row => row.TickNo == t) ?? new(t);
+        SourceActionSubject peer = new(2, State: 0, Time: 0, Animation: 0, StateType: "S", MoveType: "I",
+            Control: true, Facing: -c.Facing, Life: c.Life);
         return new(tick.HitPause, new(tick.Hit, tick.Guarded, tick.Reversed),
             new(c.Gap * c.Facing, 0, -c.Facing, 0, "S", "I", c.Life, c.Front, c.Back),
-            tick.Commands ?? [], c.Life, c.Life, 2, 1, t, c.Front, Alive: true);
+            tick.Commands ?? [], c.Life, c.Life, 2, 1, t, c.Front, Alive: true,
+            Subjects: new([], [peer], [peer], [], [], []), Sizes: c.Sizes);
     }
 
     private static SourceActionSelection Selection(SourceActionBank b, Case c) =>
-        new(b.Archive, b.CommandSource, c.State, c.Animation, c.Control, c.Writes);
+        new(b.Archive, b.CommandSource, c.State, c.Animation, c.Control, c.VariableWrites);
 
     private static object Project(SourceActionStep step)
     {
@@ -45,9 +48,12 @@ static class Program
             state = a.State, prev = a.PreviousState, time = a.Time, air = p.Animation, clock = p.AirTime,
             animTime = p.AnimTime, elem = p.Element, elemTime = p.ElementTime, nextClock = a.AirTime,
             frame = new[] { f.Group, f.Image, f.X, f.Y, f.Time, f.Flip.Contains('H') ? -1 : 1, f.Flip.Contains('V') ? -1 : 1 },
+            appearance = new uint[] { (uint)f.Appearance.Blend, f.Appearance.SourceAlpha, f.Appearance.DestinationAlpha,
+                Bits(f.Appearance.ScaleX), Bits(f.Appearance.ScaleY), Bits(f.Appearance.Angle) },
             attack = f.Attack.Select(Box), hurt = f.Hurt.Select(Box),
             face = a.Facing, ctrl = a.Control, physics = a.Physics, st = x.StateType, mt = x.MoveType,
             power = a.Power, priority = a.SpritePriority, juggle = a.Juggle,
+            width = new[] { Bits(a.Width.PlayerFront), Bits(a.Width.PlayerBack), Bits(a.Width.EdgeFront), Bits(a.Width.EdgeBack) },
             pos = new[] { Bits(a.X), Bits(a.Y), Bits(a.VelocityX), Bits(a.VelocityY) },
             ivars = Enumerable.Range(0, 60).Select(i => x.Variables[$"var({i})"]),
             fvars = Enumerable.Range(0, 40).Select(i => Bits(a.Floats[i])),
@@ -123,11 +129,14 @@ static class Program
         Reject(n => n["states"]![0]!["controllers"]![0]!["kind"] = "helper");
         Reject(n => n["states"]![0]!["controllers"]![0]!["condition"]!["kind"] = "dropped");
         Reject(n => n["animations"]![0]!["elements"]![0]!["time"] = 0);
+        Reject(n => n["animations"]![0]!["elements"]![0]!["appearance"]![0] = 4);
+        Reject(n => n["animations"]![0]!["elements"]![0]!["appearance"]![1] = 256);
+        Reject(n => n["animations"]![0]!["elements"]![0]!["appearance"]![3] = uint.MaxValue);
         Reject(n => n["movement"]!["yaccel"] = uint.MaxValue);
         Reject(n => n["engineFiles"]!["src/char.go"] = new string('1', 64));
 
         var c = new Case("test", 73, 20, 1, 40, 9191, 0, 100, 3000, 1000, 17, 13,
-            Writes: new() { [3] = 12 });
+            VariableWrites: new() { [3] = 12 });
         var facts = Facts(c, 0);
         var origin = Origin(c);
         var select = Selection(b, c);
@@ -139,6 +148,7 @@ static class Program
         Throws<ArgumentException>(() => other.BeginSelected(select, origin, facts));
         Throws<ArgumentException>(() => other.Step(first.After, facts));
         Throws<ArgumentException>(() => b.Step(first.After with { AirTime = 100 }, facts));
+        Throws<ArgumentException>(() => b.ValidateCursor(first.After with { Width = new(float.NaN, 0, 0, 0) }));
         Throws<ArgumentException>(() => b.Step(first.After with { Time = 8 }, facts));
         Throws<ArgumentException>(() => b.Step(first.After with { Execution = first.After.Execution with { MoveId = "other" } }, facts));
         Throws<SourceActionRefusedException>(() => b.BeginSelected(select, origin with { Variables = new Dictionary<int, int>() }, facts));
@@ -148,6 +158,16 @@ static class Program
         Throws<SourceActionRefusedException>(() => Start(999999));
         Throws<SourceActionRefusedException>(() => Start(92));
         Throws<SourceActionRefusedException>(() => Start(93));
+        var linked = select with { State = 95 };
+        Throws<SourceActionRefusedException>(() => b.BeginSelected(linked, origin, facts with { Subjects = null }));
+        SourceActionSubject helper = new(41, State: 55, Variables: new Dictionary<int, int> { [3] = 27 });
+        var read = b.BeginSelected(linked, origin, facts with
+            { Subjects = new(Helpers: [helper, helper with { State = 56 }]) });
+        Check(read.After.Execution.Variables["var(7)"] == 27, "Helper creation order lost.");
+        var writes = b.Step(read.After, facts with { PriorWrites = new(new Dictionary<int, int> { [7] = 43 },
+            new Dictionary<int, float> { [9] = .875f }) });
+        Check(writes.After.Execution.Variables["var(7)"] == 43 && writes.After.Floats[9] == .875f,
+            "External register updates on nonselection ticks were dropped.");
         Throws<SourceActionRefusedException>(() => b.BeginSelected(select with { State = 90 }, origin with { Random = null }, facts));
         var chosen = b.Step(first.After, facts, select with { State = 86 });
         Check(chosen.After is { State: 86, PreviousState: 73, Time: 1 } && chosen.After.Execution.StartedFrame == 1,
@@ -168,6 +188,30 @@ static class Program
         var again = b.Step(paused.After, facts with { HitPause = 1, Contact = new(1, 0, 0) });
         Check(again.After.Time == hit.After.Time && again.After.AirTime == hit.After.AirTime &&
             again.After.Execution.Variables["var(2)"] == 5, "HitPause or once-only controller.");
+        var sized = facts with { Sizes = new(new(17, 13), new(17, 13), new(16, 12)) };
+        var sequence = b.BeginSelected(select with { State = 96, VariableWrites = new Dictionary<int, int> { [6] = 1, [21] = 3 } },
+            origin, sized with { PriorWrites = new(Floats: new Dictionary<int, float> { [7] = .75f }) });
+        Check(sequence.Effects.Single().Kind == "nothitby", "Missing NotHitBy request.");
+        var sound = b.Step(sequence.After, sized);
+        Check(sound.Effects.Single().Values["value.number"].AsInt == 1, "PlaySnd value was not captured.");
+        Throws<SourceActionRefusedException>(() => b.Step(sound.After, facts));
+        var attack = b.Step(sound.After, sized);
+        var payload = attack.After.ActiveHit!.Values;
+        Check(attack.After.Execution.EvaluatedHitDef is { Damage: 23, GuardPauseAttacker: 3, GuardPauseDefender: 4 }
+            && attack.After.Width == new SourceActionWidth(6.25f, -4, 1, 2) && attack.After.Floats[9] == -2.25f
+            && payload["ground.velocity"].AsFloat == -2.5f && payload["sparkno.bank"].Text == "S"
+            && payload["guardsound.bank"].Text == "F", "Dynamic HitDef, distance or Width mismatch.");
+        var freeze = b.Step(attack.After, sized with { HitPause = 1 });
+        Check(freeze.After.Width == attack.After.Width, "HitPause reset Width.");
+        var resume = b.Step(freeze.After, sized);
+        Check(resume.After.Width == default && resume.Effects.Single().Kind == "attackdist", "Width did not reset.");
+        var idle = Start(0).After;
+        for (int i = 0; i < 3700; i++) idle = b.Step(idle, facts).After;
+        Check(idle.Time == 3701 && idle.Execution.MotionFiredTicks.Max() == 3700, "Long-running root was truncated.");
+        Throws<ArgumentException>(() => idle.Execution.Validate()); // Legacy bounded move policy remains intact.
+        var consumed = Start(90).After;
+        Throws<ArgumentException>(() => b.Step(consumed, facts with { SharedRandom = origin.Random }));
+        Throws<ArgumentException>(() => b.Step(consumed, facts with { SharedRandom = SourceRandomState.Begin(13) }));
         Console.WriteLine("Binding, mutation, replay, refusal, competing transitions and pause checks passed.");
     }
 

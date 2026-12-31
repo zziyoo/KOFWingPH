@@ -10,7 +10,7 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
-from fixtures import ROOT, owned
+from fixtures import ROOT, owned, repository_samples
 
 sys.path.insert(0, str(ROOT/'tools/MugenImporter'))
 from mugen_importer.action_bank import compile_bank, encode, summary
@@ -84,18 +84,18 @@ def observe(engine, path, request, prefix):
         return profile, [json.loads(row) for row in reader]
 
 
-def sample_cases(combined):
+def sample_cases(index):
     for face in (1, -1):
-        if combined:
+        if index == 0:
             yield dict(name='jab', state=73, facing=face,
                        tape=[dict(tickNo=t, hitPause=5-t, hit=1) for t in (3, 4)])
             yield dict(name='double', state=88, facing=face)
             yield dict(name='hold', state=77, facing=face,
                        tape=[dict(tickNo=t, commands=['holdfwd']) for t in range(10, 15)])
             yield dict(name='release', state=164, facing=face)
-        else:
-            yield dict(name='near', state=73, facing=face, gap=40.25, writes={'3': 12})
-            yield dict(name='far', state=73, facing=face, gap=120.75, writes={'3': -8})
+        elif index in (1, 2):
+            yield dict(name='near', state=73, facing=face, gap=40.25, variableWrites={'3': 12})
+            yield dict(name='far', state=73, facing=face, gap=120.75, variableWrites={'3': -8})
             yield dict(name='paused', state=73, facing=face, gap=62,
                        tape=[dict(tickNo=t, hitPause=6-t, hit=1) for t in (3, 4, 5)])
             yield dict(name='crouch', state=86, facing=face, previous=11)
@@ -104,9 +104,35 @@ def sample_cases(combined):
             yield dict(name='false-barrier', state=91, facing=face)
             yield dict(name='inherit', state=94, facing=face, velocity=3.5, animation=401, control=False)
             yield dict(name='behind', state=73, facing=face, gap=-75.75)
+            yield dict(name='subjects', state=95, facing=face)
+            for selector in (0, 1):
+                yield dict(name='dynamic', state=96, facing=face, gap=54.5,
+                           variables=[0]*6+[selector]+[0]*14+[3]+[0]*38, floats=[0]*7+[.75]+[0]*32,
+                           tape=[dict(tickNo=t, hitPause=5-t, hit=1) for t in (3, 4)])
+        elif index == 3:
+            yield dict(name='slide', state=73, facing=face)
+            for state in (813, 827):
+                yield dict(name='aerial', state=state, facing=face, initialY=-16,
+                           velocity=3, initialVy=-1.5, ticks=28)
+        elif index == 4:
+            for state in (108, 219, 317, 401, 702, 770):
+                yield dict(name='routes', state=state, facing=face)
+            yield dict(name='follow-up', state=317, facing=face, tape=[dict(tickNo=5, guarded=1)])
+        else:
+            yield dict(name='special', state=200, facing=face)
+        if index > 2:
+            continue
         yield dict(name='stand', state=0, facing=face, velocity=6)
         yield dict(name='crouch-in', state=10, facing=face, velocity=5)
         yield dict(name='crouch-out', state=12, facing=face, previous=11)
+        yield dict(name='walk', state=20, facing=face, tape=[
+            dict(tickNo=t, commands=['holdfwd'] if t < 5 else ['holdfwd', 'holdback'] if t < 9 else ['holdback'])
+            for t in range(13)])
+        yield dict(name='walk-turn', state=20, facing=face, gap=-80,
+                   tape=[dict(tickNo=t, commands=['holdfwd']) for t in range(8)])
+        yield dict(name='run', state=100, facing=face,
+                   tape=[dict(tickNo=t, commands=['holdfwd']) for t in range(7)])
+        yield dict(name='hop', state=105, facing=face)
 
 
 def trial(template, profile):
@@ -181,8 +207,9 @@ def main():
     exe = build(engine, out/'native')
     subprocess.run(['dotnet', 'build', HERE/'ActionCheck', '-c', 'Release'], check=True)
     core = HERE/'ActionCheck/bin/Release/net8.0/ActionCheck.dll'
-    banks = [compare(exe, out, archive, sample_cases(i == 0), i, engine, core, strict=True)
-             for i, archive in enumerate(owned(out))]
+    samples = [*owned(out), *repository_samples(out)]
+    banks = [compare(exe, out, archive, sample_cases(i), i, engine, core, strict=True)
+             for i, archive in enumerate(samples)]
     subprocess.run(['dotnet', core, '--verify', banks[1], banks[0]], check=True)
     if args.archives:
         by_hash = {sha256(a.read_bytes()).hexdigest(): a for a in args.archives.glob('*.zip')}

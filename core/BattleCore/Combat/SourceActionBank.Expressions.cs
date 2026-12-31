@@ -20,10 +20,12 @@ public sealed partial class SourceActionBank
         "prevstateno" or "statetype" or "movetype" or "ctrl" or "facing" or "movecontact" or "movehit" or
         "moveguarded" or "movereversed" or "hitpausetime" or "random" or "power" or "powermax" or "alive" or
         "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
-        "palno" or "gametime" or "ishelper" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
+        "palno" or "gametime" or "ishelper" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
-        "movement.crouch.friction.threshold" || Register(key, out _, out _);
+        "movement.crouch.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
+        "velocity.run.fwd.x" or "velocity.run.fwd.y" or "velocity.run.back.x" or "velocity.run.back.y" ||
+        Register(key, out _, out _);
 
     private static SourceActionValue Numeric(string text)
     {
@@ -56,7 +58,10 @@ public sealed partial class SourceActionBank
             "group" => n == 2 && op is "&&" or "||",
             "assign" => n == 2 && op == ":=" && Text(a[0], "kind") == "symbol" && Register(Text(a[0], "value"), out _, out _),
             "interval" => n == 3 && op is "=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()",
-            "call" => n == 1 && op is "animelemtime" or "animelemno" or "abs" or "ceil" or "floor" ||
+            "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" &&
+                Text(a[1], "kind") == "symbol" && PeerField(Text(a[1], "value")),
+            "call" => n == 1 && op is "animelemtime" or "animelemno" or "abs" or "ceil" or "floor"
+                    or "numhelper" or "numexplod" or "numtarget" or "numprojid" ||
                 n == 3 && op is "ifelse" or "cond",
             _ => false
         }, "Unknown or malformed source operand " + kind);
@@ -65,6 +70,9 @@ public sealed partial class SourceActionBank
             Need(Text(a[0], "kind") == "number" && Text(a[0], "value") == "0", "Relative AnimElemNo.");
         foreach (var arg in a.EnumerateArray()) ValidateExpression(arg, depth + 1);
     }
+
+    private static bool PeerField(string key) => key is "time" or "ctrl" or "facing" or "life" or
+        "stateno" or "statetype" or "movetype" or "anim" || Register(key, out _, out _);
 
     private static readonly HashSet<string> HitFields = new(("""
         attr guardflag hitflag ground.type air.type animtype air.animtype fall.animtype id chainid kill guard.kill
@@ -107,11 +115,12 @@ public sealed partial class SourceActionBank
                 Only("value.bank", "value.group", "value.number", "channel", "lowpriority", "pan",
                     "abspan", "volume", "volumescale", "freqmul", "loop", "priority"),
             "hitdef" => Has("attr") && Text(values["attr"], "kind") == "string" && values.Keys.All(HitFields.Contains),
-            "width" => (Has("player") || Has("edge") || Has("value")) &&
+            "width" => (Has("player") || Has("edge")) != Has("value") &&
                 Only("player", "player.2", "edge", "edge.2", "value", "value.2"),
+            "makedust" => Only("pos", "pos.2", "pos2", "pos2.2", "spacing"),
             "hitby" or "nothitby" => Has("value") != Has("value2") && Only("value", "value2", "time"),
             "assertspecial" => Has("flag") && Only("flag", "flag2", "flag3") && values.Values.All(a =>
-                Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE"),
+                Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK"),
             "turn" or "null" or "movehitreset" or "gravity" => values.Count == 0,
             _ => false
         };
@@ -123,6 +132,50 @@ public sealed partial class SourceActionBank
     {
         private SourceActionOpponent Opponent => _facts.Opponent ?? throw Missing("opponent");
         private static InvalidOperationException Missing(string key) => new("Missing live source read " + key);
+        private IReadOnlyList<SourceActionSubject> Helpers => _facts.Subjects?.Helpers ?? throw Missing("helpers");
+        private IReadOnlyList<int> Projectiles => _facts.Subjects?.ProjectileIds ?? throw Missing("projectiles");
+
+        private SourceActionValue Peer(string subject, int selector, string member)
+        {
+            SourceActionSubject? actor = subject switch
+            {
+                "helper" => Helpers.FirstOrDefault(h => selector <= 0 || h.Id == selector),
+                "enemy" => _facts.Subjects?.Enemies?.ElementAtOrDefault(selector),
+                "enemynear" => _facts.Subjects?.NearestEnemies?.ElementAtOrDefault(selector),
+                _ => null
+            };
+            InvalidOperationException Unknown() => Missing($"{subject}({selector}),{member}");
+            if (actor == null) throw Unknown();
+            if (Register(member, out bool real, out int i))
+            {
+                if (real)
+                    return actor.Floats != null && actor.Floats.TryGetValue(i, out float f)
+                        ? SourceActionValue.Number(f) : throw Unknown();
+                return actor.Variables != null && actor.Variables.TryGetValue(i, out int v)
+                    ? new(v) : throw Unknown();
+            }
+            return member switch
+            {
+                "ctrl" => SourceActionValue.Flag(actor.Control ?? throw Unknown()),
+                "facing" when actor.Facing is -1 or 1 => new(actor.Facing.Value),
+                "time" when actor.Time >= 0 => new(actor.Time.Value),
+                "life" => new(actor.Life ?? throw Unknown()),
+                "stateno" => new(actor.State ?? throw Unknown()),
+                "anim" => new(actor.Animation ?? throw Unknown()),
+                "statetype" when actor.StateType is "S" or "C" or "A" or "L" => SourceActionValue.Literal(actor.StateType),
+                "movetype" when actor.MoveType is "I" or "A" or "H" => SourceActionValue.Literal(actor.MoveType),
+                _ => throw Unknown()
+            };
+        }
+
+        private SourceActionValue Count(string kind, int id)
+        {
+            if (kind == "numhelper") return new(Helpers.Count(h => id <= 0 || h.Id == id));
+            if (kind == "numprojid") return new(Projectiles.Count(p => p == Math.Max(0, id)));
+            var ids = (kind == "numtarget" ? _facts.Subjects?.TargetHitIds : _facts.Subjects?.ExplodIds)
+                ?? throw Missing(kind);
+            return new(ids.Count(i => id < 0 || i == id));
+        }
         private float Distance(bool horizontal, bool body = false)
         {
             var other = Opponent;
@@ -132,7 +185,17 @@ public sealed partial class SourceActionBank
                 if (Math.Abs(d) < .0001f) d = 0;
                 if (body)
                 {
-                    float ownWidth = (_facts.Front ?? throw Missing("width")) + _width;
+                    float ownWidth;
+                    if (_facts.Sizes is { } sizes)
+                    {
+                        var size = _stateType switch { "C" => sizes.Crouching, "A" => sizes.Airborne, _ => sizes.Standing };
+                        ownWidth = Math.Max(size.Front + _width.PlayerFront, -size.Back - _width.PlayerBack);
+                    }
+                    else
+                    {
+                        if (_width.PlayerFront != 0 || _width.PlayerBack != 0) throw Missing("root size boxes");
+                        ownWidth = _facts.Front ?? throw Missing("width");
+                    }
                     float otherWidth = (d * _facing >= 0) == (other.Facing != _facing)
                         ? other.Front ?? throw Missing("opponent front") : -(other.Back ?? throw Missing("opponent back"));
                     d = d - ownWidth * _facing + otherWidth * other.Facing;
@@ -151,6 +214,7 @@ public sealed partial class SourceActionBank
                 return _variables.TryGetValue(op, out int i) ? new(i) : throw Missing(op);
             }
             if (op.StartsWith("movement.", StringComparison.Ordinal)) return SourceActionValue.Number(_bank._movement[op[9..]]);
+            if (op.StartsWith("velocity.", StringComparison.Ordinal)) return SourceActionValue.Number(_bank._movement[op]);
             return op switch
             {
                 "time" => new(_time), "animtime" => new(Air.Pose(_airTime).AnimTime),
@@ -161,6 +225,7 @@ public sealed partial class SourceActionBank
                 "movehit" => new(_contact.Hit), "moveguarded" => new(_contact.Guarded),
                 "movereversed" => new(_contact.Reversed), "hitpausetime" => new(_facts.HitPause),
                 "random" => new((_random ?? throw Missing("shared RNG")).Next()),
+                "numproj" => new(Projectiles.Count),
                 "power" => new(_power), "powermax" => new(_powerMax),
                 "life" => new(_facts.Life ?? throw Missing(op)), "lifemax" => new(_facts.LifeMax ?? throw Missing(op)),
                 "alive" => SourceActionValue.Flag(_facts.Alive ?? throw Missing(op)),
@@ -247,6 +312,7 @@ public sealed partial class SourceActionBank
                 case "group":
                     return SourceActionValue.Flag(op == "&&" ? x.Truth && Eval(args[1]).Truth : x.Truth || Eval(args[1]).Truth);
                 case "binary": return Binary(op, x, Eval(args[1]));
+                case "subject": return Peer(op, x.AsInt, Text(args[1], "value"));
                 case "interval":
                     var low = Eval(args[1]);
                     var high = Eval(args[2]);
@@ -263,6 +329,8 @@ public sealed partial class SourceActionBank
                             return x.Truth ? yes : no;
                         case "animelemtime": return new(Air.ElementTime(_airTime, x.AsInt));
                         case "animelemno": return new(Air.Pose(_airTime).Element);
+                        case "numhelper": case "numexplod": case "numtarget": case "numprojid":
+                            return Count(op, x.AsInt);
                         case "floor": return x.Real.HasValue ? new(checked((int)MathF.Floor(x.AsFloat))) : x;
                         case "ceil": return x.Real.HasValue ? new(checked((int)MathF.Ceiling(x.AsFloat))) : x;
                         case "abs": return x.Real.HasValue ? SourceActionValue.Number(Math.Abs(x.AsFloat)) : new(Math.Abs(x.AsInt));

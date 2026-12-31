@@ -9,6 +9,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import struct
 import zipfile
 
 from .admitted_route import ENGINE, ROOT
@@ -24,6 +25,7 @@ from .source_text import source_lines
 from .state200 import collision_boxes, read_sections
 
 ENGINE_FILES = {**PIN, **PINS,
+    'src/common.go': '1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b',
     'src/compiler_functions.go': '9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96'}
 SCHEMA = 'source-action-bank-v1'
 MOTION = {'posadd', 'posset', 'velset', 'veladd', 'velmul'}
@@ -31,13 +33,17 @@ AXES = {'type': 'SCAU', 'movetype': 'IAU', 'physics': 'SCANU'}
 DEFAULTS = {'type': 'S', 'movetype': 'I', 'physics': 'N'}
 MOVEMENT = {'stand.friction': '.85', 'crouch.friction': '.82', 'yaccel': '.44',
             'stand.friction.threshold': '2', 'crouch.friction.threshold': '0'}
+VELOCITY = {'walk.fwd': 'x', 'walk.back': 'x', 'run.fwd': 'xy', 'run.back': 'xy'}
+VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}
 SYMBOLS = set('''time animtime anim stateno prevstateno statetype movetype ctrl facing
     movecontact movehit moveguarded movereversed hitpausetime random power powermax
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life palno
     gametime ishelper'''.split()) | {
     'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
 CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3,
-         'animelemtime': 1, 'animelemno': 1, 'var': 1, 'fvar': 1}
+         'animelemtime': 1, 'animelemno': 1, 'var': 1, 'fvar': 1,
+         'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1}
+READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'stateno', 'statetype', 'movetype', 'anim'}
 HEADER_ORDER = ('sprpriority', 'facep2', 'juggle', 'velset', 'anim', 'ctrl', 'poweradd')
 # Keep the native parameter order (including potential RNG draws), independent
 # of the order of the key/value lines in the CNS. No receiver is executed here.
@@ -89,13 +95,17 @@ def lower(node, depth=0):
         else:
             literal(op, -2147483648, 2147483647)
     elif kind == 'symbol':
+        if op in ('numhelper', 'numtarget', 'numexplod'):
+            return Expr('call', op, (Expr('number', '-1'),))
+        if op == 'numproj':
+            return node
         need(op in SYMBOLS, 'unresolved positive read ' + op)
     elif kind == 'string':
         need(op in ('S', 'C', 'A', 'I', 'H', 'L', 'N'), 'unknown string operand')
     elif kind == 'call':
         if op == 'const' and len(args) == 1 and args[0].kind == 'symbol':
             key = args[0].value
-            need(key.startswith('movement.') and key[9:] in MOVEMENT, 'unresolved constant ' + key)
+            need(key in VELOCITY_FIELDS or key.startswith('movement.') and key[9:] in MOVEMENT, 'unresolved constant ' + key)
             return Expr('symbol', key)
         need(op in CALLS and len(args) == CALLS[op], 'unresolved function ' + op)
         if op in ('var', 'fvar'):
@@ -103,6 +113,14 @@ def lower(node, depth=0):
             return Expr('symbol', variable(op, args[0].value))
         if op == 'animelemno':
             need(args[0] == Expr('number', '0'), 'relative AnimElemNo')
+    elif kind == 'redirect' and len(args) == 2:
+        target, member = args
+        need(target.kind in ('call', 'symbol') and target.value in ('enemynear', 'enemy', 'helper')
+             and len(target.args) <= 1, 'unresolved positive redirect')
+        need(member.kind == 'symbol' and member.value in READABLE_PEER
+             or member.kind == 'call' and member.value in ('var', 'fvar'), 'unresolved redirected read')
+        index = target.args[0] if target.args else Expr('number', '0')
+        return Expr('subject', target.value, (lower(index, depth+1), lower(member, depth+1)))
     elif kind == 'legacy-animelem':
         return lower(Expr('binary', op, (Expr('call', 'animelemtime', args[:1]), args[1])), depth + 1)
     elif kind == 'binary' and args[0] == Expr('symbol', 'command'):
@@ -249,10 +267,16 @@ def operands(kind, fields):
         sound(out, 'value', fields.pop('value'))
         take(SOUND_ORDER[1:])
     elif kind == 'width':
+        need('value' not in fields or not {'edge', 'player'}.intersection(fields), 'ambiguous Width operand')
         for key in ('edge', 'player', 'value'):
             if key in fields:
                 vector(out, key, fields.pop(key))
         need(out, 'missing Width operand')
+    elif kind == 'makedust':
+        take(('spacing',))
+        for key in ('pos', 'pos2'):
+            if key in fields:
+                vector(out, key, fields.pop(key))
     elif kind in ('hitby', 'nothitby'):
         values = [k for k in ('value', 'value2') if k in fields]
         need(len(values) == 1, 'unresolved HitBy slot')
@@ -262,7 +286,7 @@ def operands(kind, fields):
     elif kind == 'assertspecial':
         for key in ('flag', 'flag2', 'flag3'):
             if key in fields:
-                out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE')
+                out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK')
         need('flag' in out, 'missing assertion')
     else:
         need(kind in ('null', 'turn', 'movehitreset', 'gravity'), 'unimplemented controller ' + kind)
@@ -294,13 +318,14 @@ def compile_site(site):
 
 
 def _common_rows(text):
-    """Lower the pinned flat ZSS returns. All other common states stay external."""
+    """Lower pinned ground ZSS. Only branch conditions invariant under each
+    earlier arm are included (clock, command or velocity across ChangeAnim)."""
     lines = source_lines(text)
     starts = [(i, m) for i, line in enumerate(lines)
               if (m := re.fullmatch(r'\[StateDef (\d+);(.*)\]', line.strip(), re.I))]
     for (i, match), (end, _) in zip(starts, starts[1:]):
         number = int(match[1])
-        if number not in (0, 10, 11, 12, 52):
+        if number not in (0, 10, 11, 12, 20, 52, 100, 105, 106):
             continue
 
         def parse_fields(raw):
@@ -308,27 +333,30 @@ def _common_rows(text):
                     for k, v in (part.split(':', 1),)]
 
         row = dict(file=FILE, line=i+1, number=number, entries=parse_fields(match[2]), controllers=[])
-        condition = None
+        branches = []
         for line, raw in enumerate(lines[i+1:end], i+2):
             code = raw.partition('#')[0].strip()
             if not code:
                 continue
             if code == '}':
-                condition = None
+                need(branches, 'unbalanced common state')
+                branches.pop()
             elif m := re.fullmatch(r'if (.+) \{', code):
-                need(condition is None, 'nested common ZSS')
-                condition = m[1]
+                branches.append([m[1]])
             elif m := re.fullmatch(r'} else if (.+) \{', code):
-                # Only the pinned mutually exclusive, side-effect-free time tests in 52.
-                need(number == 52 and condition == 'time = 0' and m[1] == 'time = 3', 'unknown ZSS else')
-                condition = m[1]
+                need(branches and number in (20, 52, 105, 106), 'unknown ZSS else')
+                branches[-1].append(m[1])
             else:
                 m = re.fullmatch(r'(\w+)\{(.+)\}', code)
-                need(m and condition, 'unsupported common return')
+                need(m and (branches or number == 100), 'unsupported common state')
                 kind = m[1].lower()
+                guards = []
+                for group in branches:
+                    guards.extend(('trigger1', '!(' + prior + ')') for prior in group[:-1])
+                    guards.append(('trigger1', group[-1]))
                 row['controllers'].append(dict(type=kind, line=line,
-                    entries=[('type', kind), ('trigger1', condition), *parse_fields(m[2])]))
-        need(condition is None and row['controllers'], 'incomplete common return')
+                    entries=[('type', kind), *(guards or [('trigger1', '1')]), *parse_fields(m[2])]))
+        need(not branches and row['controllers'], 'incomplete common state')
         yield row
 
 
@@ -346,6 +374,21 @@ def _movement(source, owner):
     return result
 
 
+def _velocity(source, owner):
+    tables = [s for s in read_sections(source[owner])
+              if s.title == 'velocity' or s.title.endswith('.velocity')]
+    need(not tables or len(tables) == 1 and tables[0].title == 'velocity', 'ambiguous [Velocity]')
+    result = {}
+    for name, axes in VELOCITY.items():
+        values = tables[0].values(name) if tables else []
+        need(len(values) <= 1, 'duplicate velocity constant ' + name)
+        parts = split_values(values[0]) if values else []
+        for i, axis in enumerate(axes):
+            raw = parts[i] if i < len(parts) and parts[i] else '0'
+            result['velocity.' + name + '.' + axis] = bits(raw, {}, name)
+    return result
+
+
 def _legacy_distance(version):
     # ParseMugenVersion only retains 1.0 and 1.1. A bare major has minor zero.
     parts = [v.strip() for v in version.split('.')[:2]]
@@ -354,9 +397,63 @@ def _legacy_distance(version):
     return [int(v) for v in parts] not in ([1], [1, 0], [1, 1])
 
 
+def _compiler_source(name, text):
+    """Keep the physical line numbers. A non-State section ends the CNS body.
+
+    The shared inventory intentionally retains loose sections for diagnostics.
+    Never let a later orphan, malformed heading or StateDef +1 become another
+    positive controller of an earlier state in that permissive representation.
+    """
+    lines = source_lines(text)
+    active = False
+    for i, raw in enumerate(lines):
+        line = raw.partition(';')[0].strip().lower()
+        if not line.startswith('['):
+            continue
+        location = f'{name}:{i+1}: '
+        if line.startswith('[statedef '):
+            m = re.fullmatch(r'\[statedef\s+([+-]?[0-9]{1,10})\s*(?:,[^\]]*)?\]', line)
+            need(m is not None, location + 'unresolved StateDef header')
+            number = -10 if m[1] == '+1' else literal(m[1], -2147483648, 2147483647)
+            lines[i] = f'[Statedef {number}]'
+            active = True
+        elif line.startswith('[state '):
+            need(line.endswith(']') and active, location + 'unbound state controller')
+        else:
+            need(not re.match(r'^\[\s*state(?:def)?\b', line), location + 'ambiguous state heading')
+            if line.endswith(']'):
+                active = False
+    return '\n'.join(lines)
+
+
+def _appearance(line):
+    """Native ReadAnimFrame flags and authored binary32 draw parameters."""
+    parts = [p.strip().upper() for p in line.split(',')]
+    need(5 <= len(parts) <= 10 and all(re.fullmatch(r'-?[0-9]{1,10}', p)
+         and -2147483647 <= int(p) <= 2147483647 for p in parts[:5]), 'unsupported AIR element')
+    parts += [''] * (10 - len(parts))
+    need(parts[5] in ('', 'H', 'V', 'HV', 'VH'), 'unknown flip')
+    blends = {'': (0, 255, 0), 'A': (1, 255, 255), 'A1': (1, 255, 128), 'S': (2, 255, 255), 'SA': (3, 255, 255)}
+    if parts[6] in blends:
+        mode, src, dst = blends[parts[6]]
+    else:
+        m = re.fullmatch(r'(AS|SS|SAS)([0-9]{1,4})(?:D([0-9]{1,4}))?', parts[6])
+        need(m, 'unknown AIR blend')
+        mode = {'AS': 1, 'SS': 2, 'SAS': 3}[m[1]]
+        src, dst = min(255, int(m[2])), min(255, int(m[3])) if m[3] else (0 if mode == 1 else 255)
+    params = [mode, src, dst]
+    for raw, default in zip(parts[7:], ('1', '1', '0'), strict=True):
+        value = raw or default
+        need(re.fullmatch(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)', value) and abs(float(value)) <= 3600,
+             'unsupported AIR transformation')
+        params.append(struct.unpack('<I', struct.pack('<f', float(value)))[0])
+    return params
+
+
 def _air(ir, raw):
     """Reject incomplete selected blocks locally, including syntax omitted by parse_air."""
     by_id = defaultdict(list)
+    styles = defaultdict(list)
     bad = set()
     action = None
     for raw_line in source_lines(raw):
@@ -373,9 +470,11 @@ def _air(ir, raw):
                 if loops > 1:
                     bad.add(action)
             elif not (re.fullmatch(r'clsn[12](?:default)?\s*:\s*\d+', line, re.I)
-                      or re.fullmatch(r'clsn[12]\[\s*\d+\s*\]\s*=\s*-?\d+(?:\s*,\s*-?\d+){3}', line, re.I)
-                      or re.fullmatch(r'-?\d+(?:\s*,\s*-?\d+){4}(?:\s*,\s*(?:H|V|HV|VH)?)?', line, re.I)):
-                bad.add(action)
+                      or re.fullmatch(r'clsn[12]\[\s*\d+\s*\]\s*=\s*-?\d+(?:\s*,\s*-?\d+){3}', line, re.I)):
+                try:
+                    styles[action].append(_appearance(line))
+                except ValueError:
+                    bad.add(action)
     for action in ir['actions']:
         if action['action'] >= 0:
             by_id[action['action']].append(action)
@@ -393,15 +492,16 @@ def _air(ir, raw):
             attack, hurt = (collision_boxes(action, i, normalize_edges=True, allow_degenerate=True)
                             for i in (1, 2))
             need(all(len(row) <= 128 for row in attack + hurt), 'collision budget')
-            def element(frame, hit, body):
+            def element(frame, hit, body, style):
                 # Native AIR stores offsets after applying horizontal / vertical flags.
-                cell = dict(frame, attack=hit, hurt=body)
+                cell = dict(frame, attack=hit, hurt=body, appearance=style)
                 for flag, key in (('H', 'x'), ('V', 'y')):
                     if flag in frame['flip']:
                         cell[key] *= -1
                 return cell
             animations.append(dict(id=number, loop=loop,
-                elements=[element(f, a, h) for f, a, h in zip(frames, attack, hurt, strict=True)]))
+                elements=[element(f, a, h, style) for f, a, h, style in
+                          zip(frames, attack, hurt, styles[number], strict=True)]))
         except ValueError as exc:
             rejected.append(dict(animation=number, reason=str(exc)))
     return animations, rejected
@@ -418,6 +518,7 @@ def _sources(archive, engine, definition):
     need(not info.get('coordinateScopeError') and 'commandMember' in info and 'characterCnsMember' in info,
          'unproved DEF owner')
     need(info.get('ikemenversion') in (None, '0.0') and
+         info.get('mugenversion') != 'ambiguous' and
          info.get('localcoord', '320').replace(' ', '') in ('320', '320,240'), 'unproved dialect or localcoord')
     # A missing declared sprite file isn't an alternate authority for state code.
     missing = [g for g in gaps if g['field'] != 'sprite']
@@ -441,7 +542,7 @@ def _sources(archive, engine, definition):
     air, air_receipt = select_equivalent_air_blocks(raw_air)
     # cns declares movement constants. It can contain executable states only
     # when explicitly included by the ordered CNS compiler as well.
-    ir = build_ir({name: source[name] for name in order}, air)
+    ir = build_ir({name: _compiler_source(name, source[name]) for name in order}, air)
     ir['sourceInfo'] = {**info, 'stateCompilerOrder': order, 'stateCompilerMembers': order}
     ir, precedence = select_archive_positive_states(ir)
     return source, ir, air, common, meta, precedence, air_receipt
@@ -499,10 +600,11 @@ def compile_bank(archive, engine, definition=None):
                                header=entry, controllers=controllers))
     return dict(schema=SCHEMA, engine=ENGINE, engineFiles=ENGINE_FILES, archive=meta['zipSha256'],
                 definition=meta['definition'], definitionSource=meta['definitionSha256'],
-                commandSource=ir['sourceFiles'][info['commandMember']], members=meta['memberSha256'],
+                commandSource=sha256(source[info['commandMember']].encode()).hexdigest(), members=meta['memberSha256'],
                 order=info['stateCompilerOrder'], precedence=precedence, equivalentAir=equivalent_air,
                 commonReturns=common, truncateDistance=_legacy_distance(info.get('mugenversion', '')),
-                movement=_movement(source, info['characterCnsMember']), states=states, animations=air,
+                movement=_movement(source, info['characterCnsMember']), velocity=_velocity(source, info['characterCnsMember']),
+                states=states, animations=air,
                 rejected=rejected, rejectedAnimations=air_rejections, negativeStates=globals_,
                 scope='positive-root-only', globalEffectsLinked=False, battleAdmitted=False)
 

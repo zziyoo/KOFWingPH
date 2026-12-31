@@ -15,14 +15,14 @@ type actionTick struct {
 }
 
 type actionCase struct {
-	State, Previous, Ticks, Seed, Power, MaxPower, Life int32
-	Facing, Gap, Front, Back, Velocity                  float32
-	Animation                                           *int32
-	Control                                             *bool
-	Writes                                              map[int32]int32
-	Tape                                                []actionTick
-	Variables                                           [60]int32
-	Floats                                              [40]float32
+	State, Previous, Ticks, Seed, Power, MaxPower, Life     int32
+	Facing, Gap, Front, Back, Velocity, InitialY, InitialVy float32
+	Animation                                               *int32
+	Control                                                 *bool
+	VariableWrites                                          map[int32]int32
+	Tape                                                    []actionTick
+	Variables                                               [60]int32
+	Floats                                                  [40]float32
 }
 
 func actionRoot(t *testing.T, def string) (*Char, *Char) {
@@ -108,9 +108,6 @@ func actionRoot(t *testing.T, def string) (*Char, *Char) {
 func actionSample(c *Char, q actionCase, tick int32) {
 	// Supply external facts only, never the expected state, variables, AIR or motion.
 	sys.matchTime = tick
-	c.widthPlayer = [2]float32{}
-	c.unsetCSF(CSF_posfreeze)
-	c.unsetASF(ASF_nofacep2 | ASF_noautoturn)
 	var sample actionTick
 	for _, s := range q.Tape {
 		if s.TickNo == tick {
@@ -118,6 +115,13 @@ func actionSample(c *Char, q actionCase, tick int32) {
 		}
 	}
 	c.hitPauseTime = sample.HitPause
+	if !c.hitPause() {
+		c.widthPlayer, c.widthEdge = [2]float32{}, [2]float32{}
+		c.unsetCSF(CSF_posfreeze)
+	}
+	if !c.hitPause() || c.stWgi().mugenver[0] == 1 {
+		c.unsetASF(ASF_nofacep2 | ASF_noautoturn)
+	}
 	c.mctype, c.mctime = MC_Hit, sample.Hit
 	if sample.Guarded > 0 {
 		c.mctype, c.mctime = MC_Guarded, sample.Guarded
@@ -144,10 +148,14 @@ func actionObserve(c *Char) map[string]any {
 		"state": c.ss.no, "prev": c.ss.prevno, "time": c.ss.time,
 		"air": c.animNo, "clock": anim.curtime, "animTime": anim.AnimTime(),
 		"elem": anim.curelem + 1, "elemTime": anim.curelemtime,
-		"frame":  []int32{frame.Group, frame.Number, frame.Xoffset, frame.Yoffset, frame.Time, int32(frame.Hscale), int32(frame.Vscale)},
+		"frame": []int32{frame.Group, frame.Number, frame.Xoffset, frame.Yoffset, frame.Time, int32(frame.Hscale), int32(frame.Vscale)},
+		"appearance": []uint32{uint32(frame.TransType), uint32(frame.SrcAlpha), uint32(frame.DstAlpha),
+			math.Float32bits(frame.Xscale), math.Float32bits(frame.Yscale), math.Float32bits(frame.Angle)},
 		"attack": append([][4]float32{}, frame.Clsn1...), "hurt": append([][4]float32{}, frame.Clsn2...),
 		"face": c.facing, "ctrl": c.ctrl(), "physics": c.ss.physics.TriggerValue(),
 		"st": c.ss.stateType.TriggerValue(), "mt": c.ss.moveType.TriggerValue(),
+		"width": []uint32{math.Float32bits(c.widthPlayer[0]), math.Float32bits(c.widthPlayer[1]),
+			math.Float32bits(c.widthEdge[0]), math.Float32bits(c.widthEdge[1])},
 		"power": c.getPower(), "priority": c.sprPriority, "juggle": c.juggle,
 		"pos":  []uint32{math.Float32bits(c.pos[0]), math.Float32bits(c.pos[1]), math.Float32bits(c.vel[0]), math.Float32bits(c.vel[1])},
 		"seed": sys.randseed, "hit": nil,
@@ -184,8 +192,8 @@ func TestQ294(t *testing.T) {
 	}
 	c, p := actionRoot(t, os.Getenv("ACTION_DEF"))
 	c.facing, p.facing = q.Facing, -q.Facing
-	c.pos, p.pos = [3]float32{}, [3]float32{q.Gap * q.Facing, 0, 0}
-	c.vel = [3]float32{q.Velocity, 0, 0}
+	c.pos, p.pos = [3]float32{0, q.InitialY, 0}, [3]float32{q.Gap * q.Facing, 0, 0}
+	c.vel = [3]float32{q.Velocity, q.InitialVy, 0}
 	c.ss.no = q.Previous
 	if q.Previous == 11 {
 		c.ss.stateType, c.ss.physics = ST_C, ST_C
@@ -198,7 +206,7 @@ func TestQ294(t *testing.T) {
 	for k, v := range q.Floats {
 		c.cnsfvar[int32(k)] = v
 	}
-	for k, v := range q.Writes {
+	for k, v := range q.VariableWrites {
 		c.cnsvar[k] = v
 	}
 	sys.randseed = q.Seed
@@ -209,7 +217,9 @@ func TestQ294(t *testing.T) {
 	defer out.Close()
 	enc := json.NewEncoder(out)
 	box := p.sizeToBox()
-	if err = enc.Encode(map[string]any{"life": c.lifeMax, "maxPower": c.powerMax, "front": box[2], "back": -box[0]}); err != nil {
+	size := func(b [4]float32) map[string]float32 { return map[string]float32{"front": b[2], "back": -b[0]} }
+	sizes := map[string]any{"standing": size(c.size.standbox), "crouching": size(c.size.crouchbox), "airborne": size(c.size.airbox)}
+	if err = enc.Encode(map[string]any{"life": c.lifeMax, "maxPower": c.powerMax, "front": box[2], "back": -box[0], "sizes": sizes}); err != nil {
 		t.Fatal(err)
 	}
 	if q.Ticks == 0 {
