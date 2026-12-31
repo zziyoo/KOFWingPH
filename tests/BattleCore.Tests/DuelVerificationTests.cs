@@ -142,20 +142,20 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
     // One real confirmation stream with manually scheduled peer receipts.
     private sealed class Peer
     {
-        public readonly RollbackSession Session = new(new BattleSimulation(), BattleState.CreateDefault(), 0,
-            inputDelay: 0, requirePeerHashes: true);
+        public readonly RollbackSession Session;
         public readonly DuelChannels Link;
         public readonly List<DuelPacket> Sent = [];
         public readonly List<ulong> Hashes = [];
 
-        public Peer(DuelTransport transport = DuelTransport.Redundant)
+        public Peer(DuelTransport transport = DuelTransport.Redundant, int delay = 0)
         {
+            Session = new(new BattleSimulation(), BattleState.CreateDefault(), 0, delay, requirePeerHashes: true);
             Link = new DuelChannels(transport, (channel, p) =>
             {
                 if (p.Op is DuelOp.HashRequest or DuelOp.HashCopy) Assert.Equal(Inputs, channel);
                 Sent.Add(p);
             });
-            Link.Send(DuelPacket.Hello(0, 0, 0, 0, 8, transport), 0);
+            Link.Send(DuelPacket.Hello(0, 0, 0, delay, 8, transport), 0);
             Link.OpenRound(Open(), Session);
             Link.Receive(Control, Open(), _ => true);
             Session.Confirmed += c =>
@@ -170,9 +170,9 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
             for (int i = 0; i < count; i++)
             {
                 int f = Session.NextFrame;
-                Assert.True(Session.ReceiveInput(f, 0));
+                if (f >= Session.InputDelay) Assert.True(Session.ReceiveInput(f, 0));
                 Assert.True(Session.TryAdvance(0));
-                Link.Send(new(DuelOp.Input, 1, f), f * 17);
+                Link.Send(new(DuelOp.Input, 1, f + Session.InputDelay), f * 17);
                 Link.Repair(f * 17, 30);
             }
         }
@@ -181,6 +181,55 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
             h => h.Op == DuelOp.Hash && Session.ReceiveHash(h.Frame, h.Value));
         public bool Copy(int frame) => Receive(Inputs, new(DuelOp.HashCopy, 1, frame, Hashes[frame]));
         public bool Original(int frame) => Receive(Control, new(DuelOp.Hash, 1, frame, Hashes[frame]));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void DelayedSenderRetainsExactlyTheReachableSuffixAcrossWraps(int delay)
+    {
+        const int oldest = 277;
+        int n = oldest + 128 + delay;
+        var p = new Peer(delay: delay);
+        for (int f = 0; f < n; f++)
+        {
+            p.Advance(1);
+            Assert.True(p.Original(f)); // Only the opposite direction has a reliable gap.
+        }
+        void Request(int f) => Assert.True(p.Receive(Inputs, new(DuelOp.HashRequest, 1, f)));
+        void Expect(int f, int count)
+        {
+            var replies = p.Sent.Where(x => x.Op == DuelOp.HashCopy).ToArray();
+            Assert.Equal(Enumerable.Range(f, count), replies.Select(x => x.Frame));
+            Assert.All(replies, x => Assert.Equal(p.Hashes[x.Frame], x.Value));
+            p.Sent.Clear();
+        }
+
+        int now = (n-1)*17 + 1;
+        Request(oldest);
+        p.Link.Repair(now, 30);
+        Expect(oldest, 16);
+        Request(oldest); // Still present when queued, overwritten before the next eligible flush.
+        p.Advance(1);
+        Assert.True(p.Original(n));
+        p.Link.Repair(now + 100, 30);
+        Expect(oldest, 0);
+        Request(oldest); // Already expired at receipt.
+        p.Link.Repair(now + 200, 30);
+        Expect(oldest, 0);
+        Request(oldest+1);
+        p.Link.Repair(now + 300, 30);
+        Expect(oldest+1, 16);
+        Request(n);
+        p.Link.Repair(now + 400, 30);
+        Expect(n, 1);
     }
 
     [Fact]
