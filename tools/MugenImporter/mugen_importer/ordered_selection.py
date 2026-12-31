@@ -70,6 +70,8 @@ def controller(sec, guard_masks=False):
             effect.update(index=expression(match[1]), value=expression(next(iter(attrs.values()))))
         else:
             effect = {'kind': 'unsupported', 'sourceKind': kind}
+    elif guard_masks and kind == 'afterimage' and attrs == {'time':'1'} and int(pause)==0:
+        effect={'kind':'reaction-afterimage','time':1}
     elif guard_masks and kind == 'nothitby' and set(attrs) <= {'value','value2','time'}:
         slots=[k for k in ('value','value2') if k in attrs]
         if len(slots)==1 and re.sub(r'\s+','',attrs[slots[0]]).upper()==',AT':

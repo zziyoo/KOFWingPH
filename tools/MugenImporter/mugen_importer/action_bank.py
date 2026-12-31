@@ -478,8 +478,11 @@ def _compile_site(site, legacy_cns=True):
         # stops before committing a partial tick or examining a later route.
         values = {}
         barrier = str(exc)
-    return dict(line=site['line'], kind=kind, condition=condition, persistent=persistent,
-                ignoreHitPause=ignore, values=values, barrier=barrier)
+    result = dict(line=site['line'], kind=kind, condition=condition, persistent=persistent,
+                  ignoreHitPause=ignore, values=values, barrier=barrier)
+    for key in ('originLine', 'callOrdinal', 'callPath'):
+        if key in site: result[key] = site[key]
+    return result
 
 
 def _common_rows(text):
@@ -523,6 +526,103 @@ def _common_rows(text):
                     entries=[('type', kind), *(guards or [('trigger1', '1')]), *parse_fields(m[2])]))
         need(not branches and row['controllers'], 'incomplete common state')
         yield row
+
+
+    yield from _common_ground_rows(text)
+
+
+def _common_ground_rows(text):
+    """Bounded lowering for the pinned ordinary ground guard/reception functions.
+
+    Only these exact functions are allowed. Their branch predicates (time,
+    command, gethitvar, animation existence) are invariant in their bodies;
+    animation-equality arms only emit feedback, and the type-changing arms
+    are disjoint by command. No general ZSS inlining is inferred.
+    """
+    lines = source_lines(text)
+    begins = [(i, m) for i, raw in enumerate(lines)
+              if (m := re.fullmatch(r'\[(StateDef|Function) (.+)\]', raw.strip(), re.I))]
+    functions, states = {}, []
+    admitted = GROUND_REACTION_STATES | GROUND_GUARD_STATES
+    allowed = {'IkSys_HiToLoAndLoToHi', 'IkSys_StopGuarding', 'IkSys_GuardShaking',
+               'IkSys_GuardKnockedBack', 'IkSys_GetHitShaking', 'IkSys_GetHitKnockedBack'}
+    for (i, match), (end, _) in zip(begins, begins[1:]):
+        if match[1].lower() == 'function':
+            f = re.fullmatch(r'(\w+)\((.*)\)', match[2])
+            if f and f[1] in allowed:
+                functions[f[1]] = ([x.strip() for x in f[2].split(',') if x.strip()], i+1, end)
+        else:
+            m = re.fullmatch(r'(\d+);(.*)', match[2])
+            if m and int(m[1]) in admitted:
+                states.append((i, end, int(m[1]), m[2]))
+    need(set(functions) == allowed and {x[2] for x in states} == admitted, 'missing pinned ground ZSS function or state')
+
+    def fields(raw):
+        return [(k.strip().lower(), v.strip()) for part in raw.split(';') if part.strip()
+                for k, v in (part.split(':', 1),)]
+
+    def expand(start, end, arguments, path=(), ancestor=()):
+        branch, pending = [], None
+        def substitute(code):
+            return re.sub(r'\$(\w+)', lambda m: '(' + arguments[m[1]] + ')', code)
+        for ix in range(start, end):
+            code = lines[ix].partition('#')[0].strip()
+            if not code: continue
+            line = ix+1
+            if pending:
+                line, old = pending
+                code = old + ' ' + code
+                pending = None
+            if code.endswith('&&') or code.endswith('||'):
+                pending = (line, code)
+                continue
+            code = substitute(code)
+            if code == '}':
+                need(branch, 'unbalanced ground ZSS')
+                branch.pop()
+                continue
+            if m := re.fullmatch(r'if (.+) \{', code):
+                branch.append([m[1]])
+                continue
+            if m := re.fullmatch(r'} else if (.+) \{', code):
+                need(branch, 'unbalanced ground ZSS else')
+                branch[-1].append(m[1])
+                continue
+            if code == '} else {':
+                need(branch, 'unbalanced ground ZSS else')
+                branch[-1].append('1')
+                continue
+            guards = list(ancestor)
+            for group in branch:
+                guards.extend(('trigger1', '!(' + prior + ')') for prior in group[:-1])
+                guards.append(('trigger1', group[-1]))
+            if m := re.fullmatch(r'call (\w+)\((.*)\);', code):
+                need(m[1] in functions and len(path) < 3, 'unproved ground ZSS call')
+                params, first, last = functions[m[1]]
+                args = split_values(m[2]) if m[2].strip() else []
+                need(len(params) == len(args), 'unproved ground ZSS parameters')
+                yield from expand(first,last,dict(zip(params,args)),path+(line,),guards)
+                continue
+            m = re.fullmatch(r'(\w+)\{(.+)\}', code)
+            need(m, 'unsupported ground ZSS statement ' + code)
+            kind = m[1].lower()
+            row = dict(type=kind,line=path[0] if path else line,
+                       entries=[('type',kind),*(guards or [('trigger1','1')]),*fields(m[2])])
+            if path:
+                row.update(originLine=line,callPath=list(path))
+            yield row
+        need(not branch and not pending, 'incomplete ground ZSS branch')
+
+    for i,end,n,raw in states:
+        result=dict(file=FILE,line=i+1,number=n,entries=fields(raw),controllers=[])
+        ordinals=defaultdict(int)
+        for row in expand(i+1,end,{}):
+            if 'callPath' in row:
+                ordinals[row['line']]+=1
+                row['callOrdinal']=ordinals[row['line']]
+            result['controllers'].append(row)
+        need(result['controllers'], 'empty pinned ground ZSS body')
+        yield result
 
 
 def _constants(source, owner):

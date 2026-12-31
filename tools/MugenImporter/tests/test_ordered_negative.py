@@ -45,3 +45,11 @@ class OrderedNegativeTest(unittest.TestCase):
             self.assertEqual(',AT',effect['mask'])
         for attrs in ('value=SCA,AA','value=,AT\nredirectid=1','value=,AT\nvalue2=,AT'):
             self.assertEqual('unsupported',self.build(prefix+attrs)['phases'][1]['controllers'][0]['effect']['kind'])
+
+    def test_exact_reaction_afterimage_receipt(self):
+        raw='[Statedef -2]\n[State -2,hit]\ntype=AfterImage\ntrigger1=movetype=H\ntime=1\n'
+        effect=self.build(raw)['phases'][1]['controllers'][0]['effect']
+        self.assertEqual({'kind':'reaction-afterimage','time':1},effect)
+        for tail in ('time=2','time=1\nlength=10','time=1\nignorehitpause=1'):
+            effect=self.build(raw.replace('time=1',tail))['phases'][1]['controllers'][0]['effect']
+            self.assertEqual('unsupported',effect['kind'])

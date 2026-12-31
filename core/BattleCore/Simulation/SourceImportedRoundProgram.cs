@@ -111,10 +111,12 @@ public static class SourceImportedRoundCheckpoint
         catch(JsonException e){throw new ArgumentException("Invalid imported round checkpoint.",e);}
     }
 }
+public sealed record SourceImportedReactionVisual(int Seat,SourceActionEffect Effect);
 public sealed record SourceImportedRoundStep(SourceImportedRoundStatus Status,SourceImportedRoundCursor After,
     IReadOnlyList<SourceImportedContact> Contacts,string? Reason=null)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedContactDecision>? Decisions {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedReactionVisual>? ReactionVisuals {get;init;}
 }
 
 /// <summary>First-contact round boundary for two independently imported roots. The host owns
@@ -438,6 +440,8 @@ public sealed class SourceImportedRoundProgram
         var committed=new SourceImportedRoundCursor(next,_bounds,masks[0],masks[1],ground,nextGuard);
         try{committed.Validate();}
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
-        return new(SourceImportedRoundStatus.Advanced,committed,live&&ground!=null&&!ground.Paid?contacts.AsReadOnly():[]){Decisions=decisions};
+        var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))
+            .Concat((result.Right!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(1,e))).ToArray();
+        return new(SourceImportedRoundStatus.Advanced,committed,live&&ground!=null&&!ground.Paid?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals};
     }
 }

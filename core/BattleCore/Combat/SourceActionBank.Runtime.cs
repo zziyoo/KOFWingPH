@@ -146,6 +146,7 @@ public sealed partial class SourceActionBank
                 return value.Text == null && (value.Real == null || value.Integer == 0 && float.IsFinite(value.Real.Value));
             }
             Need(site.Code.Kind == "hitdef" && site.Barrier == null && site.Line == hit.Line &&
+                 hit.CallOrdinal==site.CallOrdinal&&(site.CallPath==null?hit.CallPath==null:hit.CallPath!=null&&site.CallPath.SequenceEqual(hit.CallPath))&&
                  hit.Values!.Keys.SequenceEqual(site.Code.Values.Keys) &&
                  hit.Values.All(p => ValidCapture(p.Key, p.Value)) &&
                  hit.Values["attr"].Text is { Length: > 0 } attr && attr == Text(site.Code.Values["attr"], "value") &&
@@ -413,7 +414,7 @@ public sealed partial class SourceActionBank
                 values.Add(name,evaluated);
             }
             var receipt = new SourceActionEffect(_state, _time, index, site.Line, _kind,
-                new ReadOnlyDictionary<string, SourceActionValue>(values));
+                new ReadOnlyDictionary<string, SourceActionValue>(values)){CallPath=site.CallPath,CallOrdinal=site.CallOrdinal};
             _effects.Add(receipt);
             void DistanceOverride(string key, bool hit)
             {

@@ -136,7 +136,11 @@ public readonly record struct SourceActionValue(int Integer, float? Real = null,
 /// <summary>Site is the source ordinal including motion. HitDef, PlaySnd, Width and HitBy receipts
 /// are requests for the host. No damage, target transfer, push, audio or graphics is performed here.</summary>
 public sealed record SourceActionEffect(int State, int Time, int Site, int Line, string Kind,
-    IReadOnlyDictionary<string, SourceActionValue> Values);
+    IReadOnlyDictionary<string, SourceActionValue> Values)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<int>? CallPath {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int CallOrdinal {get;init;}
+}
 /// <summary>The currently active own-source HitDef and AttackDist. A known empty activation is distinct
 /// from an unknown host hit state. Preserve its original source state, slot, time and RNG result.</summary>
 public sealed record SourceActionReceiverState(string ActionOwner,int State,bool UseAttackerLibrary,bool KeepState,int? Facing);
@@ -205,7 +209,7 @@ public sealed partial class SourceActionBank
         ["src/anim.go"] = "6ad177a0286b2b432af76c08f688e7747e1ac53548a0dff70887d959defa7bd2",
         ["src/bytecode.go"] = "919cedce3dcd2ca81bdf7da261873ecffecfe7bc2727ed5bb7024fb0d78a25b8"
     });
-    private sealed record Site(int Line, Controller Code, int Slot, string? Barrier);
+    private sealed record Site(int Line, Controller Code, int Slot, string? Barrier, int[]? CallPath=null, int CallOrdinal=0);
     private sealed record Body(int State, string File, int Line, Dictionary<string, JsonElement> Header,
         Site[] Sites, int Ordinary, int Motion, bool Repeats, bool RepeatsMotion);
     private readonly Dictionary<int, Body> _states = [];
@@ -428,7 +432,7 @@ public sealed partial class SourceActionBank
         var guarded = new List<SourceActionIssue>();
         var external = new List<SourceActionIssue>();
         bool Owned(int state, string file) => order.Contains(file) || common && file == Common &&
-            state is 0 or 10 or 11 or 12 or 20 or 52 or 100 or 105 or 106;
+            (state is 0 or 10 or 11 or 12 or 20 or 52 or 100 or 105 or 106 or 120 or 130 or 131 or 140 || GroundReactionState(state));
         foreach (var row in root.GetProperty("negativeStates").EnumerateArray())
         {
             Shape(row, "state", "file", "line", "controllers");
@@ -481,15 +485,28 @@ public sealed partial class SourceActionBank
                 int.TryParse(Text(entry, "value"), NumberStyles.None, CultureInfo.InvariantCulture, out int id))
                 Need(_air.ContainsKey(id), "Missing StateDef AIR.");
             List<Site> sites = [];
-            int ordinary = 0, motions = 0, prior = line;
+            int ordinary = 0, motions = 0, prior = line, priorOrdinal=0;
             foreach (var site in row.GetProperty("controllers").EnumerateArray())
             {
-                Shape(site, "kind", "line", "condition", "values", "persistent", "ignoreHitPause", "barrier");
+                bool called=site.TryGetProperty("callPath",out var path);
+                if(called)Shape(site,"kind","line","condition","values","persistent","ignoreHitPause","barrier","originLine","callOrdinal","callPath");
+                else Shape(site, "kind", "line", "condition", "values", "persistent", "ignoreHitPause", "barrier");
                 string kind = Text(site, "kind");
                 int at = site.GetProperty("line").GetInt32(), period = site.GetProperty("persistent").GetInt32();
                 bool motion = kind is "veladd" or "velset" or "velmul" or "posadd" or "posset";
-                Need(at > prior && period is >= 0 and <= 128, "Invalid controller order or persistence.");
-                prior = at;
+                int origin=at,ordinal=0;int[]? callPath=null;
+                if(called)
+                {
+                    origin=site.GetProperty("originLine").GetInt32();ordinal=site.GetProperty("callOrdinal").GetInt32();
+                    callPath=path.EnumerateArray().Select(x=>x.GetInt32()).ToArray();
+                    Need(common&&file==Common&&(GroundReactionState(n)||n is 120 or 130 or 131 or 140)&&
+                         callPath.Length is >=1 and <=3&&callPath[0]==at&&origin>0&&origin<callPath[^1]&&
+                         callPath.Zip(callPath.Skip(1),(a,b)=>a>b).All(x=>x)&&
+                         ordinal==(at==prior?priorOrdinal+1:1),
+                         "Unproved common ground call provenance.");
+                }
+                Need((at>prior||called&&at==prior&&priorOrdinal>0)&&period is >=0 and <=128,"Invalid controller order or persistence.");
+                prior=at;priorOrdinal=ordinal;
                 string? barrier = site.GetProperty("barrier").GetString();
                 var condition = site.GetProperty("condition");
                 ValidateExpression(condition, guarded: reason => guarded.Add(new(n, file, at, kind, reason)));
@@ -505,7 +522,7 @@ public sealed partial class SourceActionBank
                     guarded.Add(new(n, file, at, kind, barrier));
                 }
                 var code = new Controller(kind, condition, period, site.GetProperty("ignoreHitPause").GetBoolean(), values);
-                sites.Add(new Site(at, code, motion ? ~motions++ : ordinary++, barrier));
+                sites.Add(new Site(origin, code, motion ? ~motions++ : ordinary++, barrier,callPath,ordinal));
             }
             Need(ordinary <= 128 && motions <= 16 && _states.Count < 4096, "Controller budget exceeded.");
             _states.Add(n, new(n, file, line, header, sites.ToArray(), ordinary, motions,

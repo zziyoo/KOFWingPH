@@ -165,7 +165,7 @@ public sealed class SourceUnifiedRootProgram
         var transaction=self.Explods==null?null:new SourceRootExplodTransaction(self,Actions,preserveExplodRemovals);
         if(facts.Subjects?.ExplodIds is {} ids&&transaction is not null)Need(ids.SequenceEqual(transaction.Ids()),"Contradictory root Explod inventory.");
         if(helperTransaction!=null&&facts.Subjects?.Helpers!=null)return Refuse("host","Competing helper inventory supplied to candidate.");
-        route=route with{ExplodTransaction=transaction,HelperTransaction=helperTransaction,HelperSeat=self.Seat,AcceptRootGuardMask=facts.GroundGuard!=null};
+        route=route with{ExplodTransaction=transaction,HelperTransaction=helperTransaction,HelperSeat=self.Seat,AcceptRootGuardMask=facts.GroundGuard!=null,AcceptRootReactionVisual=facts.Reaction!=null&&cursor.Action.Execution.MoveType=="H"};
         var clock=Commands.Step(cursor.Commands,input);
         var negative=_negative.Run(Commands,clock,route,facts.SharedRandom??cursor.Action.Random);
         if(negative.Status==SourceRouteStatus.Refused)return Refuse($"negative/{negative.RefusedPhase}",negative.Reason,negative.RefusedLine);

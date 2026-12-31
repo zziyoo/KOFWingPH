@@ -11,7 +11,7 @@ import unittest
 from zipfile import ZipFile
 
 from mugen_importer.action_bank import (_air, _appearance, _compiler_source, _constants, _legacy_distance, compile_bank, compile_site,
-    encode, expression, header, operands, summary)
+    encode, expression, header, operands, summary, _common_rows)
 from mugen_importer.command_bank import compile_bank as command_bank
 from mugen_importer.source_ir import build_ir
 
@@ -64,6 +64,26 @@ class ActionBankUnitTests(unittest.TestCase):
         self.assertEqual('inguarddist',compile_site(row,ground_reaction=True)['condition']['value'])
         with self.assertRaises(ValueError):
             compile_site(row)
+
+    @unittest.skipUnless(ENGINE, 'pinned common source unavailable')
+    def test_pinned_ground_guard_and_reaction_calls_keep_actual_source_order(self):
+        raw=(Path(ENGINE)/'data/common1.cns.zss').read_text('utf-8-sig')
+        rows={r['number']:r for r in _common_rows(raw)}
+        for n in (120,130,131,140,150,151,152,153,5000,5001,5010,5011):
+            self.assertIn(n,rows)
+            row=rows[n]
+            sites=[compile_site(c,False,True) for c in row['controllers']]
+            self.assertTrue(sites)
+            self.assertTrue(all(c['barrier'] is None for c in sites), (n,sites))
+            origins=[c for c in sites if 'callPath' in c]
+            if n not in (130,131):
+                self.assertTrue(origins,n)
+            self.assertEqual(sorted((c['line'],c.get('callOrdinal',0)) for c in sites),
+                             [(c['line'],c.get('callOrdinal',0)) for c in sites])
+            for c in origins:
+                self.assertTrue(raw.splitlines()[c['line']-1].strip().startswith('call '))
+                self.assertIn('{',raw.splitlines()[c['originLine']-1])
+                self.assertEqual(c['line'],c['callPath'][0])
 
     def test_source_axes_and_typed_parameter_order(self):
         h = header([('type', 'U'), ('poweradd', 'var(1)'), ('velset', '-2,0'), ('anim', '234')])
@@ -222,15 +242,16 @@ class ActionArchiveTests(unittest.TestCase):
             self.assertFalse(bank['globalEffectsLinked'] or bank['battleAdmitted'])
             self.assertIn(-1, [s['state'] for s in bank['negativeStates']])
             self.assertFalse(any(k in bank for k in ('ticks', 'snapshots', 'trajectory')))
-        self.assertEqual(13, summary(first)['compiled'])
+        self.assertEqual(23, summary(first)['compiled'])
         self.assertFalse(second['truncateDistance'])
         self.assertTrue(third['truncateDistance'])
-        self.assertEqual([92], [r['state'] for r in second['rejected']])
+        self.assertEqual([92,151,153], [r['state'] for r in second['rejected']])
+        self.assertTrue(all('missing or unsupported entry AIR' in r['reason'] for r in second['rejected'] if r['state'] in (151,153)))
         self.assertIn(-2, [s['state'] for s in second['negativeStates']])
         self.assertEqual([91], [s['state'] for s in second['states'] if any(c['barrier'] for c in s['controllers'])])
         self.assertEqual(2, summary(second)['guarded'])
         self.assertEqual({'helper': 1, 'changestate': 1}, summary(second)['guardedControllers'])
-        self.assertEqual({'changestate': 1}, summary(second)['rejectedSites'])
+        self.assertEqual({'changestate': 1,'statedef':2}, summary(second)['rejectedSites'])
         self.assertEqual({'-2': {'varadd': 1}}, summary(second)['externalControllers'])
         self.assertEqual(8, summary(second)['selectionControllers'])
         self.assertEqual([901, 401, 401], [int(next(s for s in b['states'] if s['state'] == 73)
