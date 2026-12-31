@@ -5,7 +5,7 @@ using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
 
-public sealed record SourceUnifiedRootCursor(string Identity,SourceActionCursor Action,SourceCommandBankCursor Commands,int FrameOffset);
+public sealed record SourceUnifiedRootCursor(string Identity,SourceActionCursor Action,SourceCommandBankCursor Commands,int FrameOffset,int? NativeActorId=null,SourceRootAssertions Assertions=SourceRootAssertions.None);
 public enum SourceUnifiedRootStatus { Advanced, Refused }
 public sealed record SourceUnifiedRootStep(SourceUnifiedRootStatus Status,SourceUnifiedRootCursor After,
     string? RefusedPhase=null,string? Reason=null,SourceActionStep? Positive=null,SourceRouteChoice? Selection=null,SourceNegativeChoice? Negative=null);
@@ -57,10 +57,11 @@ public sealed class SourceUnifiedRootProgram
         catch(Exception e)when(e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or OverflowException)
         {throw new ArgumentException("Invalid unified manifest.",e);}
     }
-    public SourceUnifiedRootCursor Adopt(SourceActionCursor action,SourceCommandBankCursor commands)
+    public SourceUnifiedRootCursor Adopt(SourceActionCursor action,SourceCommandBankCursor commands,int? nativeActorId=null)
     {
         Actions.ValidateCursor(action);_=Commands.ActiveNames(commands);
-        return new(_identity,action,commands,checked(action.Frame-commands.Frame));
+        Need(nativeActorId is null or >=0,"Invalid adopted native ID.");
+        return new(_identity,action,commands,checked(action.Frame-commands.Frame),nativeActorId);
     }
     private static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     private static bool Same(float? x,float y)=>x is float value&&Bits(value)==Bits(y);
@@ -68,13 +69,14 @@ public sealed class SourceUnifiedRootProgram
     {
         var a=cursor.Action;var r=self.Root;var b=self.Body;
         Actions.ValidateCursor(a);_=Commands.ActiveNames(cursor.Commands);
-        Need(cursor.Identity==_identity&&a.Frame-cursor.Commands.Frame==cursor.FrameOffset,"Mixed unified cursor.");
+        Need(cursor.Identity==_identity&&a.Frame-cursor.Commands.Frame==cursor.FrameOffset&&SourceRootAssertionRules.Valid(cursor.Assertions),"Mixed unified cursor.");
         Need(r.Owner==a.Identity&&self.Archive==Actions.Archive&&self.BoundaryTick==a.Frame&&peer.BoundaryTick==a.Frame&&
             r.State==a.State&&r.PreviousState==a.PreviousState&&r.Time==a.Time&&r.Animation==a.Animation&&r.AirTime==a.AirTime&&
             r.Facing==a.Facing&&input.Facing==a.Facing&&r.PositionX==Bits(a.X)&&r.VelocityX==Bits(a.VelocityX)&&r.Power==a.Power&&
             self.Round.Control==a.Control&&b.StateType==a.Execution.StateType&&b.MoveType==a.Execution.MoveType&&Same(b.PositionY,a.Y)&&Same(b.VelocityY,a.VelocityY)&&
             b.PowerMax==a.PowerMax&&r.ContactFreeze==facts.HitPause&&b.OwnState==facts.OwnState,"Contradictory root boundary.");
         Need(self.Labels==Labels,"Contradictory own DEF labels.");
+        Need(cursor.NativeActorId==self.NativeActorId&&(facts.NativeActorId is null||facts.NativeActorId==self.NativeActorId),"Contradictory native actor ID.");
         Need(r.Variables.Count==60&&self.IntegerSlots is {} slots&&slots.All(i=>i is >=0 and <60)&&
             slots.Count==a.Execution.Variables.Count&&slots.Distinct().Count()==slots.Count&&
             slots.All(i=>a.Execution.Variables.TryGetValue($"var({i})",out int v)&&v==r.Variables[i]),"Mixed integer cells.");
@@ -94,6 +96,7 @@ public sealed class SourceUnifiedRootProgram
         if(facts.Opponent is {} o)
             Need(Bits(o.X)==peer.Root.PositionX&&Same(peer.Body.PositionY,o.Y)&&o.Facing==peer.Root.Facing&&o.State==peer.Root.State&&
                 o.StateType==peer.Body.StateType&&o.MoveType==peer.Body.MoveType&&o.Life==Math.Max(0,peer.Body.LifeMax-peer.Round.Damage),"Mixed opponent boundary.");
+        Need(facts.Subjects?.TargetHitIds is null||self.TargetHitIds is {} knownTargets&&facts.Subjects.TargetHitIds.SequenceEqual(knownTargets),"Contradictory root target inventory.");
         Need((facts.PriorWrites?.Variables?.Count??0)==0&&(facts.PriorWrites?.Floats?.Count??0)==0,"Unified program owns prior writes.");
         if(facts.SharedRandom is {} shared){shared.Validate();Need(a.Random is null||shared.InitialSeed==a.Random.Value.InitialSeed&&shared.Draws>=a.Random.Value.Draws,"Mixed RNG cursor.");}
     }
@@ -102,6 +105,7 @@ public sealed class SourceUnifiedRootProgram
         Validate(cursor,input,self,peer,facts);
         SourceUnifiedRootStep Refuse(string phase,string? reason)=>new(SourceUnifiedRootStatus.Refused,cursor,phase,reason);
         if(facts.GlobalPaused||!facts.OwnState)return Refuse("host","Global pause or foreign state requires match scheduling.");
+        if(facts.HitPause>0&&cursor.Assertions!=SourceRootAssertions.None)return Refuse("host","Unproved native assertion lifetime during hitpause.");
         if(self.Body.Scale!=peer.Body.Scale)return Refuse("host","Mixed source coordinate scales require match projection.");
         var route=SourceLiveRouteFacts.Build(Commands,self,peer,facts.RoundState!.Value,false);
         if(facts.GameTime is int gameTime)
@@ -130,8 +134,9 @@ public sealed class SourceUnifiedRootProgram
         try
         {
             var result=Actions.Step(cursor.Action,facts with{Commands=Commands.ActiveNames(clock).ToArray(),
-                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random},selected);
-            return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset),Positive:result,Selection:choice,Negative:negative);
+                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray()}},selected);
+            var assertions=negative.Assertions|choice.Assertions;
+            return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions),Positive:result,Selection:choice,Negative:negative);
         }
         catch(SourceActionRefusedException e){return Refuse("positive",e.Message);}
     }

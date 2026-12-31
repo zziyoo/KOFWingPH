@@ -46,6 +46,9 @@ public sealed record SourceLiveRouteActor(int Seat,string Archive,SourceActualNe
     IReadOnlyList<SourceObjectInstance>? Helpers,IReadOnlyList<int>? ProjectileSourceIds)
 {
     public SourceLiveRootLabels? Labels {get;init;}
+    public int? NativeActorId {get;init;}
+    // Complete root target list only when every native target entry and hit ID is known.
+    public IReadOnlyList<int>? TargetHitIds {get;init;}
     public IReadOnlyDictionary<int,uint>? FloatVariables {get;init;}
     public SourceExplodsState? Explods {get;init;}
     public SourceLiveProjectileHistory? ProjectileHistory {get;init;}
@@ -54,9 +57,9 @@ public sealed record SourceLiveRouteActor(int Seat,string Archive,SourceActualNe
     // Read root and round from the authoritative host, not its fixed-point projection.
     public static SourceLiveRouteActor FromHost(int seat,string archive,SourceActualNeutralHostState host,
         SourceLiveRouteBody body,SourceLiveRouteAir? air,IReadOnlyList<SourceObjectInstance>? helpers,
-        IReadOnlyList<int>? projectileSourceIds,IReadOnlyList<int>? integerSlots,IReadOnlyDictionary<int,uint>? floatVariables=null)
+        IReadOnlyList<int>? projectileSourceIds,IReadOnlyList<int>? integerSlots,IReadOnlyDictionary<int,uint>? floatVariables=null,int? nativeActorId=null)
         =>new(seat,archive,host.Root,host.OwnedRound??throw new ArgumentException("Missing owned round."),body,air,helpers,projectileSourceIds)
-          {BoundaryTick=host.Frame,IntegerSlots=integerSlots,FloatVariables=floatVariables};
+          {BoundaryTick=host.Frame,IntegerSlots=integerSlots,FloatVariables=floatVariables,NativeActorId=nativeActorId};
 }
 public static class SourceLiveRouteFacts
 {
@@ -71,6 +74,7 @@ public static class SourceLiveRouteFacts
              r.Variables.Count==60&&r.ContactFreeze>=0&&SourceFloat32.Finite(r.PositionX)&&SourceFloat32.Finite(r.VelocityX)&&r.Power>=0&&
              b.StateType is "S" or "C" or "A" or "L"&&b.MoveType is "I" or "A" or "H"&&b.Scale>0&&float.IsFinite(b.Scale)&&Finite(b.Front)&&Finite(b.Back)&&b.Front is not <0&&b.Back is not >0&&
              Finite(b.PositionY)&&Finite(b.VelocityY)&&Finite(b.CameraX)&&b.PowerMax>=r.Power&&b.LifeMax>0&&d.Damage>=0&&b.Palette>0,"Invalid source live actor boundary.");
+        Need(a.NativeActorId is null or >=0,"Invalid live actor ID.");
         Need(b.RoundsExisted is null or >=0&&(b.TeamMode is null||Enum.IsDefined(b.TeamMode.Value)),"Invalid live team/round history.");
         if(air!=null)Need((air.OwnActions is null||air.OwnActions.Distinct().Count()==air.OwnActions.Count&&air.OwnActions.All(x=>x>=0))&&air.Durations.Count>0&&air.Durations.All(t=>t>=-1)&&air.CurrentTime>=0&&air.TotalTime>=-1,"Invalid live AIR cursor.");
         if(a.Labels is {} labels)Need(labels.Archive==a.Archive&&labels.ActionOwner==r.Owner,"Wrong DEF label owner.");
@@ -84,9 +88,9 @@ public static class SourceLiveRouteFacts
     public static SourceRouteFacts Build(SourceCommandBank bank,SourceLiveRouteActor actor,SourceLiveRouteActor enemy,int roundState,bool globalPaused)
     {
         Validate(actor);Validate(enemy);
-        SourceLiveRouteActor Freeze(SourceLiveRouteActor a)=>a with{Helpers=a.Helpers?.ToArray(),ProjectileSourceIds=a.ProjectileSourceIds?.ToArray(),IntegerSlots=a.IntegerSlots?.ToArray(),FloatVariables=a.FloatVariables?.ToDictionary(p=>p.Key,p=>p.Value),Air=a.Air is {} air?air with{OwnActions=air.OwnActions?.ToArray(),Durations=air.Durations.ToArray()}:null};
+        SourceLiveRouteActor Freeze(SourceLiveRouteActor a)=>a with{Helpers=a.Helpers?.ToArray(),ProjectileSourceIds=a.ProjectileSourceIds?.ToArray(),TargetHitIds=a.TargetHitIds?.ToArray(),IntegerSlots=a.IntegerSlots?.ToArray(),FloatVariables=a.FloatVariables?.ToDictionary(p=>p.Key,p=>p.Value),Air=a.Air is {} air?air with{OwnActions=air.OwnActions?.ToArray(),Durations=air.Durations.ToArray()}:null};
         actor=Freeze(actor);enemy=Freeze(enemy);
-        Need(actor.BoundaryTick==enemy.BoundaryTick&&actor.Seat!=enemy.Seat&&actor.Archive==bank.Archive&&roundState is >=0 and <=4,"Mixed boundary or wrong command archive.");
+        Need(actor.BoundaryTick==enemy.BoundaryTick&&actor.Seat!=enemy.Seat&&actor.Archive==bank.Archive&&roundState is >=0 and <=4&&(actor.NativeActorId is null||enemy.NativeActorId is null||actor.NativeActorId!=enemy.NativeActorId),"Mixed boundary or wrong command archive.");
         var ints=new Dictionary<string,int>(StringComparer.Ordinal);var floats=new Dictionary<string,float>(StringComparer.Ordinal);var strings=new Dictionary<string,string>(StringComparer.Ordinal);
         void Add(SourceLiveRouteActor a,SourceLiveRouteActor target,string prefix)
         {
@@ -94,14 +98,14 @@ public static class SourceLiveRouteFacts
             void I(string key,int? x){if(x.HasValue)ints.Add(prefix+key,x.Value);}
             void X(string key,float? x){if(x.HasValue&&float.IsFinite(x.Value))floats.Add(prefix+key,x.Value);}
             void S(string key,string x)=>strings.Add(prefix+key,x);
-            I("ctrl",d.Control?1:0);I("roundstate",roundState);I("roundsexisted",b.RoundsExisted);if(b.TeamMode is {} mode){S("teammode",mode.ToString().ToLowerInvariant());if(mode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns)I("numpartner",0);}I("stateno",r.State);I("prevstateno",r.PreviousState);I("anim",r.Animation);I("time",r.Time);
+            I("id",a.NativeActorId);I("ctrl",d.Control?1:0);I("roundstate",roundState);I("roundsexisted",b.RoundsExisted);if(b.TeamMode is {} mode){S("teammode",mode.ToString().ToLowerInvariant());if(mode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns)I("numpartner",0);}I("stateno",r.State);I("prevstateno",r.PreviousState);I("anim",r.Animation);I("time",r.Time);
             I("power",r.Power);I("powermax",b.PowerMax);I("life",Math.Max(0,b.LifeMax-d.Damage));I("lifemax",b.LifeMax);I("palno",b.Palette);
             I("facing",r.Facing);I("hitpausetime",r.ContactFreeze);I("hitshakeover",b.HitShakeOver);I("canrecover",b.CanRecover);I("inguarddist",d.InGuardDistance?1:0);I("ishelper",0);I("numenemy",1);
             I("movecontact",d.MoveContact);I("movehit",d.Guarded?0:d.MoveContact);I("moveguarded",d.Guarded?d.MoveContact:0);I("movereversed",b.MoveReversed);
             foreach(int i in a.IntegerSlots??[])I($"var({i})",r.Variables[i]);
             if(a.FloatVariables!=null)foreach(var p in a.FloatVariables)X($"fvar({p.Key})",F(p.Value));
             if(a.Air is {} air){I("animtime",checked(air.CurrentTime-air.TotalTime));int t=air.CurrentTime;for(int i=1;i<=air.Durations.Count;i++){I($"animelemtime({i})",t);t=checked(t-Math.Max(0,air.Durations[i-1]));}}
-            I("numhelper",a.Helpers?.Count);I("numproj",a.ProjectileSourceIds?.Count);
+            I("numhelper",a.Helpers?.Count);I("numproj",a.ProjectileSourceIds?.Count);I("numtarget",a.TargetHitIds?.Count);
             I("numexplod",a.Explods?.Count(new SourceExplodOwner(a.Seat,a.Seat)));
             if(a.Labels is {} labels){S("name",labels.Name);S("authorname",labels.AuthorName);}
             S("statetype",b.StateType);S("movetype",b.MoveType);if(b.P2RootAuthority){if(target.Labels is {} p2labels)S("p2name",p2labels.Name);S("p2statetype",target.Body.StateType);S("p2movetype",target.Body.MoveType);I("p2stateno",target.Root.State);}
@@ -137,6 +141,7 @@ public static class SourceLiveRouteFacts
             foreach(var prefix in new[]{"enemy(0),","enemynear(0),"})if(key.StartsWith(prefix,StringComparison.Ordinal)){a=enemy;key=key[prefix.Length..];break;}
             int? Index(string name)=>key.StartsWith(name+"(",StringComparison.Ordinal)&&key.EndsWith(')')&&int.TryParse(key.AsSpan(name.Length+1,key.Length-name.Length-2),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int n)?n:null;
             if(Index("numhelper") is int h&&a.Helpers!=null)return a.Helpers.Count(o=>h<=0||o.SourceId==h);
+            if(Index("numtarget") is int t&&a.TargetHitIds is {} targetIds)return targetIds.Count(id=>t<0||id==t);
             if(Index("numprojid") is int p&&a.ProjectileSourceIds!=null)return a.ProjectileSourceIds.Count(id=>id==Math.Max(0,p));
             if(Index("selfanimexist") is int z&&a.Air?.OwnActions is {} own)return own.Contains(z)?1:0;
             if(Index("numexplod") is int e&&a.Explods!=null)return a.Explods.Count(new SourceExplodOwner(a.Seat,a.Seat),e);

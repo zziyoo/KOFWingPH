@@ -37,7 +37,7 @@ VELOCITY = {'walk.fwd': 'x', 'walk.back': 'x', 'run.fwd': 'xy', 'run.back': 'xy'
 VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}
 PROFILE_FIELDS = set('''data.life data.power size.xscale size.yscale size.height size.ground.front size.ground.back
     size.air.front size.air.back size.attack.dist size.attack.dist.width.front size.attack.dist.width.back'''.split())
-SYMBOLS = set('''time animtime anim stateno prevstateno statetype movetype ctrl facing
+SYMBOLS = set('''id time animtime anim stateno prevstateno statetype movetype ctrl facing
     movecontact movehit moveguarded movereversed hitcount uniqhitcount guardcount hitpausetime random power powermax
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life palno
     gametime ishelper'''.split()) | {
@@ -311,6 +311,9 @@ def operands(kind, fields):
             if key in fields:
                 vector(out, key, fields.pop(key))
         need(out, 'missing Width operand')
+    elif kind == 'afterimage':
+        need(set(fields)=={'time'} and fields['time']=='1', 'unproved AfterImage configuration')
+        take(('time',), ('time',))
     elif kind == 'makedust':
         take(('spacing',))
         for key in ('pos', 'pos2'):
@@ -343,6 +346,7 @@ def compile_site(site):
     persistent = literal(fields.pop('persistent', '1'), 0, 128)
     ignore = bool(literal(fields.pop('ignorehitpause', '0'), 0, 1))
     try:
+        need(kind!='afterimage' or not ignore, 'unproved AfterImage hitpause history')
         values = operands(kind, fields)
         barrier = None
     except ValueError as exc:

@@ -17,7 +17,7 @@ public sealed partial class SourceActionBank
             index >= 0 && index < (real ? 40 : 60);
     }
 
-    private static bool SymbolKnown(string key) => key is "time" or "animtime" or "anim" or "stateno" or
+    private static bool SymbolKnown(string key) => key is "id" or "time" or "animtime" or "anim" or "stateno" or
         "prevstateno" or "statetype" or "movetype" or "ctrl" or "facing" or "movecontact" or "movehit" or
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
         "hitpausetime" or "random" or "power" or "powermax" or "alive" or
@@ -148,6 +148,7 @@ public sealed partial class SourceActionBank
                     Flag(k, "LIGHT|MEDIUM|HARD|HEAVY|BACK|UP|DIAGUP")),
             "width" => (Has("player") || Has("edge")) != Has("value") &&
                 Ordered("edge", "edge.2", "player", "player.2", "value", "value.2"),
+            "afterimage" => Ordered("time") && Has("time") && Text(values["time"], "kind")=="number" && Text(values["time"], "value")=="1",
             "makedust" => Ordered("spacing", "pos", "pos.2", "pos2", "pos2.2"),
             "hitby" or "nothitby" => Has("value") != Has("value2") && Ordered("value", "value2", "time") &&
                 Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
@@ -266,6 +267,7 @@ public sealed partial class SourceActionBank
                 "life" => new(_facts.Life ?? throw Missing(op)), "lifemax" => new(_facts.LifeMax ?? throw Missing(op)),
                 "alive" => SourceActionValue.Flag(_facts.Alive ?? throw Missing(op)),
                 "roundstate" => new(_facts.RoundState ?? throw Missing(op)),
+                "id" => new(_facts.NativeActorId is int actorId && actorId>=0?actorId:throw Missing(op)),
                 "palno" => new(_facts.PalNo ?? throw Missing(op)), "gametime" => new(_facts.GameTime ?? throw Missing(op)),
                 "p2movetype" => SourceActionValue.Literal(Opponent.MoveType),
                 "p2statetype" => SourceActionValue.Literal(Opponent.StateType),

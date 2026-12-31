@@ -65,6 +65,11 @@ def controller(sec):
             effect.update(index=expression(match[1]), value=expression(next(iter(attrs.values()))))
         else:
             effect = {'kind': 'unsupported', 'sourceKind': kind}
+    elif kind == 'assertspecial' and 'flag' in attrs and set(attrs)<={'flag','flag2','flag3'}:
+        flags=[attrs[k].lower() for k in ('flag','flag2','flag3') if k in attrs]
+        if all(f in ('noairguard','nojugglecheck') for f in flags):
+            effect={'kind':'assertspecial-local','flags':flags}
+        else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind in ('displaytoclipboard','appendtoclipboard') and 'text' in attrs and set(attrs)<={'text','params'}:
         # The native compiler evaluates params before formatting the debug text.
         # A top-level legacy subject comma belongs to its expression, not the list.

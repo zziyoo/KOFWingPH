@@ -11,16 +11,19 @@ var root=SourceUnifiedRootProgram.Parse(manifest,Hash(manifest),cmd,sel,neg,act)
 if(args.Length>1&&args[1]=="parse"){Console.WriteLine($"{b.Definition}: {b.States.Count} own positive states; admitted={b.BattleAdmitted}");return;}
 var proof=new SourceActionSelection(b.Archive,b.CommandSource,0,Definition:b.Definition,DefinitionSource:b.DefinitionSource);
 SourceActionOrigin Origin(int face,float x)=>new(0,0,"S","I","N",true,face,x,0,0,0,0,b.Profile.PowerMax,Enumerable.Range(0,60).ToDictionary(i=>i,_=>0),Enumerable.Range(0,40).ToDictionary(i=>i,_=>0f),0,0,SourceRandomState.Begin(1));
-var initialFacts=new SourceActionFacts(0,default,Commands:[],Life:b.Profile.Life,LifeMax:b.Profile.Life,RoundState:2,PalNo:1,GameTime:0,AutoTurn:false,Alive:true,HitCounts:new(0,0,0));
+var initialFacts=new SourceActionFacts(0,default,Commands:[],Life:b.Profile.Life,LifeMax:b.Profile.Life,RoundState:2,PalNo:1,GameTime:0,AutoTurn:false,Alive:true,HitCounts:new(0,0,0),NativeActorId:17);
 SourceActionCursor self,peer;
-try{self=b.BeginSelected(proof,Origin(1,0),initialFacts).After;peer=b.BeginSelected(proof,Origin(-1,70),initialFacts).After;}
+SourceActionStep entry;
+try{entry=b.BeginSelected(proof,Origin(1,0),initialFacts);self=entry.After;peer=b.BeginSelected(proof,Origin(-1,70),initialFacts with{NativeActorId=64}).After;}
 catch(SourceActionRefusedException e)when(args.Length>1&&args[1]=="actual"){Console.WriteLine($"own state 0 entry refused: {e.Message}");return;}
-var cursor=root.Adopt(self,root.Commands.Begin());
-SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,TeamMode=SourceRouteTeamMode.Single},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value))) with{Labels=root.Labels,Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
+if(args.Length>1&&args[1]=="ids")Check(entry.Effects.Any(e=>e.Kind=="afterimage"&&e.Values["time"].AsInt==1),"entry emits a real AfterImage reset request");
+var cursor=root.Adopt(self,root.Commands.Begin(),17);
+SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,TeamMode=SourceRouteTeamMode.Single},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value)),nativeActorId:seat==0?17:64) with{Labels=root.Labels,TargetHitIds=[],Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
 var lhs=Actor(0,self);var rhs=Actor(1,peer);var rect=b.PlayerBox(peer.Execution.StateType);
-var facts=initialFacts with{Opponent=new(peer.X,peer.Y,peer.Facing,peer.State,peer.Execution.StateType,peer.Execution.MoveType,b.Profile.Life,rect.Right,-rect.Left),GameTime=self.Frame,SharedRandom=self.Random};
+var facts=initialFacts with{NativeActorId=17,Opponent=new(peer.X,peer.Y,peer.Facing,peer.State,peer.Execution.StateType,peer.Execution.MoveType,b.Profile.Life,rect.Right,-rect.Left),GameTime=self.Frame,SharedRandom=self.Random};
 if(args.Length>1&&args[1]=="actual")
 {
+    if(entry.Effects.Any(e=>e.Kind=="afterimage"))Console.WriteLine("own state 0 emitted "+entry.Effects.Count(e=>e.Kind=="afterimage")+" AfterImage reset requests");
     int accepted=0,refused=0;
     foreach(var keys in new[]{SourceCommandKeys.None,SourceCommandKeys.X,SourceCommandKeys.Y,SourceCommandKeys.A,SourceCommandKeys.B,SourceCommandKeys.Right|SourceCommandKeys.X,SourceCommandKeys.Down|SourceCommandKeys.X})
     {
@@ -34,10 +37,10 @@ if(args.Length>1&&args[1]=="actual")
     return;
 }
 var idle=root.Step(cursor,new(SourceCommandKeys.None,1),lhs,rhs,facts);
-Check(idle.Status==SourceUnifiedRootStatus.Advanced&&idle.After.Action.Execution.Variables["var(3)"]==3&&idle.After.Action.State==0&&idle.After.Action.Random!.Value.Draws==(args.Length>1&&args[1]=="labels"?3:2),"negative phases apply with no command");
+Check(idle.Status==SourceUnifiedRootStatus.Advanced&&idle.After.Action.Execution.Variables["var(3)"]==3&&idle.After.Action.State==0&&idle.After.Action.Random!.Value.Draws==(args.Length>1&&args[1] is "labels" or "ids"?3:2),"negative phases apply with no command");
 var hit=root.Step(cursor,new(SourceCommandKeys.X,1),lhs,rhs,facts);
-Check(hit.Status==SourceUnifiedRootStatus.Advanced&&hit.After.Action.State==73&&hit.After.Action.Execution.Variables["var(3)"]==12&&hit.After.Action.Random!.Value.Draws==(args.Length>1&&args[1]=="labels"?5:4),"-3 then -2 then -1 then positive sees ordered shared writes");
-if(args.Length>1&&args[1] is "floats" or "labels")
+Check(hit.Status==SourceUnifiedRootStatus.Advanced&&hit.After.Action.State==73&&hit.After.Action.Execution.Variables["var(3)"]==12&&hit.After.Action.Random!.Value.Draws==(args.Length>1&&args[1] is "labels" or "ids"?5:4),"-3 then -2 then -1 then positive sees ordered shared writes");
+if(args.Length>1&&args[1] is "floats" or "labels" or "ids")
 {
     var unknown=root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{Body=lhs.Body with{RoundsExisted=null}},rhs,facts);
     Check(unknown.Status==SourceUnifiedRootStatus.Refused&&unknown.After==cursor,"unknown rounds not assumed zero");
@@ -47,7 +50,7 @@ if(args.Length>1&&args[1] is "floats" or "labels")
     Check(hit.After.Action.Floats[4]==2.375f&&hit.Negative!.PhaseFloatWrites[-3][4]==1.25f&&
         hit.Negative.PhaseFloatWrites[-2][4]==1.75f&&hit.Selection!.FloatWrites[4]==2.25f,"all three phase float writes applied to positive");
 }
-if(args.Length>1&&args[1]=="labels")
+if(args.Length>1&&args[1] is "labels" or "ids")
 {
     Check(root.Labels is not null,"explicit manifest labels");
     var diagnostic=idle.Negative!.Diagnostics.Single();
@@ -58,6 +61,26 @@ if(args.Length>1&&args[1]=="labels")
     Check(unknownPeer.Status==SourceUnifiedRootStatus.Refused&&unknownPeer.After==cursor,"unknown peer name is not guessed");
     try{root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{Labels=null},rhs,facts);throw new Exception("missing own label binding accepted");}catch(ArgumentException){}
     try{root.Step(cursor,new(SourceCommandKeys.None,1),lhs,rhs with{Root=rhs.Root with{Owner=new string('a',64)}},facts);throw new Exception("wrong peer label owner accepted");}catch(ArgumentException){}
+}
+if(args.Length>1&&args[1]=="ids")
+{
+    Check(idle.After.Assertions==SourceRootAssertions.None&&hit.After.Assertions==(SourceRootAssertions.NoAirGuard|SourceRootAssertions.NoJuggleCheck),"local flags survive the positive transaction");
+    Check(!SourceRootAssertionRules.CanAirGuard(hit.After.Assertions,true)&&SourceRootAssertionRules.CanJuggle(hit.After.Assertions,false)&&!SourceRootAssertionRules.DebitJuggle(hit.After.Assertions,true),"flags drive both juggle decisions and air guard");
+    var pNext=b.Step(peer,initialFacts with{NativeActorId=64,GameTime=peer.Frame}).After;
+    var nextFacts=facts with{GameTime=hit.After.Action.Frame,SharedRandom=hit.After.Action.Random,Opponent=new(pNext.X,pNext.Y,pNext.Facing,pNext.State,pNext.Execution.StateType,pNext.Execution.MoveType,b.Profile.Life,rect.Right,-rect.Left)};
+    var next=root.Step(hit.After,new(SourceCommandKeys.None,1),Actor(0,hit.After.Action),Actor(1,pNext),nextFacts);
+    Check(next.Status==SourceUnifiedRootStatus.Advanced&&next.After.Assertions==SourceRootAssertions.None&&SourceRootAssertionRules.DebitJuggle(next.After.Assertions,true),"unasserted flags reset on next ordinary frame");
+    var frozenActor=Actor(0,hit.After.Action);
+    var frozen=root.Step(hit.After,new(SourceCommandKeys.None,1),frozenActor with{Root=frozenActor.Root with{ContactFreeze=1}},Actor(1,pNext),nextFacts with{HitPause=1});
+    Check(frozen.Status==SourceUnifiedRootStatus.Refused&&frozen.After==hit.After,"legacy hitpause assertion lifetime is never guessed");
+    var unknownTargets=root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{TargetHitIds=null},rhs,facts);
+    Check(unknownTargets.Status==SourceUnifiedRootStatus.Refused&&unknownTargets.After==cursor,"unknown target inventory is not empty");
+    var repeatedHitIds=root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{TargetHitIds=new[]{73,73}},rhs,facts);
+    Check(repeatedHitIds.Status==SourceUnifiedRootStatus.Advanced&&repeatedHitIds.After.Action.Floats[4]==0f,"target count is not set cardinality");
+    var missing=root.Step(cursor,new(SourceCommandKeys.None,1),lhs,rhs with{NativeActorId=null},facts);
+    Check(missing.Status==SourceUnifiedRootStatus.Refused&&missing.After==cursor,"unknown enemy ID is not guessed");
+    try{root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{NativeActorId=18},rhs,facts);throw new Exception("changed owner ID accepted");}catch(ArgumentException){}
+    try{root.Step(cursor,new(SourceCommandKeys.None,1),lhs,rhs with{NativeActorId=17},facts);throw new Exception("duplicate actor ID accepted");}catch(ArgumentException){}
 }
 var bad=root.Step(cursor,new(SourceCommandKeys.Y,1),lhs,rhs,facts);
 Check(bad.Status==SourceUnifiedRootStatus.Refused&&bad.After==cursor&&bad.Negative is null,"positive barrier rolls back negative writes, command clock and RNG");

@@ -51,7 +51,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     float CameraX = 0, SourceRandomState? SharedRandom = null, bool? Alive = null,
     SourceActionSubjects? Subjects = null, SourceActionRegisterWrites? PriorWrites = null,
     SourceActionSizes? Sizes = null, bool OwnState = true, bool GlobalPaused = false,
-    SourceActionHitCounts? HitCounts = null);
+    SourceActionHitCounts? HitCounts = null,int? NativeActorId = null);
 
 public readonly record struct SourceActionBox(int Left, int Top, int Right, int Bottom);
 public enum SourceActionBlend { None, Add, Subtract, SubtractAdd }
@@ -381,7 +381,11 @@ public sealed partial class SourceActionBank
                 var condition = site.GetProperty("condition");
                 ValidateExpression(condition, guarded: reason => guarded.Add(new(n, file, at, kind, reason)));
                 var values = Values(site.GetProperty("values"));
-                if (barrier == null) ValidateFields(kind, values);
+                if (barrier == null)
+                {
+                    Need(kind!="afterimage"||!site.GetProperty("ignoreHitPause").GetBoolean(),"Unproved AfterImage hitpause history.");
+                    ValidateFields(kind, values);
+                }
                 else
                 {
                     Need(barrier.Length > 0 && values.Count == 0, "Malformed action barrier.");

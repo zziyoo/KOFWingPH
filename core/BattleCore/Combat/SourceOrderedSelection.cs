@@ -21,6 +21,7 @@ public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? 
     int? ControllerIndex,int? SourceLine,string? Reason,IReadOnlyDictionary<int,int> VariableWrites)
 {
     public IReadOnlyDictionary<int,float> FloatWrites {get;init;}=new Dictionary<int,float>();
+    public SourceRootAssertions Assertions {get;init;}
     public IReadOnlyList<SourceRouteDiagnostic> Diagnostics {get;init;}=Array.Empty<SourceRouteDiagnostic>();
 }
 
@@ -34,8 +35,8 @@ public sealed class SourceOrderedSelection
     private readonly string _bank;
     private readonly string _archive;
     private static readonly HashSet<string> IntegerSymbols=new(StringComparer.Ordinal)
-        {"ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
-         "life","lifemax","palno","numproj","numhelper","numenemy","numpartner","movecontact","movehit","moveguarded","movereversed",
+        {"id","ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
+         "life","lifemax","palno","numproj","numhelper","numenemy","numpartner","numtarget","movecontact","movehit","moveguarded","movereversed",
          "facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper",
          "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
@@ -79,6 +80,11 @@ public sealed class SourceOrderedSelection
                 Need(format is not null&&format.Length<=512&&format.All(c=>c is >= ' ' and <= '~'&&c is not ('"' or '\\'))&&parameters.GetArrayLength()<=100,"Invalid diagnostic controller.");
                 foreach(var expr in parameters.EnumerateArray())ValidateExpr(expr,0);
             }
+            if(effect.GetProperty("kind").GetString()=="assertspecial-local")
+            {
+                var flags=effect.GetProperty("flags");
+                Need(flags.GetArrayLength() is >=1 and <=3&&flags.EnumerateArray().All(f=>f.GetString() is "noairguard" or "nojugglecheck"),"Invalid local assertion.");
+            }
             foreach(var p in effect.EnumerateObject())
                 if(p.Name is "destination" or "anim" or "ctrl" or "index" or "value")ValidateExpr(p.Value,0);
         }
@@ -119,9 +125,10 @@ public sealed class SourceOrderedSelection
         var writes=new Dictionary<int,int>();
         var floatWrites=new Dictionary<int,float>();
         var diagnostics=new List<SourceRouteDiagnostic>();
+        var assertions=SourceRootAssertions.None;
         SourceRouteChoice Result(SourceRouteStatus status,int? state,int? anim,bool? ctrl,int? row,string? reason)
             =>new(status,state,anim,ctrl,row,row is int r?rows[r].GetProperty("line").GetInt32():null,
-                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray()};
+                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions};
         if(suppressed)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
         var eval=new Evaluation(facts,active,writes,floatWrites,random);
         for(int i=0;i<rows.Length;i++)
@@ -159,6 +166,10 @@ public sealed class SourceOrderedSelection
                         float value=kind=="fvaradd"?eval.FloatVariable(fi).Numeric()+fv:fv;
                         if(!float.IsFinite(value))throw new Gap("nonfinite root float write");
                         floatWrites[fi]=value;
+                        continue;
+                    case "assertspecial-local":
+                        foreach(var f in effect.GetProperty("flags").EnumerateArray())
+                            assertions|=f.GetString()=="noairguard"?SourceRootAssertions.NoAirGuard:SourceRootAssertions.NoJuggleCheck;
                         continue;
                     case "displaytoclipboard":
                     case "appendtoclipboard":
@@ -270,7 +281,7 @@ public sealed class SourceOrderedSelection
                         var a=Read(args[0]);
                         if(op=="var")return Value.Int(Variable(a.Integer()));
                         if(op=="fvar")return FloatVariable(a.Integer());
-                        if(op is "animelemtime" or "numprojid" or "numhelper" or "selfanimexist" or "numexplod" or "projcontacttime" or "projhittime" or "projguardedtime")return Value.Int(IntegerFact($"{op}({a.Integer()})"));
+                        if(op is "animelemtime" or "numprojid" or "numhelper" or "numtarget" or "selfanimexist" or "numexplod" or "projcontacttime" or "projhittime" or "projguardedtime")return Value.Int(IntegerFact($"{op}({a.Integer()})"));
                         if(op=="abs")return a.Kind==0?Value.Int(Math.Abs(a.I)):Value.Float(MathF.Abs(a.Numeric()));
                         if(op is "floor" or "ceil")
                         {
@@ -309,7 +320,7 @@ public sealed class SourceOrderedSelection
                         int n=Read(parameters[0]).Integer();
                         if(field=="var"&&n is >=0 and <60)return Value.Int(IntegerFact(prefix+$"var({n})"));
                         if(field=="fvar"&&n is >=0 and <40)return FloatFact(prefix+$"fvar({n})");
-                        if(field is "animelemtime" or "numprojid" or "numhelper" or "selfanimexist")return Value.Int(IntegerFact(prefix+$"{field}({n})"));
+                        if(field is "animelemtime" or "numprojid" or "numhelper" or "numtarget" or "selfanimexist")return Value.Int(IntegerFact(prefix+$"{field}({n})"));
                     }
                     throw new Gap("unsupported source redirect member");
                 case "unary" when args.Length==1:

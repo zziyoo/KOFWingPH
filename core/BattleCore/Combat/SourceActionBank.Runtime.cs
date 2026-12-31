@@ -465,7 +465,7 @@ public sealed partial class SourceActionBank
                 case "turn": Turn(); break;
                 case "veladd": case "velset": case "velmul": case "posset": case "posadd": Motion(fields); break;
                 case "hitdef": case "playsnd": case "width": case "hitby": case "nothitby":
-                case "assertspecial": case "attackdist": case "makedust":
+                case "assertspecial": case "attackdist": case "makedust": case "afterimage":
                     Effect(index, site);
                     break;
                 case "null": break;

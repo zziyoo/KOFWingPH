@@ -10,6 +10,7 @@ public sealed record SourceNegativeChoice(SourceRouteStatus Status,IReadOnlyDict
 {
     public IReadOnlyDictionary<int,float> FloatWrites {get;init;}=new Dictionary<int,float>();
     public IReadOnlyDictionary<int,IReadOnlyDictionary<int,float>> PhaseFloatWrites {get;init;}=new Dictionary<int,IReadOnlyDictionary<int,float>>();
+    public SourceRootAssertions Assertions {get;init;}
     public IReadOnlyList<SourceRouteDiagnostic> Diagnostics {get;init;}=Array.Empty<SourceRouteDiagnostic>();
 }
 
@@ -74,11 +75,12 @@ public sealed class SourceOrderedNegative
         var floatWrites=new Dictionary<int,float>();
         var floatsByPhase=new Dictionary<int,IReadOnlyDictionary<int,float>>();
         var diagnostics=new List<SourceRouteDiagnostic>();
+        var assertions=SourceRootAssertions.None;
         SourceNegativeChoice Result(SourceRouteStatus status,int? phase=null,int? line=null,string? reason=null)=>
             new(status,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes),complete.ToArray(),phase,line,reason,status==SourceRouteStatus.Refused?random:draws?.State,
                 status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,int>>():new Dictionary<int,IReadOnlyDictionary<int,int>>(byPhase))
             {FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),
-             PhaseFloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,float>>():new Dictionary<int,IReadOnlyDictionary<int,float>>(floatsByPhase),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray()};
+             PhaseFloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,float>>():new Dictionary<int,IReadOnlyDictionary<int,float>>(floatsByPhase),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions};
         if(facts.GlobalPaused)return Result(SourceRouteStatus.Suppressed);
         var ints=new Dictionary<string,int>(facts.Integers,StringComparer.Ordinal);
         var floats=new Dictionary<string,float>(facts.Floats,StringComparer.Ordinal);
@@ -89,7 +91,7 @@ public sealed class SourceOrderedNegative
             Need(r.Status==SourceRouteStatus.None,"Unsupported negative transition result.");
             foreach(var v in r.VariableWrites){writes[v.Key]=v.Value;ints[$"var({v.Key})"]=v.Value;}
             foreach(var v in r.FloatWrites){floatWrites[v.Key]=v.Value;floats[$"fvar({v.Key})"]=v.Value;}
-            diagnostics.AddRange(r.Diagnostics);
+            diagnostics.AddRange(r.Diagnostics);assertions|=r.Assertions;
             byPhase[phase]=r.VariableWrites;floatsByPhase[phase]=r.FloatWrites;
             complete.Add(phase);
         }
