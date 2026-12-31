@@ -33,12 +33,12 @@ _POWER_LEGACY = ContextVar('source_positive_power_legacy', default=None)
 _REACTION = ContextVar('source_ground_reaction', default=False)
 MOTION = {'posadd', 'posset', 'velset', 'veladd', 'velmul'}
 AXES = {'type': 'SCAU', 'movetype': 'IAU', 'physics': 'SCANU'}
-GROUND_REACTION_STATES = {150, 151, 152, 153, 5000, 5001, 5010, 5011, 5020, 5030, 5035, 5040}
+GROUND_REACTION_STATES = {150, 151, 152, 153, 5000, 5001, 5010, 5011, 5020, 5030, 5035, 5040, 5050, 5100, 5101, 5110, 5120}
 GROUND_GUARD_STATES = {120, 130, 131, 140}
-GETHIT_FIELDS = {'animtype','groundtype','airtype','damage','hitshaketime','hittime','slidetime','ctrltime','xvel','yvel','xaccel','yaccel','guarded','fall'}
+GETHIT_FIELDS = {'animtype','groundtype','airtype','damage','hitshaketime','hittime','slidetime','ctrltime','xvel','yvel','xaccel','yaccel','guarded','fall','fall.yvel'}
 DEFAULTS = {'type': 'S', 'movetype': 'I', 'physics': 'N'}
 MOVEMENT = {'stand.friction': '.85', 'crouch.friction': '.82', 'yaccel': '.44',
-            'stand.friction.threshold': '2', 'crouch.friction.threshold': '0', 'air.gethit.groundlevel': '25'}
+            'stand.friction.threshold': '2', 'crouch.friction.threshold': '0', 'air.gethit.groundlevel': '25', 'air.gethit.groundrecover.ground.threshold': '-20', 'air.gethit.airrecover.threshold': '-1', 'down.bounce.offset.x': '0', 'down.bounce.offset.y': '20', 'down.bounce.yaccel': '.4', 'down.bounce.groundlevel': '12', 'down.friction.threshold': '.05'}
 VELOCITY = {'walk.fwd': 'x', 'walk.back': 'x', 'run.fwd': 'xy', 'run.back': 'xy'}
 JUMP_FIELDS={'velocity.jump.neu.x','velocity.jump.y','velocity.jump.back.x','velocity.jump.fwd.x','velocity.runjump.back.x','velocity.runjump.fwd.x','velocity.runjump.y'}
 VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}|JUMP_FIELDS
@@ -123,7 +123,7 @@ def lower(node, depth=0):
             return Expr('call', op, (Expr('number', '-1'),))
         if op == 'numproj':
             return node
-        need(op in SYMBOLS or _REACTION.get() and op in ('hitshakeover','hitfall','inguarddist'), 'unresolved positive read ' + op)
+        need(op in SYMBOLS or _REACTION.get() and op in ('hitshakeover','hitfall','inguarddist','canrecover','mugenversionmajor','local.ateq0orsv0'), 'unresolved positive read ' + op)
     elif kind == 'string':
         need(op in ('S', 'C', 'A', 'I', 'H', 'L', 'N'), 'unknown string operand')
     elif kind == 'call':
@@ -302,7 +302,7 @@ def finish(fields):
 
 def header(entries, ground_reaction=False):
     fields = unique(entries)
-    out = {key: token(fields.pop(key, DEFAULTS[key]), '[' + (chars + 'H' if ground_reaction and key == 'movetype' else chars) + ']') for key, chars in AXES.items()}
+    out = {key: token(fields.pop(key, DEFAULTS[key]), '[' + (chars + 'H' if ground_reaction and key == 'movetype' else chars+'L' if ground_reaction and key=='type' else chars) + ']') for key, chars in AXES.items()}
     for key in HEADER_ORDER:
         if key == 'velset' and key in fields:
             raw=fields.pop(key); parts=split_values(raw)
@@ -395,7 +395,12 @@ def operands(kind, fields, legacy_cns=True):
             if param in fields:
                 out[param] = token(fields.pop(param), '[' + chars.replace('U', '') + ']')
         need(out, 'missing StateTypeSet axes')
+    elif kind in ('fallenvshake','hitfalldamage','hitfallvel') and _REACTION.get():
+        need(not fields, 'unproved fall controller operands')
+    elif kind in ('hitfallset','groundimpactfx','localset') and _REACTION.get():
+        take(('value',), ('value',))
     elif kind in ('ctrlset', 'poweradd', 'powerset', 'sprpriority', 'posfreeze'):
+        if kind=='posfreeze' and _REACTION.get():fields.setdefault('value','1')
         take(('value',), ('value',))
     elif kind == 'attackdist':
         for key in ('value', 'width'):
@@ -432,7 +437,7 @@ def operands(kind, fields, legacy_cns=True):
         out[key] = token(fields.pop(key), MASK)
         take(('time',))
     elif kind == 'explod':
-        need({'anim','id'}<=set(fields),'missing owned Explod animation or ID')
+        need('anim' in fields,'missing owned Explod animation')
         out['postype']=token(fields.pop('postype','p1'),'P1|LEFT|RIGHT')
         out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale','1,1'))
@@ -554,12 +559,15 @@ def _common_rows(text):
 
 
 def _common_ground_rows(text):
-    """Bounded lowering for the pinned ordinary ground guard/reception functions.
+    """Bounded lowering for pinned ordinary guard, reception and fall functions.
 
     Only these exact functions are allowed. Their branch predicates (time,
     command, gethitvar, animation existence) are invariant in their bodies;
     animation-equality arms only emit feedback, and the type-changing arms
-    are disjoint by command. No general ZSS inlining is inferred.
+    are disjoint by command. Fall-local values are evaluated at their source
+    sites; the pure animation helper is inlined immediately, and common
+    ground-effect calls are retained as presentation receipts. No general
+    ZSS inlining is inferred.
     """
     lines = source_lines(text)
     begins = [(i, m) for i, raw in enumerate(lines)
@@ -584,7 +592,7 @@ def _common_ground_rows(text):
                 for k, v in (part.split(':', 1),)]
 
     def expand(start, end, arguments, path=(), ancestor=()):
-        branch, pending = [], None
+        branch, pending, local_a = [], None, None
         def substitute(code):
             return re.sub(r'\$(\w+)', lambda m: '(' + arguments[m[1]] + ')', code)
         for ix in range(start, end):
@@ -595,16 +603,24 @@ def _common_ground_rows(text):
                 line, old = pending
                 code = old + ' ' + code
                 pending = None
-            if code.endswith('&&') or code.endswith('||'):
+            if code.endswith(('&&','||',',')):
                 pending = (line, code)
                 continue
-            code = substitute(code)
+            if code.startswith('let a = call IkSys_SelfAnimExistAddMod10('):
+                # Exact pinned pure function: evaluated immediately before the following ChangeAnim.
+                raw=code.removeprefix('let a = call IkSys_SelfAnimExistAddMod10(').removesuffix(');')
+                condition,base=split_values(raw)
+                local_a=f'cond(({condition}) && selfAnimExist({base} + anim % 10), {base} + anim % 10, {base})'
+                continue
+            code=code.replace('$atEq0OrSv0','local.ateq0orsv0').replace('$a',local_a or '$a')
+            code=code.replace('mugenVersion(major)','mugenversionmajor').replace('const240p(1)','1').replace('const240p(-2)','-2')
+            code=substitute(code)
             if code == '}':
                 need(branch, 'unbalanced ground ZSS')
                 branch.pop()
                 continue
-            if m := re.fullmatch(r'if (.+) \{', code):
-                branch.append([m[1]])
+            if m := re.fullmatch(r'(?:persistent\((0)\) )?if (.+) \{', code):
+                branch.append([m[2],*(['__once__'] if m[1] else [])])
                 continue
             if m := re.fullmatch(r'} else if (.+) \{', code):
                 need(branch, 'unbalanced ground ZSS else')
@@ -615,9 +631,21 @@ def _common_ground_rows(text):
                 branch[-1].append('1')
                 continue
             guards = list(ancestor)
+            once=any('__once__' in group for group in branch)
             for group in branch:
-                guards.extend(('trigger1', '!(' + prior + ')') for prior in group[:-1])
-                guards.append(('trigger1', group[-1]))
+                predicates=[x for x in group if x!='__once__']
+                guards.extend(('trigger1', '!(' + prior + ')') for prior in predicates[:-1])
+                guards.append(('trigger1', predicates[-1]))
+            if once:guards.append(('persistent','0'))
+            if m:=re.fullmatch(r'sysVar\((\d+)\) := (.+);',code,re.I):
+                yield dict(type='varset',line=line,entries=[('type','varset'),*(guards or [('trigger1','1')]),(f'sysvar({m[1]})',m[2])])
+                continue
+            if code=='let atEq0OrSv0 = animTime = 0 || sysVar(0);':
+                yield dict(type='localset',line=line,entries=[('type','localset'),*(guards or [('trigger1','1')]),('value','animTime = 0 || sysVar(0)')])
+                continue
+            if m:=re.fullmatch(r'call IkSys_HitGroundEffect\((.+)\);',code):
+                yield dict(type='groundimpactfx',line=line,entries=[('type','groundimpactfx'),*(guards or [('trigger1','1')]),('value',m[1])])
+                continue
             if m := re.fullmatch(r'call (\w+)\((.*)\);', code):
                 need(m[1] in functions and len(path) < 3, 'unproved ground ZSS call')
                 params, first, last = functions[m[1]]
@@ -625,7 +653,7 @@ def _common_ground_rows(text):
                 need(len(params) == len(args), 'unproved ground ZSS parameters')
                 yield from expand(first,last,dict(zip(params,args)),path+(line,),guards)
                 continue
-            m = re.fullmatch(r'(\w+)\{(.+)\}', code)
+            m = re.fullmatch(r'(\w+)\{(.*)\}', code)
             need(m, 'unsupported ground ZSS statement ' + code)
             kind = m[1].lower()
             row = dict(type=kind,line=path[0] if path else line,
@@ -760,15 +788,19 @@ def _profile(data, size):
                 dataDefence=literal(data('defence','100'),-2147483648,2147483647),
                 scaleX=scalar(size('xscale', '1')), scaleY=scalar(size('yscale', '1')),
                 height=stand[2] ^ 0x80000000,
-                standing=stand, crouching=crouch, airborne=air, attackDistance=attack)
+                standing=stand, crouching=crouch, airborne=air, downed=override('down',ground), lieDownTime=literal(data('liedown.time','60'),0,100000), attackDistance=attack)
 
 
 def _movement(get):
     result = {}
     for name, default in MOVEMENT.items():
         raw = get(name, default)
+        if name.startswith('down.bounce.offset.'):
+            pair=get('down.bounce.offset','0,20')
+            parts=split_values(pair);need(len(parts)==2,'unsupported bounce offset')
+            raw=parts[0 if name.endswith('.x') else 1]
         result[name] = bits(raw, {}, name)
-        need(0 <= float(raw) <= (1 if name.endswith('friction') else 256), 'movement constant range')
+        need((-256 if 'threshold' in name and 'recover' in name or 'offset' in name else 0) <= float(raw) <= (1 if name.endswith('friction') else 256), 'movement constant range')
     return result
 
 

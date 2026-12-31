@@ -18,18 +18,18 @@ public sealed partial class SourceActionBank
             index >= 0 && index < (real ? 40 : system?16:60);
     }
 
-    private static bool GroundReactionState(int state)=>state is >=150 and <=153 or 5000 or 5001 or 5010 or 5011 or 5020 or 5030 or 5035 or 5040;
+    private static bool GroundReactionState(int state)=>state is >=150 and <=153 or 5000 or 5001 or 5010 or 5011 or 5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110 or 5120;
     private static bool ReactionSymbol(string key)=>key is "ghv.animtype" or "ghv.groundtype" or "ghv.airtype" or "ghv.damage" or "ghv.hitshaketime" or "ghv.hittime" or
-        "ghv.slidetime" or "ghv.ctrltime" or "ghv.xvel" or "ghv.yvel" or "ghv.xaccel" or "ghv.yaccel" or "ghv.guarded" or "ghv.fall";
+        "ghv.slidetime" or "ghv.ctrltime" or "ghv.xvel" or "ghv.yvel" or "ghv.xaccel" or "ghv.yaccel" or "ghv.guarded" or "ghv.fall" or "ghv.fall.yvel";
     private static bool SymbolKnown(string key) => key is "id" or "time" or "animtime" or "anim" or "stateno" or
         "prevstateno" or "statetype" or "movetype" or "ctrl" or "facing" or "movecontact" or "movehit" or
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
         "hitpausetime" or "random" or "power" or "powermax" or "alive" or
         "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
-        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "hitshakeover" or "hitfall" or "inguarddist" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
+        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "hitshakeover" or "hitfall" or "canrecover" or "mugenversionmajor" or "local.ateq0orsv0" or "inguarddist" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
-        "movement.crouch.friction.threshold" or "movement.air.gethit.groundlevel" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
+        "movement.crouch.friction.threshold" or "movement.air.gethit.groundlevel" or "movement.air.gethit.groundrecover.ground.threshold" or "movement.air.gethit.airrecover.threshold" or "movement.down.bounce.offset.x" or "movement.down.bounce.offset.y" or "movement.down.bounce.yaccel" or "movement.down.bounce.groundlevel" or "movement.down.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
         "velocity.run.fwd.x" or "velocity.run.fwd.y" or "velocity.run.back.x" or "velocity.run.back.y" or
         "velocity.jump.neu.x" or "velocity.jump.y" or "velocity.jump.fwd.x" or "velocity.jump.back.x" or "velocity.runjump.fwd.x" or "velocity.runjump.back.x" or "velocity.runjump.y" ||
         key is "data.life" or "data.power" or "data.attack" or "data.defence" or "size.xscale" or "size.yscale" or "size.height" or "size.ground.front" or
@@ -130,11 +130,13 @@ public sealed partial class SourceActionBank
         {
             "statedef" => Ordered("type", "movetype", "physics", "hitcountpersist", "movehitpersist", "hitdefpersist",
                 "sprpriority", "facep2", "juggle", "x", "y", "anim", "ctrl", "poweradd") &&
-                Axis("type", "SCAU") && Axis("movetype", "IAHU") && Axis("physics", "SCANU") && (!Has("y") || Has("x")),
+                Axis("type", "SCAUL") && Axis("movetype", "IAHU") && Axis("physics", "SCANU") && (!Has("y") || Has("x")),
             "statetypeset" => Ordered("statetype", "movetype", "physics") && values.Count > 0 &&
                 (!Has("statetype") || Axis("statetype", "SCA")) && (!Has("movetype") || Axis("movetype", "IA")) &&
                 (!Has("physics") || Axis("physics", "SCAN")),
             "hitvelset" => values.Count>0&&Ordered("x","y"),
+            "fallenvshake" or "hitfalldamage" or "hitfallvel" => values.Count==0,
+            "hitfallset" or "groundimpactfx" or "localset"=>Ordered("value")&&Has("value"),
             "forcefeedback" => Ordered("waveform","time","freq","freq.2","freq.3","freq.4","ampl","ampl.2","ampl.3","ampl.4","self")&&
                 (!Has("waveform")||Flag("waveform","SINE|SQUARE|SINESQUARE|OFF")),
             "defencemulset" => Ordered("value")&&Has("value")&&Text(values["value"],"kind")=="number"&&Text(values["value"],"value")=="1",
@@ -322,6 +324,10 @@ public sealed partial class SourceActionBank
                 "hitshakeover" => SourceActionValue.Flag(Reaction().ShakeTime<=0),
                 "inguarddist" => SourceActionValue.Flag(_facts.GroundGuard?.InGuardDistance??throw Missing(op)),
                 "hitfall" => SourceActionValue.Flag(Reaction().Fall),
+                "canrecover"=>SourceActionValue.Flag(Reaction().FallFacts is {} fall&&fall.Recover&&fall.Elapsed>=fall.RecoverTime),
+                "mugenversionmajor"=>new(_bank.TruncatesDistance?0:1),
+                "local.ateq0orsv0"=>_fallLocal??throw Missing(op),
+                "ghv.fall.yvel"=>SourceActionValue.Number(Reaction().FallFacts?.YVelocity??throw Missing(op)),
                 "ghv.animtype"=>new(Reaction().AnimType), "ghv.groundtype"=>new(Reaction().GroundType), "ghv.airtype"=>new(Reaction().AirType),
                 "ghv.damage"=>new(Reaction().Damage), "ghv.hitshaketime"=>new(Reaction().ShakeTime),
                 "ghv.hittime"=>new(Reaction().HitTime), "ghv.slidetime"=>new(Reaction().SlideTime),

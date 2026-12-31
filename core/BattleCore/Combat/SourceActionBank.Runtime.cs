@@ -100,7 +100,7 @@ public sealed partial class SourceActionBank
     private static void CheckActor(int frame, int state, int facing, float x, float y, float vx, float vy,
         string type, string move, string physics, int power, int maximum, IReadOnlyDictionary<int, float> floats)
     {
-        Need(frame >= 0 && state >= 0 && facing is -1 or 1 && type is "S" or "C" or "A" &&
+        Need(frame >= 0 && state >= 0 && facing is -1 or 1 && type is "S" or "C" or "A" or "L" &&
             (move is "A" or "I" || move=="H"&&GroundReactionState(state)) && physics is "S" or "C" or "A" or "N" &&
             float.IsFinite(x) && float.IsFinite(y) && float.IsFinite(vx) && float.IsFinite(vy) &&
             power >= 0 && power <= maximum && floats is not null &&
@@ -210,6 +210,7 @@ public sealed partial class SourceActionBank
         private int[] _fired = [], _motion = [];
         private int[]? _repeats, _motionRepeats;
         private bool _reactionEntryPending,_guardEntryPending,_directionEntryPending;
+        private SourceActionValue? _fallLocal;
         private bool Frozen => _facts.HitPause > 0;
         private ActionAir Air => _bank._air.TryGetValue(_animation, out var a) ? a :
             throw new InvalidOperationException("Missing AIR " + _animation + ": " +
@@ -578,6 +579,27 @@ public sealed partial class SourceActionBank
                     if(fields.TryGetValue("y",out var hy)&&Eval(hy).Truth)_vy=Reaction().YVelocity;
                     CheckMotion();
                     break;
+                case "localset":
+                    if(_state!=5110||_file!=Common)throw Missing("pinned fall local scope");
+                    _fallLocal=Value();break;
+                case "hitfallvel":
+                    var fall=Reaction().FallFacts??throw Missing("fall velocity");
+                    if(fall.XVelocity is float fx)_vx=fx;
+                    _vy=fall.YVelocity;
+                    CheckMotion();break;
+                case "hitfalldamage":
+                    if(Reaction().FallFacts==null)throw Missing("fall damage authority");
+                    Effect(index,site);break;
+                case "hitfallset":
+                    if(_state!=5120||_moveType!="I"||Value().AsInt!=1||Reaction().FallFacts==null)
+                        throw Missing("native get-up fallflag reset");
+                    Effect(index,site);break;
+                case "groundimpactfx":
+                    if(_file!=Common||_state is not (5100 or 5110))throw Missing("pinned ground impact scope");
+                    goto case "fallenvshake";
+                case "fallenvshake":
+                    if(Reaction().FallFacts==null)throw Missing("fall effect authority");
+                    Effect(index,site);break;
                 case "defencemulset":
                     if(_facts.Reaction==null)throw Missing("reaction defense reset authority");
                     Effect(index,site);
@@ -616,6 +638,7 @@ public sealed partial class SourceActionBank
             {
                 if (++_visits > 64) throw new InvalidOperationException("Same-tick transition budget exceeded.");
                 var body = _bank._states[_state];
+                _fallLocal=null;
                 bool changed = false;
                 for (int index = 0; index < body.Sites.Length; index++)
                 {
@@ -722,12 +745,14 @@ public sealed partial class SourceActionBank
                 }
                 if(_moveType=="H"&&_facts.Reaction==null)throw Missing("ground reaction state authority");
                 Controllers();
+                if(!Frozen&&_state==5110&&_time>=1&&_facts.Reaction?.FallFacts is {DownTime:0}&&_facts.Life>0)
+                {Enter(5120,null,null,SourceActionTransferKind.ChangeState);Controllers();}
                 bool? guarding=null;
                 if(_facts.GroundGuard is {} guard&&!_destroyed)
                 {
                     if(_stateType is not ("S" or "C")||_y!=0)
                     {
-                        if(!_facts.AirAwareGroundGuard||_stateType!="A")throw new InvalidOperationException("Unlinked airborne guard geometry.");
+                        if(!_facts.AirAwareGroundGuard||_stateType is not ("A" or "L"))throw new InvalidOperationException("Unlinked airborne guard geometry.");
                         guarding=false;
                     }
                     else
@@ -750,7 +775,7 @@ public sealed partial class SourceActionBank
                     if(!Frozen&&NativeGuardState(_state))guarding=true;
                     }
                 }
-                if(_moveType=="H"&&(_stateType=="A"&&(!_facts.AirAwareGroundGuard||_state is not (5020 or 5030 or 5035 or 5040))||_facts.Reaction?.Fall==true))throw new InvalidOperationException("Unlinked airborne reaction motion.");
+                if(_moveType=="H"&&(_stateType is "A" or "L")&&(!_facts.AirAwareGroundGuard||_state is not (5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110)||_facts.Reaction?.Fall==true&&_facts.Reaction.FallFacts==null))throw new InvalidOperationException("Unlinked airborne reaction motion.");
                 if (!Frozen&&!_destroyed) Integrate();
                 var pose = Air.Pose(_airTime, _airElement);
                 int nextClock = Frozen ? _airTime : Air.Advance(_airTime);

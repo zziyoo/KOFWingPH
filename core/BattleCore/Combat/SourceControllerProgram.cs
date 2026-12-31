@@ -1630,7 +1630,7 @@ public sealed record SourceActionState
         if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t< -1 || !persistentObject && t>tickLimit) ||
             MotionFiredTicks.Count>16 || MotionFiredTicks.Any(t=>t< -1 || t>tickLimit) ||
             ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") && !((persistentObject||groundReaction) && MoveType=="H") ||
-            StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I" && !(persistentObject && MoveType=="H" || unarmedActor && MoveType=="A")) ||
+            StateType is not ("S" or "C" or "A")&&!(groundReaction&&StateType=="L") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I" && !(persistentObject && MoveType=="H" || unarmedActor && MoveType=="A")) ||
             ContactEpoch<0 || ContactEpoch>3600 ||
             Variables.Count>120 || Variables.Any(p=>!(SourceControllerProgram.IsExecutionVariable(p.Key)||positive&&Regex.IsMatch(p.Key,@"^sysvar\((?:[0-9]|1[0-5])\)$",RegexOptions.CultureInvariant)) ||
                 p.Key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)p.Value)>16_777_216))

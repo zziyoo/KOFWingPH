@@ -41,6 +41,8 @@ public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, f
     public bool? HitPauseInput {get;init;}
     public SourceBodyPushProfile? BodyPush {get;init;}
     public bool? LegacyCornerPush {get;init;}
+    public SourceActionSize? Downed {get;init;}
+    public int? LieDownTime {get;init;}
 }
 
 /// <summary>Read-only observations. Helpers are living owned helpers in creation order.
@@ -77,9 +79,14 @@ public sealed record SourceActionReactionFacts(int ShakeTime,int HitTime,int Sli
     int AnimType,int GroundType,float XVelocity,float YVelocity,float XAcceleration,float YAcceleration,bool Guarded,bool Fall)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
-    public bool Valid => AirType is >=0 and <=4&&ShakeTime>=0&&HitTime>=-1&&SlideTime>=0&&ControlTime>=0&&Damage>=0&&
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionFallFacts? FallFacts {get;init;}
+    public bool Valid => (FallFacts==null||Fall&&FallFacts.Valid)&&AirType is >=0 and <=4&&ShakeTime>=0&&HitTime>=-1&&SlideTime>=0&&ControlTime>=0&&Damage>=0&&
         AnimType is >=0 and <=5&&GroundType is >=0 and <=4&&
         float.IsFinite(XVelocity)&&float.IsFinite(YVelocity)&&float.IsFinite(XAcceleration)&&float.IsFinite(YAcceleration);
+}
+public sealed record SourceActionFallFacts(bool Recover,int RecoverTime,int Elapsed,int DownTime,float? XVelocity,float YVelocity)
+{
+    public bool Valid=>RecoverTime>=0&&Elapsed>=0&&DownTime>=0&&(!XVelocity.HasValue||float.IsFinite(XVelocity.Value))&&float.IsFinite(YVelocity);
 }
 /// <summary>Guard proximity is the previous collision phase; back is this physical input sample.</summary>
 public sealed record SourceActionGuardFacts(bool InGuardDistance,bool BackHeld);
@@ -234,6 +241,8 @@ public sealed partial class SourceActionBank
     public string DefinitionSource { get; }
     public bool MultipleDefinitions { get; }
     public SourceActionProfile Profile { get; }
+    internal float DownBounceOffsetY=>_movement["down.bounce.offset.y"];
+    internal float DownBounceGroundLevel=>_movement["down.bounce.groundlevel"];
     internal float AirGetHitGroundLevel=>_movement["air.gethit.groundlevel"];
     internal float Gravity=>_movement["yaccel"];
     internal float GroundFriction(string posture)=>_movement[posture=="C"?"crouch.friction":"stand.friction"];
@@ -287,6 +296,7 @@ public sealed partial class SourceActionBank
         var size = stateType switch
         {
             "S" => source.Standing, "C" => source.Crouching, "A" => source.Airborne,
+            "L" => Profile.Downed??throw new ArgumentException("Missing native downed box."),
             _ => throw new ArgumentException("Unsupported player posture.", nameof(stateType))
         };
         return LocalRect(-size.Back - width.PlayerBack, size.Top,
@@ -370,6 +380,7 @@ public sealed partial class SourceActionBank
         bool hasPush=row.TryGetProperty("bodyPush",out var push);
         if(hasPush)keys=[..keys,"bodyPush"];
         bool hasCorner=row.TryGetProperty("legacyCornerPush",out var legacyCorner);
+        bool hasDown=row.TryGetProperty("downed",out _);if(hasDown)keys=[..keys,"downed","lieDownTime"];
         if(hasCorner)keys=[..keys,"legacyCornerPush"];
         Shape(row,keys);
         Need(!hasCorner||hasPower,"Unproved common cornerpush constants.");
@@ -411,7 +422,7 @@ public sealed partial class SourceActionBank
         }
         return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
             new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])))
-            {DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,LegacyCornerPush=hasCorner?legacyCorner.GetBoolean():null,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
+            {Downed=hasDown?Size("downed"):null,LieDownTime=hasDown?row.GetProperty("lieDownTime").GetInt32():null,DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,LegacyCornerPush=hasCorner?legacyCorner.GetBoolean():null,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
     }
 
     private SourceActionBank(JsonElement root, string digest)
@@ -442,11 +453,13 @@ public sealed partial class SourceActionBank
         Profile = ReadProfile(root.GetProperty("profile"));
         var movement = root.GetProperty("movement");
         string[] movementFields=["stand.friction", "crouch.friction", "yaccel", "stand.friction.threshold", "crouch.friction.threshold"];
-        Shape(movement,movement.TryGetProperty("air.gethit.groundlevel",out _)?movementFields.Append("air.gethit.groundlevel").ToArray():movementFields);
+        if(movement.TryGetProperty("air.gethit.groundlevel",out _))movementFields=[..movementFields,"air.gethit.groundlevel"];
+        if(movement.TryGetProperty("down.bounce.offset.x",out _))movementFields=[..movementFields,"air.gethit.groundrecover.ground.threshold","air.gethit.airrecover.threshold","down.bounce.offset.x","down.bounce.offset.y","down.bounce.yaccel","down.bounce.groundlevel","down.friction.threshold"];
+        Shape(movement,movementFields);
         foreach (var p in movement.EnumerateObject())
         {
             float value = BitConverter.UInt32BitsToSingle(p.Value.GetUInt32());
-            Need(value >= 0 && value <= (p.Name.EndsWith(".friction", StringComparison.Ordinal) ? 1 : 256),
+            Need(value >= (p.Name.Contains("recover")&&p.Name.EndsWith("threshold")||p.Name.Contains("offset")?-256:0) && value <= (p.Name.EndsWith(".friction", StringComparison.Ordinal) ? 1 : 256),
                 "Invalid source movement.");
             _movement.Add(p.Name, value);
         }

@@ -92,7 +92,7 @@ public sealed class SourceExplodsState
             throw new ArgumentException("Invalid Explod domain capacity or allocator.");
         int last = 0;
         foreach (var e in instances) {
-            if (e.InstanceId <= last || e.InstanceId >= nextInstanceId || e.SourceId < 0 ||
+            if (e.InstanceId <= last || e.InstanceId >= nextInstanceId || e.SourceId < 0 && !(e.SourceId==-1&&e.RootVisual is {Screen:false}&&e.Owner.HelperId==null) ||
                 e.Owner.Seat is not (0 or 1) || e.Owner.RootId < 0 || e.Owner.HelperId is <= 0 ||
                 e.SourceState < 0 || e.ControllerSite<0 || e.ControllerSite>(e.RootVisual is null?127:65535) || e.CreatedFrame < 0 ||
                 e.Animation < 0 || e.AnimationLength is < 1 or > 3600 || e.LoopStart < 0 || e.LoopStart >= e.AnimationLength ||
@@ -102,7 +102,7 @@ public sealed class SourceExplodsState
                 (e.BindTarget==4)!=(e.RootVisual?.Screen==true) ||
                 e.FloatAnchor is {} fa&&(e.RootVisual is null||e.RootVisual.Screen||!fa.Valid||!fa.NonExact||e.X!=SourceFloat32.Project(fa.X)+FixedPoint.FromInt(e.OffsetX)*(e.AnchorFacing==Facing.Right?1:-1)||e.Y!=SourceFloat32.Project(fa.Y)-FixedPoint.FromInt(e.OffsetY)) ||
                 e.RootVisual is {} rootVisual && (!rootVisual.Valid||e.Owner.HelperId!=rootVisual.Helper?.InstanceId||e.BindTarget!=(rootVisual.Screen?4:0)||
-                 e.BindTime!=-1||e.BindHelperId!=(rootVisual.Screen?null:e.Owner.HelperId)||e.ScreenLeftTop!=null||
+                 e.BindTime!=-1&&!(e.BindTime is 0 or 1&&!rootVisual.Screen&&e.Owner.HelperId==null)||e.BindHelperId!=(rootVisual.Screen?null:e.Owner.HelperId)||e.ScreenLeftTop!=null||
                  rootVisual.Helper is {} creator&&(e.CreatorDefinition!=rootVisual.ActionOwner||creator.BirthFrame>e.CreatedFrame||
                      creator.RetiredFrame<e.CreatedFrame)||
                  rootVisual.Screen&&(e.OffsetX!=0||e.OffsetY!=0||e.X!=FixedPoint.Zero||e.Y!=FixedPoint.Zero)) ||
@@ -127,7 +127,7 @@ public sealed class SourceExplodsState
     }
 
     public int Count(SourceExplodOwner owner, int sourceId = -1) =>
-        Instances.Count(e => e.Owner == owner && (sourceId < 0 || e.SourceId == sourceId));
+        Instances.Count(e => e.Owner == owner && e.SourceId>=0 && (sourceId < 0 || e.SourceId == sourceId));
 
     internal void ValidateFrame(int frame, IReadOnlyList<FighterState> fighters)
     {

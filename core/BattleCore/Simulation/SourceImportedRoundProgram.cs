@@ -28,7 +28,7 @@ public sealed record SourceImportedGroundExchange(SourceImportedContactReceipt R
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedCornerPush? CornerPush {get;init;}
     [JsonIgnore] public int ReceiverLife=>Paid?Receipt.ReceiverLifeAfter:Receipt.ReceiverLifeBefore;
-    internal static bool IsAirReaction(SourceImportedContactReceipt r)=>r.ReceiverState==5020&&r.AirType is 1 or 2&&r.ReceiverY<=0&&!r.Guarded&&!r.Fall;
+    internal static bool IsAirReaction(SourceImportedContactReceipt r)=>r.ReceiverState==5020&&r.AirType is 1 or 2&&r.ReceiverY<=0&&!r.Guarded&&(!r.Fall||r.FallFacts is {Valid:true});
     internal bool Complete(SourceActionCursor receiver)=>receiver.Execution.MoveType=="I"&&(Receipt.Guarded||receiver.Control)&&
         (!IsAirReaction(Receipt)||receiver.Execution.StateType=="S"&&receiver.Y==0);
     internal bool SameActivation(int seat,SourceActionCursor actor,SourceActionEffect effect)=>seat==Receipt.AttackerSeat&&
@@ -86,18 +86,20 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
                receipt.AttackerOwner!=attacker.Identity||receipt.ReceiverOwner!=receiver.Identity||
                receipt.ReceiverStateOwnerSeat!=receipt.ReceiverSeat||receipt.ReceiverAnimationOwnerSeat!=receipt.ReceiverSeat||
                receipt.ReceiverStateOwner!=receiver.Identity||receipt.ReceiverAnimationOwner!=receiver.Identity||
-               receipt.Frame>=receiver.Frame||(receipt.Guarded?Guard==null||receipt.ReceiverState is not (150 or 152):receipt.ReceiverState is not (5000 or 5010)&&!(AirborneMovement&&SourceImportedGroundExchange.IsAirReaction(receipt)))||receipt.Fall||!SourceImportedGroundExchange.IsAirReaction(receipt)&&receipt.YVelocity!=0||receipt.XAcceleration!=0||
+               receipt.Frame>=receiver.Frame||(receipt.Guarded?Guard==null||receipt.ReceiverState is not (150 or 152):receipt.ReceiverState is not (5000 or 5010)&&!(AirborneMovement&&SourceImportedGroundExchange.IsAirReaction(receipt)))||receipt.Fall&&!SourceImportedGroundExchange.IsAirReaction(receipt)||!SourceImportedGroundExchange.IsAirReaction(receipt)&&receipt.YVelocity!=0||receipt.XAcceleration!=0||
                !g.Reaction.Valid||elapsed<0||g.AttackerFreeze!=Math.Max(0,receipt.AttackerFreeze-elapsed)||g.ContactAge<0||g.ContactAge>elapsed+1||
                g.Paid!=(elapsed>0)||g.Reaction.ShakeTime!=expectedShake||g.Reaction.HitTime!=expectedHit||
                g.Recovered!=g.Complete(receiver)||g.ActivationState!=receipt.AttackerState||g.ActivationSite<0||g.ActivationTime<0||
                g.ActivationStarted<0||g.ActivationStarted>receipt.Frame||
                g.Reaction.Damage!=(g.Paid?0:receipt.Damage)||g.Reaction.ShakeTime>receipt.ReceiverShake||g.Reaction.HitTime>receipt.HitTime||
                g.Reaction.XVelocity!=receipt.XVelocity||g.Reaction.YVelocity!=receipt.YVelocity||g.Reaction.Fall!=receipt.Fall||
+               (receipt.FallFacts is {} initialFall ? g.Reaction.FallFacts is not {} currentFall||currentFall with{Elapsed=0,DownTime=initialFall.DownTime}!=initialFall||
+                    currentFall.Elapsed>elapsed||currentFall.DownTime>initialFall.DownTime : g.Reaction.FallFacts!=null)||
                g.Reaction.AnimType!=receipt.AnimType||g.Reaction.GroundType!=receipt.GroundType||g.Reaction.AirType!=receipt.AirType||g.Reaction.Guarded!=receipt.Guarded||
                g.Reaction.XAcceleration!=receipt.XAcceleration||g.Reaction.YAcceleration!=receipt.YAcceleration||
                g.Reaction.SlideTime!=receipt.SlideTime||g.Reaction.ControlTime!=receipt.ControlTime||g.Recovered&&!g.Paid||g.ComboHit&&Continuity==null||
                !g.Paid&&(!receiver.ReactionEntryPending||receiver.Frame!=receipt.Frame+1)||
-               g.Paid&&receiver.ReactionEntryPending||!g.Recovered&&receiver.Execution.MoveType!="H"&&!(SourceImportedGroundExchange.IsAirReaction(receipt)&&receiver.State is 5040 or 52)||
+               g.Paid&&receiver.ReactionEntryPending||!g.Recovered&&receiver.Execution.MoveType!="H"&&!(SourceImportedGroundExchange.IsAirReaction(receipt)&&receiver.State is 5040 or 52 or 53 or 5120)||
                receipt.ReceiverLifeAfter<=0||receipt.ReceiverLifeBefore<receipt.ReceiverLifeAfter||receipt.ReceiverLifeBefore-receipt.ReceiverLifeAfter!=receipt.Damage)
                 throw new ArgumentException("Unproved ground exchange checkpoint.");
         }
@@ -314,7 +316,7 @@ public sealed class SourceImportedRoundProgram
             throw new InvalidOperationException("Unlinked cornerpush receiver posture.");
         // Native attacking/idle root runs before the sole receiving H root.
         // The prediction uses that receiver's preceding position/velocity, not its post-action cursor.
-        float multiplier=corner.Multiplier<0?_programs[g.Receipt.ReceiverSeat].Actions.GroundFriction(receiver.Execution.StateType):corner.Multiplier;
+        float multiplier=corner.Multiplier<0?_programs[g.Receipt.ReceiverSeat].Actions.GroundFriction(receiver.Execution.StateType is "L"?"C":receiver.Execution.StateType):corner.Multiplier;
         float predicted=receiver.X+receiver.VelocityX*receiver.Facing;
         float displacement=0;
         if(predicted<=_bounds.XMin||predicted>=_bounds.XMax)
@@ -445,7 +447,7 @@ public sealed class SourceImportedRoundProgram
                     var actor=roots[seat].Action;var prev=previousGuard.At(seat);
                     if(actor.Execution.StateType is not ("S" or "C")||actor.Y!=0)
                     {
-                        if(airMode&&actor.Execution.StateType=="A"&&(actor.Y<=0||scan.Ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)))continue;
+                        if(airMode&&(actor.Execution.StateType=="A"&&actor.Y<=0||actor.Execution.StateType is "A" or "L"&&scan.Ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)))continue;
                         return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked airborne guard preparation.");
                     }
                     if(keys[seat].HasFlag(SourceCommandKeys.Left)&&keys[seat].HasFlag(SourceCommandKeys.Right))
@@ -520,7 +522,7 @@ public sealed class SourceImportedRoundProgram
         if(result.Status!=SourceUnifiedRootStatus.Advanced)
             return Stop(SourceImportedRoundStatus.SourceRefused,$"seat {result.RefusedSeat}, {result.RefusedPhase}:{result.RefusedLine}: {result.Reason}");
         var next=result.After;var acts=new[]{result.Left!.Positive!,result.Right!.Positive!};
-        if(acts.Any(x=>x.Destroyed||x.After.Execution.StateType is not ("S" or "C" or "A")||x.After.Execution.MoveType is not ("I" or "A" or "H"))||acts.Any(x=>x.After.Execution.MoveType=="H")&&scan.Ground==null)
+        if(acts.Any(x=>x.Destroyed||x.After.Execution.StateType is not ("S" or "C" or "A" or "L")||x.After.Execution.MoveType is not ("I" or "A" or "H"))||acts.Any(x=>x.After.Execution.MoveType=="H")&&scan.Ground==null)
             return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked source root removal or reaction state.");
         SourceImportedGroundExchange? ground=scan.Ground;
         if(continuity!=null)
@@ -554,7 +556,9 @@ public sealed class SourceImportedRoundProgram
             var contact=acts[attackerSeat].Contact;
             int age=prior.Receipt.Guarded?contact.Guarded:contact.Hit;
             if(age>0&&prior.AttackerFreeze==0)age++;
-            ground=prior with{CornerPush=nextCorner,Paid=true,Reaction=react with{Damage=0,ShakeTime=shake,HitTime=hit},
+            var fall=react.FallFacts;
+            if(fall!=null)fall=fall with{Elapsed=fall.Elapsed+(defense.Action.Execution.MoveType=="H"?1:0),DownTime=Math.Max(0,fall.DownTime-(defense.Action.State==5110?1:0))};
+            ground=prior with{CornerPush=nextCorner,Paid=true,Reaction=react with{Damage=0,ShakeTime=shake,HitTime=hit,FallFacts=fall},
                 AttackerFreeze=Math.Max(0,prior.AttackerFreeze-1),ContactAge=age,Recovered=prior.Recovered||prior.Complete(defense.Action)};
         }
         if(pushingMode)
@@ -568,7 +572,7 @@ public sealed class SourceImportedRoundProgram
                 else
                 {
                     var lp=acts[0].After;var rp=acts[1].After;
-                    bool FloorAllowed(int seat,SourceActionCursor actor)=>actor.Y<=0||ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)&&actor.State is 5030 or 5035 or 5040&&actor.VelocityY>0&&actor.Y<=actor.VelocityY+Math.Max(0,_programs[seat].Actions.AirGetHitGroundLevel);
+                    bool FloorAllowed(int seat,SourceActionCursor actor)=>actor.Y<=0||ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)&&actor.State is 5030 or 5035 or 5040 or 5050 or 5101&& (actor.State==5101||actor.VelocityY>0)&&actor.Y<=Math.Abs(actor.VelocityY)+(actor.State==5101?Math.Max(_programs[seat].Actions.DownBounceOffsetY,_programs[seat].Actions.DownBounceGroundLevel):Math.Max(0,_programs[seat].Actions.AirGetHitGroundLevel));
                     if(!FloorAllowed(0,lp)||!FloorAllowed(1,rp))throw new InvalidOperationException("Unlinked native floor penetration.");
                     lp=lp with{X=ClampGround(lp,lp.X)};rp=rp with{X=ClampGround(rp,rp.X)};
                     if(lp.X>=rp.X||Penetrates(World(acts[0].Local.Player,lp),World(acts[1].Local.Player,rp))&&
@@ -641,7 +645,7 @@ public sealed class SourceImportedRoundProgram
             decisions=[decision];
             if(live&&decision.Receipt is {} receipt&&(decision.Kind==SourceImportedContactKind.Hit||guardMode&&decision.Kind==SourceImportedContactKind.Guard)&&
                receipt.ReceiverStateOwnerSeat==receipt.ReceiverSeat&&receipt.ReceiverAnimationOwnerSeat==receipt.ReceiverSeat&&
-               (receipt.Guarded?receipt.ReceiverState is 150 or 152:receipt.ReceiverState is 5000 or 5010||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&c.Activation.Values["attr"].Text?.EndsWith(",NA",StringComparison.Ordinal)==true&&!receipt.Fall&&(receipt.YVelocity==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&receipt.XAcceleration==0&&
+               (receipt.Guarded?receipt.ReceiverState is 150 or 152:receipt.ReceiverState is 5000 or 5010||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&c.Activation.Values["attr"].Text?.EndsWith(",NA",StringComparison.Ordinal)==true&&(!receipt.Fall||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&(receipt.YVelocity==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&receipt.XAcceleration==0&&
                (receipt.AttackerFreeze==0||_programs[c.AttackerSeat].Actions.Profile.HitPauseInput!=null)&&receipt.ReceiverLifeAfter>0&&(receipt.ReceiverY==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&roots[c.ReceiverSeat].Action.Facing==receipt.ReceiverFacing&&
                roots[c.AttackerSeat].Action.InheritedHit==null&&(!c.Activation.Values.TryGetValue("numhits",out var hits)||hits.AsInt==1))
             {
@@ -658,7 +662,7 @@ public sealed class SourceImportedRoundProgram
                     roots[c.ReceiverSeat]=receiver with{Action=action};
                     next=next with{Left=roots[0],Right=roots[1]};
                     ground=new(receipt,new(receipt.ReceiverShake,receipt.HitTime,receipt.SlideTime,receipt.ControlTime,receipt.Damage,
-                        receipt.AnimType,receipt.GroundType,receipt.XVelocity,receipt.YVelocity,receipt.XAcceleration,receipt.YAcceleration,receipt.Guarded,receipt.Fall){AirType=receipt.AirType},
+                        receipt.AnimType,receipt.GroundType,receipt.XVelocity,receipt.YVelocity,receipt.XAcceleration,receipt.YAcceleration,receipt.Guarded,receipt.Fall){AirType=receipt.AirType,FallFacts=receipt.FallFacts},
                         receipt.AttackerFreeze,1,c.Activation.State,c.Activation.Site,c.Activation.Time,attacker.Action.Execution.StartedFrame,false,false,continued&&!receipt.Guarded&&!ground!.Receipt.Guarded)
                         {CornerPush=cornerMode?NewCornerPush(c,attacker.Action,receipt.Guarded,receipt.ReceiverState==5020):null};
                     if(continuity!=null)continuity=continuity.WithContact(c.AttackerSeat,receipt.Guarded?new(0,1,0):new(1,0,0));
@@ -677,7 +681,8 @@ public sealed class SourceImportedRoundProgram
         try{committed.Validate();}
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
         var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))
-            .Concat((result.Right!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(1,e))).ToArray();
+            .Concat((result.Right!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(1,e)))
+            .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "fallenvshake" or "groundimpactfx").Select(e=>new SourceImportedReactionVisual(seat,e)))).ToArray();
         return new(SourceImportedRoundStatus.Advanced,committed,live&&ground!=null&&!ground.Paid?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals};
     }
 }

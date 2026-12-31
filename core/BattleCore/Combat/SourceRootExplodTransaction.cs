@@ -54,7 +54,7 @@ internal sealed class SourceRootExplodTransaction
         int id=I("id"),anim=I("anim"),bind=I("bindtime"),remove=I("removetime"),facing=I("facing");
         float x=F("x"),y=F("y"),sx=F("scalex"),sy=F("scaley");
         bool screen=postype is "left" or "right";
-        if(postype is not ("left" or "right" or "p1")||_actor.Body.Scale!=1||id<0||anim<0||bind!=-1||remove<-2||facing is not (-1 or 1)||
+        if(postype is not ("left" or "right" or "p1")||_actor.Body.Scale!=1||id< -1||anim<0||bind!=-1&&(bind!=1||screen||_helper!=null)||id==-1&&(screen||_helper!=null)||remove<-2||facing is not (-1 or 1)||
            !float.IsFinite(x)||!float.IsFinite(y)||!float.IsFinite(sx)||!float.IsFinite(sy)||sx<0||sy<0)
             throw new InvalidOperationException("Unproved root Explod projection or operands.");
         SourceActionAirView air;

@@ -216,7 +216,7 @@ internal sealed class SourceRootHelperTransaction
         float x=c?.X??b.X,y=c?.Y??b.Y;int facing=c?.Facing??b.Facing;
         F("pos x",x-host.CameraX);F("pos y",y);F("vel x",c?.VelocityX??0);F("vel y",c?.VelocityY??0);
         F("p2dist x",(peer.X-x)*facing);F("p2dist y",peer.Y-y);
-        if(enemy!=null&&actor.Body.Scale==1&&c?.Execution.StateType is null or "S" or "C" or "A"&&peer.Execution.StateType is "S" or "C" or "A")
+        if(enemy!=null&&actor.Body.Scale==1&&c?.Execution.StateType is null or "S" or "C" or "A"&&peer.Execution.StateType is "S" or "C" or "A" or "L")
         {
             var selfBox=bank.PlayerBox(c?.Execution.StateType??"S",c?.Width??default);
             var peerBox=_programs[1-b.Seat].Actions.PlayerBox(peer.Execution.StateType,peer.Width);

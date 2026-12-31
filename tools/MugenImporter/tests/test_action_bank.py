@@ -92,14 +92,14 @@ class ActionBankUnitTests(unittest.TestCase):
     def test_pinned_ground_guard_and_reaction_calls_keep_actual_source_order(self):
         raw=(Path(ENGINE)/'data/common1.cns.zss').read_text('utf-8-sig')
         rows={r['number']:r for r in _common_rows(raw)}
-        for n in (120,130,131,140,150,151,152,153,5000,5001,5010,5011):
+        for n in (120,130,131,140,150,151,152,153,5000,5001,5010,5011,5020,5030,5035,5040,5050,5100,5101,5110,5120):
             self.assertIn(n,rows)
             row=rows[n]
             sites=[compile_site(c,False,True) for c in row['controllers']]
             self.assertTrue(sites)
             self.assertTrue(all(c['barrier'] is None for c in sites), (n,sites))
             origins=[c for c in sites if 'callPath' in c]
-            if n not in (130,131):
+            if n not in (130,131,5030,5035,5040,5050,5100,5101,5110,5120):
                 self.assertTrue(origins,n)
             self.assertEqual(sorted((c['line'],c.get('callOrdinal',0)) for c in sites),
                              [(c['line'],c.get('callOrdinal',0)) for c in sites])
@@ -107,6 +107,15 @@ class ActionBankUnitTests(unittest.TestCase):
                 self.assertTrue(raw.splitlines()[c['line']-1].strip().startswith('call '))
                 self.assertIn('{',raw.splitlines()[c['originLine']-1])
                 self.assertEqual(c['line'],c['callPath'][0])
+
+    def test_anonymous_world_explod_uses_native_unqueryable_id_and_initial_bind(self):
+        row=dict(line=1,type='explod',entries=[('type','explod'),('trigger1','time = 0'),
+            ('anim','6052'),('postype','p1'),('pos','-32,0'),('facing','-1'),('sprpriority','2'),('ownpal','1')])
+        site=compile_site(row)
+        self.assertIsNone(site['barrier'])
+        self.assertEqual('-',site['values']['id']['value'])
+        self.assertEqual('1',site['values']['id']['args'][0]['value'])
+        self.assertEqual('1',site['values']['bindtime']['value'])
 
     def test_source_axes_and_typed_parameter_order(self):
         h = header([('type', 'U'), ('poweradd', 'var(1)'), ('velset', '-2,0'), ('anim', '234')])
@@ -277,8 +286,8 @@ class ActionArchiveTests(unittest.TestCase):
             self.assertFalse(bank['globalEffectsLinked'] or bank['battleAdmitted'])
             self.assertIn(-1, [s['state'] for s in bank['negativeStates']])
             self.assertFalse(any(k in bank for k in ('ticks', 'snapshots', 'trajectory')))
-        self.assertEqual(28, summary(first)['compiled'])
-        self.assertTrue({5020,5030,5035,5040}.issubset({s['state'] for s in first['states']}))
+        self.assertEqual(33, summary(first)['compiled'])
+        self.assertTrue({5020,5030,5035,5040,5050,5100,5101,5110,5120}.issubset({s['state'] for s in first['states']}))
         self.assertFalse(second['truncateDistance'])
         self.assertTrue(third['truncateDistance'])
         self.assertEqual([92,151,153], [r['state'] for r in second['rejected']])

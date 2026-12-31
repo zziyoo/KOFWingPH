@@ -19,6 +19,7 @@ public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int
     bool Fall,int AnimType,int GroundType)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceActionFallFacts? FallFacts {get;init;}
 }
 
 internal static class SourceImportedContactResolver
@@ -142,7 +143,16 @@ internal static class SourceImportedContactResolver
             int airType=Text("air.type",Text("ground.type","HIGH")) switch{"HIGH"=>1,"LOW"=>2,"TRIP"=>3,_=>0};
             if(aerialReceiver&&airType==0)return Miss("Native hit type None.");
             if(!aerialReceiver&&ground==0)return Unlinked("Unlinked hit type None.");
-            if(aerialReceiver&&(airType is not (1 or 2)||fall))return Unlinked("Unlinked airborne fall or trip.");
+            if(aerialReceiver&&airType is not (1 or 2))return Unlinked("Unlinked airborne trip.");
+            SourceActionFallFacts? fallFacts=null;
+            if(aerialReceiver&&fall)
+            {
+                if(Int("fall.damage",0)!=0||receiverBank.Profile.LieDownTime is not int downTime)
+                    return Unlinked("Unlinked fall damage/down timer.");
+                fallFacts=new(Int("fall.recover",1)!=0,Math.Max(0,Int("fall.recovertime",4)),0,downTime,
+                    v.ContainsKey("fall.xvelocity")?Real("fall.xvelocity",0):null,Real("fall.yvelocity",-4.5f));
+                if(!fallFacts.Valid)return Unlinked("Unlinked fall operands.");
+            }
             int groundAnim=Reaction(Text("animtype","LIGHT")),airAnim=Reaction(Text("air.animtype",Text("animtype","LIGHT")));
             int animation=fall?Reaction(Text("fall.animtype",airAnim>=4?Text("air.animtype",Text("animtype","LIGHT")):"BACK")):
                 aerialReceiver?airAnim:groundAnim>=3&&y==0?2:groundAnim;
@@ -165,7 +175,7 @@ internal static class SourceImportedContactResolver
                 contact.Frame,contact.AttackerSeat,contact.ReceiverSeat,a.Identity,d.Identity,attackerBank.Archive,receiverBank.Archive,contact.AttackerState,a.Time,
                 Int("id",0),Int("priority",4),state,useAttacker?contact.AttackerSeat:contact.ReceiverSeat,useAttacker?a.Identity:d.Identity,contact.ReceiverSeat,d.Identity,d.Animation,facing,d.X,d.Y,guarded,
                 damage,life,life-damage,a.Power,AddPower(a.Power,get,a.PowerMax),d.Power,AddPower(d.Power,give,d.PowerMax),
-                freeze,Math.Max(0,shake),time,slide,ctrl,x*-a.Facing,y,Real("xaccel",0)*-a.Facing,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0});
+                freeze,Math.Max(0,shake),time,slide,ctrl,x*-a.Facing,y,Real("xaccel",0)*-a.Facing,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0,FallFacts=fallFacts});
         }
         catch(Exception e)when(e is ArgumentException or ArithmeticException or InvalidOperationException)
         {return Unlinked(e.Message);}

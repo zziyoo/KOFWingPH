@@ -19,9 +19,9 @@ public sealed class SourceExplodFrame
         _enabled = prior is not null;
         if(preserveRemovals&&prior is not null)_removed.AddRange(prior.Removals);
     }
-    internal IReadOnlyList<int> Ids(SourceExplodOwner owner)=>_live.Where(e=>e.Owner==owner).Select(e=>e.SourceId).ToArray();
+    internal IReadOnlyList<int> Ids(SourceExplodOwner owner)=>_live.Where(e=>e.Owner==owner&&e.SourceId>=0).Select(e=>e.SourceId).ToArray();
     public int Count(SourceExplodOwner owner, int sourceId = -1) =>
-        _live.Count(e => e.Owner == owner && (sourceId < 0 || e.SourceId == sourceId));
+        _live.Count(e => e.Owner == owner && e.SourceId>=0 && (sourceId < 0 || e.SourceId == sourceId));
 
     internal void Create(SourceExplodOwner owner, string? definition, int state, int site, int frame,
         IReadOnlyDictionary<string,int> values, SourceObjectSpace pose, Facing facing,SourceScreenLeftTop? screen=null)
@@ -45,7 +45,7 @@ public sealed class SourceExplodFrame
         int id,int remove,int bind,int pause,int super,bool ignore,int facing,SourceObjectSpace pose,Facing rootFacing,SourceRootExplodVisual visual,bool hold=false,SourceExplodFloatAnchor? exactAnchor=null)
     {
         if(_live.Count>=SourceExplodsState.Capacity||_next==int.MaxValue)throw new InvalidOperationException("Explod allocation budget exceeded.");
-        if(!visual.Valid||site is <0 or >65535||state<0||frame<0||id<0||anim<0||length is <1 or >3600||loop<0||loop>=length||remove<-2||bind!=-1||
+        if(!visual.Valid||site is <0 or >65535||state<0||frame<0||id< -1||id==-1&&(visual.Screen||owner.HelperId!=null)||anim<0||length is <1 or >3600||loop<0||loop>=length||remove<-2||bind!=-1&&(bind!=1||visual.Screen||owner.HelperId!=null)||
            pause<-2||super<-2||facing is not (-1 or 1))throw new InvalidOperationException("Unproved root Explod operands.");
         bool screen=visual.Screen;
         Facing anchor=screen?Facing.Right:rootFacing;
@@ -60,7 +60,7 @@ public sealed class SourceExplodFrame
     {
         if(id < -1||!float.IsFinite(sx)||!float.IsFinite(sy)||sx<0||sy<0)
             throw new InvalidOperationException("Unproved root ModifyExplod operands.");
-        var targets=_live.Select((e,i)=>(e,i)).Where(t=>t.e.Owner==owner&&(id==-1||t.e.SourceId==id)).ToArray();
+        var targets=_live.Select((e,i)=>(e,i)).Where(t=>t.e.Owner==owner&&t.e.SourceId>=0&&(id==-1||t.e.SourceId==id)).ToArray();
         if(targets.Any(t=>t.e.RootVisual is not {} v||v.NativeActorId!=nativeId||v.Archive!=archive||v.ActionOwner!=actionOwner))
             throw new InvalidOperationException("Unproved root ModifyExplod ownership.");
         foreach(var (e,i) in targets)
@@ -93,7 +93,7 @@ public sealed class SourceExplodFrame
     }
     internal void Remove(SourceExplodOwner owner, int sourceId)
     {
-        foreach (var e in _live.Where(e=>e.Owner==owner && (sourceId<0 || e.SourceId==sourceId)).ToArray())
+        foreach (var e in _live.Where(e=>e.Owner==owner && e.SourceId>=0 && (sourceId<0 || e.SourceId==sourceId)).ToArray())
             Retire(e,SourceExplodExit.Explicit);
     }
     private void Retire(SourceExplodInstance e, SourceExplodExit reason)
