@@ -325,7 +325,7 @@ internal sealed class SourceRootHelperTransaction
                 if(choice.Status==SourceRouteStatus.Refused)
                     throw new InvalidOperationException($"Helper -1 line {choice.SourceLine}: {choice.Reason}");
                 if(choice.Assertions!=SourceRootAssertions.None||choice.DefenseWrite!=null||choice.AttackWrite!=null||
-                   choice.SoundStops.Count!=0||choice.Diagnostics.Count!=0)
+                   choice.SoundStops.Count!=0||choice.SoundPlays.Count!=0||choice.Diagnostics.Count!=0)
                     throw new InvalidOperationException("Unlinked helper -1 effect.");
                 if(choice.Status==SourceRouteStatus.Selected)
                 {

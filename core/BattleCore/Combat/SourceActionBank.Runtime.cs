@@ -597,6 +597,11 @@ public sealed partial class SourceActionBank
                 if (!_facts.OwnState || _facts.GlobalPaused)
                     throw new InvalidOperationException(!_facts.OwnState ? "Foreign state ownership requires the host."
                         : "Global pause scheduling requires the host.");
+                // No receiver state is transferred by the candidate positive
+                // interpreter. Refuse a reported hit on a borrowing activation
+                // until the real contact host can bind the target/state owner.
+                if(_facts.Contact.Hit!=0&&new SourceActionHitState(_bank.Identity,_active,_captured,_attackDistance).ReceiverState is {KeepState:false})
+                    throw new InvalidOperationException("Unlinked source HitDef receiver state transfer on contact.");
                 // For example -2 host writes, followed by -1 writes even on ticks
                 // that did not produce a new state. No host snapshots are installed.
                 if (_facts.PriorWrites?.Variables is { } vars)

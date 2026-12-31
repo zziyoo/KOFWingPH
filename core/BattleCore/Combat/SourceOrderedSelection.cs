@@ -25,6 +25,9 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal int? HelperScriptId {get;init;}
 }
 public sealed record SourceRouteSoundStop(int Phase,int SourceLine,int NativeActorId,int Channel);
+/// <summary>Ordered, evaluated source sound request. No sound asset lookup, mixer admission or playback here.</summary>
+public sealed record SourceRouteSoundPlay(int Phase,int SourceLine,int NativeActorId,string Bank,int Group,int Sample,
+    int Channel,bool LowPriority,bool StopOnGetHit,IReadOnlyDictionary<string,SourceActionValue> Options);
 public sealed record SourceRouteDiagnostic(int Phase,int SourceLine,string Kind,string Text,IReadOnlyList<SourceActionValue> Parameters);
 public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? Animation,bool? Control,
     int? ControllerIndex,int? SourceLine,string? Reason,IReadOnlyDictionary<int,int> VariableWrites)
@@ -35,6 +38,7 @@ public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? 
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceRootAttack? AttackWrite {get;init;}
     public IReadOnlyList<SourceRouteSoundStop> SoundStops {get;init;}=Array.Empty<SourceRouteSoundStop>();
+    public IReadOnlyList<SourceRouteSoundPlay> SoundPlays {get;init;}=Array.Empty<SourceRouteSoundPlay>();
     public IReadOnlyList<SourceRouteDiagnostic> Diagnostics {get;init;}=Array.Empty<SourceRouteDiagnostic>();
 }
 
@@ -56,6 +60,7 @@ public sealed class SourceOrderedSelection
         {"gamewidth","gameheight","p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
     private static readonly HashSet<string> StringSymbols=new(StringComparer.Ordinal)
         {"statetype","movetype","p2statetype","p2movetype"};
+    private static readonly string[] SoundOptions=["channel","lowpriority","pan","abspan","volume","volumescale","freqmul","loop","priority","loopstart","loopend","startposition","loopcount","stopongethit","stoponchangestate"];
     private sealed class Gap(string reason):Exception(reason);
     private static void Need(bool value,string reason){if(!value)throw new ArgumentException(reason);}
     private static bool Hex(string? s)=>s is {Length:64}&&s.All(Uri.IsHexDigit);
@@ -120,6 +125,16 @@ public sealed class SourceOrderedSelection
                 Need(format is not null&&format.Length<=512&&format.All(c=>c is >= ' ' and <= '~' or '\n' or '\r' or '\t')&&parameters.GetArrayLength()<=100,"Invalid diagnostic controller.");
                 foreach(var expr in parameters.EnumerateArray())ValidateExpr(expr,0);
             }
+            if(effect.GetProperty("kind").GetString()=="playsnd-local")
+            {
+                string[] required=["kind","bank","group","sample"];
+                var names=effect.EnumerateObject().Select(p=>p.Name).ToArray();
+                // The ordered bank JSON encoder sorts object keys. Native
+                // operand order is explicit in EvaluateRows, not JSON order.
+                Need(effect.GetProperty("bank").GetString() is "S" or "F"&&required.All(k=>names.Contains(k))&&
+                    names.Distinct(StringComparer.Ordinal).Count()==names.Length&&names.All(k=>required.Contains(k)||SoundOptions.Contains(k)),"Invalid source PlaySnd shape.");
+                foreach(var field in effect.EnumerateObject().Where(p=>p.Name is not ("kind" or "bank")))ValidateExpr(field.Value,0);
+            }
             if(effect.GetProperty("kind").GetString()=="assertspecial-local")
             {
                 var flags=effect.GetProperty("flags");
@@ -178,12 +193,13 @@ public sealed class SourceOrderedSelection
         var floatWrites=new Dictionary<int,float>();
         var diagnostics=new List<SourceRouteDiagnostic>();
         var soundStops=new List<SourceRouteSoundStop>();
+        var soundPlays=new List<SourceRouteSoundPlay>();
         var assertions=SourceRootAssertions.None;
         SourceRootDefense? defense=null;
         SourceRootAttack? attack=null;
         SourceRouteChoice Result(SourceRouteStatus status,int? state,int? anim,bool? ctrl,int? row,string? reason)
             =>new(status,state,anim,ctrl,row,row is int r?rows[r].GetProperty("line").GetInt32():null,
-                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray()};
+                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray()};
         if(suppressed)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
         var eval=new Evaluation(facts,active,writes,floatWrites,random);
         for(int i=0;i<rows.Length;i++)
@@ -273,6 +289,27 @@ public sealed class SourceOrderedSelection
                         if(fields.Any(p=>RandomOperand(p.Value)))throw new Gap("unproved native Explod random operand order");
                         var operands=fields.ToDictionary(p=>p.Name,p=>eval.Read(p.Value).Diagnostic(),StringComparer.Ordinal);
                         transaction.Create(phase,i,row.GetProperty("line").GetInt32(),effect.GetProperty("postype").GetString()!,operands);
+                        continue;
+                    case "playsnd-local":
+                        int soundActor=eval.NativeId();
+                        if(soundActor<0)throw new Gap("unproved local PlaySnd owner");
+                        int group=eval.Read(effect.GetProperty("group")).Diagnostic().AsInt;
+                        int sample=eval.Read(effect.GetProperty("sample")).Diagnostic().AsInt;
+                        var options=new Dictionary<string,SourceActionValue>(StringComparer.Ordinal);
+                        foreach(string field in SoundOptions)
+                        {
+                            if(!effect.TryGetProperty(field,out var operand))continue;
+                            var evaluated=eval.Read(operand);
+                            options[field]=field is "lowpriority" or "loop" or "stopongethit" or "stoponchangestate"
+                                ?new(evaluated.Truth()?1:0):field is "pan" or "abspan" or "freqmul"
+                                ?SourceActionValue.Number(evaluated.Numeric()):new(evaluated.Diagnostic().AsInt);
+                        }
+                        int sc=options.TryGetValue("channel",out var requestedChannel)?requestedChannel.AsInt:-1;
+                        bool low=options.TryGetValue("lowpriority",out var lowPriority)&&lowPriority.Truth;
+                        if(sc < -1)throw new Gap("unproved local PlaySnd channel");
+                        bool stop=options.TryGetValue("stopongethit",out var stopOnHit)?stopOnHit.Truth:sc==0;
+                        soundPlays.Add(new(phase,row.GetProperty("line").GetInt32(),soundActor,effect.GetProperty("bank").GetString()!,
+                            group,sample,sc,low,stop,new System.Collections.ObjectModel.ReadOnlyDictionary<string,SourceActionValue>(options)));
                         continue;
                     case "stopsnd-local":
                         int actorId=eval.NativeId(),channel=eval.Read(effect.GetProperty("channel")).Integer();

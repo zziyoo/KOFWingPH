@@ -129,6 +129,20 @@ def controller(sec):
                 effect[field]=expression(attrs.get(field,default))
             effect['ignorehitpause']=expression(pause if explicit_pause else '1')
         else:effect={'kind':'unsupported','sourceKind':kind}
+    elif kind == 'playsnd':
+        from .combat_profile import split_values
+        # Native compiler emits Value first and then the optional parameters
+        # in this exact order. Retain evaluated metadata, not a playback claim.
+        ordered=('channel','lowpriority','pan','abspan','volume','volumescale','freqmul','loop','priority',
+                 'loopstart','loopend','startposition','loopcount','stopongethit','stoponchangestate')
+        parts=split_values(attrs.get('value',''))
+        prefix=re.fullmatch(r'([sSfF]?)(.+)',parts[0]) if len(parts)==2 else None
+        if prefix and parts[1] and set(attrs)<={'value',*ordered}:
+            effect={'kind':'playsnd-local','bank':prefix[1].upper() or 'S',
+                    'group':expression(prefix[2]),'sample':expression(parts[1])}
+            for key in ordered:
+                if key in attrs:effect[key]=expression(attrs[key])
+        else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'stopsnd' and set(attrs)=={'channel'}:
         effect={'kind':'stopsnd-local','channel':expression(attrs['channel'])}
     elif kind == 'assertspecial' and 'flag' in attrs and set(attrs)<={'flag','flag2','flag3'}:

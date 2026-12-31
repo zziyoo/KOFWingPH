@@ -50,7 +50,7 @@ if(args.Length>1&&args[1] is "actualpair" or "actualhelpers")
     var first=new SourceUnifiedRootPairCursor(cursor,root.Adopt(peer,root.Commands.Begin(),64),new SourceExplodsState(1,[],[]),self.Random){Helpers=args[1]=="actualhelpers"?new SourceRootHelpersState(1,65,128,[]):null};
     foreach(var keys in new[]{SourceCommandKeys.None,SourceCommandKeys.X,SourceCommandKeys.Y,SourceCommandKeys.A,SourceCommandKeys.B,SourceCommandKeys.Right|SourceCommandKeys.X,SourceCommandKeys.Down|SourceCommandKeys.X})
     {
-        var current=first;int count=0;
+        var current=first;int count=0;var soundReceipts=new List<SourceRouteSoundPlay>();
         for(int i=0;i<horizon;i++)
         {
             var l=current.Left.Action;var r=current.Right.Action;
@@ -72,6 +72,21 @@ if(args.Length>1&&args[1] is "actualpair" or "actualhelpers")
                 Console.WriteLine($"{keys}: {count} frames, next refused seat {step.RefusedSeat} {step.RefusedPhase} line {step.RefusedLine}: {step.Reason}");break;
             }
             current=step.After;count++;
+            if(args.Length>4&&args[4]=="sound")
+            {
+                IEnumerable<SourceRouteSoundPlay> Sounds(SourceUnifiedRootPairStep frame)=>
+                    new[]{frame.Left!,frame.Right!}.SelectMany(x=>x.Negative!.SoundPlays.Concat(x.Selection!.SoundPlays));
+                var native=Sounds(step).ToArray();
+                Check(JsonSerializer.Serialize(native)==JsonSerializer.Serialize(Sounds(replay).ToArray()),"actual sound metadata replay");
+                Check(native.All(x=>x.NativeActorId is 17 or 64&&x.Bank is "S" or "F"),"actual sound owner/bank");
+                soundReceipts.AddRange(native);
+            }
+            if(args.Length>4&&args[4]=="transfer"&&keys==SourceCommandKeys.B&&count==1)
+            {
+                var receiverProposal=current.Left.Action.HitState.ReceiverState;
+                Check(receiverProposal is {State:231,UseAttackerLibrary:true,KeepState:false,Facing:1}&&receiverProposal.ActionOwner==b.Identity&&
+                    replay.After.Left.Action.HitState.ReceiverState==receiverProposal,"actual source receiver proposal and ownership");
+            }
             if(args.Length>4&&args[4]=="member"&&count>=2)
             {
                 var members=current.Helpers!.Instances.Where(h=>h.Birth.SourceId==9900).OrderBy(h=>h.Birth.Seat).ToArray();
@@ -95,6 +110,12 @@ if(args.Length>1&&args[1] is "actualpair" or "actualhelpers")
             }
         }
         if(count==horizon)Console.WriteLine($"{keys}: {count} controlled dual-root frames, end {current.Left.Action.State}/{current.Right.Action.State}, Explods={current.Explods.Instances.Count}, Helpers={current.Helpers?.Instances.Count}, helper clocks={string.Join(",",(current.Helpers?.Instances??[]).Select(h=>$"{h.Birth.Seat}/{h.Birth.SourceId}/{h.Cursor.State}/{h.Commands?.Frame}"))}, helper effect scales={string.Join(",",current.Explods.Instances.Where(e=>e.Owner.HelperId!=null).Select(e=>$"{e.Owner.Seat}/{e.Owner.HelperId}/{e.SourceId}/{e.RootVisual?.ScaleX:R}"))}");
+        if(args.Length>4&&args[4]=="sound")
+        {
+            if(count==horizon&&keys is SourceCommandKeys.X or SourceCommandKeys.Y or SourceCommandKeys.A or SourceCommandKeys.B)Check(soundReceipts.Count>0,"actual input reaches source sound requests");
+            Console.WriteLine($"{keys}: ordered local sound requests={soundReceipts.Count}, metadata={string.Join(";",soundReceipts.Take(12).Select(x=>$"{x.Phase}/{x.NativeActorId}/{x.Bank}/{x.Group}/{x.Sample}/{x.Channel}"))}");
+        }
+
     }
     Console.WriteLine("controlled roots only, no collisions or native parity claimed");
     return;

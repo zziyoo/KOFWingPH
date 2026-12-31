@@ -124,8 +124,23 @@ public sealed record SourceActionEffect(int State, int Time, int Site, int Line,
     IReadOnlyDictionary<string, SourceActionValue> Values);
 /// <summary>The currently active own-source HitDef and AttackDist. A known empty activation is distinct
 /// from an unknown host hit state. Preserve its original source state, slot, time and RNG result.</summary>
+public sealed record SourceActionReceiverState(string ActionOwner,int State,bool UseAttackerLibrary,bool KeepState,int? Facing);
 public sealed record SourceActionHitState(string Identity, SourceActionEffect? Activation,
-    EvaluatedSourceHitDef? Payload, SourceActionRange AttackDistance);
+    EvaluatedSourceHitDef? Payload, SourceActionRange AttackDistance)
+{
+    // Pinned HitDef_p2stateno sets p2getp1state=true before the optional
+    // explicit override. This is a contact proposal, not a transferred actor.
+    [JsonIgnore] public SourceActionReceiverState? ReceiverState
+    {
+        get
+        {
+            if(Activation is not {} hit||!hit.Values.TryGetValue("p2stateno",out var v)||v.AsInt<0)return null;
+            bool own=!hit.Values.TryGetValue("p2getp1state",out var stateOwner)||stateOwner.Truth;
+            bool keep=hit.Values.TryGetValue("keepstate",out var keepState)&&keepState.Truth;
+            return new(Identity,v.AsInt,own,keep,hit.Values.TryGetValue("p2facing",out var facing)?facing.AsInt:null);
+        }
+    }
+}
 public sealed record SourceActionIssue(int State, string File, int Line, string Kind, string Reason);
 public sealed record SourceActionCursor(string Identity, int Frame, int State, int PreviousState, int Time,
     int Animation, int AirTime, int AirElement, bool Control, int Facing, string Physics, float X, float Y,

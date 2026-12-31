@@ -68,7 +68,15 @@ class ActionBankUnitTests(unittest.TestCase):
         for fields in ([('anim', '1'), ('anim', '2')], [('movetype', 'H')], [('hitdefpersist', 'gethitvar(xvel)')]):
             with self.assertRaises(ValueError):
                 header(fields)
-        self.assertIn('unimplemented fields', site('type=HitDef\ntrigger1=1\nattr=S,NA\np2stateno=800')['barrier'])
+        target = site('type=HitDef\ntrigger1=1\nattr=S,NA\np2stateno=800\np2getp1state=0\nanimtype=HEARD')
+        self.assertIsNone(target['barrier'])
+        self.assertEqual('HARD',target['values']['animtype']['value'])
+        self.assertEqual('800',target['values']['p2stateno']['value'])
+        self.assertLess(list(target['values']).index('p2stateno'),list(target['values']).index('p2getp1state'))
+        bad_zss = operands('hitdef',{'attr':'S,NA','animtype':'HARD'},legacy_cns=False)
+        self.assertEqual('HARD',bad_zss['animtype']['value'])
+        with self.assertRaises(ValueError):
+            operands('hitdef',{'attr':'S,NA','animtype':'HEARD'},legacy_cns=False)
 
     def test_hold_loop_and_invalid_air_are_separate(self):
         text = ('[Begin Action 1]\nClsn1Default:1\nClsn1[0]=9,-2,0,-2\n200,1,4,-3,1,HV\n'

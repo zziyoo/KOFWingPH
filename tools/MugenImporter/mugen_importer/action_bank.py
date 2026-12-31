@@ -54,7 +54,7 @@ HEADER_ORDER = ('hitcountpersist', 'movehitpersist', 'hitdefpersist', 'sprpriori
 # of the order of the key/value lines in the CNS. No receiver is executed here.
 HIT_ORDER = '''attr guardflag hitflag ground.type air.type animtype air.animtype fall.animtype
     id chainid kill guard.kill fall.kill keepstate hitonce air.juggle getpower damage givepower
-    numhits hitsound guardsound priority sprpriority p2sprpriority forcestand forcecrouch forcenofall
+    numhits hitsound guardsound priority p2stateno p2getp1state sprpriority p2sprpriority forcestand forcecrouch forcenofall
     fall.damage fall.xvelocity fall.yvelocity fall.recover fall.recovertime sparkno guard.sparkno
     sparkxy down.hittime p1facing p1getp2facing mindist maxdist snap p2facing air.hittime fall
     air.fall air.cornerpush.velmul air.cornerpush.veloff down.bounce down.velocity down.cornerpush.velmul
@@ -230,7 +230,7 @@ def sound(out, key, raw):
     out[key + '.number'] = expression(values[1])
 
 
-def hit(values):
+def hit(values, legacy_cns=True):
     need('attr' in values, 'HitDef missing attr')
     out = {}
     for key in HIT_ORDER:
@@ -244,7 +244,14 @@ def hit(values):
         elif key in ('ground.type', 'air.type'):
             out[key] = token(raw, 'HIGH|LOW|TRIP|NONE')
         elif key.endswith('animtype'):
-            out[key] = token(raw, 'LIGHT|MEDIUM|HARD|HEAVY|BACK|UP|DIAGUP')
+            # Pinned paramAnimtype uses only the first letter for legacy CNS.
+            # ZSS instead insists on the full recognized reaction name.
+            raw_type=raw.strip().upper()
+            if legacy_cns:
+                types={'L':'LIGHT','M':'MEDIUM','H':'HARD','B':'BACK','U':'UP','D':'DIAGUP'}
+                need(bool(raw_type) and raw_type[0] in types,'invalid native AnimType '+raw_type)
+                raw_type=types[raw_type[0]]
+            out[key] = token(raw_type,'LIGHT|MEDIUM|HARD|BACK|UP|DIAGUP')
         elif key == 'priority':
             parts = split_values(raw)
             need(1 <= len(parts) <= 2, 'priority arity')
@@ -306,7 +313,7 @@ def effect_vector(raw):
 def pure_effect(expr):
     return expr['kind']!='assign' and not (expr['kind']=='symbol' and expr['value']=='random') and all(pure_effect(x) for x in expr['args'])
 
-def operands(kind, fields):
+def operands(kind, fields, legacy_cns=True):
     out = {}
 
     def take(keys, required=()):
@@ -316,7 +323,7 @@ def operands(kind, fields):
                 out[key] = expression(fields.pop(key))
 
     if kind == 'hitdef':
-        out = hit(fields)
+        out = hit(fields, legacy_cns)
     elif kind in MOTION:
         take(('x', 'y'))
         need(out, 'missing motion axes')
@@ -419,7 +426,7 @@ def operands(kind, fields):
     return out
 
 
-def compile_site(site):
+def compile_site(site, legacy_cns=True):
     fields = unique([(k, v) for k, v in site['entries'] if not k.startswith('trigger')])
     kind = fields.pop('type', '').lower()
     need(kind and kind == site['type'], 'missing or ambiguous controller')
@@ -433,7 +440,7 @@ def compile_site(site):
     if kind=='modifyexplod' and explicit_ihp:fields['ignorehitpause']='1' if ignore else '0'
     try:
         need(kind!='afterimage' or not ignore, 'unproved AfterImage hitpause history')
-        values = operands(kind, fields)
+        values = operands(kind, fields, legacy_cns)
         barrier = None
     except ValueError as exc:
         # Preserve the entire competing condition. If it wins, the runtime
@@ -800,7 +807,7 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
             reject(row, exc)
         for site in row['controllers']:
             try:
-                controllers.append(compile_site(site))
+                controllers.append(compile_site(site, not row["file"].lower().endswith(".zss")))
             except ValueError as exc:
                 reject(site, exc)
         motions = sum(c['kind'] in MOTION for c in controllers)
