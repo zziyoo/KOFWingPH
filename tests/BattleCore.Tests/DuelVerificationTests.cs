@@ -37,11 +37,22 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
     public void TruncatedLastReplyDoesNotWasteTheRemainingReceipts(int firstLost)
         => ExerciseHeld(2, both: false, transit: 1, loseCopies: false, lateRequest: false, firstLost: firstLost);
 
+    [Theory]
+    [InlineData(0, 115)]
+    [InlineData(2, 115)]
+    [InlineData(2, 128)]
+    [InlineData(2, 129)]
+    [InlineData(8, 129)]
+    public void OverlappingRequestAfterTheGuardRecoversOnlyTheLiveTail(int delay, int firstLost)
+        => ExerciseHeld(delay, both: false, transit: 1, loseCopies: false, lateRequest: false,
+            firstLost: firstLost, lateTail: true);
+
     private void ExerciseHeld(int delay, bool both, int transit, bool loseCopies, bool lateRequest,
-        int? firstLost = null)
+        int? firstLost = null, bool lateTail = false)
     {
         const int frames = 312, allowRequest = 145;
-        int release = firstLost.HasValue ? 252 : lateRequest ? 180 : 139;
+        int restoreAt = lateTail ? 270 : 200;
+        int release = lateTail ? 310 : firstLost.HasValue ? 252 : lateRequest ? 180 : 139;
         int tick = 0, seq = 0, requests = 0, copies = 0;
         var stalls = new int[2];
         var wire = new PriorityQueue<(int To, int Channel, DuelPacket Packet), (int Due, int Order)>();
@@ -60,7 +71,7 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
             if (packet.Op == DuelOp.HashCopy)
             {
                 if (++copies == 1 || loseCopies) return;
-                if (firstLost is int lost && tick < 200 && packet.Frame >= lost) return;
+                if (firstLost is int lost && tick < restoreAt && packet.Frame >= lost) return;
                 if (copies % 3 == 0) due += 2;
                 if (copies % 5 == 0) wire.Enqueue((1-from, channel, packet), (due+3, seq++));
             }
@@ -84,10 +95,18 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
         }
         for (; tick < frames + 100; tick++)
         {
-            if (tick == 200 && firstLost is int lost)
+            if (tick == restoreAt && firstLost is int lost)
             {
                 Assert.Equal(1, channels[1].ReliableHashFrame);
                 Assert.Equal(lost - 1, sessions[1].VerifiedFrame);
+                if (lateTail)
+                {
+                    // The last request starts at F114. Only [lost,129]
+                    // of that batch can still be retained by this sender.
+                    Assert.Equal(lost + 128, sessions[1].NextFrame);
+                    Assert.Equal(lost + 127 + delay, sessions[0].ConfirmedFrame);
+                    Assert.False(sessions[1].CanAdvance);
+                }
             }
             if (lateRequest && tick == allowRequest)
             {
@@ -107,7 +126,8 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
                 {
                     output.WriteLine($"missing={firstLost} verified={sessions[1].VerifiedFrame} next={sessions[1].NextFrame} stalls={stalls[1]}");
                     Assert.Equal(129, sessions[1].VerifiedFrame);
-                    Assert.Equal(release, sessions[1].NextFrame);
+                    Assert.Equal(Math.Min(258, release), sessions[1].NextFrame);
+                    Assert.Equal(Math.Max(0, release - 258), stalls[1]);
                 }
                 if (lateRequest)
                 {
@@ -156,7 +176,7 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
         Assert.Equal(hashes[0], hashes[1]);
         output.WriteLine($"waits={stalls[0]}/{stalls[1]} copies={copies} requests={requests}");
         if (loseCopies) Assert.True(stalls[1] > 0);
-        else if (!lateRequest) Assert.Equal(0, stalls.Sum());
+        else if (!lateRequest && !lateTail) Assert.Equal(0, stalls.Sum());
     }
 
     // One real confirmation stream with manually scheduled peer receipts.
@@ -241,7 +261,7 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
         Assert.True(p.Original(n));
         p.Link.Repair(now + 100, 30);
         Expect(oldest, 0);
-        Request(oldest); // Already expired at receipt.
+        Request(oldest - 15); // Entire batch already expired at receipt.
         p.Link.Repair(now + 200, 30);
         Expect(oldest, 0);
         Request(oldest+1);
@@ -250,6 +270,34 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
         Request(n);
         p.Link.Repair(now + 400, 30);
         Expect(n, 1);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(8)]
+    public void LiveSuffixCannotExtendPastTheRequestedBatch(int delay)
+    {
+        const int oldest = 277;
+        var p = new Peer(delay: delay);
+        int n = oldest + 128 + delay;
+        for (int f = 0; f < n; f++)
+        {
+            p.Advance(1);
+            Assert.True(p.Original(f));
+        }
+        for (int offset = 1; offset <= 15; offset++)
+        {
+            p.Sent.Clear();
+            // Include a later-arriving older request. It must not replace
+            // the newer request or extend it into unrequested receipts.
+            Assert.True(p.Receive(Inputs, new(DuelOp.HashRequest, 1, oldest - offset)));
+            Assert.True(p.Receive(Inputs, new(DuelOp.HashRequest, 1, oldest - offset - 1)));
+            p.Link.Repair(n * 17 + offset * 100, 30);
+            var copies = p.Sent.Where(x => x.Op == DuelOp.HashCopy).ToArray();
+            Assert.Equal(Enumerable.Range(oldest, 16 - offset), copies.Select(x => x.Frame));
+            Assert.All(copies, x => Assert.Equal(p.Hashes[x.Frame], x.Value));
+        }
     }
 
     [Fact]

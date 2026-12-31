@@ -19,7 +19,7 @@ internal sealed class DuelVerification(int round, RollbackSession session, Actio
     // original. Retain an independent receipt for that exact comparison.
     private readonly bool[] _requested = new bool[Capacity];
     private readonly ulong?[] _copies = new ulong?[Capacity];
-    private int _next, _reply = -1;
+    private int _next, _reply, _replyEnd;
     private long _requestAt, _replyAt;
 
     public int ReliableFrame { get; private set; } = -1;
@@ -51,8 +51,17 @@ internal sealed class DuelVerification(int round, RollbackSession session, Actio
         int frame = packet.Frame;
         if (packet.Op == DuelOp.HashRequest)
         {
-            // Requests cannot advance input ACKs. Coalesce repeats until flush.
-            if (frame >= _next - _sent.Length && frame < _next) _reply = Math.Max(_reply, frame);
+            // A last-batch retry can overlap up to 15 receipts already
+            // verified and since retired by this sender. Queue just the
+            // live suffix, keeping the original exclusive end. Coalesce
+            // repeats and never let an older request replace a newer one.
+            int first = Math.Max(frame, _next - _sent.Length);
+            int end = frame + Batch;
+            if (first < _next && first < end && end >= _replyEnd)
+            {
+                _reply = first;
+                _replyEnd = end;
+            }
             return true;
         }
         if (frame > ReliableFrame)
@@ -70,13 +79,13 @@ internal sealed class DuelVerification(int round, RollbackSession session, Actio
 
     public void Flush(long nowMs)
     {
-        if (_reply >= 0 && nowMs >= _replyAt)
+        if (_replyEnd > 0 && nowMs >= _replyAt)
         {
             // Check again after this tick's commitments to avoid a wrapped slot.
             if (_reply >= _next - _sent.Length)
-                for (int f = _reply; f < Math.Min(_reply + Batch, _next); f++)
+                for (int f = _reply; f < Math.Min(_replyEnd, _next); f++)
                     send(DuelChannels.Inputs, new(DuelOp.HashCopy, round, f, _sent[f % _sent.Length]));
-            _reply = -1;
+            _replyEnd = 0;
             _replyAt = nowMs + IntervalMs;
         }
 
