@@ -116,7 +116,7 @@ public sealed class DuelChannels
     public int VerifiedHashFrame => _verification?.VerifiedFrame ?? -1;
     public int ReliableHashFrame => _verification?.ReliableFrame ?? -1;
     private int _round, _delay, _nextInput, _nextRepair;
-    private bool _opened, _sealed;
+    private bool _opened, _sealed, _retriedAtRest;
     private int _unacknowledged, _lastRefresh, _sweep, _copyEnd;
     private long _refreshAt, _oldestRetryAt;
     public int RefreshSent { get; private set; }
@@ -165,7 +165,7 @@ public sealed class DuelChannels
                 _lastRefresh = _sweep = -1;
                 _copyEnd = _delay + 1;
                 _refreshAt = _oldestRetryAt = 0;
-                _opened = _sealed = false;
+                _opened = _sealed = _retriedAtRest = false;
                 _early.Clear();
                 Delivery.Open();
                 break;
@@ -234,6 +234,7 @@ public sealed class DuelChannels
         if (advanced)
         {
             _lastRefresh = newest;
+            _retriedAtRest = false;
             _refreshAt = nowMs + 25;
             _sweep = newest;
         }
@@ -242,20 +243,25 @@ public sealed class DuelChannels
         // four more. Advance a cursor over the actual history, never over the
         // parity of the last sampled frame. Skip ACKed or overwritten blocks.
         if (_copyEnd < oldestEnd) _copyEnd += (oldestEnd - _copyEnd + 1) / 2 * 2;
-        if (_copyEnd <= newest - DuelPacket.BundleSize &&
-            nowMs - _samples[_copyEnd % _samples.Length].SentAt >= 32)
+        bool interleave = _copyEnd <= newest - DuelPacket.BundleSize &&
+            nowMs - _samples[_copyEnd % _samples.Length].SentAt >= 32;
+        bool retry = newest - _unacknowledged >= 2 * DuelPacket.BundleSize &&
+            nowMs >= _oldestRetryAt && _unacknowledged >= _nextInput - _samples.Length;
+        // Both seats can reach W8 while several interleaved copies still
+        // precede the newest-first sweep. If none of them can cover the
+        // oldest gap, lend it one turn per stop. Preserve the displaced
+        // cursor, normal sweep, per-flush budget and reliable fallback.
+        bool atRest = !advanced && interleave && retry && !_retriedAtRest &&
+            nowMs >= _refreshAt && _copyEnd >= _unacknowledged + DuelPacket.BundleSize;
+        if (interleave && !atRest)
         {
             SendHistory(_copyEnd);
             _copyEnd += 2;
             _refreshAt = nowMs + 25;
         }
-        else if (advanced && newest - _unacknowledged >= 2 * DuelPacket.BundleSize &&
-                 nowMs >= _oldestRetryAt && _unacknowledged >= _nextInput - _samples.Length)
+        else if (atRest || (advanced && retry))
         {
-            // A burst can outlive both interleaved copies. While sampling,
-            // _sweep keeps restarting at newest. Use a vacant refresh slot to
-            // cover the oldest unacknowledged input and its three successors.
-            // Never advance either repair cursor or infer receipt from sending.
+            _retriedAtRest = atRest;
             SendHistory(_unacknowledged + DuelPacket.BundleSize - 1);
             _oldestRetryAt = nowMs + 1000L * DuelPacket.BundleSize / BattleCoreInfo.LogicFrameRate;
         }

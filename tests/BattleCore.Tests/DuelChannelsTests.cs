@@ -219,6 +219,178 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
         Assert.Equal(0, link.Link.RepairsSent);
     }
 
+    [Theory]
+    [InlineData(0, 200, 215, 270)]
+    [InlineData(2, 1074, 1093, 392)]
+    [InlineData(4, 1074, 1093, 392)]
+    [InlineData(8, 1074, 1093, 392)]
+    public void FirstStationaryRefreshCanRecoverTheHoleBehindABusyInterleave(
+        int delay, int missing, int newest, int stalledAt)
+    {
+        var sender = new Endpoint(delay: delay);
+        var receiver = new Endpoint(delay: delay);
+        int frame = delay;
+        void SampleThrough(int last, int now)
+        {
+            for (; frame <= last; frame++) sender.Sample(frame, (ushort)(frame & 255), now);
+        }
+        void Ack(int through) => sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, through));
+
+        // Start with pending interleaved copies two blocks behind the gap.
+        for (int f = delay; f <= missing - 7; f++)
+        {
+            SampleThrough(f, 0);
+            Ack(f);
+            receiver.Sample(f, 0);
+            receiver.Receive(Control, new DuelPacket(DuelOp.Hash, 1, f));
+        }
+        receiver.Delivered.Clear();
+        SampleThrough(missing - 1, 500);
+        sender.Link.Repair(500, 120);
+        sender.Link.Repair(540, 120);
+        Ack(missing - 5);
+        sender.Sent.Clear();
+        void Flush(int offset, int at)
+        {
+            SampleThrough(missing + offset, 600 + at);
+            sender.Link.Repair(600 + at, 120);
+        }
+        if (missing == 1074)
+        {
+            // R4 D2: 4 + 3 + 4 + 5 + 4 samples in five slow updates.
+            Flush(3, 0);
+            Flush(6, 55);
+            Ack(missing - 1);
+            Flush(10, 127);
+            Flush(15, 215);
+            Flush(19, 310);
+        }
+        else
+        {
+            // R1 D0: ACK F199 arrived before the first five samples.
+            Ack(missing - 1);
+            Flush(4, 0);
+            Flush(9, 118);
+            Flush(15, 233);
+        }
+        Assert.Equal(newest + 1, frame);
+        bool Covers(DuelPacket p) => p.Op == DuelOp.InputBundle &&
+            p.Frame >= missing && p.Frame < missing + DuelPacket.BundleSize;
+        Assert.Equal(new[] { missing, missing + 1, missing + 2, missing + 3, missing + 1, missing + 3 },
+            sender.Sent.Where(x => Covers(x.Packet)).Select(x => x.Packet.Frame));
+
+        // Lose all six copies. The other seat now needs this input to leave
+        // W8, but this sender also stopped sampling. Ordered repairs may be late.
+        int Refresh(int at)
+        {
+            sender.Sent.Clear();
+            sender.Link.Repair(600 + at, 120);
+            var message = Assert.Single(sender.Sent, x => x.Channel == Inputs).Packet;
+            receiver.Receive(Inputs, message);
+            return message.Frame;
+        }
+        Assert.Equal(missing + 3, Refresh(stalledAt));
+        Assert.Equal(Enumerable.Range(missing, 4).Select(f => new DuelPacket(
+            DuelOp.Input, 1, f, (ushort)(f & 255))), receiver.Delivered);
+        // Preserve the displaced refresh, and give the rest of the queue its turn.
+        int displaced = missing == 1074 ? missing + 7 : missing + 5;
+        Assert.Equal(displaced, Refresh(stalledAt + 80));
+        Assert.Equal(displaced + 2, Refresh(stalledAt + 160));
+        Assert.True(sender.Link.RepairsSent > 0);
+    }
+
+    [Fact]
+    public void StationaryRetrySharesTheBudgetAndResumesBothCursors()
+    {
+        var sender = new Endpoint();
+        for (int i = 0; i < 24; i++) sender.Sample(i, (ulong)i);
+
+        int Refresh(long now)
+        {
+            sender.Sent.Clear();
+            sender.Link.Repair(now, 0);
+            var item = Assert.Single(sender.Sent, x => x.Channel == Inputs);
+            return item.Packet.Frame;
+        }
+
+        Assert.Equal(1, Refresh(32));
+        Assert.Equal(3, Refresh(33)); // the regular interleave already covers F0
+        Assert.Equal(5, Refresh(57)); // less than 25 ms since the previous copy
+        Assert.Equal(3, Refresh(82)); // first eligible stationary turn
+        sender.Sample(24, 24, 83);
+        Assert.Equal(7, Refresh(83)); // displaced copy
+        Assert.Equal(9, Refresh(108)); // too soon for another oldest retry
+        Assert.Equal(3, Refresh(148));
+        Assert.Equal(11, Refresh(248));
+        Assert.Equal(13, Refresh(348)); // no second retry at this stop
+        sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, 6));
+        Assert.Equal(15, Refresh(448));
+        sender.Sample(25, 25, 449);
+        Assert.Equal(17, Refresh(449));
+        Assert.Equal(10, Refresh(474)); // cover F7–10 after progress and an ACK
+        Assert.Equal(19, Refresh(575));
+        Assert.Equal(21, Refresh(675));
+        Assert.Equal(25, Refresh(775)); // original newest-first sweep still follows
+        Assert.Equal(26, sender.Link.RepairsSent);
+    }
+
+    [Fact]
+    public void StationaryRetryNeverReadsAReusedOldestSample()
+    {
+        var sender = new Endpoint();
+        const int capacity = RollbackSession.History + RollbackSession.MaxInputDelay;
+        for (int i = 0; i < capacity; i++) sender.Sample(i, (ulong)i);
+        // Exercise the transport alone after the reliable handoff. The live
+        // room's 128-frame guard normally stops advancement before this point.
+        // With the ring full, the first safe four-sample block ends at F3.
+        // Interleave F3, F5 and F7, then verify F9 instead of rereading F0.
+        sender.Link.Repair(150, 0);
+        sender.Link.Repair(151, 0);
+        sender.Sample(capacity, capacity, 152);
+        sender.Link.Repair(200, 0);
+        sender.Sent.Clear();
+        sender.Link.Repair(230, 0);
+        var copy = Assert.Single(sender.Sent, item => item.Channel == Inputs).Packet;
+        Assert.Equal(9, copy.Frame);
+        Assert.Equal(0x0006000700080009UL, copy.Value);
+        Assert.DoesNotContain(sender.Sent, item => item.Packet.Frame == 0);
+    }
+
+    [Fact]
+    public void StationaryRetryCoversEveryRingPositionAndBothInterleaveParities()
+    {
+        const int capacity = RollbackSession.History + RollbackSession.MaxInputDelay;
+        foreach (int delay in new[] { 0, 2, 4, 8 })
+        {
+            var sender = new Endpoint(delay: delay);
+            // 13 is coprime to 136. Each turn has six, five, then two new
+            // samples, two regular interleaves and a stationary refresh.
+            for (int i = 0; i < capacity; i++)
+            {
+                int gap = delay + i * 13;
+                long start = i * 300L;
+                for (int k = 0; k < 13; k++)
+                {
+                    long now = start + (k < 6 ? 0 : k < 11 ? 90 : 180);
+                    sender.Sample(gap + k, (ushort)((gap + k) & 255), now);
+                    if (k is 5 or 10 or 12) sender.Link.Repair(now, 300);
+                }
+                sender.Sent.Clear();
+                sender.Link.Repair(start + 205, 300);
+                var retry = Assert.Single(sender.Sent);
+                Assert.Equal(Inputs, retry.Channel);
+                Assert.Equal(gap + 3, retry.Packet.Frame);
+                for (int age = 0; age < 4; age++)
+                    Assert.Equal((ushort)((gap + 3 - age) & 255), (ushort)(retry.Packet.Value >> (age * 16)));
+                sender.Sent.Clear();
+                sender.Link.Repair(start + 230, 300);
+                Assert.Equal(gap + (i % 2 == 0 ? 5 : 4), Assert.Single(sender.Sent).Packet.Frame);
+                sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, gap + 12));
+            }
+            Assert.Equal(0, sender.Link.RepairsSent);
+        }
+    }
+
     [Fact]
     public void PausedSweepIsBoundedAndReliableHandoffDoesNotStopCopies()
     {
