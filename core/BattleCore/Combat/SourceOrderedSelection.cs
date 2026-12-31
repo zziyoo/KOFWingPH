@@ -264,10 +264,11 @@ public sealed class SourceOrderedSelection
         public static Value String(string v)=>new(2,0,0,v);
         public static Value Label(string v)=>new(3,0,0,v);
         public static Value Undefined()=>new(4,0,0,null);
+        public static Value DirectUndefined()=>new(5,0,0,null);
         public int Integer()=>Kind==0?I:throw new Gap("unproved integer conversion");
         public float Numeric()=>Kind==0?I:Kind==1?F:throw new Gap("numeric operand required");
-        public SourceActionValue Diagnostic()=>Kind switch{0=>new(I),1=>new(0,F),4=>throw new Gap("unproved undefined diagnostic value"),_=>new(0,null,S)};
-        public bool Truth()=>Kind==4?false:Kind>=2?throw new Gap("numeric condition required"):Kind==0?I!=0:F!=0;
+        public SourceActionValue Diagnostic()=>Kind switch{0=>new(I),1=>new(0,F),4 or 5=>throw new Gap("unproved undefined diagnostic value"),_=>new(0,null,S)};
+        public bool Truth()=>Kind is 4 or 5?false:Kind>=2?throw new Gap("numeric condition required"):Kind==0?I!=0:F!=0;
     }
     private sealed class Evaluation(SourceRouteFacts facts,HashSet<string> active,Dictionary<int,int> writes,Dictionary<int,float> floatWrites,SourceRandomFrame? random)
     {
@@ -312,6 +313,12 @@ public sealed class SourceOrderedSelection
         }
         private static Value Relation(string op,Value a,Value b)
         {
+            // Direct AnimElemTime returns native Undefined when its known AIR index is invalid.
+            // The pinned native numeric comparison converts this exact undefined to zero;
+            // legacy AnimElem uses the separate skip-comparison path.
+            if(a.Kind==5&&b.Kind is 0 or 1 or 5)a=Value.Int(0);
+            if(b.Kind==5&&a.Kind is 0 or 1)b=Value.Int(0);
+            if(a.Kind==5||b.Kind==5)throw new Gap("unproved undefined string comparison");
             if((a.Kind>=2||b.Kind>=2)&&op is not ("=" or "!="))throw new Gap("unproved string ordering");
             int c=Compare(a,b);
             return Boolean(op switch{"="=>c==0,"!="=>c!=0,"<"=>c<0,"<="=>c<=0,">"=>c>0,">="=>c>=0,_=>throw new Gap("unknown comparison")});
@@ -352,12 +359,14 @@ public sealed class SourceOrderedSelection
                         if(IntegerFact("ishelper")==0)return Boolean(false);
                         throw new Gap("non-root helper selection is out of scope");
                     }
+                    if(op=="const"&&args.Length==1&&args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString()=="data.life")return Value.Int(IntegerFact("const(data.life)"));
                     if(op=="gethitvar"&&args.Length==1&&args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString()=="damage")return Value.Int(IntegerFact("gethitvar(damage)"));
                     if(args.Length==1)
                     {
                         var a=Read(args[0]);
                         if(op=="var")return Value.Int(Variable(a.Integer()));
                         if(op=="fvar")return FloatVariable(a.Integer());
+                        if(op=="animelemtime"&&facts.KnownUndefinedLegacyAnimElem?.Invoke(a.Integer())==true)return Value.DirectUndefined();
                         if(op is "animelemtime" or "numprojid" or "numhelper" or "numtarget" or "selfanimexist" or "numexplod" or "projcontacttime" or "projhittime" or "projguardedtime")return Value.Int(IntegerFact($"{op}({a.Integer()})"));
                         if(op=="abs")return a.Kind==0?Value.Int(Math.Abs(a.I)):Value.Float(MathF.Abs(a.Numeric()));
                         if(op is "floor" or "ceil")
@@ -404,10 +413,12 @@ public sealed class SourceOrderedSelection
                 case "unary" when args.Length==1:
                     if(op=="-"&&args[0].GetProperty("kind").GetString()=="number"&&args[0].GetProperty("value").GetString()=="2147483648")return Value.Int(int.MinValue);
                     var u=Read(args[0]);
+                    if(u.Kind==5&&op=="!")return u;
                     return op switch{"!"=>Boolean(!u.Truth()),"~"=>Value.Int(~u.Integer()),"+"=>u.Kind>=2?throw new Gap("numeric unary operand"):u,
                         "-"=>u.Kind==0?Value.Int(checked(-u.I)):Value.Float(-u.Numeric()),_=>throw new Gap("unsupported unary")};
                 case "interval" when args.Length==3:
                     var x=Read(args[0]);var lo=Read(args[1]);var hi=Read(args[2]);
+                    if(x.Kind==5||lo.Kind==5||hi.Kind==5)return Value.DirectUndefined();
                     if(op.Length<3||x.Kind>=2||lo.Kind>=2||hi.Kind>=2)throw new Gap("unproved interval");
                     bool inside=(op[^2]=='['?Compare(x,lo)>=0:Compare(x,lo)>0)&&(op[^1]==']'?Compare(x,hi)<=0:Compare(x,hi)<0);
                     return Boolean(op.StartsWith('=')?inside:!inside);

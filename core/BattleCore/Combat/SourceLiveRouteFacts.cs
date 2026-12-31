@@ -20,6 +20,7 @@ public sealed record SourceLiveRouteBody(string StateType,string MoveType,float?
     public int? CanRecover {get;init;}
     public int? MoveReversed {get;init;}
     public int? RoundsExisted {get;init;}
+    public int? RoundNo {get;init;}
     public SourceRouteTeamMode? TeamMode {get;init;}
     // Native TeamSide is teamside + 1 (0 = neutral), independent of seat.
     public int? TeamSide {get;init;}
@@ -99,6 +100,7 @@ public static class SourceLiveRouteFacts
         Need(Finite(b.GameWidth)&&Finite(b.GameHeight)&&b.GameWidth is not <=0&&b.GameHeight is not <=0&&Finite(b.RootDrawOffsetX)&&Finite(b.RootDrawOffsetY),"Invalid native draw boundary.");
         Need(Finite(b.EdgeFront)&&Finite(b.EdgeBack),"Nonfinite native Width edge modifier.");
         Need(b.TeamSide is null or (>=0 and <=2),"Invalid native team side.");
+        Need(b.RoundNo is null or >=0,"Invalid native round number.");
         Need(b.RoundsExisted is null or >=0&&(b.TeamMode is null||Enum.IsDefined(b.TeamMode.Value)),"Invalid live team/round history.");
         if(air!=null)Need((air.OwnActions is null||air.OwnActions.Distinct().Count()==air.OwnActions.Count&&air.OwnActions.All(x=>x>=0))&&air.Durations.Count>0&&air.Durations.All(t=>t>=-1)&&air.CurrentTime>=0&&air.TotalTime>=-1,"Invalid live AIR cursor.");
         if(a.Labels is {} labels)Need(labels.Archive==a.Archive&&labels.ActionOwner==r.Owner,"Wrong DEF label owner.");
@@ -115,6 +117,7 @@ public static class SourceLiveRouteFacts
         SourceLiveRouteActor Freeze(SourceLiveRouteActor a)=>a with{Helpers=a.Helpers?.ToArray(),ProjectileSourceIds=a.ProjectileSourceIds?.ToArray(),TargetHitIds=a.TargetHitIds?.ToArray(),IntegerSlots=a.IntegerSlots?.ToArray(),FloatVariables=a.FloatVariables?.ToDictionary(p=>p.Key,p=>p.Value),Air=a.Air is {} air?air with{OwnActions=air.OwnActions?.ToArray(),Durations=air.Durations.ToArray()}:null};
         actor=Freeze(actor);enemy=Freeze(enemy);
         Need(actor.BoundaryTick==enemy.BoundaryTick&&actor.Seat!=enemy.Seat&&actor.Archive==bank.Archive&&roundState is >=0 and <=4&&(actor.NativeActorId is null||enemy.NativeActorId is null||actor.NativeActorId!=enemy.NativeActorId),"Mixed boundary or wrong command archive.");
+        Need(actor.Body.RoundNo is null||enemy.Body.RoundNo is null||actor.Body.RoundNo==enemy.Body.RoundNo,"Mixed native round number.");
         Need(actor.StageBounds is null||enemy.StageBounds is null||actor.StageBounds==enemy.StageBounds,"Mixed native stage boundaries.");
         var ints=new Dictionary<string,int>(StringComparer.Ordinal);var floats=new Dictionary<string,float>(StringComparer.Ordinal);var strings=new Dictionary<string,string>(StringComparer.Ordinal);
         void Add(SourceLiveRouteActor a,SourceLiveRouteActor target,string prefix)
@@ -123,7 +126,7 @@ public static class SourceLiveRouteFacts
             void I(string key,int? x){if(x.HasValue)ints.Add(prefix+key,x.Value);}
             void X(string key,float? x){if(x.HasValue&&float.IsFinite(x.Value))floats.Add(prefix+key,x.Value);}
             void S(string key,string x)=>strings.Add(prefix+key,x);
-            I("id",a.NativeActorId);I("teamside",b.TeamSide);I("alive",b.Alive is bool alive?alive?1:0:null);I("gethitvar(damage)",b.GetHitDamage);I("winko",b.WinKo is bool winKo?winKo?1:0:null);I("ctrl",d.Control?1:0);I("roundstate",roundState);I("roundsexisted",b.RoundsExisted);if(b.TeamMode is {} mode){S("teammode",mode.ToString().ToLowerInvariant());if(mode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns)I("numpartner",0);}I("stateno",r.State);I("prevstateno",r.PreviousState);I("anim",r.Animation);I("time",r.Time);
+            I("id",a.NativeActorId);I("teamside",b.TeamSide);I("alive",b.Alive is bool alive?alive?1:0:null);I("gethitvar(damage)",b.GetHitDamage);I("winko",b.WinKo is bool winKo?winKo?1:0:null);I("ctrl",d.Control?1:0);I("roundstate",roundState);I("roundsexisted",b.RoundsExisted);I("roundno",b.RoundNo);if(b.TeamMode is {} mode){S("teammode",mode.ToString().ToLowerInvariant());if(mode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns)I("numpartner",0);}I("stateno",r.State);I("prevstateno",r.PreviousState);I("anim",r.Animation);I("time",r.Time);
             I("power",r.Power);I("powermax",b.PowerMax);I("life",Math.Max(0,b.LifeMax-d.Damage));I("lifemax",b.LifeMax);I("palno",b.Palette);
             I("facing",r.Facing);I("hitpausetime",r.ContactFreeze);I("hitshakeover",b.HitShakeOver);I("canrecover",b.CanRecover);I("inguarddist",d.InGuardDistance?1:0);I("ishelper",0);I("numenemy",1);
             I("movecontact",d.MoveContact);I("movehit",d.Guarded?0:d.MoveContact);I("moveguarded",d.Guarded?d.MoveContact:0);I("movereversed",b.MoveReversed);

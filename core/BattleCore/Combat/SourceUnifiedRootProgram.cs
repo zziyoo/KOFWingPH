@@ -107,6 +107,8 @@ public sealed class SourceUnifiedRootProgram
         if(facts.SharedRandom is {} shared){shared.Validate();Need(a.Random is null||shared.InitialSeed==a.Random.Value.InitialSeed&&shared.Draws>=a.Random.Value.Draws,"Mixed RNG cursor.");}
     }
     public SourceUnifiedRootStep Step(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
+        =>StepOrdered(cursor,input,self,peer,facts,false);
+    internal SourceUnifiedRootStep StepOrdered(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,bool preserveExplodRemovals)
     {
         Validate(cursor,input,self,peer,facts);
         SourceUnifiedRootStep Refuse(string phase,string? reason,int? line=null)=>new(SourceUnifiedRootStatus.Refused,cursor,phase,reason,RefusedLine:line);
@@ -120,7 +122,9 @@ public sealed class SourceUnifiedRootProgram
             var values=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal){["gametime"]=gameTime};
             route=route with{Integers=values};
         }
-        var transaction=self.Explods==null?null:new SourceRootExplodTransaction(self,Actions);
+        var constants=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal){["const(data.life)"]=Actions.Profile.Life};
+        route=route with{Integers=constants};
+        var transaction=self.Explods==null?null:new SourceRootExplodTransaction(self,Actions,preserveExplodRemovals);
         if(facts.Subjects?.ExplodIds is {} ids&&transaction is not null)Need(ids.SequenceEqual(transaction.Ids()),"Contradictory root Explod inventory.");
         route=route with{ExplodTransaction=transaction};
         var clock=Commands.Step(cursor.Commands,input);

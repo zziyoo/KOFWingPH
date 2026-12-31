@@ -11,12 +11,13 @@ public sealed class SourceExplodFrame
     private int _next;
     private bool _enabled;
     private readonly BattleState? _start;
-    public SourceExplodFrame(SourceExplodsState? prior,BattleState? start=null)
+    public SourceExplodFrame(SourceExplodsState? prior,BattleState? start=null,bool preserveRemovals=false)
     {
         _start=start;
         _live = prior?.Instances.ToList() ?? [];
         _next = prior?.NextInstanceId ?? 1;
         _enabled = prior is not null;
+        if(preserveRemovals&&prior is not null)_removed.AddRange(prior.Removals);
     }
     internal IReadOnlyList<int> Ids(SourceExplodOwner owner)=>_live.Where(e=>e.Owner==owner).Select(e=>e.SourceId).ToArray();
     public int Count(SourceExplodOwner owner, int sourceId = -1) =>
@@ -41,7 +42,7 @@ public sealed class SourceExplodFrame
     // Controllers run before the global effect clock. Root effects preserve a
     // separate native visual contract and remain candidate-only until match admission.
     internal void CreateRoot(SourceExplodOwner owner,int state,int site,int frame,int anim,int length,int loop,
-        int id,int remove,int bind,int pause,int super,bool ignore,int facing,SourceObjectSpace pose,Facing rootFacing,SourceRootExplodVisual visual)
+        int id,int remove,int bind,int pause,int super,bool ignore,int facing,SourceObjectSpace pose,Facing rootFacing,SourceRootExplodVisual visual,bool hold=false)
     {
         if(_live.Count>=SourceExplodsState.Capacity||_next==int.MaxValue)throw new InvalidOperationException("Explod allocation budget exceeded.");
         if(!visual.Valid||site is <0 or >65535||state<0||frame<0||id<0||anim<0||length is <1 or >3600||loop<0||loop>=length||remove<-2||bind!=-1||
@@ -53,7 +54,7 @@ public sealed class SourceExplodFrame
         _live.Add(new(_next++,owner,id,state,site,null,frame,anim,length,loop,remove,0,
             screen?FixedPoint.Zero:pose.X+FixedPoint.FromInt(x)*(rootFacing==Facing.Right?1:-1),
             screen?FixedPoint.Zero:pose.Y-FixedPoint.FromInt(y),facing==1?anchor:Flip(anchor),anchor,facing,
-            screen?4:0,null,bind,x,y,pause,super,ignore){RootVisual=visual});
+            screen?4:0,null,bind,x,y,pause,super,ignore){RootVisual=visual,TerminalHold=hold,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
     }
     internal SourceExplodsState Snapshot()=>new(_next,_live,_removed);
     internal static void ValidateOperands(IReadOnlyDictionary<string,int> values)
@@ -80,6 +81,41 @@ public sealed class SourceExplodFrame
     }
     private static Facing Flip(Facing f)=>f==Facing.Right?Facing.Left:Facing.Right;
 
+    // The two callers share timer/retirement semantics while the candidate
+    // supplies its own exact root coordinates instead of inventing FighterState.
+    private static bool Expired(SourceExplodInstance e,int frame)=>e.CreatedFrame<frame&&
+        (e.RemoveTime>=0&&e.Time>=e.RemoveTime||e.RemoveTime==-2&&!e.TerminalHold&&e.Time>=e.AnimationLength);
+    private static bool Frozen(SourceExplodInstance e,bool hitstop,SourceObjectPause pause)
+    {
+        bool blocked=(pause&SourceObjectPause.MaxActivation)!=0||
+            (pause&SourceObjectPause.Super)!=0?e.SuperMoveTime>=0&&e.Time>=e.SuperMoveTime:
+            (pause&SourceObjectPause.Scripted)!=0&&e.PauseMoveTime>=0&&e.Time>=e.PauseMoveTime;
+        return (pause&SourceObjectPause.MaxActivation)!=0||blocked||hitstop&&!e.IgnoreHitPause;
+    }
+    private static SourceExplodInstance AdvanceAge(SourceExplodInstance e,int frame)=>e with{
+        Time=checked(e.Time+1),HeldProgress=e.HeldProgress?.Advance(frame),BindTime=e.BindTime>0?e.BindTime-1:e.BindTime};
+    internal SourceExplodsState CommitCandidate(int frame,SourceObjectPause pause,IReadOnlyList<SourceLiveRouteActor> roots,IReadOnlyList<SourceActionCursor> next)
+    {
+        foreach(var previous in _live.ToArray())
+        {
+            var e=previous;
+            if(Expired(e,frame)){Retire(e,e.RemoveTime==-2?SourceExplodExit.AnimationEnd:SourceExplodExit.Lifetime);continue;}
+            var actor=roots[e.Owner.Seat];var after=next[e.Owner.Seat];
+            bool frozen=Frozen(e,actor.Root.ContactFreeze>0,pause),birth=e.CreatedFrame==frame;
+            if(e.RootVisual?.ScreenLeft!=true&&(birth||!frozen&&e.BindTime!=0))
+            {
+                if(actor.Body.Scale!=1||actor.Body.RootDrawOffsetX!=0||actor.Body.RootDrawOffsetY!=0)
+                    throw new InvalidOperationException("Unproved root effect binding projection.");
+                var direction=after.Facing==1?Facing.Right:Facing.Left;
+                if(birth)e=e with{AnchorFacing=direction,Facing=e.FacingFactor==1?direction:Flip(direction)};
+                int sign=e.AnchorFacing==Facing.Right?1:-1;
+                e=e with{X=SourceRootExplodTransaction.Exact(after.X)+FixedPoint.FromInt(e.OffsetX)*sign,
+                    Y=SourceRootExplodTransaction.Exact(-after.Y)-FixedPoint.FromInt(e.OffsetY)};
+            }
+            _live[_live.IndexOf(previous)]=frozen?e:AdvanceAge(e,frame);
+        }
+        return Snapshot();
+    }
     internal SourceExplodsState? Commit(int frame, IReadOnlyList<FighterState> roots,
         IReadOnlyList<SourceObjectInstance> helpers, SourceObjectPause pause)
     {
@@ -88,8 +124,7 @@ public sealed class SourceExplodFrame
             var e=previous;
             // Reference update removes before advancing, after all player controllers have run.
             // A one-tick effect therefore remains queryable in the next controller pass.
-            if (e.CreatedFrame < frame && (e.RemoveTime>=0 && e.Time>=e.RemoveTime ||
-                e.RemoveTime==-2 && !e.TerminalHold && e.Time>=e.AnimationLength)) {
+            if (Expired(e,frame)) {
                 Retire(e,e.RemoveTime==-2?SourceExplodExit.AnimationEnd:SourceExplodExit.Lifetime);continue;
             }
             var sourceHelpers=_start?.SourceObjects?.Instances??helpers;
@@ -97,10 +132,7 @@ public sealed class SourceExplodFrame
             var creator=e.Owner.HelperId is int id?sourceHelpers.FirstOrDefault(h=>h.InstanceId==id):null;
             bool hitstop=e.Owner.HelperId.HasValue?creator?.Combat?.HitstopRemaining>0:
                 sourceRoots[e.Owner.Seat].HitstopRemainingFrames>0;
-            bool blocked=(pause&SourceObjectPause.MaxActivation)!=0 ||
-                (pause&SourceObjectPause.Super)!=0 ? e.SuperMoveTime>=0 && e.Time>=e.SuperMoveTime :
-                (pause&SourceObjectPause.Scripted)!=0 && e.PauseMoveTime>=0 && e.Time>=e.PauseMoveTime;
-            bool frozen=(pause&SourceObjectPause.MaxActivation)!=0 || blocked || hitstop && !e.IgnoreHitPause;
+            bool frozen=Frozen(e,hitstop,pause);
             bool birth=e.CreatedFrame==frame;
             if (e.ScreenLeftTop is null && e.RootVisual?.ScreenLeft!=true && (birth || !frozen && e.BindTime!=0)) {
                 SourceObjectSpace? basis;
@@ -119,7 +151,7 @@ public sealed class SourceExplodFrame
                 }
             }
             if(frozen){_live[_live.IndexOf(previous)]=e;continue;}
-            e=e with {Time=checked(e.Time+1),HeldProgress=e.HeldProgress?.Advance(frame),BindTime=e.BindTime>0?e.BindTime-1:e.BindTime};
+            e=AdvanceAge(e,frame);
             _live[_live.IndexOf(previous)]=e;
         }
         return new(_next,_live,_removed);
