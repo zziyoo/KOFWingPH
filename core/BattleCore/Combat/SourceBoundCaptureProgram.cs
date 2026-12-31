@@ -51,6 +51,12 @@ public sealed class SourceBoundCaptureProgram
         Need(body.Body.State==_borrowed,"Wrong borrowed entry.");
         return new(_identity,root,0,root.IssuerX,root.IssuerY,root.ReceiverX,root.ReceiverY,body,-1,false,0);
     }
+    internal SourceBoundCaptureCursor ResolveInterruption(SourceBoundCaptureRoot root)
+    {
+        var cursor=Start(root);
+        while(!cursor.Interrupted)cursor=Advance(cursor);
+        return cursor;
+    }
     public SourceBoundCaptureCursor Step(SourceBoundCaptureCursor c)
     {
         ArgumentNullException.ThrowIfNull(c);
