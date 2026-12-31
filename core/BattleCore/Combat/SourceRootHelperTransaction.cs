@@ -81,7 +81,6 @@ internal sealed class SourceRootHelperTransaction
         if(l.NativeActorId is not int lid||r.NativeActorId is not int rid||lid>=rid||_native<0||
            l.Body.Scale!=1||r.Body.Scale!=1||l.Root.ContactFreeze!=0||r.Root.ContactFreeze!=0||
            l.Helpers is not {Count:0}||r.Helpers is not {Count:0}||
-           l.Body.MoveType=="I"&&r.Body.MoveType=="A"||
            l.Body.MoveType is not ("I" or "A")||r.Body.MoveType is not ("I" or "A"))
             throw new InvalidOperationException("Unproved idle helper seat order or native boundary.");
         foreach(var h in before.Instances)

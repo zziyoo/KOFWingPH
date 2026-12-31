@@ -21,7 +21,7 @@ public sealed record SourceUnifiedRootPairStep(SourceUnifiedRootStatus Status,So
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? RefusedLine {get;init;}
 }
 
-/// <summary>Root scans in explicit seat order over host-supplied boundary facts. The object
+/// <summary>Root scans in native pre-action priority/id order over host-supplied boundary facts. The object
 /// inventory and RNG are staged across both scans and advanced once; no contact,
 /// physical interaction, rendering or match timeline is admitted by this candidate.</summary>
 public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,SourceUnifiedRootProgram right)
@@ -72,15 +72,35 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                 changed=true;
                 l=Registers(l,la);r=Registers(r,ra);
             }
-            Early(0);
-            var first=left.StepOrdered(la,li,l with{Explods=staged},r with{Explods=staged},lf with{SharedRandom=rng},changed,helpers,right.Actions,ra.Action,rightNames);
-            if(first.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,0,first.Reason){RefusedPhase=first.RefusedPhase,RefusedLine=first.RefusedLine};
-            la=first.After;rng=la.Action.Random??rng;staged=first.ExplodsAfterControllers??staged;changed|=first.ExplodsAfterControllers!=null;
-            Early(1);
-            var second=right.StepOrdered(ra,ri,r with{Explods=staged},l with{Explods=staged},
-                rf with{SharedRandom=rng},changed,helpers,left.Actions,before.Left.Action,leftNames);
-            if(second.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,1,second.Reason){RefusedPhase=second.RefusedPhase,RefusedLine=second.RefusedLine};
-            ra=second.After;rng=ra.Action.Random??rng;var final=second.ExplodsAfterControllers??staged;changed|=second.ExplodsAfterControllers!=null;
+            // Native CharList.updateRunOrder: attack roots precede idle roots,
+            // then remaining roots. Equal priority uses ascending native actor ID.
+            int Priority(string move)=>move=="A"?5:move=="I"?4:3;
+            int lp=Priority(l.Body.MoveType),rp=Priority(r.Body.MoveType);
+            bool rightFirst=rp>lp||rp==lp&&b<a;
+            SourceUnifiedRootStep? first=null,second=null;
+            foreach(int seat in rightFirst?new[]{1,0}:new[]{0,1})
+            {
+                Early(seat);
+                SourceUnifiedRootStep step;
+                if(seat==0)
+                {
+                    step=left.StepOrdered(la,li,l with{Explods=staged},r with{Explods=staged},
+                        lf with{SharedRandom=rng},changed,helpers,right.Actions,
+                        ra.Action.Frame==tick?ra.Action:before.Right.Action,rightNames);
+                }
+                else
+                {
+                    step=right.StepOrdered(ra,ri,r with{Explods=staged},l with{Explods=staged},
+                        rf with{SharedRandom=rng},changed,helpers,left.Actions,
+                        la.Action.Frame==tick?la.Action:before.Left.Action,leftNames);
+                }
+                if(step.Status!=SourceUnifiedRootStatus.Advanced)
+                    return new(SourceUnifiedRootStatus.Refused,before,seat,step.Reason){RefusedPhase=step.RefusedPhase,RefusedLine=step.RefusedLine};
+                if(seat==0){la=step.After;first=step;}else{ra=step.After;second=step;}
+                rng=step.After.Action.Random??rng;staged=step.ExplodsAfterControllers??staged;
+                changed|=step.ExplodsAfterControllers!=null;
+            }
+            var final=staged;
             if(helpers!=null)
             {
                 (la,ra,helperState,rng,helperSteps,final)=helpers.Advance(la,ra,lf,rf,rng,final,changed);
