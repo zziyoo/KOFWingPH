@@ -31,6 +31,13 @@ def site(text):
 
 
 class ActionBankUnitTests(unittest.TestCase):
+    def test_root_label_gate_retains_string_comparison(self):
+        row=site('type=SelfState\ntriggerall=(Name = "RUGAL" && AuthorName = "fxm508")\ntrigger1=1\nvalue=5210')
+        self.assertIsNone(row['barrier'])
+        self.assertNotIn('unresolved',json.dumps(row))
+        with self.assertRaises(ValueError):
+            expression('Name + "RUGAL"')
+
     def test_bounded_root_reversal_compiles_native_mask_and_pause(self):
         row=site('type=ReversalDef\ntrigger1=1\nreversal.attr=SCA, NA, SA, AP\nnumhits=0\npausetime=12,13\nsparkno=s4120\nhitsound=s2,1')
         self.assertIsNone(row['barrier'])

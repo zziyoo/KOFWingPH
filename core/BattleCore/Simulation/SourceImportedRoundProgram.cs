@@ -902,6 +902,23 @@ public sealed class SourceImportedRoundProgram
         }
         if(nextGuard!=null)nextGuard=new(nextGuard.Left with{InGuardDistance=SourceImportedGuardPair.Near(next.Right.Action,next.Left.Action,airMode)||projectiles?.Near(0,next.Left.Action)==true},
                 nextGuard.Right with{InGuardDistance=SourceImportedGuardPair.Near(next.Left.Action,next.Right.Action,airMode)||projectiles?.Near(1,next.Right.Action)==true});
+        // The native Explod update binds to interPos after root motion. The
+        // imported host owns final airborne movement and push after the pair scan.
+        // A one-frame P2 bind is projected here without advancing the clock twice.
+        if(next.Explods.Instances.Any(e=>e.RootVisual?.PeerAnchor==true&&e.BindTime==0))
+        {
+            var priorEffects=before.Pair.Explods.Instances.ToDictionary(e=>e.InstanceId);
+            var boundEffects=next.Explods.Instances.Select(e=>
+            {
+                if(e.RootVisual is not {PeerAnchor:true} v||e.BindTime!=0||
+                   e.CreatedFrame!=input.Frame&&(!priorEffects.TryGetValue(e.InstanceId,out var old)||old.BindTime!=1))return e;
+                var target=e.Owner.Seat==0?next.Right.Action:next.Left.Action;
+                int sign=e.AnchorFacing==Facing.Right?1:-1;
+                var (pose,anchor)=SourceRootExplodTransaction.Project(target.X+v.X*sign,-target.Y-v.Y);
+                return e with{X=pose.X,Y=pose.Y,FloatAnchor=anchor};
+            }).ToArray();
+            next=next with{Explods=new SourceExplodsState(next.Explods.NextInstanceId,boundEffects,next.Explods.Removals)};
+        }
         var committed=new SourceImportedRoundCursor(next,_bounds,masks[0],masks[1],ground,nextGuard,continuity,directionalMode,pushingMode,cornerMode,airMode){Projectiles=projectiles};
         try{committed.Validate();}
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}

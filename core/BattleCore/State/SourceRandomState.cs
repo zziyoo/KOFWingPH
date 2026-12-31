@@ -43,6 +43,12 @@ public sealed class SourceRandomFrame
     public SourceRandomFrame(SourceRandomState state){state.Validate();State=state;}
     public int Next(){var next=State.Next();State=next.State;return next.Value;}
 
+    public float NextFloat(float x,float y)
+    {
+        var next=State.Next();State=next.State;
+        return x+(float)State.Seed*(y-x)/(float)int.MaxValue;
+    }
+
     /// <summary>Pinned RandI, including reversed/equal and wide signed ranges.
     /// Preserve its int32 division/overflow rules; a singleton still draws once.</summary>
     public int NextRange(int x,int y){

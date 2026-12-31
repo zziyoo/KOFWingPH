@@ -162,7 +162,7 @@ public sealed class SourceUnifiedRootProgram
         var subjectCommands=peerCommands is null?null:new Dictionary<string,IReadOnlyCollection<string>>(StringComparer.Ordinal)
             {["enemy(0)"]=peerCommands,["enemynear(0)"]=peerCommands};
         route=route with{Integers=constants,Floats=scalarConstants,HitAttributes=hitAttributes,SubjectCommands=subjectCommands};
-        var transaction=self.Explods==null?null:new SourceRootExplodTransaction(self,Actions,preserveExplodRemovals);
+        var transaction=self.Explods==null?null:new SourceRootExplodTransaction(self,Actions,preserveExplodRemovals,peer,peerOrderedPosition);
         if(facts.Subjects?.ExplodIds is {} ids&&transaction is not null)Need(ids.SequenceEqual(transaction.Ids()),"Contradictory root Explod inventory.");
         if(helperTransaction!=null&&facts.Subjects?.Helpers!=null)return Refuse("host","Competing helper inventory supplied to candidate.");
         SourceRootWidthTransaction? width=null;
@@ -198,7 +198,7 @@ public sealed class SourceUnifiedRootProgram
                     facts=facts with{Subjects=subjects with{Enemies=Update(subjects.Enemies),NearestEnemies=Update(subjects.NearestEnemies)}};
                 }
             }
-            var result=Actions.Step(cursor.Action,facts with{BorrowedStateBank=peerBank,Commands=Commands.ActiveNames(clock).ToArray(),
+            var result=Actions.Step(cursor.Action,facts with{RootLabels=Labels,BorrowedStateBank=peerBank,Commands=Commands.ActiveNames(clock).ToArray(),
                 PreparedVelocity=velocity.Current,PreparedPosition=width?.PositionChanged==true?width.CurrentPosition:null,PreparedWidth=width?.Current,Opponent=width is {} w&&facts.Opponent is {} opponent?opponent with{Front=w.PeerBody.Front,Back=-w.PeerBody.Back,X=w.PeerPosition?.X??opponent.X,Y=w.PeerPosition?.Y??opponent.Y}:facts.Opponent,PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,TeamSide=self.Body.TeamSide,TeamMode=self.Body.TeamMode,DrawGame=facts.RoundState is >=0 and <3?false:self.Body.DrawGame,NumEnemy=self.Body.P2RootAuthority&&peer.Body.P2RootAuthority&&self.Body.TeamMode==SourceRouteTeamMode.Single&&peer.Body.TeamMode==SourceRouteTeamMode.Single?1:facts.NumEnemy,NumPartner=self.Body.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns?0:null,HitOver=self.Body.HitOver,Win=self.Body.Win,WinKo=self.Body.WinKo,Lose=self.Body.Lose,MatchOver=self.Body.MatchOver,ExplodContext=transaction,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds,Helpers=helperTransaction?.Subjects(self.Seat)??facts.Subjects?.Helpers}},selected);
             var assertions=(facts.HitPause>0&&!Actions.UsesMugen1HitPause?cursor.Assertions:SourceRootAssertions.None)|negative.Assertions|choice.Assertions;
             var defense=result.Effects.Any(e=>e.Kind=="defencemulset")?new SourceRootDefense(1f,true):choice.DefenseWrite??negative.DefenseWrite??cursor.Defense;

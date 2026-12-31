@@ -53,3 +53,14 @@ class OrderedNegativeTest(unittest.TestCase):
         for tail in ('time=2','time=1\nlength=10','time=1\nignorehitpause=1'):
             effect=self.build(raw.replace('time=1',tail))['phases'][1]['controllers'][0]['effect']
             self.assertEqual('unsupported',effect['kind'])
+
+    def test_p2_random_explod_preserves_native_parameters(self):
+        raw='[Statedef -2]\n[State -2,explods]\ntype=Explod\ntrigger1=1\nanim=4135\npos=0,-50\npostype=p2\nsprpriority=9\nbindtime=1\nrandom=100,100\nownpal=1\nsupermove=1\n'
+        effect=self.build(raw)['phases'][1]['controllers'][0]['effect']
+        self.assertEqual('explod-root',effect['kind'])
+        self.assertEqual('p2',effect['postype'])
+        self.assertEqual('0',effect['id']['value'])
+        self.assertEqual('100',effect['randomx']['value'])
+        self.assertEqual('100',effect['randomy']['value'])
+        self.assertEqual(ordered_selection.expression('-1'),effect['supermovetime'])
+        self.assertEqual('unsupported',self.build(raw.replace('100,100','100,100,100'))['phases'][1]['controllers'][0]['effect']['kind'])

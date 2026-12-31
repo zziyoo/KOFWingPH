@@ -129,7 +129,22 @@ def controller(sec, guard_masks=False):
                  'pausemovetime','supermovetime','sprpriority','facing','scale'}
         pos=split_values(attrs.get('pos','0,0'))
         scale=split_values(attrs.get('scale','1,1'))
-        if ('anim' in attrs and 'id' in attrs and set(attrs)<=allowed and
+        if attrs.get('postype','p1').lower()=='p2':
+            random=split_values(attrs['random']) if 'random' in attrs else []
+            literal=lambda v: re.fullmatch(r'\d{1,6}(?:\.\d{1,6})?',v) is not None
+            if ('anim' in attrs and set(attrs)<=allowed|{'random','supermove'} and len(pos)==len(scale)==2
+                and len(random) in (0,2) and all(literal(v) for v in random)
+                and attrs.get('bindtime','1')=='1' and attrs.get('supermove','0') in ('0','1')
+                and not ('supermove' in attrs and 'supermovetime' in attrs)):
+                effect={'kind':'explod-root','postype':'p2','x':expression(pos[0]),'y':expression(pos[1]),
+                        'scalex':expression(scale[0]),'scaley':expression(scale[1])}
+                for field,default in {'anim':'0','id':'0','bindtime':'1','removetime':'-2','ownpal':'0','ontop':'0',
+                                      'pausemovetime':'0','supermovetime':'-1' if attrs.get('supermove')=='1' else '0','sprpriority':'0','facing':'1'}.items():
+                    effect[field]=expression(attrs.get(field,default))
+                effect['ignorehitpause']=expression(pause if explicit_pause else '1')
+                if random:effect.update(randomx=expression(random[0]),randomy=expression(random[1]))
+            else:effect={'kind':'unsupported','sourceKind':kind}
+        elif ('anim' in attrs and 'id' in attrs and set(attrs)<=allowed and
             attrs.get('postype','p1').lower() in ('p1','left','right') and len(pos)==len(scale)==2):
             effect={'kind':'explod-root','postype':attrs.get('postype','p1').lower(),
                     'x':expression(pos[0]),'y':expression(pos[1]),

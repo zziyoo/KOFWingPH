@@ -11,10 +11,12 @@ internal sealed class SourceRootExplodTransaction
     private readonly SourceActionBank _actions;
     private readonly SourceExplodOwner _owner;
     private readonly SourceRootHelperBirth? _helper;
+    private readonly SourceLiveRouteActor? _peer;
+    private readonly (float X,float Y)? _peerPosition;
     private bool _changed;
-    internal SourceRootExplodTransaction(SourceLiveRouteActor actor,SourceActionBank actions,bool preserveRemovals=false)
+    internal SourceRootExplodTransaction(SourceLiveRouteActor actor,SourceActionBank actions,bool preserveRemovals=false,SourceLiveRouteActor? peer=null,(float X,float Y)? peerPosition=null)
     {
-        _actor=actor;_actions=actions;
+        _actor=actor;_actions=actions;_peer=peer;_peerPosition=peerPosition;
         _owner=new(actor.Seat,actor.Seat);
         _frame=new(actor.Explods??throw new ArgumentException("Missing root Explod inventory."),preserveRemovals:preserveRemovals);
     }
@@ -53,8 +55,17 @@ internal sealed class SourceRootExplodTransaction
         bool Flag(string key)=>F(key)!=0f;
         int id=I("id"),anim=I("anim"),bind=I("bindtime"),remove=I("removetime"),facing=I("facing");
         float x=F("x"),y=F("y"),sx=F("scalex"),sy=F("scaley");
-        bool screen=postype is "left" or "right";
-        if(postype is not ("left" or "right" or "p1")||_actor.Body.Scale!=1||id< -1||anim<0||bind!=-1&&(bind!=1||screen||_helper!=null)||id==-1&&(screen||_helper!=null)||remove<-2||facing is not (-1 or 1)||
+        bool screen=postype is "left" or "right",peer=postype=="p2";
+        if(peer)
+        {
+            if(_peer is not {} p||_helper!=null||!_actor.Body.P2RootAuthority||p.Seat!=1-_actor.Seat||p.Body.Scale!=1||
+               p.Body.RootDrawOffsetX!=0||p.Body.RootDrawOffsetY!=0||bind!=1||p.Body.PositionY is not float py)
+                throw new InvalidOperationException("Unproved P2 Explod anchor.");
+            actorX=_peerPosition?.X??BitConverter.UInt32BitsToSingle(p.Root.PositionX);
+            actorY=_peerPosition?.Y??py;
+            actorFacing=p.Root.Facing;
+        }
+        if(postype is not ("left" or "right" or "p1" or "p2")||_actor.Body.Scale!=1||id< -1||anim<0||bind!=-1&&(bind!=1||screen||_helper!=null)||id==-1&&(screen||_helper!=null)||remove<-2||facing is not (-1 or 1)||
            !float.IsFinite(x)||!float.IsFinite(y)||!float.IsFinite(sx)||!float.IsFinite(sy)||sx<0||sy<0)
             throw new InvalidOperationException("Unproved root Explod projection or operands.");
         SourceActionAirView air;
@@ -64,15 +75,15 @@ internal sealed class SourceRootExplodTransaction
         if(length is <1 or >3600||(hold?air.Durations.Take(air.Durations.Count-1):air.Durations).Any(t=>t<=0))
             throw new InvalidOperationException("Unproved root Explod AIR lifetime.");
         int loop=hold?0:air.Durations.Take(air.LoopElement-1).Sum();
-        if(!screen&&(_actor.Body.RootDrawOffsetX!=0||_actor.Body.RootDrawOffsetY!=0||x!=MathF.Truncate(x)||y!=MathF.Truncate(y)||Math.Abs(x)>1000000||Math.Abs(y)>1000000))
+        if(!screen&&(_actor.Body.RootDrawOffsetX!=0||_actor.Body.RootDrawOffsetY!=0||!peer&&(x!=MathF.Truncate(x)||y!=MathF.Truncate(y))||Math.Abs(x)>1000000||Math.Abs(y)>1000000))
             throw new InvalidOperationException("Unproved world Explod offset.");
         if(screen&&(_actor.Body.GameWidth is not float||_actor.Body.GameHeight is not float))
             throw new InvalidOperationException("Missing native game dimensions.");
         var visual=new SourceRootExplodVisual(nativeId,phase,line,postype=="left",x,y,sx,sy,Flag("ownpal"),Flag("ontop"),I("sprpriority"),_actor.Archive,_actor.Root.Owner)
-            {ScreenRight=postype=="right",Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
+            {ScreenRight=postype=="right",PeerAnchor=peer,Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
         if(actorFacing is not (-1 or 1))throw new InvalidOperationException("Unproved effect facing.");
         var rootFacing=actorFacing==1?Facing.Right:Facing.Left;
-        var (pose,exactAnchor)=Project(screen?0:actorX,screen?0:-actorY);
+        var (pose,exactAnchor)=Project(screen?0:peer?actorX+x*actorFacing:actorX,screen?0:peer?-actorY-y:-actorY);
         _frame.CreateRoot(_owner,state,site,_actor.BoundaryTick,anim,length,loop,id,remove,bind,
             I("pausemovetime"),I("supermovetime"),Flag("ignorehitpause"),facing,pose,rootFacing,visual,hold,exactAnchor);
         _changed=true;

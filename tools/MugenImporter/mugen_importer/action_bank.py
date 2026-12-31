@@ -47,7 +47,7 @@ RECOVERY_FIELDS={'velocity.'+key+('.'+axis if len(default)==2 else '') for key,d
 VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}|JUMP_FIELDS|RECOVERY_FIELDS
 PROFILE_FIELDS = set('''data.life data.power data.attack data.defence size.xscale size.yscale size.height size.ground.front size.ground.back
     size.air.front size.air.back size.attack.dist size.attack.dist.width.front size.attack.dist.width.back'''.split())
-SYMBOLS = set('''id time animtime anim stateno prevstateno statetype movetype ctrl facing
+SYMBOLS = set('''name authorname id time animtime anim stateno prevstateno statetype movetype ctrl facing
     movecontact movehit moveguarded movereversed hitcount uniqhitcount guardcount hitpausetime random power powermax
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life palno
     gametime ishelper teamside numpartner numenemy teammode hitover win winko lose drawgame matchover'''.split()) | {
@@ -159,6 +159,9 @@ def lower(node, depth=0):
         return Expr('subject', target.value, (lower(index, depth+1), lower(member, depth+1)))
     elif kind == 'legacy-animelem':
         return Expr('legacy-animelem',op,tuple(lower(a,depth+1) for a in args))
+    elif kind == 'binary' and args[0].kind=='symbol' and args[0].value in ('name','authorname'):
+        need(op in ('=','!=') and args[1].kind=='string' and 0<len(args[1].value)<=128, 'unproved root label comparison')
+        return Expr('binary',op,(lower(args[0],depth+1),args[1]))
     elif kind == 'binary' and op in ('=', '!=') and (args[0] == Expr('symbol','teammode') or
         args[0].kind == 'redirect' and args[0].args[1] == Expr('symbol','teammode')):
         need(args[1].kind == 'symbol' and args[1].value in ('single','simul','turns','tag'), 'unproved TeamMode predicate')

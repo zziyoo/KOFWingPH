@@ -123,9 +123,12 @@ public sealed class SourceOrderedSelection
             Need(effect.GetProperty("kind").ValueKind==JsonValueKind.String,"Invalid effect kind.");
             if(effect.GetProperty("kind").GetString()=="explod-root")
             {
-                Need(effect.GetProperty("postype").GetString() is "p1" or "left" or "right","Invalid Explod postype.");
+                Need(effect.GetProperty("postype").GetString() is "p1" or "p2" or "left" or "right","Invalid Explod postype.");
                 string[] keys=["anim","id","x","y","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","scalex","scaley","ignorehitpause"];
-                Need(effect.EnumerateObject().Count()==keys.Length+2,"Invalid Explod shape.");
+                bool hasRandom=effect.TryGetProperty("randomx",out var rx);
+                Need(hasRandom==effect.TryGetProperty("randomy",out var ry)&&(!hasRandom||effect.GetProperty("postype").GetString()=="p2"),"Invalid Explod random pair.");
+                if(hasRandom){ValidateExpr(rx,0);ValidateExpr(ry,0);Need(rx.GetProperty("kind").GetString()=="number"&&ry.GetProperty("kind").GetString()=="number","Unproved Explod random expression.");}
+                Need(effect.EnumerateObject().Count()==keys.Length+2+(hasRandom?2:0),"Invalid Explod shape.");
                 foreach(string key in keys)ValidateExpr(effect.GetProperty(key),0);
             }
             if(effect.GetProperty("kind").GetString()=="helper-root")
@@ -384,7 +387,14 @@ public sealed class SourceOrderedSelection
                         bool RandomOperand(JsonElement e)=>(e.GetProperty("kind").GetString()=="symbol"&&e.GetProperty("value").GetString()=="random")||e.GetProperty("args").EnumerateArray().Any(RandomOperand);
                         var fields=effect.EnumerateObject().Where(p=>p.Name is not ("kind" or "postype")).ToArray();
                         if(fields.Any(p=>RandomOperand(p.Value)))throw new Gap("unproved native Explod random operand order");
-                        var operands=fields.ToDictionary(p=>p.Name,p=>eval.Read(p.Value).Diagnostic(),StringComparer.Ordinal);
+                        var operands=fields.Where(p=>p.Name is not ("randomx" or "randomy")).ToDictionary(p=>p.Name,p=>eval.Read(p.Value).Diagnostic(),StringComparer.Ordinal);
+                        if(effect.TryGetProperty("randomx",out var randomX))
+                        {
+                            var rng=random??throw new Gap("missing shared Explod random state");
+                            float dx=eval.Read(randomX).Numeric()/2f,dy=eval.Read(effect.GetProperty("randomy")).Numeric()/2f;
+                            operands["x"]=SourceActionValue.Number(operands["x"].AsFloat+rng.NextFloat(-dx,dx));
+                            operands["y"]=SourceActionValue.Number(operands["y"].AsFloat+rng.NextFloat(-dy,dy));
+                        }
                         transaction.Create(phase,i,row.GetProperty("line").GetInt32(),effect.GetProperty("postype").GetString()!,operands,facts.WidthTransaction?.CurrentPosition);
                         continue;
                     case "playsnd-local":

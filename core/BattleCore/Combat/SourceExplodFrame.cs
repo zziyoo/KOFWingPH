@@ -49,12 +49,12 @@ public sealed class SourceExplodFrame
            pause<-2||super<-2||facing is not (-1 or 1))throw new InvalidOperationException("Unproved root Explod operands.");
         bool screen=visual.Screen;
         Facing anchor=screen?Facing.Right:rootFacing;
-        int x=screen?0:checked((int)visual.X),y=screen?0:checked((int)visual.Y);
+        int x=screen||visual.PeerAnchor?0:checked((int)visual.X),y=screen||visual.PeerAnchor?0:checked((int)visual.Y);
         _enabled=true;
         _live.Add(new(_next++,owner,id,state,site,owner.HelperId.HasValue?visual.ActionOwner:null,frame,anim,length,loop,remove,0,
             screen?FixedPoint.Zero:pose.X+FixedPoint.FromInt(x)*(rootFacing==Facing.Right?1:-1),
             screen?FixedPoint.Zero:pose.Y-FixedPoint.FromInt(y),facing==1?anchor:Flip(anchor),anchor,facing,
-            screen?4:0,screen?null:owner.HelperId,bind,x,y,pause,super,ignore){RootVisual=visual,FloatAnchor=exactAnchor,TerminalHold=hold,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
+            screen?4:visual.PeerAnchor?2:0,screen?null:owner.HelperId,bind,x,y,pause,super,ignore){RootVisual=visual,FloatAnchor=exactAnchor,TerminalHold=hold,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
     }
     internal bool ModifyRoot(SourceExplodOwner owner,int id,float sx,float sy,bool? ignore,int nativeId,string archive,string actionOwner)
     {
@@ -122,7 +122,7 @@ public sealed class SourceExplodFrame
             var e=previous;
             if(Expired(e,frame)){Retire(e,e.RemoveTime==-2?SourceExplodExit.AnimationEnd:SourceExplodExit.Lifetime);continue;}
             var actor=roots[e.Owner.Seat];var v=e.RootVisual!;
-            SourceActionCursor? after=e.Owner.HelperId is int hi?helpers?.Instances.FirstOrDefault(h=>h.Birth.InstanceId==hi)?.Cursor:next[e.Owner.Seat];
+            SourceActionCursor? after=e.Owner.HelperId is int hi?helpers?.Instances.FirstOrDefault(h=>h.Birth.InstanceId==hi)?.Cursor:next[v.PeerAnchor?1-e.Owner.Seat:e.Owner.Seat];
             // A destroyed helper no longer binds position or supplies hitpause. The owned
             // Explod persists at its last position unless DestroySelf explicitly removed it.
             bool frozen=Frozen(e,e.Owner.HelperId==null&&actor.Root.ContactFreeze>0,pause),birth=e.CreatedFrame==frame;
@@ -133,9 +133,9 @@ public sealed class SourceExplodFrame
                 var direction=after.Facing==1?Facing.Right:Facing.Left;
                 // Preserve old negative-root checkpoint behavior. Positive controller
                 // relative offsets and facing are captured at the actual firing site.
-                if(birth&&v.Phase<0&&v.Helper is null)e=e with{AnchorFacing=direction,Facing=e.FacingFactor==1?direction:Flip(direction)};
+                if(birth&&v.Phase<0&&v.Helper is null&&!v.PeerAnchor)e=e with{AnchorFacing=direction,Facing=e.FacingFactor==1?direction:Flip(direction)};
                 int sign=e.AnchorFacing==Facing.Right?1:-1;
-                var (pose,exactAnchor)=SourceRootExplodTransaction.Project(after.X,-after.Y);
+                var (pose,exactAnchor)=SourceRootExplodTransaction.Project(v.PeerAnchor?after.X+v.X*sign:after.X,v.PeerAnchor?-after.Y-v.Y:-after.Y);
                 e=e with{X=pose.X+FixedPoint.FromInt(e.OffsetX)*sign,
                     Y=pose.Y-FixedPoint.FromInt(e.OffsetY),FloatAnchor=exactAnchor};
             }
