@@ -110,6 +110,13 @@ def verify_throttle(base, ticks, tx, observed, configs):
     configuration = configs[0] if configs else [5000, 2, 2]
     require(interval > 0 and configuration in ([interval, 2, 2], [interval, 2, 1]) and
             all(c == configuration for c in configs), 'Unexpected throttle configuration')
+    require(predicted_groups(base, ticks, tx) == set(observed), f'{base}: throttle prediction differs from relay')
+    return interval, configuration[-1]
+
+
+def predicted_groups(base, ticks, tx):
+    """Predict which unsequenced groups leave the application, before loopback shaping."""
+    interval = int(ticks[0]['enetIntervalMs'])
     predicted = set()
     index = counter = 0
     for tick in ticks:
@@ -129,8 +136,8 @@ def verify_throttle(base, ticks, tx, observed, configs):
                 if not dropped:
                     predicted.add(index)
         require(counter == int(tick['enetCounter']), f'{base}: counter mismatch after group {index}')
-    require(index == len(tx) and predicted == set(observed), f'{base}: throttle prediction differs from relay')
-    return interval, configuration[-1]
+    require(index == len(tx), f'{base}: unaccounted unsequenced submissions')
+    return predicted
 
 
 def inspect(folder, proof):

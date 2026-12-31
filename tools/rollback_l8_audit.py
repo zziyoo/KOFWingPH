@@ -41,7 +41,7 @@ def frames(folder, rounds, matches):
     return raw, expected, inputs, digest
 
 
-def wire(base, expected, inputs, rounds, delay, transport):
+def wire(base, expected, inputs, rounds, delay, transport, *, forms=(0, 0), arena=0):
     # Each key stores the first application timestamp. Unsequenced replies may be lost or repeated.
     first = {'tx': {}, 'rx': {}}
     counts = Counter({op+d: 0 for op in ('HashRequest', 'HashCopy') for d in ('Tx', 'Rx')})
@@ -78,7 +78,7 @@ def wire(base, expected, inputs, rounds, delay, transport):
                         any(('HashRequest', rd, start, 0) in first['rx']
                             for start in range(max(0, f-15), f+1)), f'{base}: unsolicited copy {key}')
         if op == 'Hello':
-            fields = bytes([seat, 0, 255 if seat else 0, delay, 8, 23, 30, 2])
+            fields = bytes([seat, forms[seat], 255 if seat else arena, delay, 8, 23, 30, 2])
             require(value.to_bytes(8, 'little') == fields, f'{base}: unexpected Hello')
         first[direction].setdefault(key, stamp)
         counts[op+direction.title()] += 1
@@ -119,7 +119,7 @@ def timing(base, expected, received, hz, rounds, target):
     if target:
         key = target['round'], target['frame']
         cutoff = received['Hash', *key, int(expected[key], 16)]
-        target['recoveredBeforeTarget'] = 0
+        target.update(recoveredBeforeTarget=0, nextBeforeOriginal=0, guardAdvanceLeadMs=None)
     first_step = None
     for key, group in groupby(rows(base/'ticks.csv'), lambda t: (t['round'], t['blocked'], t['entryNext'])):
         part = list(group)
@@ -152,6 +152,13 @@ def timing(base, expected, received, hz, rounds, target):
                         f'{base}: missing, reordered or mistimed advance R{rd} F{f}')
                 cursor = int(a['end'])
                 advanced += 1
+                if target and rd == target['round']:
+                    if cursor < cutoff:
+                        target['nextBeforeOriginal'] = f + 1
+                    if f == target['frame'] + 128:
+                        # Positive only if the step that needs this missing
+                        # hash actually completed before the reliable RX.
+                        target['guardAdvanceLeadMs'] = round((cutoff - cursor)*1000/hz, 4)
             for f in range(entry[2]+1, end[2]+1):
                 k = rd, f, int(expected[rd, f], 16)
                 if received['Hash', *k] > deadline:
@@ -218,7 +225,7 @@ def waits(base, report):
     return spans
 
 
-def samples(base, report, key_probe, inputs, rounds):
+def samples(base, report, key_probe, inputs, rounds, *, variable_edges=False):
     batches = list(rows(base/'batches.csv'))
     require(len(batches) == report['profile']['batchMs']['count'] and
             all(1 <= int(b['length']) <= 8 and int(b['start']) + int(b['length']) == int(b['newFrame'])
@@ -230,7 +237,7 @@ def samples(base, report, key_probe, inputs, rounds):
                 (r['RollbackCount'], r['ReplayedFrames'], r['MaxRollbackLength']),
                 f"{base}: bad replay counts R{r['round']}")
     data = Samples()
-    feedback(base, report, rounds, data, False, inputs)
+    feedback(base, report, rounds, data, variable_edges, inputs)
     source = 'key-probe' if key_probe else 'script'
     require(data.counts[source+'.edges'] == data.counts['edges'], f'{base}: unexpected input source')
 
@@ -421,6 +428,10 @@ def audit(folder):
     if load.get('recordEnet'):
         from rollback_l9_route import inspect
         result['route'] = inspect(folder, result)
+    if ('stallSenderFps' in load or 'stallSenderFps' in shaper or 'sweepInput' in load or 'sweepInput' in shaper or
+            any('inputCovers' in t or 'sweepMarker' in t for t in shaper.get('targets', {}).values())):
+        from rollback_l9_stall import inspect
+        result['stallInput'] = inspect(folder, result, shaper, hz)
     return raw, result
 
 
@@ -453,9 +464,15 @@ def check_recovery(baseline, result, negative):
                     seat['waits'] is not None and not any(w['round'] == rd and w['mask'] & 2 for w in seat['waits']) and
                     target['verifiedEarly'] and target['recoveredBeforeTarget'] >= 16 and
                     target['copyMs'] is not None and 0 < target['requestMs'] <= target['copyMs'] < target['reliableMs'],
-                    'No causal improvement from the earlier matching copies')
+                    'Missing early copies or an observed verification wait')
+            # No recorded hash wait is insufficient. An earlier input stall
+            # can keep us below the guard until after the original arrives.
+            require(target.get('nextBeforeOriginal', 0) > 130 and
+                    (target.get('guardAdvanceLeadMs') or 0) > 0,
+                    'Early copies did not advance past the guard before the original')
         else:
             require(target['copyMs'] is None and not target['verifiedEarly'] and target['earlyInRound'] == 0 and
+                    target.get('nextBeforeOriginal') == 130 and (target.get('guardAdvanceLeadMs') or 0) < 0 and
                     any(g['round'] == rd and g['next'] == 130 and g['entryVerified'] == 1 and
                         g['entries'] > 1 and g['pollEndSpanMs'] and g['pollEndSpanMs'] > 0 for g in seat['hashGuards']),
                     'Control did not reproduce the expected wait')

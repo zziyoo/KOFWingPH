@@ -90,6 +90,18 @@ def challenge_controls(receipt):
         else:
             raise ValueError(f'Accepted mismatched negative control: {label}')
 
+    # A real ten-match trace verified 96 copies yet reached F130 only
+    # after the original had arrived, because of unrelated input waits.
+    late = deepcopy(case)
+    late['seats']['p2']['targetFromOriginalTx'].update(nextBeforeOriginal=114, guardAdvanceLeadMs=-266.8987)
+    try:
+        check_recovery(baseline, late, negative)
+    except ValueError as exc:
+        require('advance past the guard' in str(exc), f'Wrong rejection: {exc}')
+        print('rejected control', 'late advance', exc)
+    else:
+        raise ValueError('Accepted an advance after the original')
+
 
 def no_seal(folder):
     for seat in SEATS:
@@ -176,6 +188,41 @@ def challenge_route(source):
         reject('route.json', 'Peers disagree on throttle settings', change_one_side)
 
 
+def challenge_stall(source):
+    """Do not accept a manufactured retry or a changed sender cap."""
+    _, receipt = audit(source)
+    test = receipt['stallInput']
+    require(receipt['wireVersion'] == 3 and test['frame'] in (200, 1074) and test['firstSixAtRelay']
+            and test['via'] == 'InputBundle',
+            'Use a complete six-loss run recovered via an input refresh')
+    def covers(data):
+        return data['targets'][test['receiver'][1]]['inputCovers']
+    with mutations(source) as reject:
+        reject('load.json', 'mixed stall intervention', lambda r: r.update(stallSenderFps=1))
+        reject('shaper.json', 'Incorrect covered input', lambda r: covers(r)[0].update(group=0))
+        reject('shaper.json', 'Incorrect covered input', lambda r: covers(r)[0].update(bits=1 << 64))
+        reject('shaper.json', 'Incorrect covered input', lambda r: covers(r)[5].update(dropped=False))
+        reject('shaper.json', 'Incorrect covered input', lambda r: covers(r)[6].update(at=0))
+        reject('shaper.json', 'Leaked or missing covering input', lambda r: covers(r).pop())
+
+
+def challenge_sweep(source):
+    """The sender's last regular bundle is a measured boundary at the relay."""
+    _, receipt = audit(source)
+    test = receipt['stallInput']
+    require(receipt['wireVersion'] == 3 and test['firstMarkerAtRelay'] and test['via'] == 'InputBundle',
+            'Use an F886 run recovered after the first F905 arrived')
+    def target(data):
+        return data['targets']['1']
+    with mutations(source) as reject:
+        reject('load.json', 'mixed stall intervention', lambda r: r.pop('sweepInput'))
+        reject('shaper.json', 'Invalid F905 marker', lambda r: target(r)['sweepMarker'].update(group=0))
+        reject('shaper.json', 'Invalid F905 marker', lambda r: target(r)['sweepMarker'].update(bits=1 << 64))
+        reject('shaper.json', 'Invalid F905 marker', lambda r: target(r)['sweepMarker'].update(at=0))
+        reject('shaper.json', 'Invalid F905 marker', lambda r: target(r)['sweepMarker'].update(datagram=0))
+        reject('shaper.json', 'Incorrect covered input', lambda r: target(r)['inputCovers'][-1].update(dropped=True))
+
+
 def challenge(source):
     # A successful hold must include an early copy and at least one replay.
     _, reference = audit(source)
@@ -208,6 +255,8 @@ if __name__ == '__main__':
     parser.add_argument('mixed_versions', type=Path)
     parser.add_argument('--controls', type=Path, help='JSON result of a successful three-way audit')
     parser.add_argument('--route', type=Path, help='Also mutate a candidate step capture')
+    parser.add_argument('--stall', type=Path, help='Also mutate a six-loss input recovery')
+    parser.add_argument('--sweep', type=Path, help='Also mutate the F905 marker for an F886 recovery')
     args = parser.parse_args()
     check_overlap()
     if args.controls:
@@ -217,4 +266,8 @@ if __name__ == '__main__':
     challenge(args.hold)
     if args.route:
         challenge_route(args.route)
+    if args.stall:
+        challenge_stall(args.stall)
+    if args.sweep:
+        challenge_sweep(args.sweep)
     print('Mixed versions, bad F48 copy and evidence mutations rejected')

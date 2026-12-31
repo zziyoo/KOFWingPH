@@ -85,6 +85,12 @@ def run(args):
         raise ValueError('Use --background-jitter with --profile hold')
     if args.partial_reply and (args.profile != 'hold' or args.background_jitter or args.delay != 2 or args.matches != 1):
         raise ValueError('Use --partial-reply with D2 and one isolated hold')
+    if args.stall_input or args.sweep_input:
+        from rollback_l9_stall import settings
+        settings(args)
+        if (args.profile != 'hold' or args.background_jitter or args.transport != 'redundant' or
+                args.matches != 1 or args.delay != (0 if args.frame == 200 else 2)):
+            raise ValueError('Use a single redundant hold at D0 (F200) or D2 (F886, F1074)')
     if not 1 <= args.round <= 2*args.matches or (args.round != 1 and args.profile not in ('once', 'hold')):
         raise ValueError('Select a round in the requested matches for --profile hold/once')
     if not 1024 <= args.port <= 65534 - int(args.background_jitter):
@@ -116,6 +122,10 @@ def run(args):
                    '--delay-ms', str(args.delay_ms)]
             if args.drop_copies:
                 cmd.append('--drop-copies')
+            if args.stall_input:
+                cmd += ['--stall-input', str(args.stall_input)]
+            if args.sweep_input:
+                cmd.append('--sweep-input')
             if args.partial_reply:
                 cmd += ['--partial-reply', str(args.partial_reply)]
             if args.requests_after is not None:
@@ -137,8 +147,10 @@ def run(args):
                               str(args.port+1), 'jitter', network], network)
         for index, role in enumerate(('host', 'join')):
             port = args.port + index*len(relays)
+            # Diagnostic only. The simulation stays at 60 Hz on both peers.
+            fps = args.stall_input if args.stall_input and str(index+1) != args.to else 60
             cmd = [args.godot, *display, '--path', args.project.resolve(), '--audio-driver', 'Dummy',
-                   '--max-fps', '60', '--log-file', folder / f'{role}.log', '--', '--netplay', '--net-auto',
+                   '--max-fps', str(fps), '--log-file', folder / f'{role}.log', '--', '--netplay', '--net-auto',
                    f'--net-role={role}', '--net-ip=127.0.0.1', f'--net-port={port}', '--net-trace',
                    f'--net-matches={args.matches}', f'--net-delay={args.delay}', '--net-window=8',
                    f'--net-transport={args.transport}',
@@ -181,6 +193,10 @@ def run(args):
                     sameAssemblies=source == assemblies(args.project),
                     display="x11" if args.virtual_display else "headless",
                     meanCores=delta.get('usage_usec', 0)/(elapsed*1e6) if delta else None)
+        if args.stall_input:
+            load['stallSenderFps'] = args.stall_input
+        if args.sweep_input:
+            load['sweepInput'] = True
         (folder/'load.json').write_text(json.dumps(load, indent=2) + '\n')
         print(load)
     if status or not load['sameAssemblies'] or not all((folder/seat/'report.json').is_file() for seat in ('p1', 'p2')):
@@ -205,6 +221,10 @@ if __name__ == '__main__':
     p.add_argument('--to', choices=('1', '2', 'both'), default='2')
     p.add_argument('--virtual-display', action='store_true')
     p.add_argument('--drop-copies', action='store_true')
+    p.add_argument('--stall-input', type=int, choices=(12, 15, 60), metavar='FPS',
+                   help='Lose six covering bundles at F200 or F1074 and cap only the sending process')
+    p.add_argument('--sweep-input', action='store_true',
+                   help='Lose F886 bundles to P1 through the datagram containing F905, at 60 FPS')
     p.add_argument('--requests-after', type=int)
     p.add_argument('--partial-reply', type=int, nargs='?', choices=(200, 244), const=200,
                    help='Drop copies F115+ until ordered F200 (4500 ms hold) or F244 (5000 ms hold)')

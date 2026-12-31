@@ -10,6 +10,9 @@ command with its original ENet timestamp. --once drops only the first copy.
 ordered Hash for frame F. Other commands in the same datagram still pass.
 --partial-reply [F] clips HashCopy from F115 until observing ordered
 F200 (in flight) or F244 (the overlapping F114 has left the sender).
+--stall-input FPS also removes the first six unsequenced input bundles
+covering F200 or F1074. FPS records the sender cap set by the pair driver.
+--sweep-input removes F886 covers through the datagram containing F905.
 Times are local perf_counter seconds. A relay send is not a peer receipt.
 """
 import argparse
@@ -113,6 +116,28 @@ class Relay:
                     target['clipped'] = target.get('clipped', 0) + 1
                     target.setdefault('clipS', now)
                     continue
+            if ((self.a.stall_input or self.a.sweep_input) and seat in self.targets and len(cmd) == 25 and
+                    cmd[:2] == b'\x49\x01' and cmd[8:10] == b'NK' and cmd[10] in (2, 3)
+                    and cmd[11] == 9 and cmd[12] == self.a.round):
+                frame = int.from_bytes(cmd[13:17], 'little')
+                target = self.targets[seat]
+                if self.a.sweep_input and frame == 905:
+                    # With D2 and both W8 windows exhausted at F886 the
+                    # sender can produce inputs through F905. Let that
+                    # command pass. Resume F886 covers from the NEXT packet.
+                    target.setdefault('sweepMarker', dict(at=now, datagram=counts['received'],
+                                      group=int.from_bytes(cmd[4:6], 'big'), bits=int.from_bytes(cmd[17:], 'little')))
+                if self.a.frame <= frame < self.a.frame + 4:
+                    covers = target.setdefault('inputCovers', [])
+                    if self.a.sweep_input:
+                        drop = 'sweepMarker' not in target or target['sweepMarker']['datagram'] == counts['received']
+                    else:
+                        drop = len(covers) < 6
+                    covers.append(dict(at=now, frame=frame, dropped=drop, datagram=counts['received'],
+                                       version=cmd[10], group=int.from_bytes(cmd[4:6], 'big'),
+                                       bits=int.from_bytes(cmd[17:], 'little')))
+                    if drop:
+                        continue
             # Match only SEND_RELIABLE | ACKNOWLEDGE, ch0, 17-byte NK Hash.
             if (seat not in self.targets or len(cmd) != 23 or cmd[:2] != b'\x86\x00'
                     or cmd[6:8] != b'NK' or cmd[8] not in (2, 3) or cmd[9] != 6
@@ -168,6 +193,10 @@ class Relay:
                     partialReply=bool(a.partial_reply), resumeFrame=a.partial_reply,
                     holdMs=0 if a.once else a.hold_ms, delayMs=a.delay_ms, targets=self.targets,
                     toHost=self.counts[1], toGuest=self.counts[2], done=done, ackObserved=verified)
+        if a.stall_input:
+            info['stallSenderFps'] = a.stall_input
+        if a.sweep_input:
+            info['sweepInput'] = True
         (a.folder / 'shaper.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf8')
         if done and a.drop_copies and not all(t.get('copiesDropped') for t in self.targets.values()):
             raise ValueError('No fallback copies dropped')
@@ -228,7 +257,8 @@ def self_test():
         backup = bytes.fromhex('860100100011') + body
         other = bytes.fromhex('4901000000060012') + b'0' + body
         args = argparse.Namespace(to='both', frame=2, round=1, hold_ms=2400, delay_ms=0, once=False,
-                                  drop_copies=False, requests_after=None, partial_reply=False)
+                                  drop_copies=False, requests_after=None, partial_reply=False,
+                                  stall_input=None, sweep_input=False)
         r, sent = Relay(args), []
         def send(seat, data):
             sent.append((seat, data))
@@ -285,7 +315,27 @@ def self_test():
         assert sent == [(2, h + at(copy, 114) + bundle + ack), (2, h + at(hashed, resume-1)),
                         (2, h + at(hashed, resume) + at(copy, 115))]
         assert r.targets[2]['clipped'] == 3 and r.targets[2]['resumeS'] == .3
-    print('PASS v2/v3 direction, aggregation, ACK, retry, backup, one-shot, delayed request and partial reply controls')
+    args.partial_reply, args.stall_input = None, 15
+    r, sent = Relay(args), []
+    near = at(bundle, 1) + at(bundle, 6) + copy + request + ack
+    missing = b''.join(at(bundle, f) for f in (2, 3, 4, 5, 3, 5))
+    r.receive(1, h + bundle, .1)
+    r.receive(2, h + near + missing + bundle, .2)
+    r.drain(.3, send)
+    assert sent == [(1, h + bundle), (2, h + near + bundle)]
+    assert [c['dropped'] for c in r.targets[2]['inputCovers']] == [True]*6 + [False]
+    args.stall_input, args.sweep_input, args.frame, args.to = None, True, 886, '1'
+    r, sent = Relay(args), []
+    gap, last = at(bundle, 886), at(bundle, 905)
+    r.receive(1, h + gap + ack, .1)
+    r.receive(2, h + last + gap, .2)
+    r.receive(1, h + gap + last + gap + copy, .3)
+    r.receive(1, h + gap + last, .4)
+    r.drain(.5, send)
+    assert sent == [(1, h + ack), (2, h + last + gap), (1, h + last + copy), (1, h + gap + last)]
+    assert r.targets[1]['sweepMarker']['datagram'] == 2
+    assert [c['dropped'] for c in r.targets[1]['inputCovers']] == [True, True, True, False]
+    print('PASS v2/v3 direction, aggregation, ACK, retry, backup, one-shot, request, reply and both input controls')
 
 
 if __name__ == '__main__':
@@ -300,6 +350,8 @@ if __name__ == '__main__':
         p.add_argument('--to', choices=['1', '2', 'both'], default='2')
         p.add_argument('--delay-ms', type=float, default=0)
         p.add_argument('--drop-copies', action='store_true')
+        p.add_argument('--stall-input', type=int, choices=(12, 15, 60))
+        p.add_argument('--sweep-input', action='store_true')
         p.add_argument('--requests-after', type=int)
         p.add_argument('--partial-reply', type=int, nargs='?', choices=(200, 244), const=200)
         mode = p.add_mutually_exclusive_group()
@@ -316,4 +368,7 @@ if __name__ == '__main__':
                 (args.to, args.round, args.frame, args.delay_ms) != ('2', 1, 2, 0) or
                 args.hold_ms != {200: 4500, 244: 5000}[args.partial_reply]):
             p.error('Use a one-way R1 F2 hold of 4500 ms (F200) or 5000 ms (F244)')
+        if args.stall_input or args.sweep_input:
+            from rollback_l9_stall import settings
+            settings(args)
         run(args)

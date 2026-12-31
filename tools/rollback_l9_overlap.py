@@ -133,7 +133,8 @@ def analyze(folders, *, cross_draw=False):
         keys.add((load['display'], load['profile'], load['matches'], load['delay'], load.get('witness'),
                   load.get('transport'), load.get('backgroundJitter'), load.get('jitDump'),
                   load.get('keyProbe'), load.get('recordEnet'), observer.sleep_ms if observer else None,
-                  tuple(sorted(load['assemblies'].items())), info['sha256'], targets, displays(folder)))
+                  tuple(sorted(load['assemblies'].items())), info['sha256'], targets,
+                  load.get('stallSenderFps'), load.get('sweepInput'), displays(folder)))
         pairs.append((folder.name, timeline(folder, 'p1'), timeline(folder, 'p2', draw=cross_draw), observer))
         if cross_draw:
             reverse.append((folder.name, timeline(folder, 'p2'), timeline(folder, 'p1', draw=True), observer))
