@@ -19,7 +19,7 @@ from .combat import archive_inputs
 from .combat_profile import split_values
 from .common_states import PIN, FILE
 from .expressions import Expr, _attr_masks, is_attr_comparison, parse_expression, trigger_expression
-from .ground_body_product import PINS
+from .ground_body_product import PINS, CONST, const_value
 from .source_float import bits
 from .source_ir import build_ir, select_archive_positive_states
 from .source_text import source_lines
@@ -511,6 +511,34 @@ def _constants(source, owner):
                 movement=_movement(section('movement')), velocity=_velocity(section('velocity')))
 
 
+def _contact_power(source, owner, engine):
+    # Optional pinned common constants. Older banks without the file may still
+    # execute actions, but cannot infer missing HitDef power parameters.
+    path = engine / 'data/common.const'
+    if not path.is_file():
+        return None
+    if not path.resolve().is_relative_to(engine) or sha256(path.read_bytes()).hexdigest() != CONST:
+        return None
+    rows = [s for s in read_sections(source[owner]) if s.title == 'constants' or s.title.endswith('.constants')]
+    if rows and (len(rows) != 1 or rows[0].title != 'constants'):
+        return None
+    values = {}
+    for name, key in [('default.attack.lifetopowermul','normalAttack'),
+                      ('default.gethit.lifetopowermul','normalReceive'),
+                      ('super.attack.lifetopowermul','superAttack'),
+                      ('super.gethit.lifetopowermul','superReceive')]:
+        authored = rows[0].values(name) if rows else []
+        if len(authored)>1:
+            return None
+        try:
+            values[key] = _scalar(authored[0] if authored else str(const_value(path.read_text(),name)), 16)
+            if values[key] & 0x80000000:
+                return None
+        except ValueError:
+            return None
+    return dict(commonSha256=CONST, **values)
+
+
 def _scalar(raw, bound):
     need(len(raw) <= 128 and re.fullmatch(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)', raw)
          and abs(float(raw)) <= bound, 'unproved binary32 constant')
@@ -818,13 +846,17 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
         else:
             states.append(dict(state=number, file=row['file'], line=row['line'],
                                header=entry, controllers=controllers))
+    constants=_constants(source, info['characterCnsMember'])
+    power=_contact_power(source, info['characterCnsMember'], engine)
+    if power is not None:
+        constants['profile']['contactPower']=power
     return dict(schema=SCHEMA, engine=ENGINE, engineFiles=ENGINE_FILES, archive=meta['zipSha256'],
                 definition=meta['definition'], definitionSource=meta['definitionSha256'],
                 multipleDefinitions=meta['multipleDefinitions'],
                 commandSource=sha256(source[info['commandMember']].encode()).hexdigest(), members=meta['memberSha256'],
                 order=info['stateCompilerOrder'], precedence=precedence, equivalentAir=equivalent_air,
                 commonReturns=common, truncateDistance=_legacy_distance(info.get('mugenversion', '')),
-                **_constants(source, info['characterCnsMember']),
+                **constants,
                 states=states, animations=air,
                 rejected=rejected, rejectedAnimations=air_rejections, negativeStates=globals_,
                 scope='positive-root-only', globalEffectsLinked=False, battleAdmitted=False)

@@ -29,12 +29,14 @@ public readonly record struct SourceActionRange(float Front, float Back);
 public readonly record struct SourceActionSize(float Front, float Back, float Top, float Bottom);
 public sealed record SourceActionSizes(SourceActionSize Standing, SourceActionSize Crouching, SourceActionSize Airborne);
 public readonly record struct SourceActionWidth(float PlayerFront, float PlayerBack, float EdgeFront, float EdgeBack);
+public sealed record SourceContactPowerDefaults(float NormalAttack,float NormalReceive,float SuperAttack,float SuperReceive);
 public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, float ScaleY, float Height,
     SourceActionSizes Sizes, SourceActionRange AttackDistance)
 {
     // Null on older banks that did not prove these raw CNS fields.
     public int? DataAttack {get;init;}
     public int? DataDefence {get;init;}
+    public SourceContactPowerDefaults? ContactPower {get;init;}
 }
 
 /// <summary>Read-only observations. Helpers are living owned helpers in creation order.
@@ -202,6 +204,7 @@ public sealed partial class SourceActionBank
     public bool MultipleDefinitions { get; }
     public SourceActionProfile Profile { get; }
     internal float Gravity=>_movement["yaccel"];
+    internal bool UsesMugen1HitPause=>!_truncateDistance;
     // Same-scale caller binding only. Attack/defence are raw data, not runtime multipliers.
     internal void BindRouteConstants(Dictionary<string,int> ints,Dictionary<string,float> floats,string prefix="")
     {
@@ -323,7 +326,10 @@ public sealed partial class SourceActionBank
     {
         string[] keys=["life","power","scaleX","scaleY","height","standing","crouching","airborne","attackDistance"];
         bool authoredData=row.TryGetProperty("dataAttack",out var attack);
-        Shape(row,authoredData?[..keys,"dataAttack","dataDefence"]:keys);
+        if(authoredData)keys=[..keys,"dataAttack","dataDefence"];
+        bool hasPower=row.TryGetProperty("contactPower",out var powerDefaults);
+        if(hasPower)keys=[..keys,"contactPower"];
+        Shape(row,keys);
         int life = row.GetProperty("life").GetInt32(), power = row.GetProperty("power").GetInt32();
         Need(life > 0 && power >= 0, "Invalid profile limits.");
         static float Read(JsonElement raw)
@@ -342,9 +348,17 @@ public sealed partial class SourceActionBank
         var range = row.GetProperty("attackDistance");
         float height = Read(row.GetProperty("height"));
         Need(range.GetArrayLength() == 2 && height == -stand.Top, "Invalid player height or attack distance.");
+        SourceContactPowerDefaults? contact=null;
+        if(hasPower)
+        {
+            Shape(powerDefaults,"commonSha256","normalAttack","normalReceive","superAttack","superReceive");
+            Need(Text(powerDefaults,"commonSha256")=="bc05f649e5403c28754ad06880c2cae18ba7354063e02f3d1e2b1234c48b5081","Unproved contact constants.");
+            float Multiplier(string key){float value=Read(powerDefaults.GetProperty(key));Need(value>=0&&value<=16,"Invalid native contact power multiplier.");return value;}
+            contact=new(Multiplier("normalAttack"),Multiplier("normalReceive"),Multiplier("superAttack"),Multiplier("superReceive"));
+        }
         return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
             new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])))
-            {DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null};
+            {DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact};
     }
 
     private SourceActionBank(JsonElement root, string digest)

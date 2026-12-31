@@ -49,7 +49,10 @@ public static class SourceImportedRoundCheckpoint
     }
 }
 public sealed record SourceImportedRoundStep(SourceImportedRoundStatus Status,SourceImportedRoundCursor After,
-    IReadOnlyList<SourceImportedContact> Contacts,string? Reason=null);
+    IReadOnlyList<SourceImportedContact> Contacts,string? Reason=null)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedContactDecision>? Decisions {get;init;}
+}
 
 /// <summary>First-contact round boundary for two independently imported roots. The host owns
 /// input, stage, life-before-contact and both root identities; no caller-supplied trigger facts.
@@ -146,6 +149,14 @@ public sealed class SourceImportedRoundProgram
     private bool InStage(SourceActionLocalBox a)=>a.Left>=_bounds.XMin&&a.Right<=_bounds.XMax;
 
     public SourceImportedRoundStep Step(SourceImportedRoundCursor before,SourceImportedRoundInput input)
+        =>StepCore(before,input,false);
+
+    /// <summary>Classify first source collision and prepare native payment/reaction receipts.
+    /// Known misses may advance. A hit/guard with an unlinked receiver clock is not committed.</summary>
+    public SourceImportedRoundStep StepCombat(SourceImportedRoundCursor before,SourceImportedRoundInput input)
+        =>StepCore(before,input,true);
+
+    private SourceImportedRoundStep StepCore(SourceImportedRoundCursor before,SourceImportedRoundInput input,bool resolve)
     {
         before.Validate();
         Need(before.Stage==_bounds&&before.Left.Action.Frame==input.Frame&&before.Right.Action.Frame==input.Frame&&input.Frame>0&&
@@ -192,11 +203,25 @@ public sealed class SourceImportedRoundProgram
                     return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked helper contact.",contacts.AsReadOnly());
             }
         }
+        IReadOnlyList<SourceImportedContactDecision>? decisions=null;
         if(contacts.Count!=0)
-            return Stop(SourceImportedRoundStatus.ContactPending,"Source box overlap requires hit/guard and receiver settlement.",contacts.AsReadOnly());
+        {
+            if(!resolve)return Stop(SourceImportedRoundStatus.ContactPending,"Source box overlap requires hit/guard and receiver settlement.",contacts.AsReadOnly());
+            var candidates=contacts.GroupBy(c=>c.AttackerSeat).Select(g=>g.First()).ToArray();
+            if(candidates.Length!=1)
+                return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked simultaneous hit priority.",contacts.AsReadOnly())
+                    with{Decisions=[new(SourceImportedContactKind.Unlinked,"Competing root attacks.")]};
+            var c=candidates[0];var roots=new[]{next.Left,next.Right};
+            var decision=SourceImportedContactResolver.Resolve(c,roots[c.AttackerSeat],roots[c.ReceiverSeat],
+                _programs[c.AttackerSeat].Actions,_programs[c.ReceiverSeat].Actions,c.ReceiverSeat==0?input.Left:input.Right);
+            decisions=[decision];
+            if(decision.Kind!=SourceImportedContactKind.Miss)
+                return Stop(SourceImportedRoundStatus.ContactPending,decision.Reason??"Native payment prepared; receiver execution not linked.",contacts.AsReadOnly())
+                    with{Decisions=decisions};
+        }
         var a=World(acts[0].Local.Player,next.Left.Action);var b=World(acts[1].Local.Player,next.Right.Action);
         if(!InStage(a)||!InStage(b)||next.Left.Action.X>=next.Right.Action.X||Penetrates(a,b))
-            return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked wall, crossover or player push.");
-        return new(SourceImportedRoundStatus.Advanced,new(next,_bounds,masks[0],masks[1]),[]);
+            return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked wall, crossover or player push.") with{Decisions=decisions};
+        return new(SourceImportedRoundStatus.Advanced,new(next,_bounds,masks[0],masks[1]),[]){Decisions=decisions};
     }
 }
