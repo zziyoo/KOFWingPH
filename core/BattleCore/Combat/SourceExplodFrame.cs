@@ -7,6 +7,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed class SourceExplodFrame
 {
     private readonly List<SourceExplodInstance> _live;
+    private readonly List<SourceExternalFightFx> _external;
     private readonly List<SourceExplodRemoval> _removed = [];
     private int _next;
     private bool _enabled;
@@ -15,18 +16,27 @@ public sealed class SourceExplodFrame
     {
         _start=start;
         _live = prior?.Instances.ToList() ?? [];
+        _external=prior?.ExternalFightFx?.ToList()??[];
         _next = prior?.NextInstanceId ?? 1;
         _enabled = prior is not null;
         if(preserveRemovals&&prior is not null)_removed.AddRange(prior.Removals);
     }
     internal IReadOnlyList<int> Ids(SourceExplodOwner owner)=>_live.Where(e=>e.Owner==owner&&e.SourceId>=0).Select(e=>e.SourceId).ToArray();
+    private bool Unknown(SourceExplodOwner owner,int id)=>owner.HelperId==null&&id<=0&&_external.Any(e=>e.Seat==owner.Seat);
     public int Count(SourceExplodOwner owner, int sourceId = -1) =>
+        Unknown(owner,sourceId)?throw new InvalidOperationException("Unresolved common fightfx lifetime in Explod count."):
         _live.Count(e => e.Owner == owner && e.SourceId>=0 && (sourceId < 0 || e.SourceId == sourceId));
+    internal void RequestExternal(SourceExternalFightFx effect)
+    {
+        if(!effect.Valid||_live.Count+_external.Count>=SourceExplodsState.Capacity||_external.Contains(effect))
+            throw new InvalidOperationException("Unproved common fightfx request or allocation budget.");
+        _external.Add(effect);_enabled=true;
+    }
 
     internal void Create(SourceExplodOwner owner, string? definition, int state, int site, int frame,
         IReadOnlyDictionary<string,int> values, SourceObjectSpace pose, Facing facing,SourceScreenLeftTop? screen=null)
     {
-        if (_live.Count >= SourceExplodsState.Capacity || _next == int.MaxValue)
+        if (_live.Count+_external.Count >= SourceExplodsState.Capacity || _next == int.MaxValue)
             throw new InvalidOperationException("Explod allocation budget exceeded.");
         ValidateOperands(values);
         int V(string key)=>values[key];
@@ -44,7 +54,7 @@ public sealed class SourceExplodFrame
     internal void CreateRoot(SourceExplodOwner owner,int state,int site,int frame,int anim,int length,int loop,
         int id,int remove,int bind,int pause,int super,bool ignore,int facing,SourceObjectSpace pose,Facing rootFacing,SourceRootExplodVisual visual,bool hold=false,SourceExplodFloatAnchor? exactAnchor=null)
     {
-        if(_live.Count>=SourceExplodsState.Capacity||_next==int.MaxValue)throw new InvalidOperationException("Explod allocation budget exceeded.");
+        if(_live.Count+_external.Count>=SourceExplodsState.Capacity||_next==int.MaxValue)throw new InvalidOperationException("Explod allocation budget exceeded.");
         if(!visual.Valid||site is <0 or >65535||state<0||frame<0||id< -1||id==-1&&(visual.Screen||owner.HelperId!=null)||anim<0||length is <1 or >3600||loop<0||loop>=length||remove<-2||bind!=-1&&(bind!=1||visual.Screen||owner.HelperId!=null)||
            pause<-2||super<-2||facing is not (-1 or 1))throw new InvalidOperationException("Unproved root Explod operands.");
         bool screen=visual.Screen;
@@ -58,6 +68,7 @@ public sealed class SourceExplodFrame
     }
     internal bool ModifyRoot(SourceExplodOwner owner,int id,float sx,float sy,bool? ignore,int nativeId,string archive,string actionOwner)
     {
+        if(Unknown(owner,id))throw new InvalidOperationException("Unresolved common fightfx modification.");
         if(id < -1||!float.IsFinite(sx)||!float.IsFinite(sy)||sx<0||sy<0)
             throw new InvalidOperationException("Unproved root ModifyExplod operands.");
         var targets=_live.Select((e,i)=>(e,i)).Where(t=>t.e.Owner==owner&&t.e.SourceId>=0&&(id==-1||t.e.SourceId==id)).ToArray();
@@ -77,7 +88,7 @@ public sealed class SourceExplodFrame
             _live[i]=e with{RootVisual=v with{Helper=h with{RetiredFrame=tick}}};
         }
     }
-    internal SourceExplodsState Snapshot()=>new(_next,_live,_removed);
+    internal SourceExplodsState Snapshot()=>new(_next,_live,_removed,_external.Count==0?null:_external);
     internal static void ValidateOperands(IReadOnlyDictionary<string,int> values)
     {
         int V(string key) => values[key];
@@ -93,6 +104,7 @@ public sealed class SourceExplodFrame
     }
     internal void Remove(SourceExplodOwner owner, int sourceId)
     {
+        if(owner.HelperId==null&&sourceId<=0)_external.RemoveAll(e=>e.Seat==owner.Seat);
         foreach (var e in _live.Where(e=>e.Owner==owner && e.SourceId>=0 && (sourceId<0 || e.SourceId==sourceId)).ToArray())
             Retire(e,SourceExplodExit.Explicit);
     }
@@ -181,6 +193,6 @@ public sealed class SourceExplodFrame
             e=AdvanceAge(e,frame);
             _live[_live.IndexOf(previous)]=e;
         }
-        return new(_next,_live,_removed);
+        return new(_next,_live,_removed,_external.Count==0?null:_external);
     }
 }

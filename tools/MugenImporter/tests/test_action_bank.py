@@ -31,6 +31,14 @@ def site(text):
 
 
 class ActionBankUnitTests(unittest.TestCase):
+    def test_legacy_ground_impact_retains_fightfx_operands(self):
+        raw='type=GameMakeAnim\ntrigger1=time=1\nvalue=60+(sysvar(1)>5)+(sysvar(1)>14)\npos=0,0\nunder=sysvar(1)<=14'
+        controller,=build_ir({'actor':'[Statedef 5100]\n[State 5100, impact]\n'+raw},'')['states'][0]['controllers']
+        row=compile_site(controller,ground_reaction=True)
+        self.assertIsNone(row['barrier'])
+        self.assertEqual(['x','y','under','value'],list(row['values']))
+        self.assertIsNotNone(compile_site(controller)['barrier'])
+
     def test_root_label_gate_retains_string_comparison(self):
         row=site('type=SelfState\ntriggerall=(Name = "RUGAL" && AuthorName = "fxm508")\ntrigger1=1\nvalue=5210')
         self.assertIsNone(row['barrier'])

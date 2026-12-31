@@ -352,7 +352,9 @@ public partial class RoundLab : Node2D
                 _projectileBorn|=ps.Instances.Count>0;
                 _projectileCancelled|=ps.Left.Kind==SourceProjectileContactKind.Cancelled&&ps.Right.Kind==SourceProjectileContactKind.Cancelled;
             }
-            _round=step.After;_status="LIVE SOURCE ROUND";
+            _round=step.After;_status=_round.Pair.Explods.ExternalFightFx!=null?"LIVE SOURCE ROUND | COMMON FX ASSET MISSING":"LIVE SOURCE ROUND";
+            foreach(var fx in (_round.Pair.Explods.ExternalFightFx??[]).Where(e=>e.Frame==input.Frame))
+                GD.Print($"LAB EXTERNAL FFX REQUEST seat={fx.Seat} anim={fx.Animation} under={fx.Under} x={fx.X:R} y={fx.Y:R} (asset absent; not rendered)");
             if(_meterSmoke&&_round.Meters is {} meters)
             {
                 var m=meters.Right;
@@ -405,9 +407,10 @@ public partial class RoundLab : Node2D
                 {
                     int reversals=_round.Continuity?.Reversals?.Count??0,cancels=_round.Projectiles?.RootCancels?.Count??0;
                     bool observed=_reversalSmoke?reversals==1:cancels==1;
-                    if((_smokeTick>20&&observed&&l.State==0&&r.State==0&&(_round.Projectiles?.Instances.Count is null or 0))||_smokeTick>=160)
+                    if((_smokeTick>20&&observed&&l.State==0&&r.State==0&&(_round.Projectiles?.Instances.Count is null or 0))||_smokeTick>=(_reversalSmoke?300:160))
                     {
-                        bool pass=observed&&l.State==0&&r.State==0&&_rollbackSteps==_smokeTick&&(!_antiwaveSmoke||_smokePaid==0);
+                        bool pass=observed&&l.State==0&&r.State==0&&l.Control&&r.Control&&_rollbackSteps==_smokeTick&&
+                            (_antiwaveSmoke?_smokePaid==0:_smokePaid==1&&_smokeRecovered&&_round.Pair.Explods.ExternalFightFx?.Count==2);
                         GD.Print($"LAB COUNTER {(pass?"PASS":"FAIL")} reversal={reversals} antiwave={cancels} ticks={_smokeTick} paid={_smokePaid} rollback={_rollbackSteps}");
                         GetTree().Quit(pass?0:11);return;
                     }

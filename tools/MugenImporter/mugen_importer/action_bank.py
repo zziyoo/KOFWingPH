@@ -426,6 +426,14 @@ def operands(kind, fields, legacy_cns=True):
         need(out, 'missing StateTypeSet axes')
     elif kind=='playerpush' and _REACTION.get():
         take(('value',),('value',))
+    elif kind=='gamemakeanim' and _REACTION.get() and legacy_cns:
+        # Preserve the native default F fightfx request; only the zero-offset
+        # legacy landing form is admitted until shared asset inventory exists.
+        need(set(fields)=={'pos','under','value'} and split_values(fields['pos'])==['0','0'],
+             'unproved legacy GameMakeAnim operands')
+        fields.pop('pos')
+        out['x']=expression('0');out['y']=expression('0')
+        take(('under','value'),('under','value'))
     elif kind in ('fallenvshake','hitfalldamage','hitfallvel') and _REACTION.get():
         need(not fields, 'unproved fall controller operands')
     elif kind=='palfx' and _REACTION.get():

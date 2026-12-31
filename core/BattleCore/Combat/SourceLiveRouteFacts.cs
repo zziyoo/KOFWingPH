@@ -158,7 +158,7 @@ public static class SourceLiveRouteFacts
             if(a.FloatVariables!=null)foreach(var p in a.FloatVariables)X($"fvar({p.Key})",F(p.Value));
             if(a.Air is {} air){I("animtime",checked(air.CurrentTime-air.TotalTime));int t=air.CurrentTime;for(int i=1;i<=air.Durations.Count;i++){I($"animelemtime({i})",t);t=checked(t-Math.Max(0,air.Durations[i-1]));}}
             I("numhelper",a.Helpers?.Count);I("numproj",a.ProjectileSourceIds?.Count);I("numtarget",a.TargetHitIds?.Count);
-            I("numexplod",a.Explods?.Count(new SourceExplodOwner(a.Seat,a.Seat)));
+            I("numexplod",a.Explods?.ObservedCount(new SourceExplodOwner(a.Seat,a.Seat)));
             if(a.Labels is {} labels){S("name",labels.Name);S("authorname",labels.AuthorName);}
             X("gamewidth",b.GameWidth);X("gameheight",b.GameHeight);S("statetype",b.StateType);S("movetype",b.MoveType);if(b.P2RootAuthority){if(target.Labels is {} p2labels)S("p2name",p2labels.Name);S("p2statetype",target.Body.StateType);S("p2movetype",target.Body.MoveType);I("p2stateno",target.Root.State);}
             if(actor.StageBounds is {} bounds&&enemy.StageBounds==bounds)
@@ -217,7 +217,7 @@ public static class SourceLiveRouteFacts
             if(Index("numtarget") is int t&&a.TargetHitIds is {} targetIds)return targetIds.Count(id=>t<0||id==t);
             if(Index("numprojid") is int p&&a.ProjectileSourceIds!=null)return a.ProjectileSourceIds.Count(id=>id==Math.Max(0,p));
             if(Index("selfanimexist") is int z&&a.Air?.OwnActions is {} own)return own.Contains(z)?1:0;
-            if(Index("numexplod") is int e&&a.Explods!=null)return a.Explods.Count(new SourceExplodOwner(a.Seat,a.Seat),e);
+            if(Index("numexplod") is int e&&a.Explods!=null)return a.Explods.ObservedCount(new SourceExplodOwner(a.Seat,a.Seat),e);
             if(a.ProjectileHistory is {} history)
             {
                 foreach(string timer in new[]{"projcontacttime","projhittime","projguardedtime"})

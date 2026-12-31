@@ -156,6 +156,7 @@ public sealed partial class SourceActionBank
                 (!Has("statetype") || Axis("statetype", "SCA")) && (!Has("movetype") || Axis("movetype", "IA")) &&
                 (!Has("physics") || Axis("physics", "SCAN")),
             "hitvelset" => values.Count>0&&Ordered("x","y"),
+            "gamemakeanim" => values.Count==4&&Ordered("x","y","under","value")&&Has("x")&&Has("y")&&Has("under")&&Has("value"),
             "fallenvshake" or "hitfalldamage" or "hitfallvel" => values.Count==0,
             "hitfallset" or "groundimpactfx" or "recoveryimpactfx" or "localset" or "playerpush"=>Ordered("value")&&Has("value"),
             "palfx"=>Has("time")&&Ordered("time","add","add.2","add.3","sinadd","sinadd.2","sinadd.3","sinadd.4"),

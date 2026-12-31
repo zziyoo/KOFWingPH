@@ -151,6 +151,7 @@ public static class SourceUnifiedRootPairCheckpoint
         int tick=state.Left.Action.Frame;
         if(tick<0||state.Right.Action.Frame!=tick||state.Left.NativeActorId is not int l||state.Right.NativeActorId is not int r||l==r||
            state.Left.Attack is {} la&&!la.Valid||state.Right.Attack is {} ra&&!ra.Valid||
+           state.Explods.ExternalFightFx?.Any(e=>e.NativeId!=(e.Seat==0?l:r)||e.ActionOwner!=(e.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)||e.Frame>=tick)==true||
            state.Explods.Instances.Any(e=>e.RootVisual is not {} v||e.Owner.RootId!=e.Owner.Seat||e.CreatedFrame>=tick||e.Time>tick-e.CreatedFrame||
              v.Helper!=null&&(v.NativeActorId==l||v.NativeActorId==r)||
              v.ActionOwner!=(e.Owner.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)||
@@ -199,6 +200,8 @@ public static class SourceRootExplodClock
            la.Frame<tick||la.Frame>tick+1||ra.Frame<tick||ra.Frame>tick+1)
             throw new InvalidOperationException("Mixed root effect clock boundary.");
         var roots=new[]{l,r};var after=new[]{la,ra};
+        if(staged.ExternalFightFx?.Any(e=>e.Frame>tick||e.NativeId!=roots[e.Seat].NativeActorId||e.Archive!=roots[e.Seat].Archive||e.ActionOwner!=roots[e.Seat].Root.Owner)==true)
+            throw new InvalidOperationException("Unproved common fightfx owner.");
         foreach(var e in staged.Instances)
         {
             var actor=roots[e.Owner.Seat];var v=e.RootVisual;

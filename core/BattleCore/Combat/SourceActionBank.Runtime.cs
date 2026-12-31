@@ -700,6 +700,18 @@ public sealed partial class SourceActionBank
                 case "recoveryimpactfx":
                     if(_file!=Common||_state!=5201)throw Missing("pinned recovery impact scope");
                     Effect(index,site);break;
+                case "gamemakeanim":
+                    if(_state is not (5100 or 5110)||_facts.HelperContext!=null||Reaction().FallFacts==null||
+                       _facts.ExplodContext is not {} impactContext)
+                        throw Missing("legacy common fightfx authority");
+                    // Native controller operand order: pos, under, value. No
+                    // synthetic duration, art or extra RNG from this request.
+                    var impact=fields.ToDictionary(p=>p.Key,p=>Eval(p.Value),StringComparer.Ordinal);
+                    if(impact["x"].AsFloat!=0||impact["y"].AsFloat!=0)throw Missing("legacy common fightfx offset");
+                    int impactAnim=impact["value"].AsInt;bool under=impact["under"].Truth;
+                    impactContext.RequestGroundImpact(_state,index,site.Line,impactAnim,under,_x,_y,_facing);
+                    _effects.Add(new(_state,_time,index,site.Line,_kind,new ReadOnlyDictionary<string,SourceActionValue>(impact)));
+                    break;
                 case "groundimpactfx":
                     if(_file!=Common||_state is not (5100 or 5110))throw Missing("pinned ground impact scope");
                     goto case "fallenvshake";

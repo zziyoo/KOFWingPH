@@ -88,5 +88,13 @@ internal sealed class SourceRootExplodTransaction
             I("pausemovetime"),I("supermovetime"),Flag("ignorehitpause"),facing,pose,rootFacing,visual,hold,exactAnchor);
         _changed=true;
     }
+    internal void RequestGroundImpact(int state,int site,int line,int anim,bool under,float x,float y,int facing)
+    {
+        if(_helper!=null||_actor.NativeActorId is not int native||_actor.Body.Scale!=1||
+           _actor.Body.RootDrawOffsetX!=0||_actor.Body.RootDrawOffsetY!=0)
+            throw new InvalidOperationException("Unproved common fightfx source owner.");
+        _frame.RequestExternal(new(_actor.Seat,native,_actor.BoundaryTick,state,site,line,anim,under,x,y,facing,_actor.Archive,_actor.Root.Owner));
+        _changed=true;
+    }
     internal SourceExplodsState? Snapshot()=>_changed?_frame.Snapshot():null;
 }

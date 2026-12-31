@@ -917,14 +917,19 @@ public sealed class SourceImportedRoundProgram
                 var (pose,anchor)=SourceRootExplodTransaction.Project(target.X+v.X*sign,-target.Y-v.Y);
                 return e with{X=pose.X,Y=pose.Y,FloatAnchor=anchor};
             }).ToArray();
-            next=next with{Explods=new SourceExplodsState(next.Explods.NextInstanceId,boundEffects,next.Explods.Removals)};
+            next=next with{Explods=new SourceExplodsState(next.Explods.NextInstanceId,boundEffects,next.Explods.Removals,next.Explods.ExternalFightFx)};
+        }
+        if(next.Explods.ExternalFightFx is {} requests&&requests.Any(e=>e.Frame==input.Frame))
+        {
+            var finalRequests=requests.Select(e=>e.Frame!=input.Frame?e:e with{X=(e.Seat==0?next.Left:next.Right).Action.X,Y=(e.Seat==0?next.Left:next.Right).Action.Y}).ToArray();
+            next=next with{Explods=new SourceExplodsState(next.Explods.NextInstanceId,next.Explods.Instances,next.Explods.Removals,finalRequests)};
         }
         var committed=new SourceImportedRoundCursor(next,_bounds,masks[0],masks[1],ground,nextGuard,continuity,directionalMode,pushingMode,cornerMode,airMode){Projectiles=projectiles};
         try{committed.Validate();}
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
         var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))
             .Concat((result.Right!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(1,e)))
-            .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx").Select(e=>new SourceImportedReactionVisual(seat,e)))).ToArray();
+            .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx").Select(e=>new SourceImportedReactionVisual(seat,e)))).ToArray();
         return new(SourceImportedRoundStatus.Advanced,committed,live&&ground!=null&&!ground.Paid?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals};
     }
 }
