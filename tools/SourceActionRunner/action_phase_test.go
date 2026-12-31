@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"math"
 	"os"
+	"sort"
 	"testing"
 )
 
@@ -16,12 +17,14 @@ type actionTick struct {
 }
 
 type actionCase struct {
+	Seat                                                    int
 	State, Previous, Ticks, Seed, Power, MaxPower, Life     int32
 	Facing, Gap, Front, Back, Velocity, InitialY, InitialVy float32
 	Animation                                               *int32
 	Control                                                 *bool
 	VariableWrites                                          map[int32]int32
 	Tape                                                    []actionTick
+	Keys                                                    []uint16
 	Variables                                               [60]int32
 	Floats                                                  [40]float32
 }
@@ -133,6 +136,10 @@ func actionSample(c *Char, q actionCase, tick int32) {
 	if sample.Reversed > 0 {
 		c.mctype, c.mctime = MC_Reversed, sample.Reversed
 	}
+	if len(q.Keys) != 0 {
+		// Native command lists retain their timers across physical samples.
+		return
+	}
 	for j := range c.cmd {
 		cl := &c.cmd[j]
 		cl.BufReset()
@@ -141,6 +148,89 @@ func actionSample(c *Char, q actionCase, tick int32) {
 			for n := range commands {
 				commands[n].curbuftime = 1
 			}
+		}
+	}
+}
+
+func actionKeys(c *Char, mask uint16) []string {
+	key := func(i uint) bool { return mask&(1<<i) != 0 }
+	b, f := key(2), key(3)
+	if c.facing < 0 {
+		b, f = f, b
+	}
+	cl := &c.cmd[c.playerNo]
+	cl.Buffer.updateInputTime(key(0), key(1), key(2), key(3), b, f,
+		key(4), key(5), key(6), key(7), key(8), key(9), key(10), key(11), key(12), key(13))
+	cl.Step(false, false, false, false, 0)
+	active := []string{}
+	for name, i := range cl.Names {
+		if c.command(c.playerNo, i) {
+			active = append(active, name)
+		}
+	}
+	sort.Strings(active)
+	return active
+}
+
+func actionPositive(t *testing.T, c *Char) map[string]any {
+	c.stateChange2()
+	c.minus = 0
+	c.ss.sb.run(c)
+	if !c.hitPause() {
+		c.posUpdate()
+		if c.ss.physics == ST_A && c.vel[1] > 0 && c.pos[1] >= 0 && c.ss.no != 105 {
+			c.changeState(52, -1, -1, "")
+		}
+		c.ss.time++
+	}
+	if c.anim == nil || len(c.anim.frames) == 0 {
+		t.Fatal("no native AIR")
+	}
+	return actionObserve(c)
+}
+
+// Run the authored -1 and own-root positive phase from a physical tape.
+// No destination, command name, or per-frame observation enters this path.
+func actionPhysical(t *testing.T, enc *json.Encoder, c, p *Char, q actionCase) {
+	if q.State != 0 || q.Control != nil || q.Animation != nil || q.VariableWrites != nil || q.Tape != nil {
+		t.Fatal("unexpected selector output on physical input path")
+	}
+	if !c.keyctrl[0] || c.controller < 0 {
+		t.Fatal("physical input requires human root command control")
+	}
+	selection, ok := c.gi().states[-1]
+	if !ok {
+		t.Fatal("missing native -1")
+	}
+	p.setPower(q.Power)
+	for _, root := range []*Char{c, p} {
+		root.minus = -1
+		root.changeState(root.ss.no, -1, -1, "")
+		actionPositive(t, root)
+	}
+	boundary := len(q.Keys) - 1
+	for i := 0; i < boundary+int(q.Ticks); i++ {
+		actionSample(c, q, int32(i))
+		var mask uint16
+		if i <= boundary {
+			mask = q.Keys[i]
+		}
+		names := actionKeys(c, mask)
+		c.minus = -1
+		selection.run(c)
+		var selected *int32
+		if c.stchtmp {
+			state := c.ss.no
+			selected = &state
+		}
+		if (i == boundary) != (selected != nil) {
+			t.Fatalf("unexpected native selection boundary at tick %d", i)
+		}
+		self := actionPositive(t, c)
+		actionSample(p, actionCase{}, int32(i))
+		actionPositive(t, p)
+		if err := enc.Encode(map[string]any{"selected": selected, "commands": names, "step": self}); err != nil {
+			t.Fatal(err)
 		}
 	}
 }
@@ -210,6 +300,9 @@ func TestSourceActionPhase(t *testing.T) {
 		t.Fatal(err)
 	}
 	c, p := actionRoot(t, os.Getenv("ACTION_DEF"))
+	if q.Seat == 1 {
+		c, p = p, c
+	}
 	c.facing, p.facing = q.Facing, -q.Facing
 	c.pos, p.pos = [3]float32{0, q.InitialY, 0}, [3]float32{q.Gap * q.Facing, 0, 0}
 	c.vel = [3]float32{q.Velocity, q.InitialVy, 0}
@@ -217,7 +310,7 @@ func TestSourceActionPhase(t *testing.T) {
 	if q.Previous == 11 {
 		c.ss.stateType, c.ss.physics = ST_C, ST_C
 	}
-	c.changeAnim(q.Previous, 0, -1, "")
+	c.changeAnim(q.Previous, c.playerNo, -1, "")
 	c.setPower(q.Power)
 	for k, v := range q.Variables {
 		c.cnsvar[int32(k)] = v
@@ -248,6 +341,10 @@ func TestSourceActionPhase(t *testing.T) {
 	if q.Ticks == 0 {
 		return
 	}
+	if len(q.Keys) != 0 {
+		actionPhysical(t, enc, c, p, q)
+		return
+	}
 	for i := int32(0); i < q.Ticks; i++ {
 		actionSample(c, q, i)
 		if i == 0 {
@@ -262,20 +359,7 @@ func TestSourceActionPhase(t *testing.T) {
 			c.minus = -1
 			c.changeState(q.State, anim, ctrl, "")
 		}
-		c.minus = 0
-		c.stateChange2()
-		c.ss.sb.run(c)
-		if !c.hitPause() {
-			c.posUpdate()
-			if c.ss.physics == ST_A && c.vel[1] > 0 && c.pos[1] >= 0 && c.ss.no != 105 {
-				c.changeState(52, -1, -1, "")
-			}
-			c.ss.time++
-		}
-		if c.anim == nil || len(c.anim.frames) == 0 {
-			t.Fatalf("no native AIR at frame %d", i)
-		}
-		if err = enc.Encode(actionObserve(c)); err != nil {
+		if err = enc.Encode(actionPositive(t, c)); err != nil {
 			t.Fatal(err)
 		}
 	}

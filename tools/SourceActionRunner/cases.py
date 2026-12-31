@@ -14,6 +14,21 @@ def integer(value):
     return type(value) is int and -2**31 <= value < 2**31
 
 
+def physical_trial(template, profile):
+    """The final physical sample must cause the first selection. No state or command-name oracle."""
+    allowed = {'name', 'keys', 'ticks', 'previous', 'seat', 'facing', 'gap', 'power', 'seed', 'variables', 'floats'}
+    require(type(template) is dict and {'name', 'keys'} <= template.keys() <= allowed,
+            'physical case requires name and keys only with initial conditions')
+    raw = template.copy()
+    seat = raw.pop('seat', 0)
+    require(integer(seat) and seat in (0, 1), 'invalid seat')
+    keys = raw.pop('keys')
+    require(type(keys) is list and 1 <= len(keys) <= 600 and all(integer(k) and 0 <= k < 16384 for k in keys),
+            'invalid physical key tape')
+    initial = trial(dict(raw, state=raw.get('previous', 0)), profile)
+    return dict(initial=initial, keys=keys, seat=seat)
+
+
 def scalar(value):
     return type(value) in (int, float) and abs(value) <= 3.4e38 and isfinite(value)
 

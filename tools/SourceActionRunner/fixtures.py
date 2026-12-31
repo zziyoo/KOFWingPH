@@ -58,8 +58,63 @@ time = 1
 name = "holdfwd"
 command = /F
 time = 1
+[Command]
+name = "low"
+command = /D+a
+time = 1
+[Command]
+name = "kick"
+command = b
+time = 1
+[Command]
+name = "strong"
+command = y
+time = 1
+[Command]
+name = "motion"
+command = D, DF, F, x
+time = 15
 [Statedef -1]
-[State -1]
+[State -1, prior tick and selection writes]
+type = VarAdd
+triggerall = ctrl
+trigger1 = command = "holdfwd"
+trigger2 = command = "jab"
+v = 3
+value = 2
+[State -1, multi-step before jab]
+type = ChangeState
+triggerall = ctrl
+trigger1 = command = "motion"
+value = 90
+[State -1, crouching]
+type = ChangeState
+triggerall = ctrl
+trigger1 = command = "low"
+trigger1 = statetype = C
+value = 86
+[State -1, near before fallback]
+type = ChangeState
+triggerall = ctrl
+triggerall = command = "kick"
+trigger1 = p2bodydist x < 25
+value = 97
+[State -1, winner writes]
+type = VarSet
+trigger1 = ctrl && command = "kick"
+v = 6
+value = 1
+[State -1, kick before simultaneous jab]
+type = ChangeState
+trigger1 = ctrl && command = "kick"
+value = 96
+[State -1, control and animation override]
+type = ChangeState
+trigger1 = ctrl && command = "strong"
+value = 94
+anim = 401
+ctrl = 0
+[State -1, regular jab]
 type = ChangeState
 trigger1 = ctrl && command = "jab"
 value = 73

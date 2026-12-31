@@ -154,7 +154,7 @@ def sample_cases(index):
         yield dict(name='hop', state=105, facing=face)
 
 
-def compare(exe, out, archive, trials, index, source, core, *, owner=None):
+def compare(exe, out, archive, trials, index, source, core, *, owner=None, probe=None):
     own = out/f'owner-{index}'
     own.mkdir()
     bank = compile_bank(archive, source, owner.get('definition') if owner else None)
@@ -171,15 +171,30 @@ def compare(exe, out, archive, trials, index, source, core, *, owner=None):
     authored = bank['profile']
     front, back = [struct.unpack('<f', struct.pack('<I', n))[0] for n in authored['standing'][:2]]
     profile = dict(life=authored['life'], maxPower=authored['power'], front=max(front, -back), back=max(back, -front))
+    observed, _ = observe(exe.parent, path, dict(ticks=0, facing=1), own/'profile')
+    if authored != observed:
+        raise AssertionError((index, 'source profile', authored, observed))
+    if probe:
+        totals = probe.run(own, bank, archive, source, profile, trials,
+                           lambda q, prefix: observe(exe.parent, path, q, prefix)[1])
+        issues = []
+    else:
+        totals, issues = direct(exe, core, own, path, index, digest, profile, trials)
+    report = dict(**summary(bank), trials=totals['matched'] + totals['refused'], **totals, issues=issues,
+                  bankSha256=digest, commandSource=bank['commandSource'], definitionSource=bank['definitionSource'])
+    (own/'report.json').write_text(json.dumps(report, indent=2))
+    print(f'owner-{index}', {k: v for k, v in report.items() if k not in
+          ('issues', 'choices', 'archive', 'commandSource', 'definitionSource', 'bankSha256')}, flush=True)
+    return report
+
+
+def direct(exe, core, own, path, index, digest, profile, trials):
     cases = [trial(t, profile) for t in trials]
     if not cases:
         raise ValueError('no positive trials')
     (own/'cases.json').write_text(json.dumps(cases))
     subprocess.run(['dotnet', core, '--run', own/'bank.json', digest, own/'cases.json', own/'core.json'], check=True)
     actual = json.loads((own/'core.json').read_bytes())
-    observed, _ = observe(exe.parent, path, dict(ticks=0, facing=1), own/'profile')
-    if authored != observed:
-        raise AssertionError((index, 'source profile', authored, observed))
     totals = Counter(matched=0, refused=0, comparedTicks=0, observedNeutral=0)
     issues = []
     for case_no, (q, result) in enumerate(zip(cases, actual, strict=True)):
@@ -203,12 +218,7 @@ def compare(exe, out, archive, trials, index, source, core, *, owner=None):
             totals['matched'] += 1
             if any(row['state'] in (0, 11) and row['ctrl'] for row in expected):
                 totals['observedNeutral'] += 1
-    report = dict(**summary(bank), trials=len(cases), **totals, issues=issues, bankSha256=digest,
-                  commandSource=bank['commandSource'], definitionSource=bank['definitionSource'])
-    (own/'report.json').write_text(json.dumps(report, indent=2))
-    print(f'owner-{index}', {k: v for k, v in report.items() if k not in
-          ('issues', 'archive', 'commandSource', 'definitionSource', 'bankSha256')}, flush=True)
-    return report
+    return totals, issues
 
 
 def main():
@@ -216,17 +226,28 @@ def main():
     parser.add_argument('--engine', required=True, type=Path)
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--archives', type=Path)
-    parser.add_argument('--selections', type=Path)
+    parser.add_argument('--live-source', type=Path, help='pinned Q294 checkout for physical input tests')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--selections', type=Path)
+    mode.add_argument('--physical', type=Path)
     parser.add_argument('--strict', action='store_true')
     args = parser.parse_args()
     out = args.out.resolve()
     engine = args.engine.resolve()
     if out.is_relative_to(ROOT) or out.is_relative_to(engine) or out.exists():
         parser.error('use a fresh private directory outside the repository and engine')
-    if bool(args.archives) != bool(args.selections):
-        parser.error('use --archives together with --selections')
-    owners = selection_cases(args.selections) if args.selections else []
+    if args.live_source and out.is_relative_to(args.live_source.resolve()):
+        parser.error('use a private directory outside the live source tree')
+    if args.physical and not args.live_source:
+        parser.error('--physical requires --live-source')
+    if bool(args.archives) != bool(args.selections or args.physical):
+        parser.error('use --archives together with --selections or --physical')
+    owners = selection_cases(args.selections or args.physical) if args.archives else []
     out.mkdir(mode=0o700, parents=True)
+    probe = None
+    if args.live_source:
+        from physical import LiveProbe, sample_inputs
+        probe = LiveProbe(args.live_source.resolve(), out/'probe')
     exe = build(engine, out/'native')
     subprocess.run(['dotnet', 'build', HERE/'ActionCheck', '-c', 'Release'], check=True)
     core = HERE/'ActionCheck/bin/Release/net8.0/ActionCheck.dll'
@@ -247,14 +268,22 @@ def main():
     if any(r['refused'] for r in paired):
         raise ValueError('unexpected refusal in sibling DEFs')
     subprocess.run(['dotnet', core, '--owners', *paths], check=True)
+    physical = []
+    if probe:
+        for i, archive in enumerate(samples):
+            physical.append(compare(exe, out, archive, sample_inputs(i), i + len(samples) + len(paired),
+                                    engine, core, probe=probe))
+        if any(r['refused'] for r in physical):
+            raise ValueError('unexpected refusal in physical samples')
     selected = []
     if args.archives:
         by_hash = {sha256(a.read_bytes()).hexdigest(): a for a in args.archives.iterdir() if a.suffix.lower() == '.zip'}
-        for i, owner in enumerate(owners, len(samples) + len(paired)):
+        for i, owner in enumerate(owners, len(samples) + len(paired) + len(physical)):
             archive = by_hash[owner['archive']]
-            selected.append(compare(exe, out, archive, owner['cases'], i, engine, core, owner=owner))
-    (out/'summary.json').write_text(json.dumps(dict(samples=reports, paired=paired, selected=selected),
-                                               indent=2))
+            selected.append(compare(exe, out, archive, owner['cases'], i, engine, core, owner=owner,
+                                    probe=probe if args.physical else None))
+    results = dict(samples=reports, paired=paired, physical=physical, selected=selected)
+    (out/'summary.json').write_text(json.dumps(results, indent=2))
     if args.strict and any(r['refused'] for r in selected):
         raise SystemExit('at least one selected trial refused, see the private summary')
 

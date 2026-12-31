@@ -138,6 +138,13 @@ class ActionBankUnitTests(unittest.TestCase):
         trial = dict(name='test', state=86, previous=11, variableWrites={'3': 1}, facing=-1)
         profile = dict(maxPower=3000, life=1000, front=17, back=13)
         self.assertEqual(-1, cases.trial(trial, profile)['facing'])
+        physical = dict(name='input', previous=11, keys=[2, 10, 8, 136])
+        self.assertEqual(11, cases.physical_trial(physical, profile)['initial']['state'])
+        for extra in (dict(state=86), dict(expected=[]), dict(tape=[]), dict(keys=[]), dict(keys=[16384]),
+                      dict(seat=2), dict(seat=False),
+                      dict(keys=[True]), dict(variableWrites={'2': 13})):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                cases.physical_trial(physical | extra, profile)
         for extra in (dict(expected=[]), dict(positions=[]), dict(state=-1), dict(variables=[0]),
                       dict(variableWrites={'60': 1}), dict(facing=True), dict(velocity=float('nan')),
                       dict(tape=[dict(tickNo=2, state=0)]), dict(tape=[dict(tickNo=2)]*2),

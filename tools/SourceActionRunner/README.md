@@ -63,6 +63,10 @@ var interrupted = actions.Step(next.After, laterFacts, laterSelection);
 python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/check"
 python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/selected" \
   --archives "$ARCHIVES" --selections "$PRIVATE/selections.json" --strict
+python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/live" \
+  --live-source "$Q294_CHECKOUT"
+python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/physical" \
+  --live-source "$Q294_CHECKOUT" --archives "$ARCHIVES" --physical "$PRIVATE/physical.json" --strict
 ```
 
 需要 Go 1.27 及该引擎的 Linux 原生构建依赖。脚本核验 98 份源码、配置和着色器输入，在新的私有目录用 `raw` 标签构建测试进程。仅补齐平台日志和未使用的渲染入口。原生一侧实际加载 DEF、编译 CNS、执行选中正状态、更新物理和 AIR。两侧都从初始条件和外部事件独立推进。原生轨迹和静态属性只用于比较，不输入 Core。
@@ -71,7 +75,11 @@ python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/sel
 
 外部选招文件为数组，每项需要 `archive`、`commandSource` 两个小写 SHA-256 及非空 `cases`。多 DEF 时同时提供 `definition` 和 `definitionSource`。每个 case 至少含 `name` 与实际选中的 `state`，可携带 `animation`、`control`、`variableWrites`，以及 `previous`（0 或 11）、`facing`（1 或 -1）、`gap`、`ticks`、`seed`、`power`、初速度、初始高度、初始完整寄存器和 `tape`。具体字段见 [cases.py](cases.py)。测试默认起点为零寄存器、静止站立、20 帧，使用原包时应按实际选招前提提供输入。事件只允许按 `tickNo` 递增的接触、命中计数、命中暂停和命令名，不接受逐帧目标状态或坐标。
 
-私有 `summary.json` 分开列出内置样例、同包双 DEF 和外部选招。只有完整比较的轨迹计入 `matched`。拒绝前成功执行的前缀仍逐帧比较，另记 `refused` 和 `issues`。`observedNeutral` 仅表示观察到 0 或 11 且可控。加 `--strict` 时，任何外部选招拒绝也导致非零退出。
+可选的物理输入测试从 Q294 工作区 `a774f135707c0dbfbdc6f5b344a719d89db9f9dc` 读取并核验四份源码，在私有目录构建临时项目。该项目使用 Q292 指令时钟、Q293 有序选招、Q294 的实时事实和本分支的执行器。每一帧都用自己当前的正状态游标构造双方事实。原生一侧用同样的初始条件和物理掩码独立推进指令时钟，执行原包 `-1` 和正状态。两边逐帧比较指令名集合、实际胜出状态和动作输出。每次选中时还比较 `BeginSelected` 与从同一现场调用 `Step` 的完整结果。正式 Core 和普通导入不依赖这个临时项目。
+
+`--physical` 与 `--selections` 互斥，使用相同的文件归属字段。每项 case 要求 `name` 与 `keys`，可指定 `seat`（0 或 1）、`previous`（0 或 11）、`facing`、`gap`、`power`、`variables`、`floats`、`seed`、`ticks`。不接受目标、选招写入或命令名。`keys` 的每一项是按 `SourceCommandKeys` 编码的世界方向和按钮电平。样例 `[2,10,8,136]` 表示下、右下、右、右加 X。两侧先各执行一帧初始正状态。首个选招必须恰好出现在最后一项物理输入上，之后按键全部释放，仍继续检查选招竞争。`ticks` 包含选中当帧。重复选招、未证明的读写或不支持的执行路径均导致本项测试报错。当前限于可控站姿或蹲姿，静止同角色对手，不含自动方向准备、其他全局阶段、碰撞和伤害裁决。
+
+私有 `summary.json` 分开列出内置样例、同包双 DEF、可选物理输入和外部选招。只有完整比较的轨迹计入 `matched`。直接选招模式下，拒绝前成功执行的前缀仍逐帧比较，另记 `refused` 和 `issues`。加 `--strict` 时，任何外部选招拒绝也导致非零退出。物理模式额外记录 `choices` 和含选招前输入帧的 `liveContexts`。`observedNeutral` 仅表示观察到 0 或 11 且可控。
 
 ## 已验证范围
 
@@ -79,6 +87,6 @@ python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/sel
 | --- | ---: | ---: | ---: |
 | 六份自有样例包，包含旧版本变体 | 192 / 192 | 3,456 | 178 |
 | 另一个自有包，两个同名 DEF 共用相同指令 | 8 / 8 | 160 | 8 |
-| 同一批样例，经 Q293 首次物理选招后执行 20 帧 | 18 / 18 | 360 | 16 |
+| 同一批样例，双席位、双朝向物理选招后执行 20 帧 | 116 / 116 | 2,320 | 112 |
 
-第三行在独立临时工作区中使用 Q293 的 `fe19d65c`，由两侧物理按钮和方向产生选招结果，后续只推进指令和正状态。两条轨迹在观察期内进入 0 时仍不可控，符合源行为。以上均不涉及用户原包。全局副作用、完整对局及角色准入仍待单独验证。
+第三行含 2,376 次原生与 Core 独立选招比较，其中 56 帧在胜出前。覆盖近远分界、蹲姿、同时按键、多段方向、先前选招写入与胜出覆盖。四条轨迹在观察期内进入 0 时仍不可控，符合源行为。以上均不涉及用户原包。全局副作用、完整对局及角色准入仍待单独验证。

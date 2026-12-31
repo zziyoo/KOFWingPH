@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.State;
 
-static class Program
+static partial class Program
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static string Digest(byte[] b) => Convert.ToHexString(SHA256.HashData(b)).ToLowerInvariant();
