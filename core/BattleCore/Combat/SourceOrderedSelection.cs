@@ -15,13 +15,17 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     bool HitPause,bool OwnState,bool KeyControl,bool GlobalPaused,int? HitPauseLastControllerIndex=null)
 {
     [System.Text.Json.Serialization.JsonIgnore] internal Func<string,int?>? LiveInteger {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal Func<int,bool>? KnownUndefinedLegacyAnimElem {get;init;}
 }
+public sealed record SourceRouteSoundStop(int Phase,int SourceLine,int NativeActorId,int Channel);
 public sealed record SourceRouteDiagnostic(int Phase,int SourceLine,string Kind,string Text,IReadOnlyList<SourceActionValue> Parameters);
 public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? Animation,bool? Control,
     int? ControllerIndex,int? SourceLine,string? Reason,IReadOnlyDictionary<int,int> VariableWrites)
 {
     public IReadOnlyDictionary<int,float> FloatWrites {get;init;}=new Dictionary<int,float>();
     public SourceRootAssertions Assertions {get;init;}
+    public SourceRootDefense? DefenseWrite {get;init;}
+    public IReadOnlyList<SourceRouteSoundStop> SoundStops {get;init;}=Array.Empty<SourceRouteSoundStop>();
     public IReadOnlyList<SourceRouteDiagnostic> Diagnostics {get;init;}=Array.Empty<SourceRouteDiagnostic>();
 }
 
@@ -38,7 +42,7 @@ public sealed class SourceOrderedSelection
         {"id","ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
          "life","lifemax","palno","numproj","numhelper","numenemy","numpartner","numtarget","movecontact","movehit","moveguarded","movereversed",
          "facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper",
-         "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted"};
+         "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted","backedgedist","frontedgedist"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
         {"p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
     private static readonly HashSet<string> StringSymbols=new(StringComparer.Ordinal)
@@ -85,8 +89,20 @@ public sealed class SourceOrderedSelection
                 var flags=effect.GetProperty("flags");
                 Need(flags.GetArrayLength() is >=1 and <=3&&flags.EnumerateArray().All(f=>f.GetString() is "noairguard" or "nojugglecheck"),"Invalid local assertion.");
             }
+            if(effect.GetProperty("kind").GetString()=="varrandom")
+            {
+                var range=effect.GetProperty("range");
+                Need(range.GetArrayLength() is 1 or 2,"Invalid VarRandom range.");
+                foreach(var expr in range.EnumerateArray())ValidateExpr(expr,0);
+            }
+            if(effect.GetProperty("kind").GetString()=="defencemulset")
+            {
+                var mt=effect.GetProperty("multype");
+                ValidateExpr(mt,0);ValidateExpr(effect.GetProperty("onhit"),0);
+                Need(mt.GetProperty("kind").GetString()=="number"&&mt.GetProperty("value").GetString() is "0" or "1","Invalid defense mulType.");
+            }
             foreach(var p in effect.EnumerateObject())
-                if(p.Name is "destination" or "anim" or "ctrl" or "index" or "value")ValidateExpr(p.Value,0);
+                if(p.Name is "destination" or "anim" or "ctrl" or "index" or "value" or "channel")ValidateExpr(p.Value,0);
         }
     }
     private static void ValidateExpr(JsonElement expression,int depth)
@@ -117,18 +133,20 @@ public sealed class SourceOrderedSelection
         Need(_archive==bank.Archive&&string.Equals(_bank,bank.Identity,StringComparison.OrdinalIgnoreCase),"Wrong command bank for selection.");
         var frame=random is {} value?new SourceRandomFrame(value):null;
         var choice=EvaluateRows(_rows,bank.ActiveNames(cursor).ToHashSet(StringComparer.Ordinal),facts,
-            !facts.OwnState||!facts.KeyControl||facts.GlobalPaused,phase:-1,random:frame is null?null:frame.Next);
+            !facts.OwnState||!facts.KeyControl||facts.GlobalPaused,phase:-1,random:frame);
         return (choice,choice.Status==SourceRouteStatus.Refused?random:frame?.State);
     }
-    internal static SourceRouteChoice EvaluateRows(JsonElement[] rows,HashSet<string> active,SourceRouteFacts facts,bool suppressed,int phase,Func<int>? random=null)
+    internal static SourceRouteChoice EvaluateRows(JsonElement[] rows,HashSet<string> active,SourceRouteFacts facts,bool suppressed,int phase,SourceRandomFrame? random=null)
     {
         var writes=new Dictionary<int,int>();
         var floatWrites=new Dictionary<int,float>();
         var diagnostics=new List<SourceRouteDiagnostic>();
+        var soundStops=new List<SourceRouteSoundStop>();
         var assertions=SourceRootAssertions.None;
+        SourceRootDefense? defense=null;
         SourceRouteChoice Result(SourceRouteStatus status,int? state,int? anim,bool? ctrl,int? row,string? reason)
             =>new(status,state,anim,ctrl,row,row is int r?rows[r].GetProperty("line").GetInt32():null,
-                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions};
+                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray()};
         if(suppressed)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
         var eval=new Evaluation(facts,active,writes,floatWrites,random);
         for(int i=0;i<rows.Length;i++)
@@ -167,6 +185,26 @@ public sealed class SourceOrderedSelection
                         if(!float.IsFinite(value))throw new Gap("nonfinite root float write");
                         floatWrites[fi]=value;
                         continue;
+                    case "varrandom":
+                        int ri=eval.Read(effect.GetProperty("index")).Integer();
+                        if(ri is <0 or >=60)throw new Gap("unproved VarRandom index");
+                        var range=effect.GetProperty("range");
+                        int lo=0,hi=eval.Read(range[0]).Integer();
+                        if(range.GetArrayLength()==2)(lo,hi)=(hi,eval.Read(range[1]).Integer());
+                        writes[ri]=(random??throw new Gap("missing shared VarRandom state")).NextRange(lo,hi);
+                        continue;
+                    case "defencemulset":
+                        float defenseValue=eval.Read(effect.GetProperty("value")).Numeric();
+                        bool reciprocal=eval.Read(effect.GetProperty("multype")).Integer()==0;
+                        bool onHit=eval.Read(effect.GetProperty("onhit")).Truth();
+                        defense=SourceRootDefense.FromNative(defenseValue,reciprocal,onHit);
+                        if(!defense.Value.Valid)throw new Gap("unproved defense multiplier");
+                        continue;
+                    case "stopsnd-local":
+                        int actorId=eval.NativeId(),channel=eval.Read(effect.GetProperty("channel")).Integer();
+                        if(actorId<0||channel<0)throw new Gap("unproved local sound-stop owner/channel");
+                        soundStops.Add(new(phase,row.GetProperty("line").GetInt32(),actorId,channel));
+                        continue;
                     case "assertspecial-local":
                         foreach(var f in effect.GetProperty("flags").EnumerateArray())
                             assertions|=f.GetString()=="noairguard"?SourceRootAssertions.NoAirGuard:SourceRootAssertions.NoJuggleCheck;
@@ -204,12 +242,13 @@ public sealed class SourceOrderedSelection
         public static Value Float(float v)=>float.IsFinite(v)?new(1,0,v,null):throw new Gap("nonfinite source float");
         public static Value String(string v)=>new(2,0,0,v);
         public static Value Label(string v)=>new(3,0,0,v);
+        public static Value Undefined()=>new(4,0,0,null);
         public int Integer()=>Kind==0?I:throw new Gap("unproved integer conversion");
         public float Numeric()=>Kind==0?I:Kind==1?F:throw new Gap("numeric operand required");
-        public SourceActionValue Diagnostic()=>Kind switch{0=>new(I),1=>new(0,F),_=>new(0,null,S)};
-        public bool Truth()=>Kind>=2?throw new Gap("numeric condition required"):Kind==0?I!=0:F!=0;
+        public SourceActionValue Diagnostic()=>Kind switch{0=>new(I),1=>new(0,F),4=>throw new Gap("unproved undefined diagnostic value"),_=>new(0,null,S)};
+        public bool Truth()=>Kind==4?false:Kind>=2?throw new Gap("numeric condition required"):Kind==0?I!=0:F!=0;
     }
-    private sealed class Evaluation(SourceRouteFacts facts,HashSet<string> active,Dictionary<int,int> writes,Dictionary<int,float> floatWrites,Func<int>? random)
+    private sealed class Evaluation(SourceRouteFacts facts,HashSet<string> active,Dictionary<int,int> writes,Dictionary<int,float> floatWrites,SourceRandomFrame? random)
     {
         public int Variable(int index)
         {
@@ -217,6 +256,7 @@ public sealed class SourceOrderedSelection
             if(writes.TryGetValue(index,out int value))return value;
             return IntegerFact($"var({index})");
         }
+        public int NativeId()=>IntegerFact("id");
         private int IntegerFact(string key)=>facts.Integers.TryGetValue(key,out var value)?value:facts.LiveInteger?.Invoke(key)??throw new Gap("missing live integer: "+key);
         public Value FloatVariable(int index)
         {
@@ -229,6 +269,7 @@ public sealed class SourceOrderedSelection
         private static Value Boolean(bool b)=>Value.Int(b?1:0);
         private static int Compare(Value a,Value b)
         {
+            if(a.Kind==4||b.Kind==4)throw new Gap("unproved undefined comparison");
             if(a.Kind>=2||b.Kind>=2)
             {
                 if(a.Kind<2||b.Kind<2)throw new Gap("mixed source string comparison");
@@ -255,7 +296,7 @@ public sealed class SourceOrderedSelection
                     return op.Contains('.')?Value.Float(float.Parse(op,CultureInfo.InvariantCulture)):Value.Int(int.Parse(op,CultureInfo.InvariantCulture));
                 case "string" when args.Length==0:return Value.String(op);
                 case "symbol" when args.Length==0:
-                    if(op=="random" && random is not null)return Value.Int(random());
+                    if(op=="random" && random is not null)return Value.Int(random.Next());
                     if(op is "name" or "authorname" or "p2name")return Label(op);
                     if(IntegerSymbols.Contains(op))return Value.Int(IntegerFact(op));
                     if(FloatSymbols.Contains(op))return FloatFact(op);
@@ -267,7 +308,12 @@ public sealed class SourceOrderedSelection
                     }
                     throw new Gap("unsupported source symbol: "+op);
                 case "legacy-animelem" when args.Length==2:
-                    return Relation(op,Value.Int(IntegerFact($"animelemtime({Read(args[0]).Integer()})")),Read(args[1]));
+                    int legacyElement=Read(args[0]).Integer();
+                    if(legacyElement<=0)throw new Gap("invalid legacy AnimElem index");
+                    // Native old AnimElem skips its comparison when animElemTime is
+                    // undefined (OC_jsf8). Known invalid current AIR elements differ from missing facts.
+                    if(facts.KnownUndefinedLegacyAnimElem?.Invoke(legacyElement)==true)return Value.Undefined();
+                    return Relation(op,Value.Int(IntegerFact($"animelemtime({legacyElement})")),Read(args[1]));
                 case "call":
                     if(op=="ishelper"&&args.Length is 1 or 2)
                     {
@@ -290,7 +336,7 @@ public sealed class SourceOrderedSelection
                     }
                     if(op=="ifelse"&&args.Length==3)
                     {
-                        var c=Read(args[0]);var a=Read(args[1]);var b=Read(args[2]);return c.Truth()?a:b;
+                        var c=Read(args[0]);var a=Read(args[1]);var b=Read(args[2]);if(c.Kind==4)throw new Gap("unproved undefined ifelse condition");return c.Truth()?a:b;
                     }
                     throw new Gap("unsupported source function: "+op);
                 case "redirect" when args.Length==2:

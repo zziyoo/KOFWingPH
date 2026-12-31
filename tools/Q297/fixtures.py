@@ -27,7 +27,7 @@ fv = 4
 value = 0.125
 [Statedef 74]''')
 out,engine=map(Path,sys.argv[1:3]);out.mkdir(parents=True,exist_ok=True)
-labels='--labels' in sys.argv or '--ids' in sys.argv
+labels='--labels' in sys.argv or '--ids' in sys.argv or '--damage' in sys.argv
 if labels:
     code=code.replace('[State -2, adds second]',"""[State -2, debug receipt]
 type = DisplayToClipboard
@@ -36,7 +36,7 @@ text = "float=%f, vx=%f, rand=%d"
 params = fvar(4),enemynear,vel X*20,random
 [State -2, adds second]""")
     code=code.replace('trigger1 = teammode = single','triggerall = enemy(0),name = "local action sample"\ntriggerall = enemy(0),authorname = "LOCAL TEST AUTHOR"\ntriggerall = p2name = "local action sample"\ntriggerall = numpartner = 0\ntrigger1 = teammode = single')
-if '--ids' in sys.argv:
+if '--ids' in sys.argv or '--damage' in sys.argv:
     code=code.replace('[State -2, adds second]',"""[State -2, local flags]
 type = AssertSpecial
 trigger1 = command = \"jab\"
@@ -50,5 +50,41 @@ trigger1 = Time = 0
 time = 1
 [Statedef 73]""")
     code=code.replace('trigger1 = Time = 0\ntrigger1 = random >= 0\nv = 3','trigger1 = Time = 0\ntrigger1 = id = 17\ntrigger1 = random >= 0\nv = 3')
+if '--damage' in sys.argv:
+    code=code.replace('[Statedef -2]',"""[State -3, known invalid legacy AIR element]
+type = VarSet
+triggerall = enemy(0),backedgedist = 90
+triggerall = enemy(0),frontedgedist = 230
+trigger1 = AnimElem = 100, >= 0
+v = 52
+value = 99
+[Statedef -2]""")
+    code=code.replace('[Statedef -2]',"""[State -3, legacy defense]
+type = DefenceMulSet
+trigger1 = 1
+value = 0.5
+[Statedef -2]""")
+    code=code.replace('[Statedef 0]',"""[State -2, RNG range]
+type = VarRandom
+trigger1 = command = "jab"
+v = 50
+range = 95,105
+[State -2, owned sound stop]
+type = StopSnd
+trigger1 = command = "jab"
+channel = 28
+[State -2, defence override]
+type = DefenceMulSet
+trigger1 = command = "jab"
+value = 0.8
+multype = 1
+onhit = 0
+[Statedef 0]""")
+    code=code.replace('[Statedef 74]',"""[State 73, RNG single bound]
+type = VarRandom
+trigger1 = Time = 0
+v = 51
+range = 7
+[Statedef 74]""")
 archive=q['samples']['archive'](out/'float-unified.zip',cmd=cmd,code=code,author='Local test author' if labels else None)
 subprocess.run([sys.executable,'-m','mugen_importer.combat','--archive',str(archive.resolve()),'--policy',str(ROOT/'tests/fixtures/generic-import/policy.json'),'--source-domain',str(ROOT/'tests/fixtures/whole-import/domain.json'),'--fighter-id','Proof','--visual-id','proof','--output',str((out/'products').resolve()),'--command-bank-engine',str(engine),'--command-bank-common','--ordered-selection','--ordered-negative','--action-bank-engine',str(engine)],cwd=ROOT/'tools/MugenImporter',check=True)

@@ -41,12 +41,17 @@ public sealed record SourceLiveRootLabels
         (Archive,ActionOwner,Name,AuthorName)=(archive,actionOwner,name,authorName);
     }
 }
+public readonly record struct SourceLiveStageBounds(float XMin,float XMax)
+{
+    public bool Valid=>float.IsFinite(XMin)&&float.IsFinite(XMax)&&XMin<XMax;
+}
 public sealed record SourceLiveRouteActor(int Seat,string Archive,SourceActualNeutralFrame Root,
     SourceOwnedRound Round,SourceLiveRouteBody Body,SourceLiveRouteAir? Air,
     IReadOnlyList<SourceObjectInstance>? Helpers,IReadOnlyList<int>? ProjectileSourceIds)
 {
     public SourceLiveRootLabels? Labels {get;init;}
     public int? NativeActorId {get;init;}
+    public SourceLiveStageBounds? StageBounds {get;init;}
     // Complete root target list only when every native target entry and hit ID is known.
     public IReadOnlyList<int>? TargetHitIds {get;init;}
     public IReadOnlyDictionary<int,uint>? FloatVariables {get;init;}
@@ -75,6 +80,7 @@ public static class SourceLiveRouteFacts
              b.StateType is "S" or "C" or "A" or "L"&&b.MoveType is "I" or "A" or "H"&&b.Scale>0&&float.IsFinite(b.Scale)&&Finite(b.Front)&&Finite(b.Back)&&b.Front is not <0&&b.Back is not >0&&
              Finite(b.PositionY)&&Finite(b.VelocityY)&&Finite(b.CameraX)&&b.PowerMax>=r.Power&&b.LifeMax>0&&d.Damage>=0&&b.Palette>0,"Invalid source live actor boundary.");
         Need(a.NativeActorId is null or >=0,"Invalid live actor ID.");
+        Need(a.StageBounds is null||a.StageBounds.Value.Valid,"Invalid native stage bounds.");
         Need(b.RoundsExisted is null or >=0&&(b.TeamMode is null||Enum.IsDefined(b.TeamMode.Value)),"Invalid live team/round history.");
         if(air!=null)Need((air.OwnActions is null||air.OwnActions.Distinct().Count()==air.OwnActions.Count&&air.OwnActions.All(x=>x>=0))&&air.Durations.Count>0&&air.Durations.All(t=>t>=-1)&&air.CurrentTime>=0&&air.TotalTime>=-1,"Invalid live AIR cursor.");
         if(a.Labels is {} labels)Need(labels.Archive==a.Archive&&labels.ActionOwner==r.Owner,"Wrong DEF label owner.");
@@ -91,6 +97,7 @@ public static class SourceLiveRouteFacts
         SourceLiveRouteActor Freeze(SourceLiveRouteActor a)=>a with{Helpers=a.Helpers?.ToArray(),ProjectileSourceIds=a.ProjectileSourceIds?.ToArray(),TargetHitIds=a.TargetHitIds?.ToArray(),IntegerSlots=a.IntegerSlots?.ToArray(),FloatVariables=a.FloatVariables?.ToDictionary(p=>p.Key,p=>p.Value),Air=a.Air is {} air?air with{OwnActions=air.OwnActions?.ToArray(),Durations=air.Durations.ToArray()}:null};
         actor=Freeze(actor);enemy=Freeze(enemy);
         Need(actor.BoundaryTick==enemy.BoundaryTick&&actor.Seat!=enemy.Seat&&actor.Archive==bank.Archive&&roundState is >=0 and <=4&&(actor.NativeActorId is null||enemy.NativeActorId is null||actor.NativeActorId!=enemy.NativeActorId),"Mixed boundary or wrong command archive.");
+        Need(actor.StageBounds is null||enemy.StageBounds is null||actor.StageBounds==enemy.StageBounds,"Mixed native stage boundaries.");
         var ints=new Dictionary<string,int>(StringComparer.Ordinal);var floats=new Dictionary<string,float>(StringComparer.Ordinal);var strings=new Dictionary<string,string>(StringComparer.Ordinal);
         void Add(SourceLiveRouteActor a,SourceLiveRouteActor target,string prefix)
         {
@@ -109,6 +116,13 @@ public static class SourceLiveRouteFacts
             I("numexplod",a.Explods?.Count(new SourceExplodOwner(a.Seat,a.Seat)));
             if(a.Labels is {} labels){S("name",labels.Name);S("authorname",labels.AuthorName);}
             S("statetype",b.StateType);S("movetype",b.MoveType);if(b.P2RootAuthority){if(target.Labels is {} p2labels)S("p2name",p2labels.Name);S("p2statetype",target.Body.StateType);S("p2movetype",target.Body.MoveType);I("p2stateno",target.Root.State);}
+            if(actor.StageBounds is {} bounds&&enemy.StageBounds==bounds)
+            {
+                float x=F(r.PositionX),left=x-bounds.XMin/b.Scale,right=bounds.XMax/b.Scale-x;
+                float ratio=b.Scale/actor.Body.Scale;
+                I("backedgedist",checked((int)((r.Facing<0?right:left)*ratio)));
+                I("frontedgedist",checked((int)((r.Facing>0?right:left)*ratio)));
+            }
             if(prefix.Length!=0&&b.Scale!=actor.Body.Scale)return;
             X("vel x",F(r.VelocityX));X("vel y",b.VelocityY);if(b.FlatGround)X("pos y",b.PositionY);
             if(b.CameraX is float camera)X("pos x",F(r.PositionX)-camera/b.Scale);
@@ -159,6 +173,6 @@ public static class SourceLiveRouteFacts
             }
             return null;
         }
-        return new(new ReadOnlyDictionary<string,int>(ints),new ReadOnlyDictionary<string,float>(floats),new ReadOnlyDictionary<string,string>(strings),actor.Root.ContactFreeze>0,actor.Body.OwnState,actor.Body.KeyControl,globalPaused,actor.Body.HitPauseLastControllerIndex){LiveInteger=Dynamic};
+        return new(new ReadOnlyDictionary<string,int>(ints),new ReadOnlyDictionary<string,float>(floats),new ReadOnlyDictionary<string,string>(strings),actor.Root.ContactFreeze>0,actor.Body.OwnState,actor.Body.KeyControl,globalPaused,actor.Body.HitPauseLastControllerIndex){LiveInteger=Dynamic,KnownUndefinedLegacyAnimElem=index=>actor.Air is {} current&&(index<1||index>current.Durations.Count)};
     }
 }

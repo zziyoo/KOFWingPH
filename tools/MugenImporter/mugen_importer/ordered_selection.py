@@ -65,6 +65,18 @@ def controller(sec):
             effect.update(index=expression(match[1]), value=expression(next(iter(attrs.values()))))
         else:
             effect = {'kind': 'unsupported', 'sourceKind': kind}
+    elif kind == 'varrandom' and 'v' in attrs and set(attrs)<={'v','range'}:
+        from .combat_profile import split_values
+        bounds=split_values(attrs['range']) if 'range' in attrs else ['1000']
+        if 1<=len(bounds)<=2 and all(bounds):
+            effect={'kind':'varrandom','index':expression(attrs['v']),'range':[expression(v) for v in bounds]}
+        else:effect={'kind':'unsupported','sourceKind':kind}
+    elif kind == 'defencemulset' and 'value' in attrs and set(attrs)<={'value','multype','onhit'} and attrs.get('multype','0') in ('0','1'):
+        # All admitted ordered banks prove the legacy (MUGEN) DEF dialect.
+        effect={'kind':'defencemulset','value':expression(attrs['value']),
+                'multype':expression(attrs.get('multype','0')),'onhit':expression(attrs.get('onhit','1'))}
+    elif kind == 'stopsnd' and set(attrs)=={'channel'}:
+        effect={'kind':'stopsnd-local','channel':expression(attrs['channel'])}
     elif kind == 'assertspecial' and 'flag' in attrs and set(attrs)<={'flag','flag2','flag3'}:
         flags=[attrs[k].lower() for k in ('flag','flag2','flag3') if k in attrs]
         if all(f in ('noairguard','nojugglecheck') for f in flags):
