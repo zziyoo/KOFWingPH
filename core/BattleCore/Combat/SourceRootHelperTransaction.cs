@@ -20,6 +20,8 @@ public sealed record SourceRootHelperBirth(int InstanceId,int NativeId,int Sourc
 public sealed record SourceRootHelper(SourceRootHelperBirth Birth,SourceActionCursor Cursor)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCommandBankCursor? Commands {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceCandidateHitBySlot>? HitBy {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public SourceCandidateHelperPresentation Presentation {get;init;}
 }
 
 /// <summary>The native ID allocator and live, completed helper cursors are explicit checkpoint state.
@@ -40,7 +42,8 @@ public sealed class SourceRootHelpersState
            instances.GroupBy(x=>x.Birth.Seat).Any(g=>g.Count()>maxPerSeat)||
            instances.Any(x=>!x.Birth.Valid||x.Birth.InstanceId>=nextInstanceId||x.Birth.NativeId>=nextNativeId||
               x.Cursor.Identity!=x.Birth.ActionOwner||x.Cursor.Frame<=x.Birth.CreatedFrame||x.Cursor.Execution.MoveType!="I"||x.Cursor.Control||x.Cursor.PowerMax!=x.Birth.PowerMax||
-              x.Birth.KeyControl!=(x.Commands!=null)||x.Commands is {} clock&&clock.Frame!=x.Cursor.Frame-x.Birth.CreatedFrame-1)||
+              x.Birth.KeyControl!=(x.Commands!=null)||x.Commands is {} clock&&clock.Frame!=x.Cursor.Frame-x.Birth.CreatedFrame-1||
+              !SourceCandidateHitBySlot.ValidSlots(x.HitBy)||!SourceCandidateHelperPresentationRules.Valid(x.Presentation))||
            instances.Select(x=>x.Birth.NativeId).Distinct().Count()!=instances.Count||
            !instances.Select(x=>x.Birth.InstanceId).SequenceEqual(instances.Select(x=>x.Birth.InstanceId).Distinct().Order()))
             throw new ArgumentException("Invalid native root helper checkpoint.");
@@ -48,10 +51,14 @@ public sealed class SourceRootHelpersState
         Instances=Array.AsReadOnly(instances.ToArray());
     }
 }
-public sealed record SourceRootHelperStep(SourceRootHelperBirth Birth,SourceActionStep Action);
+public sealed record SourceRootHelperStep(SourceRootHelperBirth Birth,SourceActionStep Action)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public SourceCandidateHelperPresentation Presentation {get;init;}
+}
 internal sealed class SourceRootHelperTransaction
 {
-    private sealed record Pending(SourceRootHelperBirth Birth,SourceActionCursor? Cursor,SourceCommandBankCursor? Commands);
+    private sealed record Pending(SourceRootHelperBirth Birth,SourceActionCursor? Cursor,SourceCommandBankCursor? Commands,
+        IReadOnlyList<SourceCandidateHitBySlot>? HitBy=null,SourceCandidateHelperPresentation Presentation=default);
     private readonly List<Pending> _live;
     private readonly SourceLiveRouteActor[] _actors;
     private readonly SourceUnifiedRootProgram[] _programs;
@@ -62,7 +69,7 @@ internal sealed class SourceRootHelperTransaction
     {
         _actors=[l,r];_programs=[left,right];_capacity=before.MaxPerSeat;_next=before.NextInstanceId;_native=before.NextNativeId;
         var inputs=new[]{li,ri};
-        _live=before.Instances.Select(h=>new Pending(h.Birth,h.Cursor,h.Commands)).ToList();
+        _live=before.Instances.Select(h=>new Pending(h.Birth,h.Cursor,h.Commands,h.HitBy,h.Presentation)).ToList();
         if(l.NativeActorId is not int lid||r.NativeActorId is not int rid||lid>=rid||_native<0||
            l.Body.Scale!=1||r.Body.Scale!=1||l.Root.ContactFreeze!=0||r.Root.ContactFreeze!=0||
            l.Helpers is not {Count:0}||r.Helpers is not {Count:0}||
@@ -142,7 +149,7 @@ internal sealed class SourceRootHelperTransaction
         var a=c.Action;
         return new(c.NativeActorId!.Value,a.State,a.Time,a.Animation,a.Execution.MoveType,a.Execution.StateType,
             a.Control,a.Facing,Math.Max(0,actor.Body.LifeMax-actor.Round.Damage),Ints(a),a.Floats)
-            {NativeId=c.NativeActorId,Power=a.Power,HitOver=actor.Body.HitOver,Win=actor.Body.Win,Palette=actor.Body.Palette,PositionX=a.X-cameraX,PositionY=a.Y,Commands=actor.Body.KeyControl?commands.ActiveNames(c.Commands).ToArray():[]};
+            {NativeId=c.NativeActorId,Power=a.Power,HitOver=actor.Body.HitOver,Win=actor.Body.Win,Palette=actor.Body.Palette,Alive=actor.Body.Alive,LifeMax=actor.Body.LifeMax,PositionX=a.X-cameraX,PositionY=a.Y,Commands=actor.Body.KeyControl?commands.ActiveNames(c.Commands).ToArray():[]};
     }
     private static SourceUnifiedRootCursor ParentWrite(SourceUnifiedRootCursor root,string slot,SourceActionValue value,bool add)
     {
@@ -183,17 +190,17 @@ internal sealed class SourceRootHelperTransaction
         // No committed contacts, targets or projectiles in this bounded idle host.
         foreach(string key in new[]{"hitpausetime","movecontact","movehit","moveguarded","movereversed","numproj","numtarget"})I(key,0);
         I("hitover",1);I("gethitvar(hittime)",-1);I("gethitvar(damage)",0);I("win",actor.Body.Win is bool win?win?1:0:null);
-        I("lose",actor.Body.Lose is bool lose?lose?1:0:null);I("winko",actor.Body.WinKo is bool ko?ko?1:0:null);
-        I("const(data.life)",bank.Profile.Life);F("const(movement.yaccel)",bank.Gravity);
+        I("lose",actor.Body.Lose is bool lose?lose?1:0:null);I("matchover",actor.Body.MatchOver is bool matchOver?matchOver?1:0:null);I("winko",actor.Body.WinKo is bool ko?ko?1:0:null);
+        bank.BindRouteConstants(ints,floats);
         strings["statetype"]=c?.Execution.StateType??"S";strings["movetype"]=c?.Execution.MoveType??"I";
         strings["teammode"]="single";
         I("p2stateno",peer.State);strings["p2statetype"]=peer.Execution.StateType;strings["p2movetype"]=peer.Execution.MoveType;
         float x=c?.X??b.X,y=c?.Y??b.Y;int facing=c?.Facing??b.Facing;
         F("pos x",x-host.CameraX);F("pos y",y);F("vel x",c?.VelocityX??0);F("vel y",c?.VelocityY??0);
         F("p2dist x",(peer.X-x)*facing);F("p2dist y",peer.Y-y);
-        F("enemy(0),const(movement.yaccel)",_programs[1-b.Seat].Actions.Gravity);
-        F("enemynear(0),const(movement.yaccel)",_programs[1-b.Seat].Actions.Gravity);
-        F("root(0),const(movement.yaccel)",bank.Gravity);F("parent(0),const(movement.yaccel)",bank.Gravity);
+        _programs[1-b.Seat].Actions.BindRouteConstants(ints,floats,"enemy(0),");
+        _programs[1-b.Seat].Actions.BindRouteConstants(ints,floats,"enemynear(0),");
+        bank.BindRouteConstants(ints,floats,"root(0),");bank.BindRouteConstants(ints,floats,"parent(0),");
         F("gamewidth",actor.Body.GameWidth);F("gameheight",actor.Body.GameHeight);
         foreach(var xvar in c is null?ZeroInts():Ints(c))I($"var({xvar.Key})",xvar.Value);
         foreach(var xvar in c is null?ZeroFloats():c.Floats)F($"fvar({xvar.Key})",xvar.Value);
@@ -225,7 +232,7 @@ internal sealed class SourceRootHelperTransaction
             }
             return CountKey("numhelper",id=>Count(b.Seat,id))??CountKey("numexplod",effects.Count);
         }
-        return new(ints,floats,strings,false,true,true,false){LiveInteger=Inventory,
+        return new(ints,floats,strings,false,true,true,false){LiveInteger=Inventory,HelperScriptId=b.SourceId,
             SubjectCommands=new Dictionary<string,IReadOnlyCollection<string>>{{"root",parent.Commands!},{"parent",parent.Commands!}}};
     }
     internal (SourceUnifiedRootCursor Left,SourceUnifiedRootCursor Right,SourceRootHelpersState State,SourceRandomState? Random,IReadOnlyList<SourceRootHelperStep> Steps,SourceExplodsState Explods)
@@ -247,11 +254,16 @@ internal sealed class SourceRootHelperTransaction
             if(actor.Body.TeamMode!=SourceRouteTeamMode.Single||host.GlobalPaused||host.HitPause!=0||roots[seat].Action.PowerMax!=b.PowerMax)
                 throw new InvalidOperationException("Unproved helper team/pause context.");
             var commandNames=h.Commands is {} clock?_programs[seat].Commands.ActiveNames(clock).ToArray():[];
+            // Both roots have already run; in this bounded single-team world,
+            // the opposing living root is Enemy(0) and EnemyNear(0).
+            IReadOnlyList<SourceActionSubject>? enemies=actor.Body.P2RootAuthority&&peerBody.Body.P2RootAuthority&&
+                actor.Body.TeamMode==SourceRouteTeamMode.Single&&peerBody.Body.TeamMode==SourceRouteTeamMode.Single?
+                new[]{RootSubject(roots[1-seat],peerBody,_programs[1-seat].Commands,host.CameraX)}:null;
             var facts=new SourceActionFacts(0,default,new(peer.X,peer.Y,peer.Facing,peer.State,peer.Execution.StateType,peer.Execution.MoveType,
                 Math.Max(0,peerBody.Body.LifeMax-peerBody.Round.Damage),box.Right,-box.Left),commandNames,b.LifeMax,b.LifeMax,
                 host.RoundState,actor.Body.Palette,host.GameTime,AutoTurn:false,CameraX:host.CameraX,SharedRandom:rng,Alive:true,
-                Subjects:new(Helpers:Subjects(seat),TargetHitIds:[],ProjectileIds:[],ExplodIds:effectContext.Ids()),
-                HitCounts:new(0,0,0),NativeActorId:b.NativeId){HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,NumPartner=0,HitOver=true,Win=actor.Body.Win};
+                Subjects:new(Helpers:Subjects(seat),Enemies:enemies,NearestEnemies:enemies,TargetHitIds:[],ProjectileIds:[],ExplodIds:effectContext.Ids()),
+                HitCounts:new(0,0,0),NativeActorId:b.NativeId){HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,NumPartner=0,HitOver=true,Win=actor.Body.Win,WinKo=actor.Body.WinKo,Lose=actor.Body.Lose,MatchOver=actor.Body.MatchOver};
             SourceActionSelection? selected=null;
             if(h.Commands is {} commandClock)
             {
@@ -283,13 +295,33 @@ internal sealed class SourceRootHelperTransaction
                 step=bank.BeginSelected(selection,origin,facts);
             }
             if(step.After.Execution.MoveType!="I"||step.After.Control||step.After.CurrentHit!=null||
-                step.Effects.Any(e=>e.Kind is not ("assertspecial" or "explod" or "removeexplod" or "modifyexplod")))
+                step.Effects.Any(e=>e.Kind is not ("assertspecial" or "explod" or "removeexplod" or "modifyexplod" or "hitby" or "nothitby" or "bindtoroot" or "bindtoparent")))
                 throw new InvalidOperationException("Helper body needs unlinked combat/effect/command host.");
-            steps.Add(new(b,step));rng=step.After.Random??rng;
+            var slots=SourceCandidateHitBySlot.Advance(h.HitBy,step.Effects);
+            var presentation=SourceCandidateHelperPresentationRules.Read(step.Effects);
+            var bindings=step.Effects.Where(e=>e.Kind is "bindtoroot" or "bindtoparent").ToArray();
+            if(bindings.Length!=0)
+            {
+                // Native helper binding runs during update(), after positive controllers,
+                // and a one-tick nontarget binding is cleared after applying.
+                if(step.After.Physics!="N")throw new InvalidOperationException("Unproved bound helper physics.");
+                int facing=0;
+                foreach(var binding in bindings)
+                {
+                    int duration=binding.Values.TryGetValue("time",out var time)?time.AsInt:1;
+                    if(duration!=1)throw new InvalidOperationException("Unproved multi-tick helper binding.");
+                    if(binding.Values.TryGetValue("facing",out var face)&&face.AsInt!=0)facing=Math.Sign(face.AsInt);
+                }
+                var last=bindings[^1];var root=roots[seat].Action;
+                float x=root.X+root.Facing*last.Values["x"].AsFloat,y=root.Y+last.Values["y"].AsFloat;
+                if(!float.IsFinite(x)||!float.IsFinite(y))throw new InvalidOperationException("Invalid bound helper position.");
+                if(!step.Destroyed)step=step with{After=step.After with{X=x,Y=y,Facing=facing==0?step.After.Facing:facing*root.Facing}};
+            }
+            steps.Add(new(b,step){Presentation=presentation});rng=step.After.Random??rng;
             int index=_live.FindIndex(p=>p.Birth.InstanceId==b.InstanceId);
             if(step.Destroyed){frame.MarkCandidateHelperRetired(new(seat,seat,b.InstanceId),actor.BoundaryTick);_live.RemoveAt(index);}
-            else _live[index]=h with{Cursor=step.After};
+            else _live[index]=h with{Cursor=step.After,HitBy=slots,Presentation=presentation};
         }
-        return (roots[0],roots[1],new(_next,_native,_capacity,_live.Select(h=>new SourceRootHelper(h.Birth,h.Cursor!){Commands=h.Commands}).ToArray()),rng,steps.AsReadOnly(),frame.Snapshot());
+        return (roots[0],roots[1],new(_next,_native,_capacity,_live.Select(h=>new SourceRootHelper(h.Birth,h.Cursor!){Commands=h.Commands,HitBy=h.HitBy,Presentation=h.Presentation}).ToArray()),rng,steps.AsReadOnly(),frame.Snapshot());
     }
 }

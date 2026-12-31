@@ -20,6 +20,8 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootHelperTransaction? HelperTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal int HelperSeat {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyDictionary<string,IReadOnlyCollection<string>>? SubjectCommands {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyDictionary<string,string>? HitAttributes {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal int? HelperScriptId {get;init;}
 }
 public sealed record SourceRouteSoundStop(int Phase,int SourceLine,int NativeActorId,int Channel);
 public sealed record SourceRouteDiagnostic(int Phase,int SourceLine,string Kind,string Text,IReadOnlyList<SourceActionValue> Parameters);
@@ -47,7 +49,7 @@ public sealed class SourceOrderedSelection
     private static readonly HashSet<string> IntegerSymbols=new(StringComparer.Ordinal)
         {"id","ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
          "life","lifemax","palno","numproj","numhelper","numenemy","numpartner","numtarget","movecontact","movehit","moveguarded","movereversed",
-         "alive","win","winko","lose","facing","hitpausetime","hitshakeover","hitover","canrecover","inguarddist","ishelper",
+         "alive","win","winko","lose","matchover","facing","hitpausetime","hitshakeover","hitover","canrecover","inguarddist","ishelper",
          "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted","backedgedist","frontedgedist","backedgebodydist","frontedgebodydist"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
         {"gamewidth","gameheight","p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
@@ -114,7 +116,7 @@ public sealed class SourceOrderedSelection
             {
                 var format=effect.GetProperty("text").GetString();
                 var parameters=effect.GetProperty("params");
-                Need(format is not null&&format.Length<=512&&format.All(c=>c is >= ' ' and <= '~'&&c is not ('"' or '\\'))&&parameters.GetArrayLength()<=100,"Invalid diagnostic controller.");
+                Need(format is not null&&format.Length<=512&&format.All(c=>c is >= ' ' and <= '~' or '\n' or '\r' or '\t')&&parameters.GetArrayLength()<=100,"Invalid diagnostic controller.");
                 foreach(var expr in parameters.EnumerateArray())ValidateExpr(expr,0);
             }
             if(effect.GetProperty("kind").GetString()=="assertspecial-local")
@@ -368,7 +370,27 @@ public sealed class SourceOrderedSelection
         }
         private Value Label(string key)
             =>facts.Strings.TryGetValue(key,out string? value)&&SourceRootIdentity.ValidText(value)?Value.Label(value):throw new Gap("missing live source label: "+key);
-        private Value FloatFact(string key)=>facts.Floats.TryGetValue(key,out var value)?Value.Float(value):throw new Gap("missing live float: "+key);
+        private Value FloatFact(string key)
+        {
+            if(facts.HelperTransaction is {} helpers)
+            {
+                int seat=facts.HelperSeat;string member=key;
+                foreach(string prefix in new[]{"enemy(0),","enemynear(0),"})if(member.StartsWith(prefix,StringComparison.Ordinal))
+                {seat=1-seat;member=member[prefix.Length..];break;}
+                if(member.StartsWith("helper(",StringComparison.Ordinal)&&member.IndexOf("),",StringComparison.Ordinal) is int end&&end>7&&
+                   int.TryParse(member.AsSpan(7,end-7),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int selector))
+                {
+                    var h=helpers.Subjects(seat).FirstOrDefault(a=>selector<=0||a.Id==selector);
+                    string field=member[(end+2)..];
+                    if(h is null)throw new Gap("missing helper "+selector);
+                    if(field.StartsWith("fvar(",StringComparison.Ordinal)&&field.EndsWith(')')&&
+                       int.TryParse(field.AsSpan(5,field.Length-6),out int slot)&&h.Floats is {} vars&&vars.TryGetValue(slot,out float v))
+                        return Value.Float(v);
+                    throw new Gap("missing helper float read: "+field);
+                }
+            }
+            return facts.Floats.TryGetValue(key,out var value)?Value.Float(value):throw new Gap("missing live float: "+key);
+        }
         private static Value Boolean(bool b)=>Value.Int(b?1:0);
         private static int Compare(Value a,Value b)
         {
@@ -383,8 +405,23 @@ public sealed class SourceOrderedSelection
             }
             return a.Kind==0&&b.Kind==0?a.I.CompareTo(b.I):a.Numeric().CompareTo(b.Numeric());
         }
+        // Source loader preserves invalid UTF-8 bytes as Latin-1 text. A C1
+        // character in a literal whose Latin-1 bytes are invalid UTF-8 cannot
+        // equal a proved ASCII DEF label in native ToLower byte/string equality:
+        // it remains non-ASCII if decoded as valid UTF-8, or becomes RuneError.
+        // Do not widen identity admission to other encodings or Unicode folds.
+        private static bool ProvablyDifferentLegacyLabel(Value label,Value literal)
+        {
+            if(label.Kind!=3||literal.Kind!=2||!SourceRootIdentity.ValidText(label.S)||
+               literal.S is not {Length:>0 and <=128} text||!text.Any(c=>c is >= '\u0080' and <= '\u009f')||
+               text.Any(c=>c<' '||c>'\u00ff'||c is '"' or ';' or '\\'))return false;
+            try{_=new System.Text.UTF8Encoding(false,true).GetString(System.Text.Encoding.Latin1.GetBytes(text));return false;}
+            catch(System.Text.DecoderFallbackException){return true;}
+        }
         private static Value Relation(string op,Value a,Value b)
         {
+            if(op is "=" or "!="&&(ProvablyDifferentLegacyLabel(a,b)||ProvablyDifferentLegacyLabel(b,a)))
+                return Boolean(op=="!=");
             // Direct AnimElemTime returns native Undefined when its known AIR index is invalid.
             // The pinned native numeric comparison converts this exact undefined to zero;
             // legacy AnimElem uses the separate skip-comparison path.
@@ -426,17 +463,27 @@ public sealed class SourceOrderedSelection
                 case "call":
                     if(op=="ishelper"&&args.Length is 1 or 2)
                     {
-                        foreach(var p in args)_=Read(p).Integer();
-                        // Char.isHelper first returns false for a root, even with an ID.
+                        var idArgs=args.Select(p=>Read(p).Integer()).ToArray();
+                        // Char.isHelper first returns false for a root; legacy single
+                        // ID compares the script ID, not the allocated native ID.
                         if(IntegerFact("ishelper")==0)return Boolean(false);
-                        throw new Gap("non-root helper selection is out of scope");
+                        if(idArgs.Length!=1||facts.HelperScriptId is not int helperId)
+                            throw new Gap("unproved helper index selection");
+                        int id=idArgs[0];
+                        return Boolean(id==int.MinValue||id>=0&&id==helperId);
                     }
                     if(op=="const"&&args.Length==1&&args[0].GetProperty("kind").GetString()=="symbol")
                     {
-                        if(args[0].GetProperty("value").GetString()=="data.life")return Value.Int(IntegerFact("const(data.life)"));
-                        if(args[0].GetProperty("value").GetString()=="movement.yaccel")return FloatFact("const(movement.yaccel)");
+                        string? constant=args[0].GetProperty("value").GetString();
+                        if(constant is "data.life" or "data.power" or "data.attack" or "data.defence")return Value.Int(IntegerFact($"const({constant})"));
+                        if(constant is "movement.yaccel" or "size.xscale" or "size.yscale" or "size.height")return FloatFact($"const({constant})");
                     }
-                    if(op=="gethitvar"&&args.Length==1&&args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString() is "damage" or "hittime")return Value.Int(IntegerFact($"gethitvar({args[0].GetProperty("value").GetString()})"));
+                    if(op=="gethitvar"&&args.Length==1&&args[0].GetProperty("kind").GetString()=="symbol")
+                    {
+                        string? ownHitField=args[0].GetProperty("value").GetString();
+                        if(ownHitField is "damage" or "hittime" or "hitcount" or "hitshaketime" or "animtype" or "slidetime" or "guarded")return Value.Int(IntegerFact($"gethitvar({ownHitField})"));
+                        if(ownHitField is "yaccel" or "xvel")return FloatFact($"gethitvar({ownHitField})");
+                    }
                     if(args.Length==1)
                     {
                         var a=Read(args[0]);
@@ -479,9 +526,18 @@ public sealed class SourceOrderedSelection
                     }
                     if(member.GetProperty("kind").GetString()=="call"&&parameters.Length==1)
                     {
-                        if(field=="const"&&parameters[0].GetProperty("kind").GetString()=="symbol"&&parameters[0].GetProperty("value").GetString()=="movement.yaccel")
-                            return FloatFact(prefix+"const(movement.yaccel)");
-                        if(field=="gethitvar"&&parameters[0].GetProperty("kind").GetString()=="symbol"&&parameters[0].GetProperty("value").GetString() is "damage" or "hittime")return Value.Int(IntegerFact(prefix+$"gethitvar({parameters[0].GetProperty("value").GetString()})"));
+                        if(field=="const"&&parameters[0].GetProperty("kind").GetString()=="symbol")
+                        {
+                            string? constant=parameters[0].GetProperty("value").GetString();
+                            if(constant is "data.life" or "data.power" or "data.attack" or "data.defence")return Value.Int(IntegerFact(prefix+$"const({constant})"));
+                            if(constant is "movement.yaccel" or "size.xscale" or "size.yscale" or "size.height")return FloatFact(prefix+$"const({constant})");
+                        }
+                        if(field=="gethitvar"&&parameters[0].GetProperty("kind").GetString()=="symbol")
+                        {
+                            string? hitField=parameters[0].GetProperty("value").GetString();
+                            if(hitField is "damage" or "hittime" or "hitcount" or "hitshaketime" or "animtype" or "slidetime" or "guarded")return Value.Int(IntegerFact(prefix+$"gethitvar({hitField})"));
+                            if(hitField is "yaccel" or "xvel")return FloatFact(prefix+$"gethitvar({hitField})");
+                        }
                         int n=Read(parameters[0]).Integer();
                         if(field=="var"&&n is >=0 and <60)return Value.Int(IntegerFact(prefix+$"var({n})"));
                         if(field=="fvar"&&n is >=0 and <40)return FloatFact(prefix+$"fvar({n})");
@@ -539,8 +595,17 @@ public sealed class SourceOrderedSelection
                         else if(operand.GetProperty("kind").GetString()!="symbol"||operand.GetProperty("value").GetString()!="hitdefattr")
                             throw new Gap("unproved HitDefAttr expression");
                         // Native Char.hitDefAttr first requires MT_A. Do not invent an active payload.
-                        if(!facts.Strings.TryGetValue(key,out var move)||move is not ("I" or "H"))throw new Gap("unproved active HitDefAttr");
-                        return Boolean(op=="!=");
+                        if(!facts.Strings.TryGetValue(key,out var move))throw new Gap("unproved live HitDefAttr actor");
+                        if(move is "I" or "H")return Boolean(op=="!=");
+                        if(move!="A"||facts.HitAttributes==null||!facts.HitAttributes.TryGetValue(key,out var attr))
+                            throw new Gap("unproved active HitDefAttr");
+                        if(attr.Length==0)return Boolean(op=="!=");
+                        if(attr.Length!=4||attr[1]!=','||!"SCA".Contains(attr[0])||!"NSH".Contains(attr[2])||!"ATP".Contains(attr[3]))
+                            throw new Gap("invalid active HitDefAttr receipt");
+                        bool attackMatch=mask.Skip(1).Any(t=>t.Length==1?(t[0]==attr[2]||t=="A"&&attr[2]=='H'):
+                            t==attr[2..]||(t[0]=='A'&&t[1]==attr[3]));
+                        bool matched=mask[0].Contains(attr[0])&&attackMatch;
+                        return Boolean(matched==(op=="="));
                     }
                     // CNS command trigger compiles to a named command boolean, not string equality.
                     if(args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString()=="command")
@@ -555,8 +620,16 @@ public sealed class SourceOrderedSelection
                         if(red.GetArrayLength()==2&&red[1].GetProperty("kind").GetString()=="symbol"&&red[1].GetProperty("value").GetString()=="command")
                         {
                             string? redirected=red[0].GetProperty("value").GetString();
-                            if(redirected is not ("root" or "parent")||red[0].GetProperty("args").GetArrayLength()!=0||
-                               facts.SubjectCommands==null||!facts.SubjectCommands.TryGetValue(redirected,out var names)||op is not ("=" or "!="))
+                            var indices=red[0].GetProperty("args");
+                            if(redirected is "enemy" or "enemynear")
+                            {
+                                if(indices.GetArrayLength()>1||indices.GetArrayLength()==1&&Read(indices[0]).Integer()!=0)
+                                    throw new Gap("unproved redirected CMD selector");
+                                redirected+="(0)";
+                            }
+                            else if(redirected is not ("root" or "parent")||indices.GetArrayLength()!=0)
+                                throw new Gap("unproved redirected CMD subject");
+                            if(facts.SubjectCommands==null||!facts.SubjectCommands.TryGetValue(redirected,out var names)||op is not ("=" or "!="))
                                 throw new Gap("unproved redirected CMD predicate");
                             var name=Read(args[1]);
                             if(name.Kind!=2)throw new Gap("unproved redirected CMD name");
@@ -565,12 +638,26 @@ public sealed class SourceOrderedSelection
                     }
                     // The legacy compiler emits a flagged TeamMode comparison.
                     // Require a real mode from this actor's match-side history.
-                    if(args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString()=="teammode")
+                    string? teamKey=null;
+                    if(args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString()=="teammode")teamKey="teammode";
+                    else if(args[0].GetProperty("kind").GetString()=="redirect")
+                    {
+                        var red=args[0].GetProperty("args");
+                        if(red.GetArrayLength()==2&&red[1].GetProperty("kind").GetString()=="symbol"&&red[1].GetProperty("value").GetString()=="teammode")
+                        {
+                            string? teamSubject=red[0].GetProperty("value").GetString();
+                            var indices=red[0].GetProperty("args");
+                            if(teamSubject is not ("enemy" or "enemynear")||indices.GetArrayLength()>1||indices.GetArrayLength()==1&&Read(indices[0]).Integer()!=0)
+                                throw new Gap("unproved TeamMode redirect");
+                            teamKey=teamSubject+"(0),teammode";
+                        }
+                    }
+                    if(teamKey!=null)
                     {
                         string? mode=args[1].GetProperty("value").GetString();
                         if(op is not ("=" or "!=")||args[1].GetProperty("kind").GetString()!="symbol"||
                             mode is not ("single" or "simul" or "turns" or "tag"))throw new Gap("unproved team mode predicate");
-                        if(!facts.Strings.TryGetValue("teammode",out string? actual)||actual is not ("single" or "simul" or "turns" or "tag"))
+                        if(!facts.Strings.TryGetValue(teamKey,out string? actual)||actual is not ("single" or "simul" or "turns" or "tag"))
                             throw new Gap("missing live team mode");
                         return Boolean((mode==actual)==(op=="="));
                     }

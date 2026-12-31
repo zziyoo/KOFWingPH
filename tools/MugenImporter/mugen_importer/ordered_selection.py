@@ -142,7 +142,11 @@ def controller(sec):
         from .combat_profile import split_values
         raw=attrs.get('params','')
         quoted=attrs['text']
-        if re.fullmatch(r'"[ -~]{0,512}"',quoted) and '"' not in quoted[1:-1] and '\\' not in quoted and '"' not in raw and '\\' not in raw:
+        # The pinned compiler uses Go strconv.Unquote. Admit the common
+        # unambiguous ASCII escapes; retain decoded text with typed params.
+        encoded=quoted[1:-1] if quoted.startswith('"') and quoted.endswith('"') else None
+        if encoded is not None and len(encoded)<=1024 and re.fullmatch(r'(?:[ !#-\[\]-~]|\\[nrt"\\])*',encoded) and '"' not in raw and '\\' not in raw:
+            decoded=re.sub(r'\\([nrt"\\])',lambda m: {'n':'\n','r':'\r','t':'\t','"':'"','\\':'\\'}[m[1]],encoded)
             pieces=split_values(raw) if raw else []
             values=[];i=0;valid=True
             while i<len(pieces):
@@ -152,8 +156,8 @@ def controller(sec):
                     part+=','+pieces[i];i+=1
                 if not part:valid=False;break
                 values.append(expression(part))
-            if valid and len(values)<=100:
-                effect.update(text=quoted[1:-1],params=values)
+            if valid and len(values)<=100 and len(decoded)<=512:
+                effect.update(text=decoded,params=values)
             else:effect={'kind':'unsupported','sourceKind':kind}
         else:effect={'kind':'unsupported','sourceKind':kind}
     # Native Null compiler returns nullStateController without evaluating attributes.

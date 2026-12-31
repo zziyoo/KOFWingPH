@@ -86,7 +86,7 @@ public sealed class SourceUnifiedRootProgram
             self.Round.Control==a.Control&&b.StateType==a.Execution.StateType&&b.MoveType==a.Execution.MoveType&&Same(b.PositionY,a.Y)&&Same(b.VelocityY,a.VelocityY)&&
             b.PowerMax==a.PowerMax&&r.ContactFreeze==facts.HitPause&&b.OwnState==facts.OwnState,"Contradictory root boundary.");
         Need(b.Alive is null||facts.Alive is null||b.Alive==facts.Alive,"Contradictory native alive flag.");
-        Need((facts.Win is null||facts.Win==b.Win)&&(facts.HitOver is null||facts.HitOver==b.HitOver)&&(facts.TeamSide is null||facts.TeamSide==b.TeamSide)&&(facts.NumPartner is null||
+        Need((facts.Win is null||facts.Win==b.Win)&&(facts.WinKo is null||facts.WinKo==b.WinKo)&&(facts.Lose is null||facts.Lose==b.Lose)&&(facts.MatchOver is null||facts.MatchOver==b.MatchOver)&&(facts.HitOver is null||facts.HitOver==b.HitOver)&&(facts.TeamSide is null||facts.TeamSide==b.TeamSide)&&(facts.NumPartner is null||
             b.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns&&facts.NumPartner==0),"Contradictory native team facts.");
         Need(self.Labels==Labels,"Contradictory own DEF labels.");
         Need(cursor.NativeActorId==self.NativeActorId&&(facts.NativeActorId is null||facts.NativeActorId==self.NativeActorId),"Contradictory native actor ID.");
@@ -117,7 +117,7 @@ public sealed class SourceUnifiedRootProgram
         =>_selection.SelectTransaction(Commands,clock,facts,random);
     public SourceUnifiedRootStep Step(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
         =>StepOrdered(cursor,input,self,peer,facts,false);
-    internal SourceUnifiedRootStep StepOrdered(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,bool preserveExplodRemovals,SourceRootHelperTransaction? helperTransaction=null,SourceActionBank? peerBank=null)
+    internal SourceUnifiedRootStep StepOrdered(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,bool preserveExplodRemovals,SourceRootHelperTransaction? helperTransaction=null,SourceActionBank? peerBank=null,SourceActionCursor? peerAction=null,IReadOnlyCollection<string>? peerCommands=null)
     {
         Validate(cursor,input,self,peer,facts);
         SourceUnifiedRootStep Refuse(string phase,string? reason,int? line=null)=>new(SourceUnifiedRootStatus.Refused,cursor,phase,reason,RefusedLine:line);
@@ -131,15 +131,30 @@ public sealed class SourceUnifiedRootProgram
             var values=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal){["gametime"]=gameTime};
             route=route with{Integers=values};
         }
-        var constants=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal){["const(data.life)"]=Actions.Profile.Life};
-        var scalarConstants=new Dictionary<string,float>(route.Floats,StringComparer.Ordinal){["const(movement.yaccel)"]=Actions.Gravity};
+        var constants=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal);
+        var scalarConstants=new Dictionary<string,float>(route.Floats,StringComparer.Ordinal);
+        Actions.BindRouteConstants(constants,scalarConstants);
         if(peerBank!=null)
         {
             Need(peerBank.Archive==peer.Archive&&peerBank.Identity==peer.Root.Owner,"Unbound peer source constants.");
-            scalarConstants["enemy(0),const(movement.yaccel)"]=peerBank.Gravity;
-            scalarConstants["enemynear(0),const(movement.yaccel)"]=peerBank.Gravity;
+            peerBank.BindRouteConstants(constants,scalarConstants,"enemy(0),");
+            peerBank.BindRouteConstants(constants,scalarConstants,"enemynear(0),");
         }
-        route=route with{Integers=constants,Floats=scalarConstants};
+        var hitAttributes=new Dictionary<string,string>(StringComparer.Ordinal);
+        if(Actions.BoundHitAttribute(cursor.Action) is string ownAttr)hitAttributes["movetype"]=ownAttr;
+        if(peerAction!=null)
+        {
+            Need(peerBank!=null&&peerAction.Frame==peer.BoundaryTick&&peerAction.Identity==peer.Root.Owner&&
+                 peerAction.State==peer.Root.State&&peerAction.Time==peer.Root.Time&&peerAction.Execution.MoveType==peer.Body.MoveType,
+                 "Unbound peer HitDefAttr boundary.");
+            if(peerBank!.BoundHitAttribute(peerAction) is string peerAttr)
+            {
+                hitAttributes["enemy(0),movetype"]=peerAttr;hitAttributes["enemynear(0),movetype"]=peerAttr;
+            }
+        }
+        var subjectCommands=peerCommands is null?null:new Dictionary<string,IReadOnlyCollection<string>>(StringComparer.Ordinal)
+            {["enemy(0)"]=peerCommands,["enemynear(0)"]=peerCommands};
+        route=route with{Integers=constants,Floats=scalarConstants,HitAttributes=hitAttributes,SubjectCommands=subjectCommands};
         var transaction=self.Explods==null?null:new SourceRootExplodTransaction(self,Actions,preserveExplodRemovals);
         if(facts.Subjects?.ExplodIds is {} ids&&transaction is not null)Need(ids.SequenceEqual(transaction.Ids()),"Contradictory root Explod inventory.");
         if(helperTransaction!=null&&facts.Subjects?.Helpers!=null)return Refuse("host","Competing helper inventory supplied to candidate.");
@@ -164,7 +179,7 @@ public sealed class SourceUnifiedRootProgram
         try
         {
             var result=Actions.Step(cursor.Action,facts with{Commands=Commands.ActiveNames(clock).ToArray(),
-                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,TeamSide=self.Body.TeamSide,NumPartner=self.Body.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns?0:null,HitOver=self.Body.HitOver,Win=self.Body.Win,ExplodContext=transaction,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds,Helpers=helperTransaction?.Subjects(self.Seat)??facts.Subjects?.Helpers}},selected);
+                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,TeamSide=self.Body.TeamSide,NumPartner=self.Body.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns?0:null,HitOver=self.Body.HitOver,Win=self.Body.Win,WinKo=self.Body.WinKo,Lose=self.Body.Lose,MatchOver=self.Body.MatchOver,ExplodContext=transaction,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds,Helpers=helperTransaction?.Subjects(self.Seat)??facts.Subjects?.Helpers}},selected);
             var assertions=negative.Assertions|choice.Assertions;
             return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,choice.DefenseWrite??negative.DefenseWrite??cursor.Defense){Attack=choice.AttackWrite??negative.AttackWrite??cursor.Attack},Positive:result,Selection:choice,Negative:negative){ExplodsAfterControllers=transaction?.Snapshot()};
         }

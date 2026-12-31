@@ -8,6 +8,9 @@ namespace NewKOF.BattleCore.Combat;
 // A live source body, not a native trigger trace. Null marks unproved domains.
 // Front and Back are signed local Clsn3 edges including active overrides.
 public enum SourceRouteTeamMode { Single, Simul, Turns, Tag }
+// Native ghv fields, separate from action collision counters and actual velocities.
+public sealed record SourceNativeGetHitFacts(int? HitCount=null,int? HitShakeTime=null,int? AnimType=null,
+    int? SlideTime=null,bool? Guarded=null,float? YAccel=null,float? XVelocity=null);
 public sealed record SourceLiveRouteBody(string StateType,string MoveType,float? Front,float? Back,
     float? PositionY,float? VelocityY,float Scale,int PowerMax,int LifeMax,int Palette,bool OwnState,bool KeyControl)
 {
@@ -30,9 +33,11 @@ public sealed record SourceLiveRouteBody(string StateType,string MoveType,float?
     // Char.ghv.damage, not cumulative round damage or HitDef raw damage.
     public int? GetHitDamage {get;init;}
     public int? GetHitTime {get;init;}
+    public SourceNativeGetHitFacts? GetHitVariables {get;init;}
     // Native camera ScreenPos[0], distinct from camera center.
     public float? ScreenLeft {get;init;}
     public bool? WinKo {get;init;}
+    public bool? MatchOver {get;init;} // Native system matchOver, distinct from round state.
     public bool? Win {get;init;}
     public bool? Lose {get;init;}
     // Native widthEdge modifiers are separate from Clsn3 player widths.
@@ -105,6 +110,7 @@ public static class SourceLiveRouteFacts
         Need(a.StageBounds is null||a.StageBounds.Value.Valid,"Invalid native stage bounds.");
         Need(Finite(b.ScreenLeft)&&Finite(b.GameWidth)&&Finite(b.GameHeight)&&b.GameWidth is not <=0&&b.GameHeight is not <=0&&Finite(b.RootDrawOffsetX)&&Finite(b.RootDrawOffsetY),"Invalid native draw boundary.");
         Need(Finite(b.EdgeFront)&&Finite(b.EdgeBack),"Nonfinite native Width edge modifier.");
+        Need(b.GetHitVariables is null||Finite(b.GetHitVariables.YAccel)&&Finite(b.GetHitVariables.XVelocity),"Nonfinite native gethitvar.");
         Need(b.TeamSide is null or (>=0 and <=2),"Invalid native team side.");
         Need(b.RoundNo is null or >=0,"Invalid native round number.");
         Need(b.RoundsExisted is null or >=0&&(b.TeamMode is null||Enum.IsDefined(b.TeamMode.Value)),"Invalid live team/round history.");
@@ -124,6 +130,7 @@ public static class SourceLiveRouteFacts
         actor=Freeze(actor);enemy=Freeze(enemy);
         Need(actor.BoundaryTick==enemy.BoundaryTick&&actor.Seat!=enemy.Seat&&actor.Archive==bank.Archive&&roundState is >=0 and <=4&&(actor.NativeActorId is null||enemy.NativeActorId is null||actor.NativeActorId!=enemy.NativeActorId),"Mixed boundary or wrong command archive.");
         Need(actor.Body.RoundNo is null||enemy.Body.RoundNo is null||actor.Body.RoundNo==enemy.Body.RoundNo,"Mixed native round number.");
+        Need(actor.Body.MatchOver is null||enemy.Body.MatchOver is null||actor.Body.MatchOver==enemy.Body.MatchOver,"Mixed native match outcome.");
         Need(actor.StageBounds is null||enemy.StageBounds is null||actor.StageBounds==enemy.StageBounds,"Mixed native stage boundaries.");
         var ints=new Dictionary<string,int>(StringComparer.Ordinal);var floats=new Dictionary<string,float>(StringComparer.Ordinal);var strings=new Dictionary<string,string>(StringComparer.Ordinal);
         void Add(SourceLiveRouteActor a,SourceLiveRouteActor target,string prefix)
@@ -132,7 +139,15 @@ public static class SourceLiveRouteFacts
             void I(string key,int? x){if(x.HasValue)ints.Add(prefix+key,x.Value);}
             void X(string key,float? x){if(x.HasValue&&float.IsFinite(x.Value))floats.Add(prefix+key,x.Value);}
             void S(string key,string x)=>strings.Add(prefix+key,x);
-            I("id",a.NativeActorId);I("teamside",b.TeamSide);I("alive",b.Alive is bool alive?alive?1:0:null);I("gethitvar(damage)",b.GetHitDamage);I("gethitvar(hittime)",b.GetHitTime);I("winko",b.WinKo is bool winKo?winKo?1:0:null);I("win",b.Win is bool win?win?1:0:null);I("lose",b.Lose is bool lose?lose?1:0:null);I("ctrl",d.Control?1:0);I("roundstate",roundState);I("roundsexisted",b.RoundsExisted);I("roundno",b.RoundNo);if(b.TeamMode is {} mode){S("teammode",mode.ToString().ToLowerInvariant());if(mode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns)I("numpartner",0);}I("stateno",r.State);I("prevstateno",r.PreviousState);I("anim",r.Animation);I("time",r.Time);
+            I("id",a.NativeActorId);I("teamside",b.TeamSide);I("alive",b.Alive is bool alive?alive?1:0:null);I("gethitvar(damage)",b.GetHitDamage);I("gethitvar(hittime)",b.GetHitTime);I("winko",b.WinKo is bool winKo?winKo?1:0:null);I("matchover",b.MatchOver is bool matchOver?matchOver?1:0:null);I("win",b.Win is bool win?win?1:0:null);I("lose",b.Lose is bool lose?lose?1:0:null);I("ctrl",d.Control?1:0);I("roundstate",roundState);I("roundsexisted",b.RoundsExisted);I("roundno",b.RoundNo);if(b.TeamMode is {} mode){S("teammode",mode.ToString().ToLowerInvariant());if(mode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns)I("numpartner",0);}I("stateno",r.State);I("prevstateno",r.PreviousState);I("anim",r.Animation);I("time",r.Time);
+            if(b.GetHitVariables is {} hit)
+            {
+                I("gethitvar(hitcount)",hit.HitCount);I("gethitvar(hitshaketime)",hit.HitShakeTime);
+                I("gethitvar(animtype)",hit.AnimType);I("gethitvar(slidetime)",hit.SlideTime);
+                I("gethitvar(guarded)",hit.Guarded is bool guarded?guarded?1:0:null);
+                float ratio=b.Scale/actor.Body.Scale;
+                X("gethitvar(yaccel)",hit.YAccel*ratio);X("gethitvar(xvel)",hit.XVelocity*ratio);
+            }
             I("power",r.Power);I("powermax",b.PowerMax);I("life",Math.Max(0,b.LifeMax-d.Damage));I("lifemax",b.LifeMax);I("palno",b.Palette);
             I("facing",r.Facing);I("hitpausetime",r.ContactFreeze);I("hitshakeover",b.HitShakeOver);I("hitover",b.HitOver is bool over?over?1:0:null);I("canrecover",b.CanRecover);I("inguarddist",d.InGuardDistance?1:0);I("ishelper",0);I("numenemy",1);
             I("movecontact",d.MoveContact);I("movehit",d.Guarded?0:d.MoveContact);I("moveguarded",d.Guarded?d.MoveContact:0);I("movereversed",b.MoveReversed);

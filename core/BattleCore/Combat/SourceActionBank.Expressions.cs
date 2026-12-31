@@ -22,12 +22,12 @@ public sealed partial class SourceActionBank
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
         "hitpausetime" or "random" or "power" or "powermax" or "alive" or
         "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
-        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "hitover" or "win" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
+        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "hitover" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
         "movement.crouch.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
         "velocity.run.fwd.x" or "velocity.run.fwd.y" or "velocity.run.back.x" or "velocity.run.back.y" ||
-        key is "data.life" or "data.power" or "size.xscale" or "size.yscale" or "size.height" or "size.ground.front" or
+        key is "data.life" or "data.power" or "data.attack" or "data.defence" or "size.xscale" or "size.yscale" or "size.height" or "size.ground.front" or
             "size.ground.back" or "size.air.front" or "size.air.back" or "size.attack.dist" or
             "size.attack.dist.width.front" or "size.attack.dist.width.back" ||
         Register(key, out _, out _);
@@ -70,7 +70,7 @@ public sealed partial class SourceActionBank
             "interval" => n == 3 && op is "=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()",
             "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" or "parent" or "root" &&
                 Text(a[1], "kind") == "symbol" && (PeerField(Text(a[1], "value")) ||
-                op is "root" or "parent" && Text(a[1],"value") is "palno" or "pos x" or "pos y"),
+                op is "root" or "parent" && Text(a[1],"value") is "palno" or "pos x" or "pos y" or "alive" or "lifemax"),
             "call" => n == 1 && op is "animelemtime" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
                     or "numhelper" or "numexplod" or "numtarget" or "numprojid" ||
                 n == 2 && op is "min" or "max" ||
@@ -159,9 +159,10 @@ public sealed partial class SourceActionBank
                 values.Count==16&&Flag("postype","P1|LEFT|RIGHT")&&values.Values.All(Pure),
             "removeexplod" => values.Count==1&&Has("id"),
             "modifyexplod" => Has("id")&&Has("scalex")&&Has("scaley")&&Ordered("id","scalex","scaley","ignorehitpause")&&values.Values.All(Pure),
+            "bindtoroot" or "bindtoparent" => Has("x")&&Has("y")&&Ordered("time","facing","x","y"),
             "destroyself" => Ordered("removeexplods"),
             "assertspecial" => Has("flag") && Ordered("flag", "flag2", "flag3") && values.Values.All(a =>
-                Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK"),
+                Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK" or "NOBARDISPLAY"),
             "turn" or "null" or "movehitreset" or "gravity" => values.Count == 0,
             _ => false
         };
@@ -208,6 +209,8 @@ public sealed partial class SourceActionBank
                 "life" => new(actor.Life ?? throw Unknown()),
                 "power" => new(actor.Power ?? throw Unknown()),
                 "palno" => new(actor.Palette??throw Unknown()),
+                "alive" => SourceActionValue.Flag(actor.Alive??throw Unknown()),
+                "lifemax" => new(actor.LifeMax??throw Unknown()),
                 "pos x" => SourceActionValue.Number(actor.PositionX??throw Unknown()),
                 "pos y" => SourceActionValue.Number(actor.PositionY??throw Unknown()),
                 "hitover" => SourceActionValue.Flag(actor.HitOver??throw Unknown()),
@@ -275,6 +278,8 @@ public sealed partial class SourceActionBank
                 "numproj" => new(Projectiles.Count),
                 "power" => new(_facts.HelperContext?.Power()??_power), "powermax" => new(_powerMax),
                 "data.life" => new(_bank.Profile.Life), "data.power" => new(_bank.Profile.PowerMax),
+                "data.attack" => new(_bank.Profile.DataAttack??throw Missing(op)),
+                "data.defence" => new(_bank.Profile.DataDefence??throw Missing(op)),
                 "size.xscale" => SourceActionValue.Number(_bank.Profile.ScaleX),
                 "size.yscale" => SourceActionValue.Number(_bank.Profile.ScaleY),
                 "size.height" => SourceActionValue.Number(_bank.Profile.Height),
@@ -296,7 +301,10 @@ public sealed partial class SourceActionBank
                 "teamside" => new(_facts.TeamSide is >=0 and <=2 ?_facts.TeamSide.Value:throw Missing(op)),
                 "numpartner" => new(_facts.NumPartner is >=0 ?_facts.NumPartner.Value:throw Missing(op)),
                 "hitover" => SourceActionValue.Flag(_facts.HitOver??throw Missing(op)),
-                "win" => SourceActionValue.Flag(_facts.Win??throw Missing(op)), "pos x" => SourceActionValue.Number(_x - _facts.CameraX), "pos y" => SourceActionValue.Number(_y),
+                "win" => SourceActionValue.Flag(_facts.Win??throw Missing(op)),
+                "winko" => SourceActionValue.Flag(_facts.WinKo??throw Missing(op)),
+                "lose" => SourceActionValue.Flag(_facts.Lose??throw Missing(op)),
+                "matchover" => SourceActionValue.Flag(_facts.MatchOver??throw Missing(op)), "pos x" => SourceActionValue.Number(_x - _facts.CameraX), "pos y" => SourceActionValue.Number(_y),
                 "vel x" => SourceActionValue.Number(_vx), "vel y" => SourceActionValue.Number(_vy),
                 "p2dist x" => SourceActionValue.Number(Distance(true)), "p2bodydist x" => SourceActionValue.Number(Distance(true, true)),
                 "p2dist y" or "p2bodydist y" => SourceActionValue.Number(Distance(false)),

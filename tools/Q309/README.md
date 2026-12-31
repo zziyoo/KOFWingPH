@@ -1,0 +1,7 @@
+# Q309：原包根状态、诊断与命令 Helper 的真实推进
+原生 DisplayToClipboard/AppendToClipboard 接纳经固定引擎 Go Unquote 证明的 ASCII 转义文本（包括换行），按源顺序计算参数并保留带类型的诊断回执及表达式副作用，不绕过控制器。DEF 的原始 Data.attack/defence 与现行动作倍率分离，默认100来自固定引擎 CharData.init；旧产物未证明值则保持未知。自身及同尺度已绑定对手、父根的数值读取不靠猜测；新增明确 MatchOver、WinKO/Lose 和原生 GetHitVar（计数、震停、受击动画类型、滑行、格挡、加速度、X速度），与回合累计伤害、实际速度分开。旧版无效 UTF-8 字节且包含 C1 控制字符的字面值与已证明 ASCII 身份仅做确定不等比较，不放开其他编码或 Unicode 折叠。
+同 CMD 身份双方预先读取本帧命令，支持 enemy/EnemyNear 的明确 TeamMode、已有 Helper fvar 与脚本 ID 的单参数 IsHelper；不同 CMD 身份或未证明的多对象选择拒绝。活跃 HitDefAttr 只使用已绑定的本体/对手真实当前 HitDef 回执，继承或未知属性拒绝，不从招式名字猜。受控单队双方都执行后，Helper 获取敌方实际根观察值；Root,Alive/LifeMax 同样显式，不用剩余体力推断 alive。
+候选 Helper 的 HitBy/NotHitBy 两个旧式槽保留原生正负掩码与 actionPrepare 递减时序；将 NoShadow/Invisible 与一帧全局 NoBarDisplay 收进候选回执/回滚状态，不声称已接正式渲染或判定。仅接纳同尺度自身属于根的 1 帧 BindToRoot/BindToParent，按原生正状态结束后的位置更新（非目标绑定），完整保留参数，绑定结束即撤销；长绑定、嵌套 Helper、AI 特殊调度/攻击型 Helper、真实接触仍需明确实现。
+## 验证
+`python tools/Q309/fixtures.py "$PRIVATE/q309" "$PINNED_ENGINE"`，`dotnet run --project tools/Q309/DiagnosticCheck -- "$PRIVATE/q309/products"`。合成源验证了真实参数副作用、转义、绑定 DEF 常量、命令/队伍/当前 HitDefAttr、明确 GHV/MatchOver、旧原生身份字节、真实 Helper 本体/父根/敌根读取、双槽保护和一帧绑定、回滚恢复。旧 Q301–Q308 专项通过，Python 总计54项通过；历史相关 C# 46 项里21通过，25均因父提交没有 tools/R19F/art/atlas-000.png 失败，不伪造素材。
+五原包25份候选产品，13份字节一致、5份 CMD 不变；正状态573→575（特瑞8100、8101），无原状态删除。卢卡尔首次真实原包连续执行，七类输入各120帧共840受控双根帧，双方各一个命令 Helper 与实际效果保持，逐帧检查点回放。还不是正式碰撞/完整实战。特瑞真实负状态已越过 Config/命令 Helper 出生前阻塞，已跑到 Helper 自身 -1；仍拒绝未接通的敌方重定向状态、实际嵌套 Helper 与单独的普通重拳 AnimElemTime 边界，不杜撰提交原包帧。克隆零 p2stateno 与古利查力度音效、HEARD 缺口保留。

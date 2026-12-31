@@ -37,12 +37,12 @@ MOVEMENT = {'stand.friction': '.85', 'crouch.friction': '.82', 'yaccel': '.44',
             'stand.friction.threshold': '2', 'crouch.friction.threshold': '0'}
 VELOCITY = {'walk.fwd': 'x', 'walk.back': 'x', 'run.fwd': 'xy', 'run.back': 'xy'}
 VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}
-PROFILE_FIELDS = set('''data.life data.power size.xscale size.yscale size.height size.ground.front size.ground.back
+PROFILE_FIELDS = set('''data.life data.power data.attack data.defence size.xscale size.yscale size.height size.ground.front size.ground.back
     size.air.front size.air.back size.attack.dist size.attack.dist.width.front size.attack.dist.width.back'''.split())
 SYMBOLS = set('''id time animtime anim stateno prevstateno statetype movetype ctrl facing
     movecontact movehit moveguarded movereversed hitcount uniqhitcount guardcount hitpausetime random power powermax
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life palno
-    gametime ishelper teamside numpartner hitover win'''.split()) | {
+    gametime ishelper teamside numpartner hitover win winko lose matchover'''.split()) | {
     'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
 CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
          'animelemtime': 1, 'animelemno': 1, 'animexist': 1, 'selfanimexist': 1, 'var': 1, 'fvar': 1,
@@ -140,7 +140,7 @@ def lower(node, depth=0):
         target, member = args
         need(target.kind in ('call', 'symbol') and target.value in ('enemynear', 'enemy', 'helper','root','parent')
              and len(target.args) <= 1 and (target.value not in ('root','parent') or not target.args), 'unresolved positive redirect')
-        need(member.kind == 'symbol' and (member.value in READABLE_PEER or target.value in ('root','parent') and member.value in ('palno','pos x','pos y'))
+        need(member.kind == 'symbol' and (member.value in READABLE_PEER or target.value in ('root','parent') and member.value in ('palno','pos x','pos y','alive','lifemax'))
              or member.kind == 'call' and member.value in ('var', 'fvar'), 'unresolved redirected read')
         index = target.args[0] if target.args else Expr('number', '0')
         return Expr('subject', target.value, (lower(index, depth+1), lower(member, depth+1)))
@@ -390,12 +390,17 @@ def operands(kind, fields):
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale'))
         if 'ignorehitpause' in fields:out['ignorehitpause']=expression(fields.pop('ignorehitpause'))
         need(all(pure_effect(x) for x in out.values()),'unproved ModifyExplod operand evaluation order')
+    elif kind in ('bindtoroot','bindtoparent'):
+        take(('time','facing'))
+        out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))
+        # Native defaults, two finite axes and the one-tick binding subset.
+        # Longer bindings are refused by this host, not dropped.
     elif kind == 'destroyself':
         take(('removeexplods',))
     elif kind == 'assertspecial':
         for key in ('flag', 'flag2', 'flag3'):
             if key in fields:
-                out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK')
+                out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK|NOBARDISPLAY')
         need('flag' in out, 'missing assertion')
     else:
         need(kind in ('null', 'turn', 'movehitreset', 'gravity','destroyself'), 'unimplemented controller ' + kind)
@@ -526,6 +531,8 @@ def _profile(data, size):
         attack[:len(parts)] = map(scalar, parts)
     return dict(life=literal(data('life', '1000'), 1, 2147483647),
                 power=literal(data('power', '3000'), 0, 2147483647),
+                dataAttack=literal(data('attack','100'),-2147483648,2147483647),
+                dataDefence=literal(data('defence','100'),-2147483648,2147483647),
                 scaleX=scalar(size('xscale', '1')), scaleY=scalar(size('yscale', '1')),
                 height=stand[2] ^ 0x80000000,
                 standing=stand, crouching=crouch, airborne=air, attackDistance=attack)

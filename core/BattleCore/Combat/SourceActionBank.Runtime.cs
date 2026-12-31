@@ -505,6 +505,10 @@ public sealed partial class SourceActionBank
                 case "gravity": _vy += _bank._movement["yaccel"]; break;
                 case "turn": Turn(); break;
                 case "veladd": case "velset": case "velmul": case "posset": case "posadd": Motion(fields); break;
+                case "bindtoroot": case "bindtoparent":
+                    if(_facts.HelperContext==null)throw new InvalidOperationException("Unproved positive root binding host.");
+                    Effect(index,site);
+                    break;
                 case "hitdef": case "playsnd": case "width": case "hitby": case "nothitby":
                 case "assertspecial": case "attackdist": case "makedust": case "afterimage":
                     Effect(index, site);

@@ -30,7 +30,12 @@ public readonly record struct SourceActionSize(float Front, float Back, float To
 public sealed record SourceActionSizes(SourceActionSize Standing, SourceActionSize Crouching, SourceActionSize Airborne);
 public readonly record struct SourceActionWidth(float PlayerFront, float PlayerBack, float EdgeFront, float EdgeBack);
 public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, float ScaleY, float Height,
-    SourceActionSizes Sizes, SourceActionRange AttackDistance);
+    SourceActionSizes Sizes, SourceActionRange AttackDistance)
+{
+    // Null on older banks that did not prove these raw CNS fields.
+    public int? DataAttack {get;init;}
+    public int? DataDefence {get;init;}
+}
 
 /// <summary>Read-only observations. Helpers are living owned helpers in creation order.
 /// Enemy and EnemyNear order are separate from the P2 reference. Null means unobserved.</summary>
@@ -43,6 +48,8 @@ public sealed record SourceActionSubject(int Id, int? State = null, int? Time = 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? HitOver {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Win {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? Palette {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Alive {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? LifeMax {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public float? PositionX {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public float? PositionY {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyCollection<string>? Commands {get;init;}
@@ -69,6 +76,9 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? NumPartner {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? HitOver {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Win {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? WinKo {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Lose {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? MatchOver {get;init;}
 }
 internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
     Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power);
@@ -169,6 +179,16 @@ public sealed partial class SourceActionBank
     public bool MultipleDefinitions { get; }
     public SourceActionProfile Profile { get; }
     internal float Gravity=>_movement["yaccel"];
+    // Same-scale caller binding only. Attack/defence are raw data, not runtime multipliers.
+    internal void BindRouteConstants(Dictionary<string,int> ints,Dictionary<string,float> floats,string prefix="")
+    {
+        ints[prefix+"const(data.life)"]=Profile.Life;ints[prefix+"const(data.power)"]=Profile.PowerMax;
+        if(Profile.DataAttack is int attack)ints[prefix+"const(data.attack)"]=attack;
+        if(Profile.DataDefence is int defence)ints[prefix+"const(data.defence)"]=defence;
+        floats[prefix+"const(movement.yaccel)"]=Gravity;
+        floats[prefix+"const(size.xscale)"]=Profile.ScaleX;floats[prefix+"const(size.yscale)"]=Profile.ScaleY;
+        floats[prefix+"const(size.height)"]=Profile.Height;
+    }
     public bool GlobalEffectsLinked => false;
     public bool BattleAdmitted => false;
     public IReadOnlyCollection<int> States => _states.Keys;
@@ -250,6 +270,14 @@ public sealed partial class SourceActionBank
     private static string Text(JsonElement row, string key) =>
         row.GetProperty(key).GetString() is { Length: > 0 and <= 4096 } s ? s
             : throw new ArgumentException("Missing action bank field " + key);
+    // Negative-state reads use the same validated activation receipt as positive reads.
+    // Inherited captures are not promoted until their native posture update is proved.
+    internal string? BoundHitAttribute(SourceActionCursor cursor)
+    {
+        ValidateCursor(cursor);
+        if(cursor.InheritedHit!=null)return null;
+        return cursor.ActiveHit==null?"":cursor.ActiveHit.Values["attr"].Text;
+    }
     private static void Shape(JsonElement row, params string[] keys)
     {
         var remaining = new HashSet<string>(keys, StringComparer.Ordinal);
@@ -270,7 +298,9 @@ public sealed partial class SourceActionBank
 
     private static SourceActionProfile ReadProfile(JsonElement row)
     {
-        Shape(row, "life", "power", "scaleX", "scaleY", "height", "standing", "crouching", "airborne", "attackDistance");
+        string[] keys=["life","power","scaleX","scaleY","height","standing","crouching","airborne","attackDistance"];
+        bool authoredData=row.TryGetProperty("dataAttack",out var attack);
+        Shape(row,authoredData?[..keys,"dataAttack","dataDefence"]:keys);
         int life = row.GetProperty("life").GetInt32(), power = row.GetProperty("power").GetInt32();
         Need(life > 0 && power >= 0, "Invalid profile limits.");
         static float Read(JsonElement raw)
@@ -290,7 +320,8 @@ public sealed partial class SourceActionBank
         float height = Read(row.GetProperty("height"));
         Need(range.GetArrayLength() == 2 && height == -stand.Top, "Invalid player height or attack distance.");
         return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
-            new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])));
+            new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])))
+            {DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null};
     }
 
     private SourceActionBank(JsonElement root, string digest)

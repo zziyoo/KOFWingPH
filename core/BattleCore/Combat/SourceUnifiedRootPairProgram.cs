@@ -11,6 +11,7 @@ public sealed record SourceUnifiedRootPairCursor(SourceUnifiedRootCursor Left,So
     SourceExplodsState Explods,SourceRandomState? Random)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootHelpersState? Helpers {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool HelperNoBarDisplay {get;init;}
 }
 public sealed record SourceUnifiedRootPairStep(SourceUnifiedRootStatus Status,SourceUnifiedRootPairCursor After,
     int? RefusedSeat=null,string? Reason=null,SourceUnifiedRootStep? Left=null,SourceUnifiedRootStep? Right=null)
@@ -39,11 +40,19 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
         SourceRootHelperTransaction? helpers;
         try{helpers=before.Helpers is {} live?new(live,l,r,left,right,li,ri):null;}
         catch(InvalidOperationException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message);}
-        var first=left.StepOrdered(before.Left,li,l,r,lf with{SharedRandom=before.Random},false,helpers,right.Actions);
+        // Native updates both buffers before scanning either root. For legacy redirected
+        // command-name resolution, only a shared exact CMD bank is admitted here.
+        IReadOnlyCollection<string>? leftNames=null,rightNames=null;
+        if(left.Commands.Identity==right.Commands.Identity)
+        {
+            leftNames=l.Body.KeyControl?left.Commands.ActiveNames(left.Commands.Step(before.Left.Commands,li)).ToArray():[];
+            rightNames=r.Body.KeyControl?right.Commands.ActiveNames(right.Commands.Step(before.Right.Commands,ri)).ToArray():[];
+        }
+        var first=left.StepOrdered(before.Left,li,l,r,lf with{SharedRandom=before.Random},false,helpers,right.Actions,before.Right.Action,rightNames);
         if(first.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,0,first.Reason){RefusedPhase=first.RefusedPhase,RefusedLine=first.RefusedLine};
         var staged=first.ExplodsAfterControllers??before.Explods;
         var second=right.StepOrdered(before.Right,ri,r with{Explods=staged},l with{Explods=staged},
-            rf with{SharedRandom=first.After.Action.Random??before.Random},first.ExplodsAfterControllers!=null,helpers,left.Actions);
+            rf with{SharedRandom=first.After.Action.Random??before.Random},first.ExplodsAfterControllers!=null,helpers,left.Actions,before.Left.Action,leftNames);
         if(second.Status!=SourceUnifiedRootStatus.Advanced)return new(SourceUnifiedRootStatus.Refused,before,1,second.Reason){RefusedPhase=second.RefusedPhase,RefusedLine=second.RefusedLine};
         bool changed=first.ExplodsAfterControllers!=null||second.ExplodsAfterControllers!=null;
         var final=second.ExplodsAfterControllers??staged;
@@ -58,7 +67,7 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                 changed=true; // helper frame snapshot already separated previous-world receipts
             }
             var committed=SourceRootExplodClock.Advance(final,tick,l,r,la.Action,ra.Action,SourceObjectPause.None,changed,helperState);
-            return new(SourceUnifiedRootStatus.Advanced,new(la,ra,committed,rng){Helpers=helperState},Left:first,Right:second){HelperSteps=helperSteps};
+            return new(SourceUnifiedRootStatus.Advanced,new(la,ra,committed,rng){Helpers=helperState,HelperNoBarDisplay=helperSteps?.Any(s=>s.Presentation.HasFlag(SourceCandidateHelperPresentation.NoBarDisplay))==true},Left:first,Right:second){HelperSteps=helperSteps};
         }
         catch(SourceActionRefusedException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message){RefusedPhase="helper/positive",RefusedLine=e.Issue.Line};}
         catch(InvalidOperationException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message);}
