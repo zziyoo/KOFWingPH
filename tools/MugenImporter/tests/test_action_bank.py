@@ -50,6 +50,29 @@ class ActionBankUnitTests(unittest.TestCase):
             with self.subTest(condition=condition), self.assertRaises(ValueError):
                 site('type=ChangeState\nvalue=0\n' + condition)
 
+    def test_airborne_compiler_native_local_fields(self):
+        self.assertEqual('0',header([('velset','0,0,0')])['y']['value'])
+        with self.assertRaises(ValueError):
+            header([('velset','0,0,1')])
+        self.assertNotIn('veladd',header([('veladd','0,0')]))
+        with self.assertRaises(ValueError):
+            header([('veladd','1,0')])
+        result=site('type=VarSet\ntrigger1=1\nsysvar(1)=command = "holdfwd"-command = "holdback"')
+        self.assertIsNone(result['barrier'])
+        self.assertEqual('-',result['values']['sysvar(1)']['value'])
+        self.assertEqual(['holdfwd','holdback'],[x['value'] for x in result['values']['sysvar(1)']['args']])
+        self.assertEqual('sysvar(1)',expression('sysvar(1)')['value'])
+        self.assertEqual('velocity.jump.y',expression('const(velocity.jump.y)')['value'])
+
+    @unittest.skipUnless(ENGINE, 'pinned common source unavailable')
+    def test_pinned_jump_fallback_is_real_and_ordered(self):
+        raw=(Path(ENGINE)/'data/common1.cns.zss').read_text('utf-8-sig')
+        row=next(r for r in _common_rows(raw) if r['number']==50)
+        sites=[compile_site(c) for c in row['controllers']]
+        self.assertEqual(['varset','changeanim','changeanim'],[c['kind'] for c in sites])
+        self.assertTrue(all(c['barrier'] is None for c in sites))
+        self.assertEqual(0,sites[-1]['persistent'])
+
     def test_ground_reaction_compilation_is_scoped(self):
         self.assertEqual('H', header([('movetype','H')], ground_reaction=True)['movetype']['value'])
         row = dict(line=1, type='hitvelset', entries=[('type','hitvelset'), ('trigger1','gethitvar(xvel) != 0'), ('x','1')])
@@ -254,7 +277,7 @@ class ActionArchiveTests(unittest.TestCase):
             self.assertFalse(bank['globalEffectsLinked'] or bank['battleAdmitted'])
             self.assertIn(-1, [s['state'] for s in bank['negativeStates']])
             self.assertFalse(any(k in bank for k in ('ticks', 'snapshots', 'trajectory')))
-        self.assertEqual(23, summary(first)['compiled'])
+        self.assertEqual(24, summary(first)['compiled'])
         self.assertFalse(second['truncateDistance'])
         self.assertTrue(third['truncateDistance'])
         self.assertEqual([92,151,153], [r['state'] for r in second['rejected']])

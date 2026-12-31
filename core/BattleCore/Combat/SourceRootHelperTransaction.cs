@@ -113,7 +113,7 @@ internal sealed class SourceRootHelperTransaction
     // DestroySelf excludes the actor from NumHelper immediately, but the native
     // helperIndex is not reusable until CharList.update prunes it.
     internal bool HasCapacity(int seat)=>Count(seat)+_retiredSlots[seat]<_capacity;
-    private static Dictionary<int,int> Ints(SourceActionCursor c)=>c.Execution.Variables.ToDictionary(
+    private static Dictionary<int,int> Ints(SourceActionCursor c)=>c.Execution.Variables.Where(x=>x.Key.StartsWith("var(",StringComparison.Ordinal)).ToDictionary(
         x=>int.Parse(x.Key.AsSpan(4,x.Key.Length-5),System.Globalization.CultureInfo.InvariantCulture),x=>x.Value);
     private static Dictionary<int,int> ZeroInts()=>Enumerable.Range(0,60).ToDictionary(i=>i,_=>0);
     private static Dictionary<int,float> ZeroFloats()=>Enumerable.Range(0,40).ToDictionary(i=>i,_=>0f);
@@ -216,14 +216,24 @@ internal sealed class SourceRootHelperTransaction
         float x=c?.X??b.X,y=c?.Y??b.Y;int facing=c?.Facing??b.Facing;
         F("pos x",x-host.CameraX);F("pos y",y);F("vel x",c?.VelocityX??0);F("vel y",c?.VelocityY??0);
         F("p2dist x",(peer.X-x)*facing);F("p2dist y",peer.Y-y);
+        if(enemy!=null&&actor.Body.Scale==1&&c?.Execution.StateType is null or "S" or "C" or "A"&&peer.Execution.StateType is "S" or "C" or "A")
+        {
+            var selfBox=bank.PlayerBox(c?.Execution.StateType??"S",c?.Width??default);
+            var peerBox=_programs[1-b.Seat].Actions.PlayerBox(peer.Execution.StateType,peer.Width);
+            float d=peer.X-x;if(Math.Abs(d)<.0001f)d=0;
+            float other=(d*facing>=0)==(peer.Facing!=facing)?peerBox.Right:peerBox.Left;
+            float body=(d-selfBox.Right*facing+other*peer.Facing)*facing;
+            F("p2bodydist x",bank.TruncatesDistance?MathF.Truncate(body):body);
+            F("p2bodydist y",bank.TruncatesDistance?MathF.Truncate(peer.Y-y):peer.Y-y);
+        }
         _programs[1-b.Seat].Actions.BindRouteConstants(ints,floats,"enemy(0),");
         _programs[1-b.Seat].Actions.BindRouteConstants(ints,floats,"enemynear(0),");
         bank.BindRouteConstants(ints,floats,"root(0),");bank.BindRouteConstants(ints,floats,"parent(0),");
         F("gamewidth",actor.Body.GameWidth);F("gameheight",actor.Body.GameHeight);
         foreach(var xvar in c is null?ZeroInts():Ints(c))I($"var({xvar.Key})",xvar.Value);
         foreach(var xvar in c is null?ZeroFloats():c.Floats)F($"fvar({xvar.Key})",xvar.Value);
-        int anim=c?.Animation??0,airTime=c?.AirTime??0;
-        if(bank.OwnActions?.Contains(anim)==true)
+        int anim=c?.Animation??0,airTime=c?.AirTime??0;int? elementCount=null;
+        if(c!=null||bank.OwnActions?.Contains(anim)==true)
         {
             var air=bank.ReadAir(anim,airTime,c?.AirElement);
             I("animtime",checked(airTime-air.TotalTime));
@@ -257,7 +267,7 @@ internal sealed class SourceRootHelperTransaction
         var subjectCommands=new Dictionary<string,IReadOnlyCollection<string>>{{"root",rootSubject.Commands!},{"parent",parent.Commands!}};
         if(enemy?.Commands is {} commands&&_programs[b.Seat].Commands.Identity==_programs[1-b.Seat].Commands.Identity)
         {subjectCommands["enemy(0)"]=commands;subjectCommands["enemynear(0)"]=commands;}
-        return new(ints,floats,strings,false,true,true,false){LiveInteger=Inventory,HelperScriptId=b.SourceId,
+        return new(ints,floats,strings,false,true,true,false){LiveInteger=Inventory,KnownUndefinedLegacyAnimElem=index=>elementCount is int count&&(index<1||index>count),HelperScriptId=b.SourceId,
             HelperTransaction=this,HelperSeat=b.Seat,HelperCreatorInstance=b.InstanceId,
             SubjectCommands=subjectCommands};
     }

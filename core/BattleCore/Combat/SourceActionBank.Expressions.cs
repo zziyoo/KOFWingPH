@@ -10,11 +10,12 @@ public sealed partial class SourceActionBank
     {
         real = key.StartsWith("fvar(", StringComparison.Ordinal);
         index = -1;
-        int start = real ? 5 : 4;
-        return (real || key.StartsWith("var(", StringComparison.Ordinal)) && key.EndsWith(')') &&
+        bool system=key.StartsWith("sysvar(",StringComparison.Ordinal);
+        int start = real ? 5 : system?7:4;
+        return (real || system || key.StartsWith("var(", StringComparison.Ordinal)) && key.EndsWith(')') &&
             key.Length > start + 1 && (key[start] != '0' || key.Length == start + 2) &&
             int.TryParse(key.AsSpan(start, key.Length - start - 1), NumberStyles.None, CultureInfo.InvariantCulture, out index) &&
-            index >= 0 && index < (real ? 40 : 60);
+            index >= 0 && index < (real ? 40 : system?16:60);
     }
 
     private static bool GroundReactionState(int state)=>state is >=150 and <=153 or 5000 or 5001 or 5010 or 5011;
@@ -29,7 +30,8 @@ public sealed partial class SourceActionBank
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
         "movement.crouch.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
-        "velocity.run.fwd.x" or "velocity.run.fwd.y" or "velocity.run.back.x" or "velocity.run.back.y" ||
+        "velocity.run.fwd.x" or "velocity.run.fwd.y" or "velocity.run.back.x" or "velocity.run.back.y" or
+        "velocity.jump.neu.x" or "velocity.jump.y" or "velocity.jump.fwd.x" or "velocity.jump.back.x" or "velocity.runjump.fwd.x" or "velocity.runjump.back.x" or "velocity.runjump.y" ||
         key is "data.life" or "data.power" or "data.attack" or "data.defence" or "size.xscale" or "size.yscale" or "size.height" or "size.ground.front" or
             "size.ground.back" or "size.air.front" or "size.air.back" or "size.attack.dist" or
             "size.attack.dist.width.front" or "size.attack.dist.width.back" ||
@@ -137,7 +139,8 @@ public sealed partial class SourceActionBank
                 (!Has("waveform")||Flag("waveform","SINE|SQUARE|SINESQUARE|OFF")),
             "defencemulset" => Ordered("value")&&Has("value")&&Text(values["value"],"kind")=="number"&&Text(values["value"],"value")=="1",
             "veladd" or "velset" or "velmul" or "posadd" or "posset" => values.Count > 0 && Ordered("x", "y"),
-            "varset" or "varadd" or "parentvarset" or "parentvaradd" => values.Count == 1 && Register(values.Keys.Single(), out _, out _),
+            "varset" or "varadd" => values.Count == 1 && Register(values.Keys.Single(), out _, out _),
+            "parentvarset" or "parentvaradd" => values.Count==1 && !values.Keys.Single().StartsWith("sysvar(",StringComparison.Ordinal) && Register(values.Keys.Single(),out _,out _),
             "varrandom" => Has("v") && Ordered("v", "range", "range.2"),
             "varrangeset" => Has("value") != Has("fvalue") && Ordered("first", "last", "value", "fvalue"),
             "changestate" or "selfstate" => Has("value") && Ordered("value", "ctrl", "anim"),
@@ -270,7 +273,7 @@ public sealed partial class SourceActionBank
             {
                 if (real)
                     return _floats.TryGetValue(index, out float f) ? SourceActionValue.Number(f) : throw Missing(op);
-                return _variables.TryGetValue(op, out int i) ? new(i) : throw Missing(op);
+                return _variables.TryGetValue(op, out int i) ? new(i) : op.StartsWith("sysvar(",StringComparison.Ordinal)?new(0):throw Missing(op);
             }
             if (op.StartsWith("movement.", StringComparison.Ordinal)) return SourceActionValue.Number(_bank._movement[op[9..]]);
             if (op.StartsWith("velocity.", StringComparison.Ordinal)) return SourceActionValue.Number(_bank._movement[op]);
@@ -349,7 +352,7 @@ public sealed partial class SourceActionBank
                 _floats[index] = next.AsFloat;
                 return next;
             }
-            if (add && !_variables.ContainsKey(key)) throw Missing(key);
+            if (add && !_variables.ContainsKey(key)){if(key.StartsWith("sysvar(",StringComparison.Ordinal))_variables[key]=0;else throw Missing(key);}
             SourceControllerProgram.WriteVariable(_variables, key, value.AsInt, add);
             return new(_variables[key]);
         }

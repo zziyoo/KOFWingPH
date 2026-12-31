@@ -68,7 +68,7 @@ public sealed partial class SourceActionBank
         ValidateCursor(before);
         bool brake=target==0&&before.State==20;
         bool direction=before.Control&&(target==10&&before.Execution.StateType=="S"||
-            target==12&&before.Execution.StateType=="C"||target==20&&before.Execution.StateType=="S");
+            target==12&&before.Execution.StateType=="C"||target==20&&before.Execution.StateType=="S"||target==40&&before.Execution.StateType=="S");
         Need((brake||direction)&&before.State!=target&&before.Execution.MoveType=="I"&&before.Y==0&&
              before.ActiveHit==null&&_states.ContainsKey(target),"Unproved native direction preparation.");
         var body=_states[target];
@@ -119,7 +119,7 @@ public sealed partial class SourceActionBank
             cursor.Time==0&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&cursor.ReactionEntryPending&&GroundReactionState(cursor.State)&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
             cursor.Time==0&&!cursor.ReactionEntryPending&&!cursor.DirectionEntryPending&&cursor.GuardEntryPending&&cursor.State==120&&e.MoveType=="I"&&cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
             cursor.Time==0&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&cursor.DirectionEntryPending&&
-            cursor.State is 0 or 10 or 12 or 20&&e.MoveType=="I"&&(cursor.Control||cursor.State==0&&cursor.PreviousState==20)&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null) &&
+            cursor.State is 0 or 10 or 12 or 20 or 40&&e.MoveType=="I"&&(cursor.Control||cursor.State==0&&cursor.PreviousState==20)&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null) &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
@@ -726,7 +726,12 @@ public sealed partial class SourceActionBank
                 if(_facts.GroundGuard is {} guard&&!_destroyed)
                 {
                     if(_stateType is not ("S" or "C")||_y!=0)
-                        throw new InvalidOperationException("Unlinked airborne guard geometry.");
+                    {
+                        if(!_facts.AirAwareGroundGuard||_stateType!="A")throw new InvalidOperationException("Unlinked airborne guard geometry.");
+                        guarding=false;
+                    }
+                    else
+                    {
                     // Native actionRun checks the freshly buffered physical back after controllers.
                     guarding=guard.BackHeld&&((_ctrl&&_moveType=="I")||NativeGuardState(_state));
                     if(!Frozen&&_ctrl&&_moveType=="I"&&guard.InGuardDistance&&guarding.Value&&!NativeGuardState(_state))
@@ -743,6 +748,7 @@ public sealed partial class SourceActionBank
                     // Native update() sets SCF_guard in all guard states for active actors,
                     // including a guard-end/impact state on the frame physical back is released.
                     if(!Frozen&&NativeGuardState(_state))guarding=true;
+                    }
                 }
                 if(_moveType=="H"&&(_stateType=="A"||_facts.Reaction?.Fall==true))throw new InvalidOperationException("Unlinked airborne reaction motion.");
                 if (!Frozen&&!_destroyed) Integrate();

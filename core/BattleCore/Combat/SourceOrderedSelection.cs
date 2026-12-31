@@ -27,6 +27,7 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootVelocityTransaction? VelocityTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootGuardMask {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootReactionVisual {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootPresentationVisual {get;init;}
 }
 public sealed record SourceRouteSoundStop(int Phase,int SourceLine,int NativeActorId,int Channel);
 /// <summary>Ordered, evaluated source sound request. No sound asset lookup, mixer admission or playback here.</summary>
@@ -165,8 +166,10 @@ public sealed class SourceOrderedSelection
             if(effect.GetProperty("kind").GetString()=="assertspecial-local")
             {
                 var flags=effect.GetProperty("flags");
-                Need(flags.GetArrayLength() is >=1 and <=3&&flags.EnumerateArray().All(f=>f.GetString() is "noairguard" or "nojugglecheck" or "noshadow"),"Invalid local assertion.");
+                Need(flags.GetArrayLength() is >=1 and <=3&&flags.EnumerateArray().All(f=>f.GetString() is "noairguard" or "nojugglecheck" or "noshadow" or "unguardable"),"Invalid local assertion.");
             }
+            if(effect.GetProperty("kind").GetString()=="afterimagetime-local")
+                Need(effect.EnumerateObject().Count()==2&&effect.GetProperty("time").GetInt32() is >=-1 and <=3600,"Invalid local AfterImageTime.");
             if(effect.GetProperty("kind").GetString()=="reaction-afterimage")
                 Need(effect.EnumerateObject().Count()==2&&effect.GetProperty("time").GetInt32()==1&&!row.GetProperty("ignoreHitPause").GetBoolean(),"Invalid reaction AfterImage.");
             if(effect.GetProperty("kind").GetString() is "guard-throw-mask" or "root-exclusion-mask")
@@ -257,6 +260,11 @@ public sealed class SourceOrderedSelection
                 string kind=effect.GetProperty("kind").GetString()!;
                 switch(kind)
                 {
+                    case "afterimagetime-local":
+                        if(!facts.AcceptRootPresentationVisual||phase==-1)throw new Gap("Unlinked root AfterImageTime presentation host.");
+                        // Literal duration request only: native no-history branch does not evaluate dynamic operands.
+                        visuals.Add(new(phase,0,i,row.GetProperty("line").GetInt32(),"afterimagetime",new Dictionary<string,SourceActionValue>{{"time",new(effect.GetProperty("time").GetInt32())}}));
+                        continue;
                     case "reaction-afterimage":
                         if(!facts.AcceptRootReactionVisual||phase==-1)throw new Gap("Unlinked root reaction AfterImage host.");
                         visuals.Add(new(phase,0,i,row.GetProperty("line").GetInt32(),"afterimage",new Dictionary<string,SourceActionValue>{{"time",new(1)}}));
@@ -385,7 +393,7 @@ public sealed class SourceOrderedSelection
                         continue;
                     case "assertspecial-local":
                         foreach(var f in effect.GetProperty("flags").EnumerateArray())
-                            assertions|=f.GetString() switch{"noairguard"=>SourceRootAssertions.NoAirGuard,"nojugglecheck"=>SourceRootAssertions.NoJuggleCheck,"noshadow"=>SourceRootAssertions.NoShadow,_=>throw new Gap("unproved local assertion")};
+                            assertions|=f.GetString() switch{"noairguard"=>SourceRootAssertions.NoAirGuard,"nojugglecheck"=>SourceRootAssertions.NoJuggleCheck,"noshadow"=>SourceRootAssertions.NoShadow,"unguardable"=>SourceRootAssertions.Unguardable,_=>throw new Gap("unproved local assertion")};
                         continue;
                     case "displaytoclipboard":
                     case "appendtoclipboard":

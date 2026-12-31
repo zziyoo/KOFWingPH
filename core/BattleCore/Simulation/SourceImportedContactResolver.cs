@@ -40,14 +40,14 @@ internal static class SourceImportedContactResolver
 
     internal static SourceImportedContactDecision Resolve(SourceImportedContact contact,
         SourceUnifiedRootCursor attackRoot,SourceUnifiedRootCursor defenseRoot,
-        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false)
+        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false,bool airToGround=false)
     {
         var a=attackRoot.Action;var d=defenseRoot.Action;
         if(a.Identity!=attackerBank.Identity||d.Identity!=receiverBank.Identity||contact.AttackerOwner!=a.Identity||
            contact.ReceiverOwner!=d.Identity||a.ActiveHit!=contact.Activation||a.CurrentHit is not {Fault:SourceHitDefFault.None})
             return Unlinked("Unbound captured HitDef.");
-        if(a.Execution.MoveType!="A"||(d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H"))||a.Execution.StateType is not ("S" or "C")||
-            d.Execution.StateType is not ("S" or "C")||a.Y!=0||d.Y!=0||a.Facing!=-d.Facing)
+        if(a.Execution.MoveType!="A"||(d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H"))||!(a.Execution.StateType is "S" or "C"&&a.Y==0||airToGround&&a.Execution.StateType=="A"&&a.Y<0)||
+            d.Execution.StateType is not ("S" or "C")||d.Y!=0||a.Facing!=-d.Facing)
             return Unlinked("First grounded uncontested root contact only.");
         var v=contact.Activation.Values;
         string Text(string key,string fallback)=>v.TryGetValue(key,out var x)?x.Text??throw new InvalidOperationException("Expected native flag "+key):fallback;
@@ -94,9 +94,11 @@ internal static class SourceImportedContactResolver
             // The native hardcoded guard entry may change AIR before collision.
             // No guard can be inferred from an idle/standing pose if the player
             // is trying to block and that hardcoded state has not been linked.
+            if(airToGround&&a.Execution.StateType=="A"&&(heldBack||nativeGuardFlag==true||GuardState(d.State)))
+                return Unlinked("Unlinked air-to-ground guard geometry.");
             if(nativeGuardFlag==null&&heldBack&&d.Control&&!GuardState(d.State))
                 return Unlinked("Guard input requires the native guard-entry pose.");
-            bool guarded=(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
+            bool guarded=!attackRoot.Assertions.HasFlag(SourceRootAssertions.Unguardable)&&(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
             int damage=Compute(guarded?guardDamage:hitDamage,Int(guarded?"guard.kill":"kill",1)!=0);
             if(damage>=life)return Unlinked("Unlinked KO and guard-KO outcome.");
             int Power(string key,bool super,bool attacker)

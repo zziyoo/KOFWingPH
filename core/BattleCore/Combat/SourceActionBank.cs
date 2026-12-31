@@ -93,6 +93,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionReactionFacts? Reaction {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionGuardFacts? GroundGuard {get;init;}
     [JsonIgnore] internal int? PreparedGroundDirection {get;init;}
+    [JsonIgnore] internal bool AirAwareGroundGuard {get;init;}
     [JsonIgnore] internal float CornerPushOffset {get;init;}
     [JsonIgnore] internal SourceActionWidth? PreparedWidth {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedVelocity {get;init;}
@@ -235,6 +236,7 @@ public sealed partial class SourceActionBank
     internal float Gravity=>_movement["yaccel"];
     internal float GroundFriction(string posture)=>_movement[posture=="C"?"crouch.friction":"stand.friction"];
     internal bool UsesMugen1HitPause=>!_truncateDistance;
+    internal bool TruncatesDistance=>_truncateDistance;
     // Same-scale caller binding only. Attack/defence are raw data, not runtime multipliers.
     internal void BindRouteConstants(Dictionary<string,int> ints,Dictionary<string,float> floats,string prefix="")
     {
@@ -444,8 +446,9 @@ public sealed partial class SourceActionBank
             _movement.Add(p.Name, value);
         }
         var velocity = root.GetProperty("velocity");
-        Shape(velocity, "velocity.walk.fwd.x", "velocity.walk.back.x", "velocity.run.fwd.x",
-            "velocity.run.fwd.y", "velocity.run.back.x", "velocity.run.back.y");
+        string[] baseVelocity=["velocity.walk.fwd.x","velocity.walk.back.x","velocity.run.fwd.x","velocity.run.fwd.y","velocity.run.back.x","velocity.run.back.y"];
+        string[] jumpVelocity=["velocity.jump.neu.x","velocity.jump.y","velocity.jump.back.x","velocity.jump.fwd.x","velocity.runjump.back.x","velocity.runjump.fwd.x","velocity.runjump.y"];
+        Shape(velocity,velocity.TryGetProperty("velocity.jump.y",out _)?baseVelocity.Concat(jumpVelocity).ToArray():baseVelocity);
         foreach (var p in velocity.EnumerateObject())
         {
             float value = BitConverter.UInt32BitsToSingle(p.Value.GetUInt32());
@@ -456,7 +459,7 @@ public sealed partial class SourceActionBank
         var guarded = new List<SourceActionIssue>();
         var external = new List<SourceActionIssue>();
         bool Owned(int state, string file) => order.Contains(file) || common && file == Common &&
-            (state is 0 or 10 or 11 or 12 or 20 or 52 or 100 or 105 or 106 or 120 or 130 or 131 or 140 || GroundReactionState(state));
+            (state is 0 or 10 or 11 or 12 or 20 or 50 or 52 or 100 or 105 or 106 or 120 or 130 or 131 or 140 || GroundReactionState(state));
         foreach (var row in root.GetProperty("negativeStates").EnumerateArray())
         {
             Shape(row, "state", "file", "line", "controllers");

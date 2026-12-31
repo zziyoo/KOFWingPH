@@ -162,9 +162,11 @@ def controller(sec, guard_masks=False):
         if all(1<=len(v)<=2 and all(v) for v in vectors.values()):
             effect={'kind':'width-root',**{k:[expression(x) for x in v] for k,v in vectors.items()}}
         else:effect={'kind':'unsupported','sourceKind':kind}
+    elif kind == 'afterimagetime' and set(attrs)=={'time'} and re.fullmatch(r'[+-]?[0-9]{1,4}',attrs['time']):
+        effect={'kind':'afterimagetime-local','time':int(attrs['time'])}
     elif kind == 'assertspecial' and 'flag' in attrs and set(attrs)<={'flag','flag2','flag3'}:
         flags=[attrs[k].lower() for k in ('flag','flag2','flag3') if k in attrs]
-        if all(f in ('noairguard','nojugglecheck','noshadow') for f in flags):
+        if all(f in ('noairguard','nojugglecheck','noshadow','unguardable') for f in flags):
             effect={'kind':'assertspecial-local','flags':flags}
         else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind in ('displaytoclipboard','appendtoclipboard') and 'text' in attrs and set(attrs)<={'text','params'}:

@@ -99,7 +99,7 @@ public sealed class SourceUnifiedRootProgram
         Need(facts.DrawGame is null||facts.DrawGame==(facts.RoundState is >=0 and <3?false:b.DrawGame),"Contradictory positive DrawGame.");
         Need(cursor.NativeActorId==self.NativeActorId&&(facts.NativeActorId is null||facts.NativeActorId==self.NativeActorId),"Contradictory native actor ID.");
         Need(r.Variables.Count==60&&self.IntegerSlots is {} slots&&slots.All(i=>i is >=0 and <60)&&
-            slots.Count==a.Execution.Variables.Count&&slots.Distinct().Count()==slots.Count&&
+            slots.Count==a.Execution.Variables.Count(k=>k.Key.StartsWith("var(",StringComparison.Ordinal))&&slots.Distinct().Count()==slots.Count&&
             slots.All(i=>a.Execution.Variables.TryGetValue($"var({i})",out int v)&&v==r.Variables[i]),"Mixed integer cells.");
         Need(self.FloatVariables is {} floats&&floats.Count==a.Floats.Count&&floats.All(v=>a.Floats.TryGetValue(v.Key,out float f)&&Bits(f)==v.Value),"Mixed float cells.");
         if(self.Air is {} air)
@@ -169,7 +169,7 @@ public sealed class SourceUnifiedRootProgram
         if(peerAction!=null&&self.Body.Scale==1&&peer.Body.Scale==1&&self.Body.Front!=null&&self.Body.Back!=null&&self.Body.EdgeFront!=null&&self.Body.EdgeBack!=null&&peer.Body.Front!=null&&peer.Body.Back!=null&&peer.Body.EdgeFront!=null&&peer.Body.EdgeBack!=null)
             width=new(Commands,self,peer,cursor.Action.Width,peerAction.Width,peerCurrentWidth,facts.RoundState!.Value,peerOrderedPosition);
         var velocity=new SourceRootVelocityTransaction(cursor.Action.VelocityX,cursor.Action.VelocityY,peerCurrentVelocity??(peerAction is {} priorPeer?(priorPeer.VelocityX,priorPeer.VelocityY):null));
-        route=route with{VelocityTransaction=velocity,WidthTransaction=width,ExplodTransaction=transaction,HelperTransaction=helperTransaction,HelperSeat=self.Seat,AcceptRootGuardMask=facts.GroundGuard!=null,AcceptRootReactionVisual=facts.Reaction!=null&&cursor.Action.Execution.MoveType=="H"};
+        route=route with{VelocityTransaction=velocity,WidthTransaction=width,ExplodTransaction=transaction,HelperTransaction=helperTransaction,HelperSeat=self.Seat,AcceptRootGuardMask=facts.GroundGuard!=null,AcceptRootPresentationVisual=facts.AirAwareGroundGuard,AcceptRootReactionVisual=facts.Reaction!=null&&cursor.Action.Execution.MoveType=="H"};
         var clock=Commands.Step(cursor.Commands,input);
         var negative=_negative.Run(Commands,clock,route,facts.SharedRandom??cursor.Action.Random);
         if(negative.Status==SourceRouteStatus.Refused)return Refuse($"negative/{negative.RefusedPhase}",negative.Reason,negative.RefusedLine);

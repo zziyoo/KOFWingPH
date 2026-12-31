@@ -1622,9 +1622,9 @@ public sealed record SourceActionState
 
     // A positive root may idle for longer than a bounded move. The bank checks
     // its own elapsed clock and body ownership before calling this path.
-    internal void ValidatePositive(int elapsed,bool groundReaction=false) => ValidateExecution(false,false,elapsed,groundReaction);
+    internal void ValidatePositive(int elapsed,bool groundReaction=false) => ValidateExecution(false,false,elapsed,groundReaction,true);
 
-    private void ValidateExecution(bool persistentObject,bool unarmedActor,int tickLimit,bool groundReaction=false) {
+    private void ValidateExecution(bool persistentObject,bool unarmedActor,int tickLimit,bool groundReaction=false,bool positive=false) {
         if(RangeTeamAge is <0 or >=15)throw new ArgumentException("Invalid source range team age.");
         if(RepeatCounters is not null && (RepeatCounters.Count!=FiredTicks.Count || RepeatCounters.Any(c=>c is <0 or >128)))throw new ArgumentException("Invalid source repeat counters.");
         if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t< -1 || !persistentObject && t>tickLimit) ||
@@ -1632,7 +1632,7 @@ public sealed record SourceActionState
             ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") && !((persistentObject||groundReaction) && MoveType=="H") ||
             StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I" && !(persistentObject && MoveType=="H" || unarmedActor && MoveType=="A")) ||
             ContactEpoch<0 || ContactEpoch>3600 ||
-            Variables.Count>120 || Variables.Any(p=>!SourceControllerProgram.IsExecutionVariable(p.Key) ||
+            Variables.Count>120 || Variables.Any(p=>!(SourceControllerProgram.IsExecutionVariable(p.Key)||positive&&Regex.IsMatch(p.Key,@"^sysvar\((?:[0-9]|1[0-5])\)$",RegexOptions.CultureInvariant)) ||
                 p.Key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)p.Value)>16_777_216))
             throw new ArgumentException("Invalid source controller snapshot.");
         EvaluatedHitDef?.Validate(this);

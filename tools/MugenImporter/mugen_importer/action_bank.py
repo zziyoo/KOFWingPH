@@ -40,7 +40,8 @@ DEFAULTS = {'type': 'S', 'movetype': 'I', 'physics': 'N'}
 MOVEMENT = {'stand.friction': '.85', 'crouch.friction': '.82', 'yaccel': '.44',
             'stand.friction.threshold': '2', 'crouch.friction.threshold': '0'}
 VELOCITY = {'walk.fwd': 'x', 'walk.back': 'x', 'run.fwd': 'xy', 'run.back': 'xy'}
-VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}
+JUMP_FIELDS={'velocity.jump.neu.x','velocity.jump.y','velocity.jump.back.x','velocity.jump.fwd.x','velocity.runjump.back.x','velocity.runjump.fwd.x','velocity.runjump.y'}
+VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}|JUMP_FIELDS
 PROFILE_FIELDS = set('''data.life data.power data.attack data.defence size.xscale size.yscale size.height size.ground.front size.ground.back
     size.air.front size.air.back size.attack.dist size.attack.dist.width.front size.attack.dist.width.back'''.split())
 SYMBOLS = set('''id time animtime anim stateno prevstateno statetype movetype ctrl facing
@@ -50,7 +51,7 @@ SYMBOLS = set('''id time animtime anim stateno prevstateno statetype movetype ct
     'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
 CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
          'animelemtime': 1, 'animelemno': 1, 'animexist': 1, 'selfanimexist': 1, 'var': 1, 'fvar': 1,
-         'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1}
+         'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1, 'sysvar':1}
 READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'power', 'hitover', 'win', 'lose', 'drawgame', 'teamside', 'teammode', 'stateno', 'statetype', 'movetype', 'anim', 'id'}
 HEADER_ORDER = ('hitcountpersist', 'movehitpersist', 'hitdefpersist', 'sprpriority', 'facep2',
                 'juggle', 'velset', 'anim', 'ctrl', 'poweradd')
@@ -91,7 +92,7 @@ def literal(raw, low, high):
 
 
 def variable(family, raw):
-    return f'{family}({literal(raw, 0, 59 if family == "var" else 39)})'
+    return f'{family}({literal(raw, 0, 59 if family == "var" else 15 if family=="sysvar" else 39)})'
 
 
 def _literal_integer_power(base, exponent, legacy):
@@ -137,7 +138,7 @@ def lower(node, depth=0):
         need(op in CALLS and len(args) == CALLS[op], 'unresolved function ' + op)
         if op == 'animelemtime':
             return Expr('call','animelemtime-direct',tuple(lower(a,depth+1) for a in args))
-        if op in ('var', 'fvar'):
+        if op in ('var', 'fvar','sysvar'):
             need(args[0].kind == 'number', 'dynamic register')
             return Expr('symbol', variable(op, args[0].value))
     elif is_attr_comparison(node):
@@ -187,6 +188,11 @@ def lower(node, depth=0):
 
 
 def expression(value):
+    # The pinned command trigger consumes its quoted name inside expValue before
+    # outer arithmetic (compiler.go 2191); legacy unparenthesized subtraction
+    # is two arithmetic Boolean operands, not a comparison on strings.
+    if pair:=re.fullmatch(r'\s*command\s*=\s*"([^"]+)"\s*-\s*command\s*=\s*"([^"]+)"\s*',value,re.I):
+        return Expr('binary','-',tuple(Expr('command',name) for name in pair.groups())).document()
     return lower(parse_expression(value)).document()
 
 
@@ -239,6 +245,9 @@ def sound(out, key, raw):
 
 def hit(values, legacy_cns=True):
     need('attr' in values, 'HitDef missing attr')
+    if 'guard,cornerpush.veloff' in values:
+        need(re.fullmatch(r'[+-]?\d+(?:\.\d+)?',values['guard,cornerpush.veloff']), 'unproved malformed cornerpush field')
+        values.pop('guard,cornerpush.veloff') # native HitDef parser has no comma-key parameter
     out = {}
     for key in HIT_ORDER:
         if key not in values:
@@ -296,9 +305,17 @@ def header(entries, ground_reaction=False):
     out = {key: token(fields.pop(key, DEFAULTS[key]), '[' + (chars + 'H' if ground_reaction and key == 'movetype' else chars) + ']') for key, chars in AXES.items()}
     for key in HEADER_ORDER:
         if key == 'velset' and key in fields:
-            vector(out, key, fields.pop(key), names=('x', 'y'))
+            raw=fields.pop(key); parts=split_values(raw)
+            if len(parts)==3:
+                need(re.fullmatch(r'[+-]?0(?:\.0+)?',parts[2]), 'unproved nonzero Z state velocity')
+                raw=','.join(parts[:2])
+            vector(out, key, raw, names=('x', 'y'))
         elif key in fields:
             out[key] = expression(fields.pop(key))
+    if 'veladd' in fields:
+        # Native StateDef compiler has no veladd parameter. Admit only an authored inert zero vector.
+        need(all(re.fullmatch(r'[+-]?0(?:\.0+)?',v) for v in split_values(fields['veladd'])), 'unproved StateDef veladd')
+        fields.pop('veladd')
     finish(fields)
     return out
 
@@ -365,8 +382,8 @@ def operands(kind, fields, legacy_cns=True):
         else:
             need(len(fields) == 1, 'expected a single variable')
             key, raw = fields.popitem()
-            match = re.fullmatch(r'(f?var)\s*\(\s*([0-9]+)\s*\)', key)
-            need(match, 'nonlocal variable write')
+            match = re.fullmatch(r'(f?var|sysvar)\s*\(\s*([0-9]+)\s*\)', key)
+            need(match and (match[1]!='sysvar' or kind in ('varset','varadd')), 'nonlocal variable write')
             out[variable(*match.groups())] = expression(raw)
     elif kind in ('changestate', 'selfstate'):
         take(('value', 'ctrl', 'anim'), ('value',))
@@ -493,7 +510,7 @@ def _common_rows(text):
               if (m := re.fullmatch(r'\[StateDef (\d+);(.*)\]', line.strip(), re.I))]
     for (i, match), (end, _) in zip(starts, starts[1:]):
         number = int(match[1])
-        if number not in (0, 10, 11, 12, 20, 52, 100, 105, 106):
+        if number not in (0, 10, 11, 12, 20, 50, 52, 100, 105, 106):
             continue
 
         def parse_fields(raw):
@@ -509,6 +526,11 @@ def _common_rows(text):
             if code == '}':
                 need(branches, 'unbalanced common state')
                 branches.pop()
+            elif number==50 and code=='sysVar(1) := 0;':
+                need(branches==[['time = 0']], 'unproved common sysvar write')
+                row['controllers'].append(dict(type='varset',line=line,entries=[('type','varset'),('trigger1','time = 0'),('sysvar(1)','0')]))
+            elif number==50 and code=='persistent(0) if vel y > const240p(-2) && selfAnimExist(anim + 3) && anim = [41, 43] {':
+                branches.append(['vel y > -2 && selfAnimExist(anim + 3) && anim = [41, 43]'])
             elif m := re.fullmatch(r'if (.+) \{', code):
                 branches.append([m[1]])
             elif m := re.fullmatch(r'} else if (.+) \{', code):
@@ -523,7 +545,7 @@ def _common_rows(text):
                     guards.extend(('trigger1', '!(' + prior + ')') for prior in group[:-1])
                     guards.append(('trigger1', group[-1]))
                 row['controllers'].append(dict(type=kind, line=line,
-                    entries=[('type', kind), *(guards or [('trigger1', '1')]), *parse_fields(m[2])]))
+                    entries=[('type', kind), *(guards or [('trigger1', '1')]), *([('persistent','0')] if number==50 and branches and branches[-1][0].startswith('vel y > -2') else []), *parse_fields(m[2])]))
         need(not branches and row['controllers'], 'incomplete common state')
         yield row
 
@@ -758,6 +780,16 @@ def _velocity(get):
         for i, axis in enumerate(axes):
             raw = parts[i] if i < len(parts) and parts[i] else '0'
             result['velocity.' + name + '.' + axis] = bits(raw, {}, name)
+    # Native char.go reads jump.neu x/y, back and fwd x; runjump defaults to regular
+    # jump before its authored override. Do not invent missing baseline values.
+    neu=get('jump.neu',None); back=get('jump.back',None); fwd=get('jump.fwd',None)
+    if neu is not None and back is not None and fwd is not None:
+        pair=split_values(neu)
+        if len(pair)==2:
+            rb=split_values(get('runjump.back',back+','+pair[1]))
+            rf=split_values(get('runjump.fwd',fwd+','+pair[1]))
+            for key,raw in [('velocity.jump.neu.x',pair[0]),('velocity.jump.y',pair[1]),('velocity.jump.back.x',back),('velocity.jump.fwd.x',fwd),('velocity.runjump.back.x',rb[0]),('velocity.runjump.fwd.x',rf[0]),('velocity.runjump.y',rf[1] if len(rf)>1 else pair[1])]:
+                result[key]=bits(raw,{},key)
     return result
 
 
