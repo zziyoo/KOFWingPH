@@ -18,9 +18,11 @@ internal struct FriendPollBatch(DuelChannels channels, Func<DuelPacket, bool> re
 
     public bool Receive(int channel, DuelPacket packet)
     {
-        bool alreadyVerified = packet.Op == DuelOp.Hash && packet.Frame <= channels.VerifiedHashFrame;
         if (!channels.Receive(channel, packet, received)) return false;
-        if (alreadyVerified) _matched++;
+        // Count the original only after the callback compared it. A released
+        // backlog mixes previously copied receipts and newly matched hashes
+        // with input repairs. Copies and unconfirmed claims earn no yield.
+        if (packet.Op == DuelOp.Hash && packet.Frame <= channels.VerifiedHashFrame) _matched++;
         return true;
     }
 }
