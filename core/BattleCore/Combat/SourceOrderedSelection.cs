@@ -46,7 +46,7 @@ public sealed class SourceOrderedSelection
     private static readonly HashSet<string> IntegerSymbols=new(StringComparer.Ordinal)
         {"id","ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
          "life","lifemax","palno","numproj","numhelper","numenemy","numpartner","numtarget","movecontact","movehit","moveguarded","movereversed",
-         "alive","winko","lose","facing","hitpausetime","hitshakeover","hitover","canrecover","inguarddist","ishelper",
+         "alive","win","winko","lose","facing","hitpausetime","hitshakeover","hitover","canrecover","inguarddist","ishelper",
          "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted","backedgedist","frontedgedist","backedgebodydist","frontedgebodydist"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
         {"gamewidth","gameheight","p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
@@ -84,7 +84,7 @@ public sealed class SourceOrderedSelection
             Need(effect.GetProperty("kind").ValueKind==JsonValueKind.String,"Invalid effect kind.");
             if(effect.GetProperty("kind").GetString()=="explod-root")
             {
-                Need(effect.GetProperty("postype").GetString() is "p1" or "left","Invalid Explod postype.");
+                Need(effect.GetProperty("postype").GetString() is "p1" or "left" or "right","Invalid Explod postype.");
                 string[] keys=["anim","id","x","y","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","scalex","scaley","ignorehitpause"];
                 Need(effect.EnumerateObject().Count()==keys.Length+2,"Invalid Explod shape.");
                 foreach(string key in keys)ValidateExpr(effect.GetProperty(key),0);

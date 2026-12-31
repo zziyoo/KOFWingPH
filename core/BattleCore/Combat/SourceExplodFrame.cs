@@ -47,14 +47,14 @@ public sealed class SourceExplodFrame
         if(_live.Count>=SourceExplodsState.Capacity||_next==int.MaxValue)throw new InvalidOperationException("Explod allocation budget exceeded.");
         if(!visual.Valid||site is <0 or >65535||state<0||frame<0||id<0||anim<0||length is <1 or >3600||loop<0||loop>=length||remove<-2||bind!=-1||
            pause<-2||super<-2||facing is not (-1 or 1))throw new InvalidOperationException("Unproved root Explod operands.");
-        bool screen=visual.ScreenLeft;
+        bool screen=visual.Screen;
         Facing anchor=screen?Facing.Right:rootFacing;
         int x=screen?0:checked((int)visual.X),y=screen?0:checked((int)visual.Y);
         _enabled=true;
-        _live.Add(new(_next++,owner,id,state,site,null,frame,anim,length,loop,remove,0,
+        _live.Add(new(_next++,owner,id,state,site,owner.HelperId.HasValue?visual.ActionOwner:null,frame,anim,length,loop,remove,0,
             screen?FixedPoint.Zero:pose.X+FixedPoint.FromInt(x)*(rootFacing==Facing.Right?1:-1),
             screen?FixedPoint.Zero:pose.Y-FixedPoint.FromInt(y),facing==1?anchor:Flip(anchor),anchor,facing,
-            screen?4:0,null,bind,x,y,pause,super,ignore){RootVisual=visual,TerminalHold=hold,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
+            screen?4:0,screen?null:owner.HelperId,bind,x,y,pause,super,ignore){RootVisual=visual,TerminalHold=hold,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
     }
     internal bool ModifyRoot(SourceExplodOwner owner,int id,float sx,float sy,bool? ignore,int nativeId,string archive,string actionOwner)
     {
@@ -66,6 +66,16 @@ public sealed class SourceExplodFrame
         foreach(var (e,i) in targets)
             _live[i]=e with{RootVisual=e.RootVisual! with{ScaleX=sx,ScaleY=sy},IgnoreHitPause=ignore??e.IgnoreHitPause};
         return targets.Length>0;
+    }
+    internal void MarkCandidateHelperRetired(SourceExplodOwner owner,int tick)
+    {
+        for(int i=0;i<_live.Count;i++)
+        {
+            var e=_live[i];if(e.Owner!=owner)continue;
+            if(e.RootVisual is not {} v||v.Helper is not {} h||h.RetiredFrame.HasValue||tick<e.CreatedFrame)
+                throw new InvalidOperationException("Unproved candidate helper effect retirement.");
+            _live[i]=e with{RootVisual=v with{Helper=h with{RetiredFrame=tick}}};
+        }
     }
     internal SourceExplodsState Snapshot()=>new(_next,_live,_removed);
     internal static void ValidateOperands(IReadOnlyDictionary<string,int> values)
@@ -105,20 +115,25 @@ public sealed class SourceExplodFrame
     }
     private static SourceExplodInstance AdvanceAge(SourceExplodInstance e,int frame)=>e with{
         Time=checked(e.Time+1),HeldProgress=e.HeldProgress?.Advance(frame),BindTime=e.BindTime>0?e.BindTime-1:e.BindTime};
-    internal SourceExplodsState CommitCandidate(int frame,SourceObjectPause pause,IReadOnlyList<SourceLiveRouteActor> roots,IReadOnlyList<SourceActionCursor> next)
+    internal SourceExplodsState CommitCandidate(int frame,SourceObjectPause pause,IReadOnlyList<SourceLiveRouteActor> roots,IReadOnlyList<SourceActionCursor> next,SourceRootHelpersState? helpers=null)
     {
         foreach(var previous in _live.ToArray())
         {
             var e=previous;
             if(Expired(e,frame)){Retire(e,e.RemoveTime==-2?SourceExplodExit.AnimationEnd:SourceExplodExit.Lifetime);continue;}
-            var actor=roots[e.Owner.Seat];var after=next[e.Owner.Seat];
-            bool frozen=Frozen(e,actor.Root.ContactFreeze>0,pause),birth=e.CreatedFrame==frame;
-            if(e.RootVisual?.ScreenLeft!=true&&(birth||!frozen&&e.BindTime!=0))
+            var actor=roots[e.Owner.Seat];var v=e.RootVisual!;
+            SourceActionCursor? after=e.Owner.HelperId is int hi?helpers?.Instances.FirstOrDefault(h=>h.Birth.InstanceId==hi)?.Cursor:next[e.Owner.Seat];
+            // A destroyed helper no longer binds position or supplies hitpause. The owned
+            // Explod persists at its last position unless DestroySelf explicitly removed it.
+            bool frozen=Frozen(e,e.Owner.HelperId==null&&actor.Root.ContactFreeze>0,pause),birth=e.CreatedFrame==frame;
+            if(!v.Screen&&after!=null&&(birth||!frozen&&e.BindTime!=0))
             {
                 if(actor.Body.Scale!=1||actor.Body.RootDrawOffsetX!=0||actor.Body.RootDrawOffsetY!=0)
-                    throw new InvalidOperationException("Unproved root effect binding projection.");
+                    throw new InvalidOperationException("Unproved candidate effect binding projection.");
                 var direction=after.Facing==1?Facing.Right:Facing.Left;
-                if(birth)e=e with{AnchorFacing=direction,Facing=e.FacingFactor==1?direction:Flip(direction)};
+                // Preserve old negative-root checkpoint behavior. Positive controller
+                // relative offsets and facing are captured at the actual firing site.
+                if(birth&&v.Phase<0&&v.Helper is null)e=e with{AnchorFacing=direction,Facing=e.FacingFactor==1?direction:Flip(direction)};
                 int sign=e.AnchorFacing==Facing.Right?1:-1;
                 e=e with{X=SourceRootExplodTransaction.Exact(after.X)+FixedPoint.FromInt(e.OffsetX)*sign,
                     Y=SourceRootExplodTransaction.Exact(-after.Y)-FixedPoint.FromInt(e.OffsetY)};
@@ -145,7 +160,7 @@ public sealed class SourceExplodFrame
                 sourceRoots[e.Owner.Seat].HitstopRemainingFrames>0;
             bool frozen=Frozen(e,hitstop,pause);
             bool birth=e.CreatedFrame==frame;
-            if (e.ScreenLeftTop is null && e.RootVisual?.ScreenLeft!=true && (birth || !frozen && e.BindTime!=0)) {
+            if (e.ScreenLeftTop is null && e.RootVisual?.Screen!=true && (birth || !frozen && e.BindTime!=0)) {
                 SourceObjectSpace? basis;
                 Facing direction;
                 if(e.BindTarget==0 && e.BindHelperId.HasValue) {

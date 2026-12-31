@@ -114,7 +114,7 @@ internal sealed class SourceRootHelperTransaction
         var a=c.Action;
         return new(c.NativeActorId!.Value,a.State,a.Time,a.Animation,a.Execution.MoveType,a.Execution.StateType,
             a.Control,a.Facing,Math.Max(0,actor.Body.LifeMax-actor.Round.Damage),Ints(a),a.Floats)
-            {NativeId=c.NativeActorId,Power=a.Power,HitOver=actor.Body.HitOver};
+            {NativeId=c.NativeActorId,Power=a.Power,HitOver=actor.Body.HitOver,Win=actor.Body.Win};
     }
     private static SourceUnifiedRootCursor ParentWrite(SourceUnifiedRootCursor root,string slot,SourceActionValue value,bool add)
     {
@@ -135,10 +135,11 @@ internal sealed class SourceRootHelperTransaction
           {RangeTeamAge=e.RangeTeamAge,RepeatCounters=e.RepeatCounters,TerminalRequested=e.TerminalRequested,EvaluatedHitDef=e.EvaluatedHitDef};
         return root with{Action=a with{Execution=after}};
     }
-    internal (SourceUnifiedRootCursor Left,SourceUnifiedRootCursor Right,SourceRootHelpersState State,SourceRandomState? Random,IReadOnlyList<SourceRootHelperStep> Steps)
-        Advance(SourceUnifiedRootCursor l,SourceUnifiedRootCursor r,SourceActionFacts lf,SourceActionFacts rf,SourceRandomState? rng)
+    internal (SourceUnifiedRootCursor Left,SourceUnifiedRootCursor Right,SourceRootHelpersState State,SourceRandomState? Random,IReadOnlyList<SourceRootHelperStep> Steps,SourceExplodsState Explods)
+        Advance(SourceUnifiedRootCursor l,SourceUnifiedRootCursor r,SourceActionFacts lf,SourceActionFacts rf,SourceRandomState? rng,SourceExplodsState staged,bool currentRemovals)
     {
         var roots=new[]{l,r};var rootFacts=new[]{lf,rf};var steps=new List<SourceRootHelperStep>();
+        var frame=new SourceExplodFrame(staged,preserveRemovals:currentRemovals);
         // Native CharList.action appends new helpers to runOrder. The supported I helpers
         // run after both I/A roots: existing I helpers sort by ID, births append; no attack helpers.
         foreach(var h in _live.Where(x=>x.Cursor!=null).OrderBy(x=>x.Birth.NativeId).Concat(_live.Where(x=>x.Cursor==null)).ToArray())
@@ -146,6 +147,7 @@ internal sealed class SourceRootHelperTransaction
             var b=h.Birth;int seat=b.Seat;var bank=_programs[seat].Actions;var actor=_actors[seat];var host=rootFacts[seat];
             var peer=roots[1-seat].Action;var peerBody=_actors[1-seat];var box=_programs[1-seat].Actions.PlayerBox(peer.Execution.StateType);
             SourceActionSubject Parent()=>RootSubject(roots[seat],actor);
+            var effectContext=new SourceRootExplodTransaction(actor,bank,frame,b);
             var context=new SourceActionHelperContext(Parent,Parent,(slot,value,add)=>roots[seat]=ParentWrite(roots[seat],slot,value,add),()=>roots[seat].Action.Power);
             // Helpers have independent life and register banks. Power reads redirect to the
             // owning root in the supported single-player team domain.
@@ -154,8 +156,8 @@ internal sealed class SourceRootHelperTransaction
             var facts=new SourceActionFacts(0,default,new(peer.X,peer.Y,peer.Facing,peer.State,peer.Execution.StateType,peer.Execution.MoveType,
                 Math.Max(0,peerBody.Body.LifeMax-peerBody.Round.Damage),box.Right,-box.Left),[],b.LifeMax,b.LifeMax,
                 host.RoundState,actor.Body.Palette,host.GameTime,AutoTurn:false,CameraX:host.CameraX,SharedRandom:rng,Alive:true,
-                Subjects:new(Helpers:Subjects(seat),TargetHitIds:[],ProjectileIds:[],ExplodIds:[]),
-                HitCounts:new(0,0,0),NativeActorId:b.NativeId){HelperContext=context,TeamSide=actor.Body.TeamSide,NumPartner=0,HitOver=true};
+                Subjects:new(Helpers:Subjects(seat),TargetHitIds:[],ProjectileIds:[],ExplodIds:effectContext.Ids()),
+                HitCounts:new(0,0,0),NativeActorId:b.NativeId){HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,NumPartner=0,HitOver=true,Win=actor.Body.Win};
             SourceActionStep step;
             if(h.Cursor is {} prior)
                 step=bank.Step(prior with{Power=roots[seat].Action.Power},facts);
@@ -167,12 +169,13 @@ internal sealed class SourceRootHelperTransaction
                 step=bank.BeginSelected(selection,origin,facts);
             }
             if(step.After.Execution.MoveType!="I"||step.After.Control||step.After.CurrentHit!=null||
-                step.Effects.Any(e=>e.Kind!="assertspecial"))
+                step.Effects.Any(e=>e.Kind is not ("assertspecial" or "explod" or "removeexplod" or "modifyexplod")))
                 throw new InvalidOperationException("Helper body needs unlinked combat/effect/command host.");
             steps.Add(new(b,step));rng=step.After.Random??rng;
             int index=_live.FindIndex(p=>p.Birth.InstanceId==b.InstanceId);
-            if(step.Destroyed)_live.RemoveAt(index);else _live[index]=h with{Cursor=step.After};
+            if(step.Destroyed){frame.MarkCandidateHelperRetired(new(seat,seat,b.InstanceId),actor.BoundaryTick);_live.RemoveAt(index);}
+            else _live[index]=h with{Cursor=step.After};
         }
-        return (roots[0],roots[1],new(_next,_native,_capacity,_live.Select(h=>new SourceRootHelper(h.Birth,h.Cursor!)).ToArray()),rng,steps.AsReadOnly());
+        return (roots[0],roots[1],new(_next,_native,_capacity,_live.Select(h=>new SourceRootHelper(h.Birth,h.Cursor!)).ToArray()),rng,steps.AsReadOnly(),frame.Snapshot());
     }
 }

@@ -41,6 +41,7 @@ public sealed record SourceActionSubject(int Id, int? State = null, int? Time = 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? Power {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? NativeId {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? HitOver {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Win {get;init;}
 }
 public sealed record SourceActionSubjects(IReadOnlyList<SourceActionSubject>? Helpers = null,
     IReadOnlyList<SourceActionSubject>? Enemies = null, IReadOnlyList<SourceActionSubject>? NearestEnemies = null,
@@ -59,9 +60,11 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     SourceActionHitCounts? HitCounts = null,int? NativeActorId = null)
 {
     [JsonIgnore] internal SourceActionHelperContext? HelperContext {get;init;}
+    [JsonIgnore] internal SourceRootExplodTransaction? ExplodContext {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? TeamSide {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? NumPartner {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? HitOver {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Win {get;init;}
 }
 internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
     Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power);

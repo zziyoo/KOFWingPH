@@ -86,7 +86,7 @@ public sealed class SourceUnifiedRootProgram
             self.Round.Control==a.Control&&b.StateType==a.Execution.StateType&&b.MoveType==a.Execution.MoveType&&Same(b.PositionY,a.Y)&&Same(b.VelocityY,a.VelocityY)&&
             b.PowerMax==a.PowerMax&&r.ContactFreeze==facts.HitPause&&b.OwnState==facts.OwnState,"Contradictory root boundary.");
         Need(b.Alive is null||facts.Alive is null||b.Alive==facts.Alive,"Contradictory native alive flag.");
-        Need((facts.HitOver is null||facts.HitOver==b.HitOver)&&(facts.TeamSide is null||facts.TeamSide==b.TeamSide)&&(facts.NumPartner is null||
+        Need((facts.Win is null||facts.Win==b.Win)&&(facts.HitOver is null||facts.HitOver==b.HitOver)&&(facts.TeamSide is null||facts.TeamSide==b.TeamSide)&&(facts.NumPartner is null||
             b.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns&&facts.NumPartner==0),"Contradictory native team facts.");
         Need(self.Labels==Labels,"Contradictory own DEF labels.");
         Need(cursor.NativeActorId==self.NativeActorId&&(facts.NativeActorId is null||facts.NativeActorId==self.NativeActorId),"Contradictory native actor ID.");
@@ -155,7 +155,7 @@ public sealed class SourceUnifiedRootProgram
         try
         {
             var result=Actions.Step(cursor.Action,facts with{Commands=Commands.ActiveNames(clock).ToArray(),
-                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,TeamSide=self.Body.TeamSide,NumPartner=self.Body.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns?0:null,HitOver=self.Body.HitOver,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds,Helpers=helperTransaction?.Subjects(self.Seat)??facts.Subjects?.Helpers}},selected);
+                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,TeamSide=self.Body.TeamSide,NumPartner=self.Body.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns?0:null,HitOver=self.Body.HitOver,Win=self.Body.Win,ExplodContext=transaction,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds,Helpers=helperTransaction?.Subjects(self.Seat)??facts.Subjects?.Helpers}},selected);
             var assertions=negative.Assertions|choice.Assertions;
             return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,choice.DefenseWrite??negative.DefenseWrite??cursor.Defense){Attack=choice.AttackWrite??negative.AttackWrite??cursor.Attack},Positive:result,Selection:choice,Negative:negative){ExplodsAfterControllers=transaction?.Snapshot()};
         }

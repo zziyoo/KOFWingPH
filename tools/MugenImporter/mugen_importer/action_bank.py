@@ -5,6 +5,7 @@ never an evaluated trajectory. Unsupported states stay in the rejection index.
 """
 from argparse import ArgumentParser
 from collections import Counter, defaultdict
+from contextvars import ContextVar
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -28,6 +29,7 @@ ENGINE_FILES = {**PIN, **PINS,
     'src/common.go': '1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b',
     'src/compiler_functions.go': '9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96'}
 SCHEMA = 'source-action-bank-v1'
+_POWER_LEGACY = ContextVar('source_positive_power_legacy', default=None)
 MOTION = {'posadd', 'posset', 'velset', 'veladd', 'velmul'}
 AXES = {'type': 'SCAU', 'movetype': 'IAU', 'physics': 'SCANU'}
 DEFAULTS = {'type': 'S', 'movetype': 'I', 'physics': 'N'}
@@ -40,12 +42,12 @@ PROFILE_FIELDS = set('''data.life data.power size.xscale size.yscale size.height
 SYMBOLS = set('''id time animtime anim stateno prevstateno statetype movetype ctrl facing
     movecontact movehit moveguarded movereversed hitcount uniqhitcount guardcount hitpausetime random power powermax
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life palno
-    gametime ishelper teamside numpartner hitover'''.split()) | {
+    gametime ishelper teamside numpartner hitover win'''.split()) | {
     'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
 CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
          'animelemtime': 1, 'animelemno': 1, 'animexist': 1, 'selfanimexist': 1, 'var': 1, 'fvar': 1,
          'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1}
-READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'power', 'hitover', 'stateno', 'statetype', 'movetype', 'anim', 'id'}
+READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'power', 'hitover', 'win', 'stateno', 'statetype', 'movetype', 'anim', 'id'}
 HEADER_ORDER = ('hitcountpersist', 'movehitpersist', 'hitdefpersist', 'sprpriority', 'facep2',
                 'juggle', 'velset', 'anim', 'ctrl', 'poweradd')
 # Keep the native parameter order (including potential RNG draws), independent
@@ -86,6 +88,20 @@ def literal(raw, low, high):
 
 def variable(family, raw):
     return f'{family}({literal(raw, 0, 59 if family == "var" else 39)})'
+
+
+def _literal_integer_power(base, exponent, legacy):
+    # Pinned BytecodeExp.pow starts with int32 accumulators. WinMugen reverses
+    # all exponent bits below the highest set bit; modern Mugen does not.
+    result=1
+    tmp=base & 0xffffffff
+    top=exponent.bit_length()-1
+    for bit in range(top+1):
+        shift=top-1-bit if legacy and bit!=top else bit
+        if exponent & (1<<shift):
+            result=(result*tmp)&0xffffffff
+        tmp=(tmp*tmp)&0xffffffff
+    return result if result<0x80000000 else result-0x100000000
 
 
 def lower(node, depth=0):
@@ -130,6 +146,14 @@ def lower(node, depth=0):
         return Expr('subject', target.value, (lower(index, depth+1), lower(member, depth+1)))
     elif kind == 'legacy-animelem':
         return lower(Expr('binary', op, (Expr('call', 'animelemtime', args[:1]), args[1])), depth + 1)
+    elif kind == 'binary' and op == '**':
+        legacy=_POWER_LEGACY.get()
+        need(legacy is not None,'unproved native exponent dialect')
+        pair=tuple(lower(a,depth+1) for a in args)
+        need(all(x.kind=='number' and re.fullmatch(r'[0-9]{1,10}',x.value) for x in pair),
+             'unproved nonliteral integer exponent')
+        base,exponent=(literal(x.value,0,2147483647) for x in pair)
+        return Expr('number',str(_literal_integer_power(base,exponent,legacy)))
     elif kind == 'binary' and args[0] == Expr('symbol', 'command'):
         need(op in ('=', '!=') and args[1].kind == 'string' and 0 < len(args[1].value) <= 1024,
              'nonliteral command comparison')
@@ -252,6 +276,23 @@ def header(entries):
     return out
 
 
+def effect_vector(raw):
+    # Commas after a legacy redirect subject belong to the operand, not to
+    # the controller's two-axis argument list.
+    parts=split_values(raw)
+    result=[]; index=0
+    while index<len(parts):
+        part=parts[index];index+=1
+        if re.fullmatch(r'(?:root|parent|helper|enemy|enemynear)(?:\([+-]?\d+\))?',part,re.I):
+            need(index<len(parts),'incomplete redirected effect operand')
+            part+=','+parts[index];index+=1
+        result.append(part)
+    need(len(result)==2 and all(result),'unsupported effect vector arity')
+    return [expression(x) for x in result]
+
+def pure_effect(expr):
+    return expr['kind']!='assign' and not (expr['kind']=='symbol' and expr['value']=='random') and all(pure_effect(x) for x in expr['args'])
+
 def operands(kind, fields):
     out = {}
 
@@ -325,6 +366,25 @@ def operands(kind, fields):
         key, = values
         out[key] = token(fields.pop(key), MASK)
         take(('time',))
+    elif kind == 'explod':
+        need({'anim','id'}<=set(fields),'missing owned Explod animation or ID')
+        out['postype']=token(fields.pop('postype','p1'),'P1|LEFT|RIGHT')
+        out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))
+        out['scalex'],out['scaley']=effect_vector(fields.pop('scale','1,1'))
+        defaults={'anim':'0','id':'-1','bindtime':'1','removetime':'-2','ownpal':'0','ontop':'0',
+                  'pausemovetime':'0','supermovetime':'0','sprpriority':'0','facing':'1','ignorehitpause':'1'}
+        for field, default in defaults.items():out[field]=expression(fields.pop(field,default))
+        need(all(pure_effect(x) for x in out.values()),'unproved Explod operand evaluation order')
+    elif kind == 'removeexplod':
+        out['id']=expression(fields.pop('id','-1'))
+    elif kind == 'modifyexplod':
+        need('scale' in fields,'unproved ModifyExplod modifier')
+        out['id']=expression(fields.pop('id','-1'))
+        out['scalex'],out['scaley']=effect_vector(fields.pop('scale'))
+        if 'ignorehitpause' in fields:out['ignorehitpause']=expression(fields.pop('ignorehitpause'))
+        need(all(pure_effect(x) for x in out.values()),'unproved ModifyExplod operand evaluation order')
+    elif kind == 'destroyself':
+        take(('removeexplods',))
     elif kind == 'assertspecial':
         for key in ('flag', 'flag2', 'flag3'):
             if key in fields:
@@ -344,7 +404,10 @@ def compile_site(site):
     # retain their distinct short-circuit behavior and original site order.
     condition = _condition(trigger_expression(site['entries'])).document()
     persistent = literal(fields.pop('persistent', '1'), 0, 128)
+    explicit_ihp='ignorehitpause' in fields
     ignore = bool(literal(fields.pop('ignorehitpause', '0'), 0, 1))
+    if kind=='explod':fields['ignorehitpause']='1' if ignore or not explicit_ihp else '0'
+    if kind=='modifyexplod' and explicit_ihp:fields['ignorehitpause']='1' if ignore else '0'
     try:
         need(kind!='afterimage' or not ignore, 'unproved AfterImage hitpause history')
         values = operands(kind, fields)
@@ -667,6 +730,15 @@ def _sources(archive, engine, definition):
 def compile_bank(archive, engine, definition=None):
     archive, engine = Path(archive), Path(engine).resolve()
     source, ir, raw_air, common, meta, precedence, equivalent_air = _sources(archive, engine, definition)
+    info = ir['sourceInfo']
+    token=_POWER_LEGACY.set(_legacy_distance(info.get('mugenversion','')))
+    try:
+        return _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air,engine)
+    finally:
+        _POWER_LEGACY.reset(token)
+
+
+def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air,engine):
     info = ir['sourceInfo']
     by_number = defaultdict(list)
     globals_ = []

@@ -29,11 +29,20 @@ public sealed record SourceScreenLeftTop(int ScaleX1024,int ScaleY1024,int Sourc
     internal bool IsValid()=>Valid(ScaleX1024,ScaleY1024) && SourceWidth==320 && AirLayout is {Length:64} && AirLayout.All(c=>c is >= '0' and <= '9' or >= 'a' and <= 'f');
     public static bool Valid(int x,int y)=>x is >0 and <=Maximum && y is >0 and <=Maximum;
 }
-/// <summary>Root-controller visual provenance, retaining native screen or P1 coordinates without conflating them.</summary>
+/// <summary>Candidate helper provenance survives destruction; its logical ID is never reused.</summary>
+public sealed record SourceCandidateExplodHelper(int InstanceId,int RootNativeId,int BirthFrame,int? RetiredFrame=null)
+{
+    internal bool Valid=>InstanceId>0&&RootNativeId>=0&&BirthFrame>=0&&(RetiredFrame is null||RetiredFrame>=BirthFrame);
+}
+/// <summary>Candidate-controller visual provenance, retaining native screen-side or P1 coordinates.</summary>
 public sealed record SourceRootExplodVisual(int NativeActorId,int Phase,int SourceLine,bool ScreenLeft,
     float X,float Y,float ScaleX,float ScaleY,bool OwnPalette,bool OnTop,int SpritePriority,string Archive,string ActionOwner)
 {
-    internal bool Valid=>NativeActorId>=0&&Phase is -3 or -2 or -1&&SourceLine>0&&
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ScreenRight {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCandidateExplodHelper? Helper {get;init;}
+    [JsonIgnore] public bool Screen=>ScreenLeft||ScreenRight;
+    internal bool Valid=>NativeActorId>=0&&Phase is -3 or -2 or -1 or 0&&SourceLine>0&&!(ScreenLeft&&ScreenRight)&&
+        (Helper is null||Phase==0&&Helper.Valid&&NativeActorId!=Helper.RootNativeId)&&
         float.IsFinite(X)&&float.IsFinite(Y)&&float.IsFinite(ScaleX)&&float.IsFinite(ScaleY)&&ScaleX>=0&&ScaleY>=0&&
         Math.Abs(X)<=1000000&&Math.Abs(Y)<=1000000&&Archive is {Length:64}&&Archive.All(Uri.IsHexDigit)&&
         ActionOwner is {Length:64}&&ActionOwner.All(Uri.IsHexDigit);
@@ -81,9 +90,12 @@ public sealed class SourceExplodsState
                 e.TerminalHold && e.LoopStart!=0 || e.TerminalHold!=(e.HeldProgress!=null) ||
                 e.RemoveTime < -2 || e.Time < 0 || (e.RemoveTime>=0 && e.Time>Math.Max(1,e.RemoveTime)) ||
                 (e.RemoveTime==-2 && !e.TerminalHold && e.Time>e.AnimationLength) || e.BindTime < -1 || e.BindTarget is < 0 or > 4 ||
-                (e.BindTarget==4)!=(e.RootVisual?.ScreenLeft==true) ||
-                e.RootVisual is {} rootVisual && (!rootVisual.Valid||e.Owner.HelperId!=null||e.BindTarget!=(rootVisual.ScreenLeft?4:0)||
-                 e.BindTime!=-1||e.BindHelperId!=null||e.ScreenLeftTop!=null||rootVisual.ScreenLeft&&(e.OffsetX!=0||e.OffsetY!=0||e.X!=FixedPoint.Zero||e.Y!=FixedPoint.Zero)) ||
+                (e.BindTarget==4)!=(e.RootVisual?.Screen==true) ||
+                e.RootVisual is {} rootVisual && (!rootVisual.Valid||e.Owner.HelperId!=rootVisual.Helper?.InstanceId||e.BindTarget!=(rootVisual.Screen?4:0)||
+                 e.BindTime!=-1||e.BindHelperId!=(rootVisual.Screen?null:e.Owner.HelperId)||e.ScreenLeftTop!=null||
+                 rootVisual.Helper is {} creator&&(e.CreatorDefinition!=rootVisual.ActionOwner||creator.BirthFrame>e.CreatedFrame||
+                     creator.RetiredFrame<e.CreatedFrame)||
+                 rootVisual.Screen&&(e.OffsetX!=0||e.OffsetY!=0||e.X!=FixedPoint.Zero||e.Y!=FixedPoint.Zero)) ||
                 (e.BindTarget==3)!=(e.ScreenLeftTop is not null) || e.ScreenLeftTop is {} screen &&
                 (!screen.IsValid() || e.LoopStart!=0 || e.BindTime!=-1 || e.BindHelperId!=null ||
                  e.OffsetX!=0 || e.OffsetY!=0 || e.Facing!=Facing.Right || e.AnchorFacing!=Facing.Right || e.FacingFactor!=1 ||

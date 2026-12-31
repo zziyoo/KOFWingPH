@@ -22,7 +22,7 @@ public sealed partial class SourceActionBank
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
         "hitpausetime" or "random" or "power" or "powermax" or "alive" or
         "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
-        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "hitover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
+        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "hitover" or "win" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
         "movement.crouch.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
@@ -81,7 +81,7 @@ public sealed partial class SourceActionBank
             ValidateExpression(a[i], depth + 1, kind == "group" ? guarded : null, kind == "group" && i == 1);
     }
 
-    private static bool PeerField(string key) => key is "time" or "ctrl" or "facing" or "life" or "power" or "id" or "hitover" or
+    private static bool PeerField(string key) => key is "time" or "ctrl" or "facing" or "life" or "power" or "id" or "hitover" or "win" or
         "stateno" or "statetype" or "movetype" or "anim" || Register(key, out _, out _);
 
     private static readonly string[] HitFields = ("""
@@ -113,6 +113,7 @@ public sealed partial class SourceActionBank
         bool Flag(string name, string pattern) => values.TryGetValue(name, out var item) && Text(item, "kind") == "string" &&
             Regex.IsMatch(item.GetProperty("value").GetString()!, @"\A(?:" + pattern + @")\z",
                 RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+        bool Pure(JsonElement e)=>Text(e,"kind")!="assign"&&(Text(e,"kind")!="symbol"||Text(e,"value")!="random")&&e.GetProperty("args").EnumerateArray().All(Pure);
         bool Sound(string name) => Flag(name + ".bank", "[SF]") && Has(name + ".group") && Has(name + ".number");
         bool OptionalSound(string name) => !Has(name + ".bank") && !Has(name + ".group") && !Has(name + ".number") || Sound(name);
         bool Axis(string name, string allowed) => values.TryGetValue(name, out var value) &&
@@ -152,9 +153,14 @@ public sealed partial class SourceActionBank
             "makedust" => Ordered("spacing", "pos", "pos.2", "pos2", "pos2.2"),
             "hitby" or "nothitby" => Has("value") != Has("value2") && Ordered("value", "value2", "time") &&
                 Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
+            "explod" => Ordered("postype","x","y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause")&&
+                values.Count==16&&Flag("postype","P1|LEFT|RIGHT")&&values.Values.All(Pure),
+            "removeexplod" => values.Count==1&&Has("id"),
+            "modifyexplod" => Has("id")&&Has("scalex")&&Has("scaley")&&Ordered("id","scalex","scaley","ignorehitpause")&&values.Values.All(Pure),
+            "destroyself" => Ordered("removeexplods"),
             "assertspecial" => Has("flag") && Ordered("flag", "flag2", "flag3") && values.Values.All(a =>
                 Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK"),
-            "turn" or "null" or "movehitreset" or "gravity" or "destroyself" => values.Count == 0,
+            "turn" or "null" or "movehitreset" or "gravity" => values.Count == 0,
             _ => false
         };
         Need(ok && values.Keys.All(key => key.Length <= 2 || key[^2] != '.' || key[^1] is < '2' or > '4' ||
@@ -200,6 +206,7 @@ public sealed partial class SourceActionBank
                 "life" => new(actor.Life ?? throw Unknown()),
                 "power" => new(actor.Power ?? throw Unknown()),
                 "hitover" => SourceActionValue.Flag(actor.HitOver??throw Unknown()),
+                "win" => SourceActionValue.Flag(actor.Win??throw Unknown()),
                 "id" => new(actor.NativeId ?? throw Unknown()),
                 "stateno" => new(actor.State ?? throw Unknown()),
                 "anim" => new(actor.Animation ?? throw Unknown()),
@@ -213,6 +220,7 @@ public sealed partial class SourceActionBank
         {
             if (kind == "numhelper") return new(Helpers.Count(h => id <= 0 || h.Id == id));
             if (kind == "numprojid") return new(Projectiles.Count(p => p == Math.Max(0, id)));
+            if(kind=="numexplod"&&_facts.ExplodContext is {} transaction)return new(transaction.Count(id));
             var ids = (kind == "numtarget" ? _facts.Subjects?.TargetHitIds : _facts.Subjects?.ExplodIds)
                 ?? throw Missing(kind);
             return new(ids.Count(i => id < 0 || i == id));
@@ -282,7 +290,8 @@ public sealed partial class SourceActionBank
                 "ishelper" => SourceActionValue.Flag(_facts.HelperContext!=null),
                 "teamside" => new(_facts.TeamSide is >=0 and <=2 ?_facts.TeamSide.Value:throw Missing(op)),
                 "numpartner" => new(_facts.NumPartner is >=0 ?_facts.NumPartner.Value:throw Missing(op)),
-                "hitover" => SourceActionValue.Flag(_facts.HitOver??throw Missing(op)), "pos x" => SourceActionValue.Number(_x - _facts.CameraX), "pos y" => SourceActionValue.Number(_y),
+                "hitover" => SourceActionValue.Flag(_facts.HitOver??throw Missing(op)),
+                "win" => SourceActionValue.Flag(_facts.Win??throw Missing(op)), "pos x" => SourceActionValue.Number(_x - _facts.CameraX), "pos y" => SourceActionValue.Number(_y),
                 "vel x" => SourceActionValue.Number(_vx), "vel y" => SourceActionValue.Number(_vy),
                 "p2dist x" => SourceActionValue.Number(Distance(true)), "p2bodydist x" => SourceActionValue.Number(Distance(true, true)),
                 "p2dist y" or "p2bodydist y" => SourceActionValue.Number(Distance(false)),

@@ -118,7 +118,7 @@ def controller(sec):
         pos=split_values(attrs.get('pos','0,0'))
         scale=split_values(attrs.get('scale','1,1'))
         if ('anim' in attrs and 'id' in attrs and set(attrs)<=allowed and
-            attrs.get('postype','p1').lower() in ('p1','left') and len(pos)==len(scale)==2):
+            attrs.get('postype','p1').lower() in ('p1','left','right') and len(pos)==len(scale)==2):
             effect={'kind':'explod-root','postype':attrs.get('postype','p1').lower(),
                     'x':expression(pos[0]),'y':expression(pos[1]),
                     'scalex':expression(scale[0]),'scaley':expression(scale[1])}

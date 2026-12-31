@@ -14,7 +14,9 @@ var manifest=Files("source-unified-root.json");var cmd=Files("source-command-ban
 var root=SourceUnifiedRootProgram.Parse(manifest,Hash(manifest),cmd,sel,neg,act);var b=root.Actions;
 if(args.Length>1&&args[1]=="parse"){Console.WriteLine($"{b.Definition}: {b.States.Count} own positive states; admitted={b.BattleAdmitted}");return;}
 var proof=new SourceActionSelection(b.Archive,b.CommandSource,0,Definition:b.Definition,DefinitionSource:b.DefinitionSource);
-SourceActionOrigin Origin(int face,float x)=>new(0,0,"S","I","N",true,face,x,0,0,0,0,b.Profile.PowerMax,Enumerable.Range(0,60).ToDictionary(i=>i,_=>0),Enumerable.Range(0,40).ToDictionary(i=>i,_=>0f),0,0,SourceRandomState.Begin(1));
+int initialPower=args.Length>3&&args[1]=="actualhelpers"?int.Parse(args[3],System.Globalization.CultureInfo.InvariantCulture):0;
+Check(initialPower>=0&&initialPower<=b.Profile.PowerMax,"bounded controlled initial power");
+SourceActionOrigin Origin(int face,float x)=>new(0,0,"S","I","N",true,face,x,0,0,0,initialPower,b.Profile.PowerMax,Enumerable.Range(0,60).ToDictionary(i=>i,_=>0),Enumerable.Range(0,40).ToDictionary(i=>i,_=>0f),0,0,SourceRandomState.Begin(1));
 var initialFacts=new SourceActionFacts(0,default,Commands:[],Life:b.Profile.Life,LifeMax:b.Profile.Life,RoundState:2,PalNo:1,GameTime:0,AutoTurn:false,Alive:true,HitCounts:new(0,0,0),NativeActorId:17);
 SourceActionCursor self,peer;
 SourceActionStep entry;
@@ -22,7 +24,7 @@ try{entry=b.BeginSelected(proof,Origin(1,0),initialFacts);self=entry.After;peer=
 catch(SourceActionRefusedException e)when(args.Length>1&&args[1]=="actual"){Console.WriteLine($"own state 0 entry refused: {e.Message}");return;}
 if(args.Length>1&&args[1] is "ids" or "damage")Check(entry.Effects.Any(e=>e.Kind=="afterimage"&&e.Values["time"].AsInt==1),"entry emits a real AfterImage reset request");
 var cursor=root.Adopt(self,root.Commands.Begin(),17);
-SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,RoundNo=1,TeamMode=SourceRouteTeamMode.Single,TeamSide=seat+1,Alive=true,GetHitDamage=0,WinKo=false,Lose=false,HitOver=true,EdgeBack=0,EdgeFront=0,LegacyEdgeBodyOffsets=true,GameWidth=320,GameHeight=240,RootDrawOffsetX=0,RootDrawOffsetY=0},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value)),nativeActorId:seat==0?17:64) with{Labels=root.Labels,StageBounds=new(-160,160),TargetHitIds=[],Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
+SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,RoundNo=1,TeamMode=SourceRouteTeamMode.Single,TeamSide=seat+1,Alive=true,GetHitDamage=0,WinKo=false,Win=false,Lose=false,HitOver=true,EdgeBack=0,EdgeFront=0,LegacyEdgeBodyOffsets=true,GameWidth=320,GameHeight=240,RootDrawOffsetX=0,RootDrawOffsetY=0},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value)),nativeActorId:seat==0?17:64) with{Labels=root.Labels,StageBounds=new(-160,160),TargetHitIds=[],Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
 var lhs=Actor(0,self);var rhs=Actor(1,peer);var rect=b.PlayerBox(peer.Execution.StateType);
 var facts=initialFacts with{NativeActorId=17,Opponent=new(peer.X,peer.Y,peer.Facing,peer.State,peer.Execution.StateType,peer.Execution.MoveType,b.Profile.Life,rect.Right,-rect.Left),GameTime=self.Frame,SharedRandom=self.Random};
 if(args.Length>1&&args[1]=="actual")
@@ -42,12 +44,14 @@ if(args.Length>1&&args[1]=="actual")
 }
 if(args.Length>1&&args[1] is "actualpair" or "actualhelpers")
 {
+    int horizon=args.Length>2?int.Parse(args[2],System.Globalization.CultureInfo.InvariantCulture):24;
+    Check(horizon is >=1 and <=600,"bounded controlled candidate horizon");
     var pair=new SourceUnifiedRootPairProgram(root,root);
     var first=new SourceUnifiedRootPairCursor(cursor,root.Adopt(peer,root.Commands.Begin(),64),new SourceExplodsState(1,[],[]),self.Random){Helpers=args[1]=="actualhelpers"?new SourceRootHelpersState(1,65,128,[]):null};
     foreach(var keys in new[]{SourceCommandKeys.None,SourceCommandKeys.X,SourceCommandKeys.Y,SourceCommandKeys.A,SourceCommandKeys.B,SourceCommandKeys.Right|SourceCommandKeys.X,SourceCommandKeys.Down|SourceCommandKeys.X})
     {
         var current=first;int count=0;
-        for(int i=0;i<24;i++)
+        for(int i=0;i<horizon;i++)
         {
             var l=current.Left.Action;var r=current.Right.Action;
             var left=Actor(0,l) with{Explods=current.Explods};var right=Actor(1,r) with{Explods=current.Explods};
@@ -69,7 +73,7 @@ if(args.Length>1&&args[1] is "actualpair" or "actualhelpers")
             }
             current=step.After;count++;
         }
-        if(count==24)Console.WriteLine($"{keys}: {count} controlled dual-root frames, end {current.Left.Action.State}/{current.Right.Action.State}, Explods={current.Explods.Instances.Count}, Helpers={current.Helpers?.Instances.Count}");
+        if(count==horizon)Console.WriteLine($"{keys}: {count} controlled dual-root frames, end {current.Left.Action.State}/{current.Right.Action.State}, Explods={current.Explods.Instances.Count}, Helpers={current.Helpers?.Instances.Count}, helper effect scales={string.Join(",",current.Explods.Instances.Where(e=>e.Owner.HelperId!=null).Select(e=>$"{e.Owner.Seat}/{e.Owner.HelperId}/{e.SourceId}/{e.RootVisual?.ScaleX:R}"))}");
     }
     Console.WriteLine("controlled roots only, no collisions or native parity claimed");
     return;

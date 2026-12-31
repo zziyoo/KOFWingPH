@@ -49,12 +49,15 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
         var final=second.ExplodsAfterControllers??staged;
         try
         {
-            var committed=SourceRootExplodClock.Advance(final,tick,l,r,first.After.Action,second.After.Action,SourceObjectPause.None,changed);
             var rng=second.After.Action.Random??first.After.Action.Random??before.Random;
             var la=first.After;var ra=second.After;
             SourceRootHelpersState? helperState=null;IReadOnlyList<SourceRootHelperStep>? helperSteps=null;
             if(helpers!=null)
-                (la,ra,helperState,rng,helperSteps)=helpers.Advance(la,ra,lf,rf,rng);
+            {
+                (la,ra,helperState,rng,helperSteps,final)=helpers.Advance(la,ra,lf,rf,rng,final,changed);
+                changed=true; // helper frame snapshot already separated previous-world receipts
+            }
+            var committed=SourceRootExplodClock.Advance(final,tick,l,r,la.Action,ra.Action,SourceObjectPause.None,changed,helperState);
             return new(SourceUnifiedRootStatus.Advanced,new(la,ra,committed,rng){Helpers=helperState},Left:first,Right:second){HelperSteps=helperSteps};
         }
         catch(SourceActionRefusedException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message){RefusedPhase="helper/positive",RefusedLine=e.Issue.Line};}
@@ -82,8 +85,10 @@ public static class SourceUnifiedRootPairCheckpoint
         int tick=state.Left.Action.Frame;
         if(tick<0||state.Right.Action.Frame!=tick||state.Left.NativeActorId is not int l||state.Right.NativeActorId is not int r||l==r||
            state.Left.Attack is {} la&&!la.Valid||state.Right.Attack is {} ra&&!ra.Valid||
-           state.Explods.Instances.Any(e=>e.RootVisual is not {} v||e.CreatedFrame>=tick||e.Time>tick-e.CreatedFrame||
-             v.NativeActorId!=(e.Owner.Seat==0?l:r)||v.ActionOwner!=(e.Owner.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)))
+           state.Explods.Instances.Any(e=>e.RootVisual is not {} v||e.Owner.RootId!=e.Owner.Seat||e.CreatedFrame>=tick||e.Time>tick-e.CreatedFrame||
+             v.Helper!=null&&(v.NativeActorId==l||v.NativeActorId==r)||
+             v.ActionOwner!=(e.Owner.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)||
+             !SourceRootExplodClock.Owned(e,e.Owner.Seat==0?l:r,state.Helpers,tick-1)))
             throw new ArgumentException("Unproved root object checkpoint.");
         if(state.Helpers is {} helpers&&helpers.Instances.Any(h=>h.Cursor.Frame!=tick||h.Birth.RootNativeId!=(h.Birth.Seat==0?l:r)||
             h.Birth.NativeId==l||h.Birth.NativeId==r||h.Birth.ActionOwner!=(h.Birth.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)))
@@ -108,8 +113,20 @@ public static class SourceUnifiedRootPairCheckpoint
 /// Receipts may be carried only from the current frame, not its previous finalized state.</summary>
 public static class SourceRootExplodClock
 {
+    internal static bool Owned(SourceExplodInstance e,int rootNativeId,SourceRootHelpersState? helpers,int lastFrame)
+    {
+        if(e.RootVisual is not {} v)return false;
+        if(e.Owner.HelperId is not int id)return v.Helper is null&&v.NativeActorId==rootNativeId;
+        if(helpers is null||v.Helper is not {} owner||owner.InstanceId!=id||owner.RootNativeId!=rootNativeId||
+            v.NativeActorId==rootNativeId||id>=helpers.NextInstanceId||v.NativeActorId>=helpers.NextNativeId)return false;
+        var live=helpers.Instances.FirstOrDefault(h=>h.Birth.InstanceId==id);
+        if(owner.RetiredFrame is int retired)return live is null&&!helpers.Instances.Any(h=>h.Birth.NativeId==v.NativeActorId)&&retired<=lastFrame&&retired>=e.CreatedFrame;
+        return live!=null&&live.Birth.NativeId==v.NativeActorId&&live.Birth.Seat==e.Owner.Seat&&
+            live.Birth.RootNativeId==rootNativeId&&live.Birth.CreatedFrame==owner.BirthFrame&&
+            live.Birth.ActionOwner==v.ActionOwner&&live.Birth.Archive==v.Archive;
+    }
     public static SourceExplodsState Advance(SourceExplodsState staged,int tick,SourceLiveRouteActor l,SourceLiveRouteActor r,
-        SourceActionCursor la,SourceActionCursor ra,SourceObjectPause pause,bool currentFrameRemovals=false)
+        SourceActionCursor la,SourceActionCursor ra,SourceObjectPause pause,bool currentFrameRemovals=false,SourceRootHelpersState? helpers=null)
     {
         if((pause&~(SourceObjectPause.Hitstop|SourceObjectPause.Scripted|SourceObjectPause.Super|SourceObjectPause.MaxActivation))!=0||tick<0||l.Seat!=0||r.Seat!=1||l.BoundaryTick!=tick||r.BoundaryTick!=tick||l.NativeActorId is not int lid||r.NativeActorId is not int rid||lid==rid||
            l.Root.Owner!=la.Identity||r.Root.Owner!=ra.Identity||
@@ -119,13 +136,13 @@ public static class SourceRootExplodClock
         foreach(var e in staged.Instances)
         {
             var actor=roots[e.Owner.Seat];var v=e.RootVisual;
-            if(v is null||e.Owner.RootId!=actor.Seat||e.Owner.HelperId!=null||v.NativeActorId!=actor.NativeActorId||
+            if(v is null||e.Owner.RootId!=actor.Seat||v.Helper!=null&&(v.NativeActorId==lid||v.NativeActorId==rid)||!Owned(e,actor.NativeActorId!.Value,helpers,tick)||
                v.Archive!=actor.Archive||v.ActionOwner!=actor.Root.Owner||e.CreatedFrame>tick||e.Time>tick-e.CreatedFrame||
                e.HeldProgress is {} h&&(h.LastAdvanceFrame>=tick||h.LastAdvanceFrame<e.CreatedFrame-1||h.SkippedBeforeAdvance<0||
                   (long)h.LastAdvanceFrame-e.CreatedFrame+1-h.SkippedBeforeAdvance!=e.Time))
                 throw new InvalidOperationException("Unproved candidate effect clock or owner.");
         }
         var frame=new SourceExplodFrame(staged,preserveRemovals:currentFrameRemovals);
-        return frame.CommitCandidate(tick,pause,roots,after);
+        return frame.CommitCandidate(tick,pause,roots,after,helpers);
     }
 }

@@ -448,8 +448,37 @@ public sealed partial class SourceActionBank
                     var parentOperand=fields.Single();
                     parent.ParentWrite(parentOperand.Key,Eval(parentOperand.Value),_kind=="parentvaradd");
                     break;
+                case "explod":
+                    var effectContext=_facts.ExplodContext??throw Missing("positive Explod transaction");
+                    var operands=fields.ToDictionary(p=>p.Key,p=>Eval(p.Value),StringComparer.Ordinal);
+                    effectContext.CreateAt(0,_state,index,site.Line,operands["postype"].Text!.ToLowerInvariant(),operands,_x,_y,_facing);
+                    _effects.Add(new(_state,_time,index,site.Line,_kind,new ReadOnlyDictionary<string,SourceActionValue>(operands)));
+                    break;
+                case "removeexplod":
+                    var removal=_facts.ExplodContext??throw Missing("positive RemoveExplod transaction");
+                    var targetId=Eval(fields["id"]);
+                    removal.Remove(targetId.AsInt);
+                    _effects.Add(new(_state,_time,index,site.Line,_kind,new ReadOnlyDictionary<string,SourceActionValue>(
+                        new Dictionary<string,SourceActionValue>{{"id",targetId}})));
+                    break;
+                case "modifyexplod":
+                    var modification=_facts.ExplodContext??throw Missing("positive ModifyExplod transaction");
+                    var selector=Eval(fields["id"]);
+                    if(modification.Count(selector.AsInt)==0)break;
+                    var mv=new Dictionary<string,SourceActionValue>(StringComparer.Ordinal){{"id",selector}};
+                    foreach(var field in fields.Where(p=>p.Key!="id"))mv.Add(field.Key,Eval(field.Value));
+                    modification.Modify(selector.AsInt,mv["scalex"].AsFloat,mv["scaley"].AsFloat,
+                        mv.TryGetValue("ignorehitpause",out var ihp)?ihp.Truth:null);
+                    _effects.Add(new(_state,_time,index,site.Line,_kind,new ReadOnlyDictionary<string,SourceActionValue>(mv)));
+                    break;
                 case "destroyself":
-                    if(_facts.HelperContext!=null){_destroyed=true;return true;}
+                    bool removeOwned=fields.TryGetValue("removeexplods",out var remove)&&Eval(remove).Truth;
+                    if(_facts.HelperContext!=null)
+                    {
+                        if(removeOwned)
+                            (_facts.ExplodContext??throw Missing("DestroySelf effect transaction")).Remove(-1);
+                        _destroyed=true;return true;
+                    }
                     break;
                 case "varrandom":
                     int slot = Eval(fields["v"]).AsInt;
