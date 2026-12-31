@@ -15,11 +15,15 @@ from rollback_l4_summary import Samples, WINDOW, read, ticks
 from rollback_l8_audit import SEATS, audit
 
 GRID = Counter([(d, p, 1) for d in (0, 2, 4) for p in ('clean', 'loss', 'jitter')] + [(2, 'jitter', 10)])
-BUDGET = {'updateMs', 'renderMs', 'postMs', 'batchMs', 'firstStepMs', 'firstCommitTickMs'}
+BUDGET = {'updateMs', 'renderMs', 'postMs', 'batchMs', 'firstStepMs', 'firstCommitTickMs',
+          'commitCallbackMs', 'recordWithGrowthMs', 'recordWithoutGrowthMs',
+          'firstRecordPast4KiBMs', 'sameFrameCommitOverlapMs', 'sameFrameRecordOverlapMs'}
 METRICS = ('updateMs', 'renderMs', 'postMs', 'batchMs', 'periodMs', 'firstStepMs', 'firstCommitTickMs',
            'firstJitMs', 'setupPipelineMs', 'warmupMs', 'setupJitMs',
            'pollApplyMs', 'flushMs', 'confirmMs', 'confirmedViewMs', 'hashMs', 'sceneMs', 'jitMs', 'gcMs',
            'threadCpuMs', 'sampleToConfirmMs', 'sampleToDrawMs', 'sampleToPostDrawMs', 'prepareToCommitMs',
+           'commitCallbackMs', 'recordWithGrowthMs', 'recordWithoutGrowthMs', 'firstRecordPast4KiBMs',
+           'sameFrameCommitOverlapMs', 'sameFrameRecordOverlapMs',
            'reliableTransitMs', 'firstHashTransitMs', 'localHashToVerifiedEndMs',
            'unverifiedConfirmedFrames', 'historyUsedFrames',
            WINDOW, 'hashGuardPollSpanMs', 'trackWaitMs', 'inputWaitMs', 'hashWaitMs', 'predictionWaitMs',
@@ -188,6 +192,33 @@ def link_overruns(tails):
             j += 1
 
 
+def commit_samples(base, data):
+    """Recorded room callbacks only. Logical FileStream position cannot identify a physical I/O."""
+    previous = 0
+    spans = {}
+    for row in rows(base/'commits.csv'):
+        key = int(row['round']), int(row['frame'])
+        enter, begin, stop, end = (int(row[k]) for k in ('enter', 'record', 'recorded', 'end'))
+        spans[key] = enter, begin, stop, end
+        position = int(row['position'])
+        data.add('commitCallbackMs', (end-enter)/1e6)
+        data.add('recordWithGrowthMs' if position > previous else 'recordWithoutGrowthMs', (stop-begin)/1e6)
+        if previous <= 4096 < position:
+            data.add('firstRecordPast4KiBMs', (stop-begin)/1e6)
+        previous = position
+    return spans
+
+
+def commit_overlap(callbacks, data):
+    # Both streams were audited against identical (round, frame) pairs.
+    # Each pair contributes exactly once, including non-overlap as zero.
+    left, right = callbacks
+    for key, (enter, begin, stop, end) in left.items():
+        peer_enter, peer_begin, peer_stop, peer_end = right[key]
+        data.add('sameFrameCommitOverlapMs', max(0, min(end, peer_end)-max(enter, peer_enter))/1e6)
+        data.add('sameFrameRecordOverlapMs', max(0, min(stop, peer_stop)-max(begin, peer_begin))/1e6)
+
+
 def collect(base, info, observer, tails):
     seat, name = base.name, base.parent.name
     s, report = info['seats'][seat], read(base/'report.json')
@@ -227,12 +258,13 @@ def collect(base, info, observer, tails):
         data.add(cause.get(wait['mask'], 'mixedWaitMs'), wait['ms'])
     # For input edges only. Target is the local sample plus the negotiated delay.
     advances = {(int(a['round']), int(a['sample'])): int(a['prepare']) for a in rows(base/'advances.csv')}
-    commits = {(int(c['round']), int(c['frame'])): int(c['end']) for c in rows(base/'commits.csv')}
+    require(int(first_commit['qpcHz']) == 10**9, 'Expected nanosecond Stopwatch')
+    commits = commit_samples(base, data)
     for e in rows(base/'feedback.csv'):
         for k in ('sampleToConfirmMs', 'sampleToDrawMs', 'sampleToPostDrawMs'):
             data.add(k, e[k])
         rd, f = int(e['round']), int(e['sample'])
-        span = commits[rd, f+delay]-advances[rd, f]
+        span = commits[rd, f+delay][-1]-advances[rd, f]
         require(span >= 0, f'{base}: commit before prepare')
         data.add('prepareToCommitMs', round(1000*span/int(first_commit['qpcHz']), 4))
     worst = data.worst['updateMs']['row']
@@ -254,7 +286,7 @@ def collect(base, info, observer, tails):
                 over16_667=s['updatesMs']['over'], slowestMs=worst['updateMs'], slowestRound=worst['round'],
                 slowestEntry=worst['entryNext'], slowestJitMs=worst['jitMs'], slowestGcMs=worst['gcMs'],
                 slowestThreadCpuMs=worst['threadCpuMs'], framesSha256=info['sha256'])
-    return line, data
+    return line, data, commits
 
 
 def write(path, records):
@@ -277,7 +309,8 @@ def summarize(out, folders, grid):
         load, version = info['load'], info['wireVersion']
         display = load['display']
         if grid:
-            require(load['sameAssemblies'] and not load.get('jitDump') and not load['keyProbe'] and load.get('witness', True) and
+            require(load['sameAssemblies'] and not load.get('jitDump') and not load.get('recordEnet') and
+                    not load['keyProbe'] and load.get('witness', True) and
                     load.get('transport', 'Redundant') == 'Redundant', 'Grid needs scripted redundant pairs with P2 witness')
             if version == 3:
                 require(all(s['waits'] is not None and s['cpuSamples'] == s['updatesMs']['n']
@@ -287,11 +320,13 @@ def summarize(out, folders, grid):
             observer = load.get('observer') or {}
             settings.add((display, observer.get('intervalMs'), observer.get('workItems')))
         observer = Observer(folder, load['observer']) if load.get('observer') else None
-        both, pair_tails = Samples(), []
+        both, pair_tails, callbacks = Samples(), [], []
         for seat in SEATS:
-            line, samples = collect(folder/seat, info, observer, pair_tails)
+            line, samples, commits = collect(folder/seat, info, observer, pair_tails)
             runs.append(line)
+            callbacks.append(commits)
             both.merge(samples)
+        commit_overlap(callbacks, both)
         link_overruns(pair_tails)
         tails.extend(pair_tails)
         hash_samples(folder, both)

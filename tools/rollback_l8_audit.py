@@ -97,7 +97,11 @@ def wire(base, expected, inputs, rounds, delay, transport):
                 f'{base}: sealed before the last reliable hash R{rd}')
     commits = list(rows(base/'commits.csv'))
     require(len(commits) == len(expected), f'{base}: missing confirmation calls')
+    position = 0
+    size = (base/'frames.csv').stat().st_size
     for t, ((rd, f), value) in zip(commits, expected.items()):
+        require(position <= int(t['position']) <= size, f'{base}: invalid frame log position R{rd} F{f}')
+        position = int(t['position'])
         require((int(t['round']), int(t['frame'])) == (rd, f) and
                 int(t['enter']) <= int(t['record']) <= int(t['recorded']) <= int(t['send']) <=
                 first['tx']['Hash', rd, f, int(value, 16)] <= int(t['end']),
@@ -287,6 +291,8 @@ def audit(folder):
                 shaper['ackObserved'] and shaper['targets'], 'Missing intervention or ACK')
     elif load['profile'] in ('loss', 'jitter'):
         check_network(shaper, load['profile'])
+    elif load['profile'] == 'step':
+        require(load.get('recordEnet'), 'Missing pre-shaping ENet trace')
     elif load['profile'] == 'burst':
         burst = shaper.get('burst', {})
         require(burst.get('dropped', 0) and burst.get('hashBlocked', 0), 'Burst did not hit its target')
@@ -407,10 +413,15 @@ def audit(folder):
     require(display in ('headless', 'x11'), 'Unknown display')
     if display == 'x11':
         require(all(s['missingTerminalPostDraw'] == 0 for s in seats.values()), 'Missing terminal PostDraw')
-    return raw, dict(scope='Linux ' + display + ' loopback', terminalPostDrawVerified=display == 'x11',
-                     run=folder.name, load=load, wireVersion=version, gameBuild=f'{build:08X}', snapshotProtocol=2, delay=delay, window=8, matches=matches,
-                     framesPerSeat=2300*matches, eventsPerSeat=114*matches, seals=seals, sha256=sha256(raw).hexdigest(),
-                     crlfSha256=normalized, l7ReferenceMatched=True, perMatchReference=L7, seats=seats)
+    result = dict(scope='Linux ' + display + ' loopback', terminalPostDrawVerified=display == 'x11',
+                  run=folder.name, load=load, wireVersion=version, gameBuild=f'{build:08X}', snapshotProtocol=2,
+                  delay=delay, window=8, matches=matches, framesPerSeat=2300*matches, eventsPerSeat=114*matches,
+                  seals=seals, sha256=sha256(raw).hexdigest(), crlfSha256=normalized, l7ReferenceMatched=True,
+                  perMatchReference=L7, seats=seats)
+    if load.get('recordEnet'):
+        from rollback_l9_route import inspect
+        result['route'] = inspect(folder, result)
+    return raw, result
 
 
 def check_recovery(baseline, result, negative):
@@ -455,11 +466,19 @@ def check_recovery(baseline, result, negative):
 
 
 def check_late(control, result):
+    before, after = (case['load'].get('assemblies') for case in (control, result))
+    if before or after:
+        require(before and after and before['NewKOF.BattleCore.dll'] != after['NewKOF.BattleCore.dll'],
+                'Late-request comparison needs distinct Core builds')
     for case in (control, result):
         seat = case['seats']['p2']
+        load = case['load']
         t = seat['targetFromOriginalTx']
         require(case['scope'] == result['scope'] and case['sha256'] == result['sha256'] and
                 case['wireVersion'] == 3 and case['matches'] == 1 and case['delay'] == 2 and
+                load['profile'] == 'hold' and load.get('transport', 'Redundant') == 'Redundant' and
+                load.get('witness', True) and not any(load.get(k) for k in
+                    ('keyProbe', 'jitDump', 'observer', 'backgroundJitter')) and
                 case['seats']['p1']['targetFromOriginalTx'] is None and t and
                 (t['round'], t['frame'], t['holdMs'], t['delayMs'], t.get('requestsAfter')) == (1, 2, 3200, 0, 131),
                 'Expected the D2 F131 late-request fixture')
@@ -488,7 +507,8 @@ def check_partial(control, result):
         t = seat['targetFromOriginalTx']
         require(case['scope'] == result['scope'] and case['wireVersion'] == 3 and
                 case['matches'] == 1 and case['delay'] == 2 and load['transport'] == 'Redundant' and
-                load['witness'] and not load['keyProbe'] and not load['backgroundJitter'] and
+                load['profile'] == 'hold' and load['witness'] and
+                not any(load.get(k) for k in ('keyProbe', 'jitDump', 'observer', 'backgroundJitter')) and
                 case['seats']['p1']['targetFromOriginalTx'] is None and t and t.get('clipped', 0) > 0 and
                 (t['round'], t['frame'], t['holdMs'], t['delayMs'], t.get('resumeFrame')) == (1, 2, hold, 0, gate),
                 'Expected matching F2 holds with partial replies')

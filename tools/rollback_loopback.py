@@ -6,13 +6,17 @@ from pathlib import Path
 import select
 import socket
 import sys
-from time import monotonic, perf_counter
+from time import monotonic, monotonic_ns, perf_counter
 
 port, profile, folder = int(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
-if not (1024 <= port < 65535 and profile in ("loss", "jitter", "gap", "burst")):
+if not (1024 <= port < 65535 and profile in ("loss", "jitter", "gap", "burst", "step")):
     raise ValueError("Invalid loopback fixture")
 host = ("127.0.0.1", port)
 peer = None
+capture = None
+if profile == "step" or "--record-enet" in sys.argv[4:]:
+    from rollback_l9_route import Capture
+    capture = Capture()
 flight = []
 stats = [dict(received=0, dropped=0, duplicates=0, reordered=0, forwarded=0) for _ in range(2)]
 high = [0, 0]
@@ -98,6 +102,8 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
             udp.sendto(data, (host, peer)[side])
             if profile == "burst":
                 datagrams[side, seq][-1] = clock()
+            if capture and not copy:
+                capture.sent[side, seq] = monotonic_ns()
             if not copy and seq < high[side]:
                 stats[side]["reordered"] += 1
             high[side] = max(seq, high[side])
@@ -117,6 +123,11 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
         counter = stats[side]
         counter["received"] += 1
         seq = counter["received"]
+        if capture:
+            due_ns = capture.note(side, seq, monotonic_ns(), data)
+            if profile == "step":
+                heapq.heappush(flight, (due_ns / 1e9, side, seq, 0, data))
+                continue
         if profile == "burst":
             due = schedule_burst(side, seq, data, clock())
             if due is None:
@@ -155,6 +166,9 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
         if profile == "jitter" and key % 29 == 0:
             counter["duplicates"] += 1
             heapq.heappush(flight, (due + 0.095, side, seq, 1, data))
+
+if capture:
+    capture.write(folder)
 
 # Write only after capture. Arrival and send are local QPC seconds, not
 # endpoint receive times. Empty send = dropped or still pending at finish.

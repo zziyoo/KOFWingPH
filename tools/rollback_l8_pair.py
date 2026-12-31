@@ -89,6 +89,9 @@ def run(args):
         raise ValueError('Select a round in the requested matches for --profile hold/once')
     if not 1024 <= args.port <= 65534 - int(args.background_jitter):
         raise ValueError('Expected space for the private loopback relays')
+    if (args.record_enet or args.profile == 'step') and (
+            args.matches != 1 or args.transport != 'redundant' or args.profile not in ('step', 'loss', 'jitter')):
+        raise ValueError('Record ENet for one redundant step, loss or jitter match')
     source = assemblies(args.project)
     folder = args.out.resolve()
     folder.mkdir(parents=True, exist_ok=False)
@@ -119,9 +122,11 @@ def run(args):
                 cmd += ['--requests-after', str(args.requests_after)]
             if args.profile == 'once':
                 cmd[cmd.index('--hold-ms'):cmd.index('--hold-ms')+2] = ['--once']
-            elif args.profile in ('burst', 'loss', 'jitter'):
+            elif args.profile in ('burst', 'loss', 'jitter', 'step'):
                 cmd = [sys.executable, '-B', Path(__file__).with_name('rollback_loopback.py'),
                        str(args.port), args.profile, folder]
+                if args.record_enet:
+                    cmd.append('--record-enet')
             launch_relay(cmd, folder)
             if args.background_jitter:
                 # P1 <-> hash relay <-> original L7 jitter relay <-> P2.
@@ -171,6 +176,7 @@ def run(args):
         load = dict(elapsed=elapsed, cgroup=delta, profile=args.profile, relayExit=status,
                     backgroundJitter=args.background_jitter, relayExits=exits,
                     delay=args.delay, matches=args.matches, keyProbe=args.key_probe, assemblies=source,
+                    recordEnet=args.record_enet or args.profile == 'step',
                     observer=observer, jitDump=args.jit_dump, transport=args.transport.title(), witness=not args.no_witness,
                     sameAssemblies=source == assemblies(args.project),
                     display="x11" if args.virtual_display else "headless",
@@ -186,9 +192,10 @@ if __name__ == '__main__':
     p.add_argument('godot', type=Path)
     p.add_argument('project', type=Path)
     p.add_argument('out', type=Path)
-    p.add_argument('--profile', choices=('clean', 'once', 'hold', 'burst', 'loss', 'jitter'), default='hold')
+    p.add_argument('--profile', choices=('clean', 'once', 'hold', 'burst', 'loss', 'jitter', 'step'), default='hold')
     p.add_argument('--delay', type=int, choices=(0, 2, 4, 8), default=2)
     p.add_argument('--matches', type=int, choices=range(1, 51), metavar='1..50', default=1)
+    p.add_argument('--record-enet', action='store_true', help='Observe one redundant loss/jitter match before shaping')
     p.add_argument('--key-probe', action='store_true')
     p.add_argument('--transport', choices=('redundant', 'reliable'), default='redundant')
     p.add_argument('--no-witness', action='store_true', help='Let both seats publish from their own rollback session')

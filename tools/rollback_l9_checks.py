@@ -1,5 +1,6 @@
 """Check fail-closed cases and challenge the auditor on disposable copies of an actual run."""
 import argparse
+from contextlib import contextmanager
 from copy import deepcopy
 import csv
 import json
@@ -57,37 +58,72 @@ def bad_copy(folder):
             'Expected the deliberate one-bit mismatch on the copy')
 
 
+@contextmanager
+def mutations(source):
+    """Change one piece of disposable evidence, then restore and re-audit it."""
+    with TemporaryDirectory() as d:
+        target = Path(d)/'proof'
+        shutil.copytree(source, target, ignore=shutil.ignore_patterns('*.dump', '*.map', '*.log', '*.txt'))
+
+        def reject(name, reason, change=None, predicate=None):
+            file = target/name
+            if file.suffix == '.json':
+                obj = json.loads(file.read_text())
+                change(obj)
+                file.write_text(json.dumps(obj))
+            else:
+                records = list(rows(file))
+                idx = next(i for i, row in enumerate(records) if predicate is None or predicate(row))
+                columns = list(records[0])
+                if change:
+                    change(records[idx])
+                else:
+                    records.pop(idx)
+                with file.open('w', newline='', encoding='utf8') as f:
+                    w = csv.DictWriter(f, fieldnames=columns, lineterminator='\n')
+                    w.writeheader()
+                    w.writerows(records)
+            try:
+                audit(target)
+            except ValueError as exc:
+                require(reason in str(exc), f'{name}: wrong rejection: {exc}')
+            else:
+                raise ValueError(f'{name}: altered trace accepted')
+            finally:
+                shutil.copyfile(source/name, file)
+            print('rejected', name, reason)
+
+        yield reject
+        audit(target)
+
+
+def challenge_route(source):
+    """Use a separate copy of a step capture. Do not edit the measured run."""
+    _, receipt = audit(source)
+    require(receipt['load']['profile'] == 'step' and
+            all(r['matchedModel'] and r['intervalMs'] < 5000 for r in receipt['route'].values()),
+            'Use an instrumented candidate step match')
+
+    def change_one_side(meta):
+        for command in meta['configured'][0]:
+            command[2] = 3 - command[2]  # Both one and two are valid trial values.
+
+    with mutations(source) as reject:
+        reject('p1/ticks.csv', 'counter mismatch', lambda r: r.update(enetCounter=(int(r['enetCounter'])+1) % 32))
+        reject('unsequenced.csv', 'one unwrapped ENet group', lambda r: r.update(group=65536))
+        reject('unsequenced.csv', 'premature step forwarding', lambda r: r.update(sentNs=r['arrivalNs']))
+        reject('route.json', 'Unexpected throttle configuration', lambda r: r['configured'][0].append([500, 0, 0]))
+        reject('route.json', 'Peers disagree on throttle settings', change_one_side)
+
+
 def challenge(source):
     # A successful hold must include an early copy and at least one replay.
     _, reference = audit(source)
     require(reference['wireVersion'] == 3 and reference['seats']['p2']['verifiedBeforeReliableRx'] > 0,
             'Use a candidate P1 -> P2 hold with early recovery')
-    with TemporaryDirectory() as d:
-        target = Path(d)/'proof'
-        shutil.copytree(source, target, ignore=shutil.ignore_patterns('*.dump', '*.map', '*.log', '*.txt'))
-        def reject(seat, file, predicate, why, mutate=None):
-            name = f'{seat}/{file}.csv'
-            path = target/name
-            data = list(rows(path))
-            idx = next(i for i, row in enumerate(data) if predicate(row))
-            columns = list(data[0])
-            if mutate:
-                mutate(data[idx])
-            else:
-                data.pop(idx)
-            with path.open('w', encoding='utf8', newline='') as f:
-                writer = csv.DictWriter(f, fieldnames=columns, lineterminator='\n')
-                writer.writeheader()
-                writer.writerows(data)
-            try:
-                audit(target)
-            except ValueError as exc:
-                require(why in str(exc), f'{name}: wrong rejection: {exc}')
-            else:
-                raise ValueError(f'{name}: altered trace accepted')
-            finally:
-                shutil.copyfile(source/name, path)
-            print('rejected', name, why)
+    with mutations(source) as mutate:
+        def reject(seat, file, predicate, why, change=None):
+            mutate(f'{seat}/{file}.csv', why, change, predicate)
 
         def flip(row):
             row['value'] = f"{int(row['value'], 16)^1:016X}"
@@ -96,12 +132,13 @@ def challenge(source):
         reject('p2', 'wire', lambda r: r['op'] == 'Hash' and r['dir'] == 'rx', 'incomplete or reordered controls')
         reject('p1', 'advances', lambda r: r['sample'] == '20', 'mistimed advance')
         reject('p2', 'commits', lambda r: r['frame'] == '48', 'missing confirmation calls')
+        reject('p1', 'commits', lambda r: int(r['position']) > 0, 'invalid frame log position',
+               lambda r: r.update(position=-1))
         reject('p1', 'feedback', lambda r: True, 'Edge count mismatch')
         reject('p1', 'ticks', lambda r: r['entryNext'] == '20' or int(r['next']) > 20, 'invalid post-poll wait',
                lambda r: r.update(waitMask='2'))
         seat = next(s for s in SEATS if list(rows(source/s/'batches.csv')))
         reject(seat, 'batches', lambda r: True, 'bad replay span')
-        audit(target)
 
 
 if __name__ == '__main__':
@@ -110,10 +147,13 @@ if __name__ == '__main__':
     parser.add_argument('bad_copy', type=Path)
     parser.add_argument('mixed_versions', type=Path)
     parser.add_argument('--controls', type=Path, help='JSON result of a successful three-way audit')
+    parser.add_argument('--route', type=Path, help='Also mutate a candidate step capture')
     args = parser.parse_args()
     if args.controls:
         challenge_controls(args.controls)
     mixed_versions(args.mixed_versions)
     bad_copy(args.bad_copy)
     challenge(args.hold)
-    print('Mixed versions, bad F48 copy and eight evidence mutations rejected')
+    if args.route:
+        challenge_route(args.route)
+    print('Mixed versions, bad F48 copy and evidence mutations rejected')
