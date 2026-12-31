@@ -25,6 +25,7 @@ type actionCase struct {
 	VariableWrites                                          map[int32]int32
 	Tape                                                    []actionTick
 	Keys                                                    []uint16
+	Limit                                                   *int
 	Variables                                               [60]int32
 	Floats                                                  [40]float32
 }
@@ -209,7 +210,16 @@ func actionPhysical(t *testing.T, enc *json.Encoder, c, p *Char, q actionCase) {
 		actionPositive(t, root)
 	}
 	boundary := len(q.Keys) - 1
-	for i := 0; i < boundary+int(q.Ticks); i++ {
+	total := boundary + int(q.Ticks)
+	if q.Limit != nil {
+		// Compare only the successful prefix. The failing controller and any
+		// global side effects that it requests are outside this test.
+		if *q.Limit < 0 || *q.Limit >= total {
+			t.Fatal("invalid partial physical trace length")
+		}
+		total = *q.Limit
+	}
+	for i := 0; i < total; i++ {
 		actionSample(c, q, int32(i))
 		var mask uint16
 		if i <= boundary {

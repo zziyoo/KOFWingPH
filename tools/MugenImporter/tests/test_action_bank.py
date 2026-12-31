@@ -165,6 +165,20 @@ class ActionBankUnitTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     cases.selection_cases(path)
 
+    def test_input_survey_has_no_owner_or_winner_and_mirrors_each_sample(self):
+        profile = dict(maxPower=3000, life=1000, front=17, back=13)
+        rows = list(cases.ground_matrix())
+        self.assertEqual(32, len({t['name'] for t in rows}))
+        for a, b in zip(rows[:16], rows[16:], strict=True):
+            self.assertEqual((0, 1), (a['seat'], b['seat']))
+            self.assertEqual((1, -1), (a['facing'], b['facing']))
+            self.assertEqual(a['previous'], b['previous'])
+            self.assertEqual(a['gap'], b['gap'])
+            self.assertEqual([(k & ~12) | ((k & 4) << 1) | ((k & 8) >> 1) for k in a['keys']], b['keys'])
+            for row in (a, b):
+                self.assertFalse({'state', 'animation', 'command', 'variableWrites', 'archive'} & row.keys())
+                cases.physical_trial(row, profile)
+
 
 @unittest.skipUnless(ENGINE, 'select a pinned private engine with SOURCE_ACTION_ENGINE')
 class ActionArchiveTests(unittest.TestCase):
@@ -192,6 +206,10 @@ class ActionArchiveTests(unittest.TestCase):
         self.assertIn(-2, [s['state'] for s in second['negativeStates']])
         self.assertEqual([91], [s['state'] for s in second['states'] if any(c['barrier'] for c in s['controllers'])])
         self.assertEqual(2, summary(second)['guarded'])
+        self.assertEqual({'helper': 1, 'changestate': 1}, summary(second)['guardedControllers'])
+        self.assertEqual({'changestate': 1}, summary(second)['rejectedSites'])
+        self.assertEqual({'-2': {'varadd': 1}}, summary(second)['externalControllers'])
+        self.assertEqual(8, summary(second)['selectionControllers'])
         self.assertEqual([901, 401, 401], [int(next(s for s in b['states'] if s['state'] == 73)
                                                       ['header']['anim']['value']) for b in banks])
 

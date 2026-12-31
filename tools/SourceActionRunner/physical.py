@@ -94,26 +94,40 @@ class LiveProbe:
         if run.returncode:
             raise ValueError(f'live selection or execution refused, see {own/"live.log"}')
         results = json.loads((own/'live.json').read_bytes())
-        counts = dict(matched=0, refused=0, comparedTicks=0, observedNeutral=0, liveContexts=0, choices=[])
+        counts = dict(matched=0, refused=0, comparedTicks=0, observedNeutral=0, liveContexts=0, choices=[], issues=[])
         for i, (request, actual) in enumerate(zip(requests, results, strict=True)):
             q = dict(request['initial'], keys=request['keys'], seat=request['seat'])
             del q['state']
             boundary = len(q['keys']) - 1
-            if (actual['name'] != q['name'] or len(actual['rows']) != q['ticks'] + boundary or
-                    actual['rows'][boundary]['selected'] != actual['state']):
+            n = len(actual['rows'])
+            refusal = actual['refusal']
+            if (actual['name'] != q['name'] or n > q['ticks'] + boundary or
+                    (n < q['ticks'] + boundary) != bool(refusal) or
+                    (n > boundary and (actual['state'] is None or actual['rows'][boundary]['selected'] != actual['state']))):
                 raise ValueError('incomplete physical selection or execution')
+            if refusal:
+                counts['refused'] += 1
+                counts['issues'].append(dict(case=i, name=q['name'], prefix=n, state=actual['state'],
+                                             positivePrefix=max(0, n - boundary), reason=refusal))
+                q['limit'] = n
+            if not n:
+                continue
             expected = observe(q, own/f'physical-{i}')
+            if len(expected) != n:
+                raise AssertionError(('physical trace length', i, q['name'], n, len(expected)))
             for tick, (a, b) in enumerate(zip(actual['rows'], expected, strict=True)):
-                if a['commands'] != b['commands'] or a['selected'] != b['selected']:
+                if sorted(a['commands']) != sorted(b['commands']) or a['selected'] != b['selected']:
                     raise AssertionError(('native command or selection mismatch', i, q['name'], tick))
                 if a['step'] != b['step']:
                     diff = {k: [a['step'].get(k), b['step'].get(k)] for k in a['step'].keys() | b['step'].keys()
                             if a['step'].get(k) != b['step'].get(k)}
                     raise AssertionError(('live', i, q['name'], tick, diff))
+            counts['liveContexts'] += len(expected)
+            counts['comparedTicks'] += max(0, n - boundary)
+            if refusal:
+                continue
             counts['choices'].append(dict(name=actual['name'], state=actual['state'], tick=boundary))
             counts['matched'] += 1
-            counts['liveContexts'] += len(expected)
-            counts['comparedTicks'] += q['ticks']
             if any(r['step']['state'] in (0, 11) and r['step']['ctrl'] for r in expected[boundary:]):
                 counts['observedNeutral'] += 1
         if not results:

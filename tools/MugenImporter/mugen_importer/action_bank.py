@@ -4,7 +4,7 @@ The wire contains ordered expressions, original AIR elements and provenance,
 never an evaluated trajectory. Unsupported states stay in the rejection index.
 """
 from argparse import ArgumentParser
-from collections import defaultdict
+from collections import Counter, defaultdict
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -710,11 +710,24 @@ def encode(bank):
 
 
 def summary(bank):
-    guarded = [s for s in bank['states'] if any(c['barrier'] or _guarded(c['condition']) for c in s['controllers'])]
+    guarded = [(s['state'], c['kind']) for s in bank['states'] for c in s['controllers']
+               if c['barrier'] or _guarded(c['condition'])]
+    # Distinguish selection from unexecuted global effects. Keep all original
+    # source coordinates in the private product and only counts in the summary.
+    selection = 0
+    external = defaultdict(Counter)
+    for row in bank['negativeStates']:
+        if row['state'] == -1:
+            selection += len(row['controllers'])
+        else:
+            external[str(row['state'])].update(c['kind'] for c in row['controllers'])
     return dict(archive=bank['archive'], multipleDefinitions=bank['multipleDefinitions'],
-                compiled=len(bank['states']), guarded=len(guarded),
+                compiled=len(bank['states']), guarded=len({n for n, _ in guarded}),
+                guardedControllers=dict(Counter(k for _, k in guarded)),
                 rejected=len({r['state'] for r in bank['rejected']}), air=len(bank['animations']),
+                rejectedSites=dict(Counter(r['kind'] for r in bank['rejected'])),
                 rejectedAir=len(bank['rejectedAnimations']), negativeBlocks=len(bank['negativeStates']),
+                selectionControllers=selection, externalControllers={key: dict(v) for key, v in external.items()},
                 globalEffectsLinked=False, battleAdmitted=False)
 
 

@@ -33,12 +33,13 @@ static partial class Program
         // Unpaused input boundary. Width from the preceding tick has expired.
         var rect = b.PlayerBox(c.Execution.StateType);
         var air = b.ReadAir(c.Animation, c.AirTime, c.AirElement);
-        var inventory = b.OwnActions ?? throw new InvalidOperationException("Unproved AIR inventory for selection.");
+        SourceLiveRouteAir? inventory = b.OwnActions is { } actions
+            ? new(actions, air.Durations, c.AirTime, air.TotalTime) : null;
         return SourceLiveRouteActor.FromHost(seat, b.Archive, new(root, c.Frame) { OwnedRound = round },
             new(c.Execution.StateType, c.Execution.MoveType, rect.Right, rect.Left, c.Y, c.VelocityY, 1,
                 c.PowerMax, b.Profile.Life, 1, true, true)
                 { Unbound = true, FlatGround = true, P2RootAuthority = true, CameraX = 0, MoveReversed = 0 },
-            new(inventory, air.Durations, c.AirTime, air.TotalTime), [], [], Enumerable.Range(0, 60).ToArray(),
+            inventory, [], [], Enumerable.Range(0, 60).ToArray(),
             c.Floats.ToDictionary(kv => kv.Key, kv => Bits(kv.Value)));
     }
 
@@ -54,60 +55,81 @@ static partial class Program
             Subjects: new([], [peer], [peer], [], [], []));
     }
 
-    private static object RunTape(SourceActionBank b, SourceCommandBank commands,
+    private sealed record LiveResult(string Name, int? State, List<object> Rows, SourceActionIssue? Refusal);
+
+    private static LiveResult RunTape(SourceActionBank b, SourceCommandBank commands,
         SourceOrderedSelection selector, Physical request)
     {
         var q = request.Initial;
-        int seat = request.Seat;
-        Check(seat is 0 or 1 && request.Keys.Length is >= 1 and <= 600, "Invalid physical input.");
-        var opposite = q with { State = 0, Previous = 0, Facing = -q.Facing, Variables = null, Floats = null };
-        var self = b.BeginSelected(Selection(b, q), Origin(q), Facts(q, 0)).After;
-        var peer = b.BeginSelected(Selection(b, opposite), Origin(opposite) with { X = q.Gap * q.Facing },
-            Facts(opposite with { Gap = 0 }, 0)).After;
-        var clock = commands.Begin();
         var rows = new List<object>();
         SourceActionSelection? entry = null;
-        int boundary = request.Keys.Length - 1;
-        for (int t = 0; t < boundary + q.Ticks; t++)
+        LiveResult Result(SourceActionIssue? refusal) => new(q.Name, entry?.State, rows, refusal);
+        LiveResult Reject(string reason, int? line = null)
         {
-            var keys = t <= boundary ? (SourceCommandKeys)request.Keys[t] : SourceCommandKeys.None;
-            clock = commands.Step(clock, new(keys, self.Facing));
-            var active = commands.ActiveNames(clock);
-            var facts = SourceLiveRouteFacts.Build(commands, Actor(b, seat, self), Actor(b, 1 - seat, peer), 2, false);
-            var choice = selector.Select(commands, clock, facts);
-            var now = LiveInputs(b, 1 - seat, peer, active, t) with { HitCounts = self.HitCounts };
-            SourceActionSelection? selected = null;
-
-            if (choice.Status == SourceRouteStatus.Selected)
-            {
-                Check(t == boundary, $"Unexpected competing winner at {q.Name} tick {t}.");
-                Check(self.State is 0 or 11 && self.Control && self.X == 0 && self.Facing == q.Facing &&
-                    peer.State == 0 && peer.X == q.Gap * q.Facing && peer.Y == 0 && peer.Facing == -q.Facing,
-                    "Positive probe needs a centered, controlled selection against a stationary peer.");
-                selected = entry = new(commands.Archive, commands.CommandSource, choice.State!.Value,
-                    choice.Animation, choice.Control, choice.VariableWrites, b.Definition, b.DefinitionSource);
-            }
-            else
-            {
-                Check(choice.Status == SourceRouteStatus.None,
-                    $"Unresolved selection at {q.Name} tick {t}, line {choice.SourceLine}: {choice.Reason}");
-                Check(t != boundary, $"No selection at end of {q.Name}.");
-                now = now with { PriorWrites = new(choice.VariableWrites) };
-            }
-            var step = b.Step(self, now, selected);
-            if (selected != null)
-            {
-                var first = b.BeginSelected(selected, BeforeSelection(self), now);
-                Check(JsonSerializer.Serialize(step, Json) == JsonSerializer.Serialize(first, Json),
-                    "Resume and selected entry diverged.");
-            }
-            rows.Add(new { selected = selected?.State, commands = active.Order(StringComparer.Ordinal), step = Project(step) });
-            var other = b.Step(peer, LiveInputs(b, seat, self, [], t));
-            (self, peer) = (step.After, other.After);
+            var source = b.ExternalControllers.FirstOrDefault(c => c.State == -1 && c.Line == line);
+            return Result(new(-1, source?.File ?? b.Definition, line ?? 0, source?.Kind ?? "selection", reason));
         }
-        if (entry == null || rows.Count != boundary + q.Ticks)
-            throw new InvalidOperationException("Incomplete live selection.");
-        return new { q.Name, entry.State, rows };
+        try
+        {
+            return Run();
+        }
+        catch (SourceActionRefusedException ex)
+        {
+            return Result(ex.Issue);
+        }
+
+        LiveResult Run()
+        {
+            int seat = request.Seat;
+            Check(seat is 0 or 1 && request.Keys.Length is >= 1 and <= 600, "Invalid physical input.");
+            var opposite = q with { State = 0, Previous = 0, Facing = -q.Facing, Variables = null, Floats = null };
+            var self = b.BeginSelected(Selection(b, q), Origin(q), Facts(q, 0)).After;
+            var peer = b.BeginSelected(Selection(b, opposite), Origin(opposite) with { X = q.Gap * q.Facing },
+                Facts(opposite with { Gap = 0 }, 0)).After;
+            var clock = commands.Begin();
+            int boundary = request.Keys.Length - 1;
+            for (int t = 0; t < boundary + q.Ticks; t++)
+            {
+                var keys = t <= boundary ? (SourceCommandKeys)request.Keys[t] : SourceCommandKeys.None;
+                clock = commands.Step(clock, new(keys, self.Facing));
+                var active = commands.ActiveNames(clock);
+                var facts = SourceLiveRouteFacts.Build(commands, Actor(b, seat, self), Actor(b, 1 - seat, peer), 2, false);
+                var choice = selector.Select(commands, clock, facts);
+                var now = LiveInputs(b, 1 - seat, peer, active, t) with { HitCounts = self.HitCounts };
+                SourceActionSelection? selected = null;
+
+                if (choice.Status == SourceRouteStatus.Selected)
+                {
+                    if (t != boundary)
+                        return Reject($"Unexpected competing winner {choice.State} at tick {t}.", choice.SourceLine);
+                    if (!(self.State is 0 or 11 && self.Control && self.X == 0 && self.Facing == q.Facing &&
+                        peer.State == 0 && peer.X == q.Gap * q.Facing && peer.Y == 0 && peer.Facing == -q.Facing))
+                        return Reject("Expected controlled neutral selection and a stationary peer.", choice.SourceLine);
+                    selected = entry = new(commands.Archive, commands.CommandSource, choice.State!.Value,
+                        choice.Animation, choice.Control, choice.VariableWrites, b.Definition, b.DefinitionSource);
+                }
+                else
+                {
+                    if (choice.Status != SourceRouteStatus.None)
+                        return Reject($"Unresolved selection at tick {t}: {choice.Reason}", choice.SourceLine);
+                    if (t == boundary) return Reject("No selection on final physical sample.");
+                    now = now with { PriorWrites = new(choice.VariableWrites) };
+                }
+                var step = b.Step(self, now, selected);
+                if (selected != null)
+                {
+                    var first = b.BeginSelected(selected, BeforeSelection(self), now);
+                    Check(JsonSerializer.Serialize(step, Json) == JsonSerializer.Serialize(first, Json),
+                        "Resume and selected entry diverged.");
+                }
+                var other = b.Step(peer, LiveInputs(b, seat, self, [], t));
+                rows.Add(new { selected = selected?.State, commands = active.Order(StringComparer.Ordinal), step = Project(step) });
+                (self, peer) = (step.After, other.After);
+            }
+            if (entry == null || rows.Count != boundary + q.Ticks)
+                throw new InvalidOperationException("Incomplete live selection.");
+            return Result(null);
+        }
     }
 
     public static void RunLive(string[] args)

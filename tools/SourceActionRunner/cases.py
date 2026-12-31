@@ -14,6 +14,26 @@ def integer(value):
     return type(value) is int and -2**31 <= value < 2**31
 
 
+def ground_matrix():
+    """Uniform input-only survey. No tables of names, expected destinations or owner-specific paths."""
+    for seat in (0, 1):
+        face = 1 if not seat else -1
+        forward = 8 if not seat else 4
+
+        def case(name, keys, gap, previous=0):
+            return dict(name=f'P{seat+1}/{name}', keys=keys, seat=seat, previous=previous, facing=face,
+                        gap=gap, ticks=90)
+
+        for button, bit in (('a', 16), ('b', 32), ('x', 128), ('y', 256)):
+            yield case('near-'+button, [bit], 40)
+            yield case('far-'+button, [bit], 120)
+            yield case('crouch-'+button, [2]*8+[2 | bit], 55, 11)
+        for button, bit in (('a', 16), ('x', 128)):
+            yield case('motion-'+button, [2, 2, 2 | forward, forward, forward | bit], 100)
+        yield case('motion-direct-x', [2, 2, 2 | forward, forward | 128], 100)
+        yield case('simultaneous-a-x', [16 | 128], 55)
+
+
 def physical_trial(template, profile):
     """The final physical sample must cause the first selection. No state or command-name oracle."""
     allowed = {'name', 'keys', 'ticks', 'previous', 'seat', 'facing', 'gap', 'power', 'seed', 'variables', 'floats'}

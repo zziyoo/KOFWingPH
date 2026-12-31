@@ -52,6 +52,8 @@ var interrupted = actions.Step(next.After, laterFacts, laterSelection);
 
 `Rejected` 为无法安全编译的状态，`RejectedAnimations` 为无法执行的动画，`Guarded` 列出可能触发的未实现控制器、参数或后续条件。`ExternalControllers` 列出本阶段之外的源控制器，包含选招、负状态和 `+1`。常规报告的 `compiled` 包含有条件拒绝的状态。任何计数都不表示角色获准上场。
 
+导入摘要分别给出有条件拒绝的控制器类型和数量 `guardedControllers`、拒绝位置的类型和数量 `rejectedSites`、选招控制器数 `selectionControllers` 与其他阶段未执行的控制器 `externalControllers`。最后一项按状态号和类型分组，`+1` 沿用原生编译器内部编号 `-10`。详细源行保留在私有动作库。
+
 `triggerall`、同编号的多行、各编号间的备选保留各自的短路边界。单行旧 CNS 中的布尔运算按原生顺序求值。只有前面的条件确实跳过了未知行时才可继续。命中屏障、读不到所需实时事实、缺少目标或动画、循环超限时抛出 `SourceActionRefusedException`。其 `Issue` 含状态、源文件、行号、控制器类型和原因。未成功返回时不发布局部写入、随机数、位移和效果。
 
 已覆盖传统 CNS 的自有根状态、320 × 240 坐标、有限与末帧保持 AIR、循环、零时长元素、动作转移、常用地面及空中位移与控制、变量更新、部分只读重定向和常用命中参数。外部动画表、未知方言、任意 ZSS、复杂插值、跨角色写入、Helper / Projectile / Explod 的生命周期、负状态调度、推挤和战场边界等仍不闭合。`GlobalEffectsLinked` 与 `BattleAdmitted` 始终为假。
@@ -68,6 +70,8 @@ python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/liv
   --live-source "$Q294_CHECKOUT"
 python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/physical" \
   --live-source "$Q294_CHECKOUT" --archives "$ARCHIVES" --physical "$PRIVATE/physical.json" --strict
+python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/ground" \
+  --live-source "$Q294_CHECKOUT" --archives "$ARCHIVES" --ground-matrix --strict
 ```
 
 需要 Go 1.27 及该引擎的 Linux 原生构建依赖。脚本核验 98 份源码、配置和着色器输入，在新的私有目录用 `raw` 标签构建测试进程。仅补齐平台日志和未使用的渲染入口。原生一侧实际加载 DEF、编译 CNS、执行选中正状态、更新物理和 AIR。两侧都从初始条件和外部事件独立推进。原生轨迹和静态属性只用于比较，不输入 Core。
@@ -80,7 +84,9 @@ python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/phy
 
 `--physical` 与 `--selections` 互斥，使用相同的文件归属字段。每项 case 要求 `name` 与 `keys`，可指定 `seat`（0 或 1）、`previous`（0 或 11）、`facing`、`gap`、`power`、`variables`、`floats`、`seed`、`ticks`。不接受目标、选招写入或命令名。`keys` 的每一项是按 `SourceCommandKeys` 编码的世界方向和按钮电平。样例 `[2,10,8,136]` 表示下、右下、右、右加 X。两侧先各执行一帧初始正状态。首个选招必须恰好出现在最后一项物理输入上，之后按键全部释放，仍继续检查选招竞争。`ticks` 包含选中当帧。重复选招、未证明的读写或不支持的执行路径均导致本项测试报错。当前限于可控站姿或蹲姿，静止同角色对手，不含自动方向准备、其他全局阶段、碰撞和伤害裁决。
 
-私有 `summary.json` 分开列出内置样例、同包双 DEF、可选物理输入和外部选招。只有完整比较的轨迹计入 `matched`。直接选招模式下，拒绝前成功执行的前缀仍逐帧比较，另记 `refused` 和 `issues`。加 `--strict` 时，任何外部选招拒绝也导致非零退出。物理模式额外记录 `choices` 和含选招前输入帧的 `liveContexts`。`observedNeutral` 仅表示观察到 0 或 11 且可控。
+`--ground-matrix` 对同一私有目录下各个不同摘要的 ZIP 运行相同的 32 组物理输入。每个席位测试 A、B、X、Y 的近身（40）、远身（120）和蹲姿（55），另测三种向前的方向指令和 A 与 X 同按。每项观察 90 帧，默认零寄存器，蹲姿从 11 开始，其他从 0 开始。这是统一初始条件下的测试集。若授权包依赖先前的全局初始化，应改用 `--physical` 提供已知初始条件。多 DEF 时也需使用显式文件归属。输入没有对应招式、出现提前或额外选招、缺少条件等均记为拒绝，不会填入期望状态。无法导入或运行的包单独列出，后续包继续执行。
+
+私有 `summary.json` 分开列出内置样例、同包双 DEF、可选物理输入和外部选招。只有完整比较的轨迹计入 `matched`。拒绝前成功执行的前缀仍逐帧比较，另记 `refused` 和 `issues`。加 `--strict` 时，任何外部选招拒绝也导致非零退出。物理模式额外记录 `choices` 和含选招前输入帧的 `liveContexts`。物理用例的 `prefix` 含胜出前输入，`positivePrefix` 单列从选中起的帧数。`observedNeutral` 仅表示观察到 0 或 11 且可控。
 
 ## 已验证范围
 
@@ -91,3 +97,5 @@ python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/phy
 | 同一批样例，双席位、双朝向物理选招后执行 20 帧 | 116 / 116 | 2,320 | 112 |
 
 第三行含 2,376 次原生与 Core 独立选招比较，其中 56 帧在胜出前。覆盖近远分界、蹲姿、同时按键、多段方向、先前选招写入与胜出覆盖。四条轨迹在观察期内进入 0 时仍不可控，符合源行为。以上均不涉及用户原包。全局副作用、完整对局及角色准入仍待单独验证。
+
+另对六份自有单 DEF 样例逐一运行 `--ground-matrix`，不与上表重复累计。192 条中有 98 条完整执行 90 帧，8,820 帧逐帧一致。其余 94 条均拒绝，包含 88 条在最后一个物理采样上未选中状态，以及 6 条由固定版本选择器报告不支持 `size.ground.front`。这些项目只比较拒绝前已成功执行的部分，严格模式返回非零状态。

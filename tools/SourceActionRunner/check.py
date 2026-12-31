@@ -9,9 +9,9 @@ import shutil
 import struct
 import subprocess
 import sys
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
-from cases import selection_cases, trial
+from cases import ground_matrix, selection_cases, trial
 from fixtures import ROOT, owned, paired_definitions, repository_samples
 
 sys.path.insert(0, str(ROOT/'tools/MugenImporter'))
@@ -182,7 +182,7 @@ def compare(exe, out, archive, trials, index, source, core, *, owner=None, probe
     if probe:
         totals = probe.run(own, bank, archive, source, profile, trials,
                            lambda q, prefix: observe(exe.parent, path, q, prefix)[1])
-        issues = []
+        issues = totals.pop('issues')
     else:
         totals, issues = direct(exe, core, own, path, index, digest, profile, trials)
     report = dict(**summary(bank), trials=totals['matched'] + totals['refused'], **totals, issues=issues,
@@ -235,6 +235,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--selections', type=Path)
     mode.add_argument('--physical', type=Path)
+    mode.add_argument('--ground-matrix', action='store_true', help='survey the same physical inputs for each private ZIP')
     parser.add_argument('--strict', action='store_true')
     args = parser.parse_args()
     out = args.out.resolve()
@@ -243,11 +244,12 @@ def main():
         parser.error('use a fresh private directory outside the repository and engine')
     if args.live_source and out.is_relative_to(args.live_source.resolve()):
         parser.error('use a private directory outside the live source tree')
-    if args.physical and not args.live_source:
-        parser.error('--physical requires --live-source')
-    if bool(args.archives) != bool(args.selections or args.physical):
-        parser.error('use --archives together with --selections or --physical')
-    owners = selection_cases(args.selections or args.physical) if args.archives else []
+    if (args.physical or args.ground_matrix) and not args.live_source:
+        parser.error('physical tests require --live-source')
+    if bool(args.archives) != bool(args.selections or args.physical or args.ground_matrix):
+        parser.error('use --archives together with --selections, --physical or --ground-matrix')
+    trials = args.selections or args.physical
+    owners = selection_cases(trials) if trials else []
     out.mkdir(mode=0o700, parents=True)
     probe = None
     if args.live_source:
@@ -282,8 +284,26 @@ def main():
             raise ValueError('unexpected refusal in physical samples')
     selected = []
     if args.archives:
-        by_hash = {sha256(a.read_bytes()).hexdigest(): a for a in args.archives.iterdir() if a.suffix.lower() == '.zip'}
-        for i, owner in enumerate(owners, len(samples) + len(paired) + len(physical)):
+        by_hash = {sha256(a.read_bytes()).hexdigest(): a for a in sorted(args.archives.iterdir())
+                   if a.is_file() and a.suffix.lower() == '.zip'}
+        if not by_hash:
+            parser.error('no private ZIPs found')
+        first = len(samples) + len(paired) + len(physical)
+        if args.ground_matrix:
+            for i, (digest, archive) in enumerate(by_hash.items(), first):
+                cases = list(ground_matrix())
+                try:
+                    result = compare(exe, out, archive, cases, i, engine, core, probe=probe)
+                except (BadZipFile, ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                    # Keep an unproved archive visible and continue with the next owner.
+                    # Frame discrepancies are assertions and must fail the comparison.
+                    result = dict(archive=digest, trials=len(cases), refused=len(cases), matched=0, comparedTicks=0,
+                                  observedNeutral=0, liveContexts=0, issues=[dict(phase='owner', reason=str(exc))],
+                                  globalEffectsLinked=False, battleAdmitted=False)
+                    (out/f'owner-{i}/report.json').write_text(json.dumps(result, indent=2))
+                    print(f'owner-{i} could not run, see private report', flush=True)
+                selected.append(result)
+        for i, owner in enumerate(owners, first):
             archive = by_hash[owner['archive']]
             selected.append(compare(exe, out, archive, owner['cases'], i, engine, core, owner=owner,
                                     probe=probe if args.physical else None))
