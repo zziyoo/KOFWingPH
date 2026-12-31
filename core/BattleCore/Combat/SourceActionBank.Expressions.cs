@@ -109,7 +109,7 @@ public sealed partial class SourceActionBank
         xaccel yaccel palfx.time palfx.add palfx.add.2 palfx.add.3 palfx.mul palfx.mul.2 palfx.mul.3
         palfx.sinadd palfx.sinadd.2 palfx.sinadd.3 palfx.sinadd.4 palfx.invertall palfx.color envshake.time
         envshake.ampl envshake.freq envshake.phase fall.envshake.time fall.envshake.ampl fall.envshake.freq
-        fall.envshake.phase
+        fall.envshake.phase dizzypoints guardpoints
         """).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
     private static void ValidateFields(string kind, Dictionary<string, JsonElement> values)

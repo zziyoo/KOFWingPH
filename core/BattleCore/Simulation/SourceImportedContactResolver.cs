@@ -14,6 +14,7 @@ public sealed record SourceImportedJuggleCharge(int Limit,int Before,int Cost,in
     internal bool Valid=>Limit is >=0 and <=100000&&Before<=Limit&&Cost is >=0 and <=100000&&
         (long)After==((Falling&&!Bypassed)?(long)Before-Cost:Before);
 }
+public sealed record SourceImportedMeterDamage(int Dizzy,int Guard);
 public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int ReceiverSeat,
     string AttackerOwner,string ReceiverOwner,string AttackerArchive,string ReceiverArchive,int AttackerState,int AttackerTime,int HitDefId,int Priority,
     int ReceiverState,int ReceiverStateOwnerSeat,string ReceiverStateOwner,int ReceiverAnimationOwnerSeat,string ReceiverAnimationOwner,int ReceiverPriorAnimation,int ReceiverFacing,float ReceiverX,float ReceiverY,
@@ -24,6 +25,7 @@ public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int
     bool Fall,int AnimType,int GroundType)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedJuggleCharge? Juggle {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedMeterDamage? MeterDamage {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? ProjectileInstance {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool GuardKo {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
@@ -52,7 +54,7 @@ internal static class SourceImportedContactResolver
 
     internal static SourceImportedContactDecision Resolve(SourceImportedContact contact,
         SourceUnifiedRootCursor attackRoot,SourceUnifiedRootCursor defenseRoot,
-        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false,bool airToGround=false,SourceImportedContactReceipt? prior=null)
+        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false,bool airToGround=false,SourceImportedContactReceipt? prior=null,bool metered=false,bool suppressDizzy=false)
     {
         var a=attackRoot.Action;var d=defenseRoot.Action;var projectile=contact.Projectile;int face=projectile?.Facing??a.Facing;
         if(a.Identity!=attackerBank.Identity||d.Identity!=receiverBank.Identity||contact.AttackerOwner!=a.Identity||
@@ -127,6 +129,22 @@ internal static class SourceImportedContactResolver
                 return checked((int)(multiplier*hitDamage));
             }
             bool super=attr[1][0]=='H';
+            SourceImportedMeterDamage? meterDamage=null;
+            if(metered)
+            {
+                var defaults=attackerBank.Profile.ContactMeters??throw new InvalidOperationException("Unproved source meter defaults.");
+                var receive=receiverBank.Profile.ContactMeters??throw new InvalidOperationException("Unproved receiver meter defaults.");
+                int Debit(string key,float multiplier)
+                {
+                    int raw=Int(key,checked((int)(multiplier*hitDamage)));
+                    if(raw<0)throw new InvalidOperationException("Unlinked negative meter damage.");
+                    double number=raw*((double)(attack*(attackBase/100f))/defense);
+                    if(number>0&&number<1)number=1;
+                    return checked((int)Math.Round(number,MidpointRounding.AwayFromZero));
+                }
+                meterDamage=new(!guarded&&!suppressDizzy&&receive.EnableDizzy?Debit("dizzypoints",super?defaults.SuperDizzy:defaults.NormalDizzy):0,
+                    guarded&&receive.EnableGuard?Debit("guardpoints",super?defaults.SuperGuard:defaults.NormalGuard):0);
+            }
             int get=Power("getpower",super,true),give=Power("givepower",super,false);
             if(guarded){get=Int("getpower.2",(int)(get*.5f));give=Int("givepower.2",(int)(give*.5f));}
             if(get<0||give<0)return Unlinked("Unlinked negative power receipt.");
@@ -198,7 +216,7 @@ internal static class SourceImportedContactResolver
                 contact.Frame,contact.AttackerSeat,contact.ReceiverSeat,a.Identity,d.Identity,attackerBank.Archive,receiverBank.Archive,contact.AttackerState,projectile!=null?projectile.Birth.Time+1:a.Time,
                 Int("id",0),Int("priority",4),state,useAttacker?contact.AttackerSeat:contact.ReceiverSeat,useAttacker?a.Identity:d.Identity,contact.ReceiverSeat,d.Identity,d.Animation,facing,d.X,d.Y,guarded,
                 damage,life,life-damage,a.Power,AddPower(a.Power,get,a.PowerMax),d.Power,AddPower(d.Power,give,d.PowerMax),
-                freeze,Math.Max(0,shake),time,slide,ctrl,x*-face,y,Real("xaccel",0)*-face,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0,FallFacts=fallFacts,ProjectileInstance=projectile?.Instance,Juggle=juggle,GuardKo=guardKo});
+                freeze,Math.Max(0,shake),time,slide,ctrl,x*-face,y,Real("xaccel",0)*-face,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0,FallFacts=fallFacts,ProjectileInstance=projectile?.Instance,Juggle=juggle,GuardKo=guardKo,MeterDamage=meterDamage});
         }
         catch(Exception e)when(e is ArgumentException or ArithmeticException or InvalidOperationException)
         {return Unlinked(e.Message);}

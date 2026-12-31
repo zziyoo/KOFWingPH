@@ -72,7 +72,7 @@ HIT_ORDER = '''attr guardflag hitflag ground.type air.type animtype air.animtype
     guard.cornerpush.veloff airguard.cornerpush.velmul airguard.cornerpush.veloff xaccel yaccel
     palfx.time palfx.add palfx.mul palfx.sinadd palfx.invertall palfx.color envshake.time envshake.ampl
     envshake.freq envshake.phase fall.envshake.time fall.envshake.ampl fall.envshake.freq
-    fall.envshake.phase'''.split()
+    fall.envshake.phase dizzypoints guardpoints'''.split()
 HIT_PAIRS = {'damage': ('damage', 'guarddamage'), 'pausetime': ('hitpauseattacker', 'hitpausedefender'),
              'guard.pausetime': ('guardpauseattacker', 'guardpausedefender')}
 HIT_WIDTH = {k: 2 for k in ('getpower', 'givepower', 'sparkxy', 'guard.dist', 'guard.dist.width', 'guard.dist.height', 'air.velocity', 'airguard.velocity',
@@ -767,6 +767,31 @@ def _contact_power(source, owner, engine):
     return dict(commonSha256=CONST, **values)
 
 
+def _contact_meters(source, owner, engine):
+    path=engine/'data/common.const'
+    if not path.is_file() or not path.resolve().is_relative_to(engine) or sha256(path.read_bytes()).hexdigest()!=CONST:
+        return None
+    rows=[s for s in read_sections(source[owner]) if s.title=='constants' or s.title.endswith('.constants')]
+    if rows and (len(rows)!=1 or rows[0].title!='constants'):
+        return None
+    values={}
+    for name,key in [('default.lifetodizzypointsmul','normalDizzy'),('super.lifetodizzypointsmul','superDizzy'),
+                     ('default.lifetoguardpointsmul','normalGuard'),('super.lifetoguardpointsmul','superGuard'),
+                     ('default.enable.dizzy','enableDizzy'),('default.enable.guardbreak','enableGuard')]:
+        authored=rows[0].values(name) if rows else []
+        if len(authored)>1:return None
+        try:
+            raw=authored[0] if authored else str(const_value(path.read_text(),name))
+            if key.startswith('enable'):
+                values[key]=_scalar(raw,16) not in (0,0x80000000)
+            else:
+                values[key]=_scalar(raw,16)
+                if values[key]&0x80000000:return None
+        except ValueError:
+            return None
+    return dict(commonSha256=CONST,**values)
+
+
 def _hitpause_input(source, owner, engine):
     path=engine/'data/common.const'
     if not path.is_file() or not path.resolve().is_relative_to(engine) or sha256(path.read_bytes()).hexdigest()!=CONST:
@@ -840,6 +865,8 @@ def _profile(data, size):
                 power=literal(data('power', '3000'), 0, 2147483647),
                 dataAttack=literal(data('attack','100'),-2147483648,2147483647),
                 dataAirJuggle=literal(data('airjuggle','15'),0,100000),
+                dataDizzyPoints=literal(data('dizzypoints',data('life','1000')),0,2147483647),
+                dataGuardPoints=literal(data('guardpoints',data('life','1000')),0,2147483647),
                 dataDefence=literal(data('defence','100'),-2147483648,2147483647),
                 scaleX=scalar(size('xscale', '1')), scaleY=scalar(size('yscale', '1')),
                 height=stand[2] ^ 0x80000000,
@@ -1134,6 +1161,8 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
         constants['profile']['contactPower']=power
     else:
         constants['profile'].pop('legacyCornerPush', None)
+    meters=_contact_meters(source,info['characterCnsMember'],engine)
+    if meters is not None:constants['profile']['contactMeters']=meters
     hitpause=_hitpause_input(source,info['characterCnsMember'],engine)
     if hitpause is not None:
         constants['profile']['hitPauseInput']=dict(commonSha256=CONST,enabled=hitpause)

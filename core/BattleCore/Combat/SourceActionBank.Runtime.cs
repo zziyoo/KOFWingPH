@@ -809,7 +809,18 @@ public sealed partial class SourceActionBank
                     Enter(selected.State, selected.Animation, selected.Control, SourceActionTransferKind.Selection);
                 }
                 if(_moveType=="H"&&_facts.Reaction==null)throw Missing("ground reaction state authority");
+                int lockAir=_airTime,lockElement=_airElement;
+                bool keepLock=_facts.CommonLockAnimation==_animation;
+                if(_facts.CommonLockAnimation!=null&&(selected!=null||_ctrl||Frozen||_state is not(0 or 11)||_moveType!="I"))
+                    throw new InvalidOperationException("Unproved common lock entry.");
                 Controllers();
+                if(_facts.CommonLockAnimation is int locked)
+                {
+                    if(_state is not(0 or 11)||_moveType!="I"||_stateType is not("S" or "C")||_y!=0)
+                        throw new InvalidOperationException("Unlinked source movement during common lock.");
+                    _ctrl=false;_vx=0;_vy=0;
+                    if(_animation!=locked){ChangeAnimation(locked);if(keepLock){_airTime=lockAir;_airElement=lockElement;}}
+                }
                 if(!Frozen&&_state==5110&&_time>=1&&_facts.Reaction?.FallFacts is {DownTime:0}&&_facts.Life>0)
                 {Enter(5120,null,null,SourceActionTransferKind.ChangeState);Controllers();}
                 bool? guarding=null;

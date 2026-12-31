@@ -30,6 +30,7 @@ public readonly record struct SourceActionSize(float Front, float Back, float To
 public sealed record SourceActionSizes(SourceActionSize Standing, SourceActionSize Crouching, SourceActionSize Airborne);
 public readonly record struct SourceActionWidth(float PlayerFront, float PlayerBack, float EdgeFront, float EdgeBack);
 public sealed record SourceContactPowerDefaults(float NormalAttack,float NormalReceive,float SuperAttack,float SuperReceive);
+public sealed record SourceContactMeterDefaults(float NormalDizzy,float SuperDizzy,float NormalGuard,float SuperGuard,bool EnableDizzy,bool EnableGuard);
 public sealed record SourceBodyPushProfile(int Weight,float Factor);
 public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, float ScaleY, float Height,
     SourceActionSizes Sizes, SourceActionRange AttackDistance)
@@ -37,6 +38,9 @@ public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, f
     // Null on older banks that did not prove these raw CNS fields.
     public int? DataAttack {get;init;}
     public int? DataAirJuggle {get;init;}
+    public int? DataDizzyPoints {get;init;}
+    public int? DataGuardPoints {get;init;}
+    public SourceContactMeterDefaults? ContactMeters {get;init;}
     public int? DataDefence {get;init;}
     public SourceContactPowerDefaults? ContactPower {get;init;}
     public bool? HitPauseInput {get;init;}
@@ -107,6 +111,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionGuardFacts? GroundGuard {get;init;}
     [JsonIgnore] internal int? PreparedGroundDirection {get;init;}
     [JsonIgnore] internal bool AirAwareGroundGuard {get;init;}
+    [JsonIgnore] internal int? CommonLockAnimation {get;init;}
     [JsonIgnore] internal float CornerPushOffset {get;init;}
     [JsonIgnore] internal SourceActionWidth? PreparedWidth {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedVelocity {get;init;}
@@ -390,6 +395,10 @@ public sealed partial class SourceActionBank
         if(authoredData)keys=[..keys,"dataAttack","dataDefence"];
         bool hasJuggle=row.TryGetProperty("dataAirJuggle",out var juggle);
         if(hasJuggle){keys=[..keys,"dataAirJuggle"];Need(juggle.GetInt32() is >=0 and <=100000,"Invalid native airjuggle.");}
+        bool hasPoints=row.TryGetProperty("dataDizzyPoints",out var dizzyPoints);
+        if(hasPoints){keys=[..keys,"dataDizzyPoints","dataGuardPoints"];Need(dizzyPoints.GetInt32()>=0&&row.GetProperty("dataGuardPoints").GetInt32()>=0,"Invalid native meter limits.");}
+        bool hasMeters=row.TryGetProperty("contactMeters",out var meterDefaults);
+        if(hasMeters){keys=[..keys,"contactMeters"];Need(hasPoints,"Unbound native meter limits.");}
         bool hasPower=row.TryGetProperty("contactPower",out var powerDefaults);
         if(hasPower)keys=[..keys,"contactPower"];
         bool hasHitPause=row.TryGetProperty("hitPauseInput",out var pauseInput);
@@ -440,9 +449,17 @@ public sealed partial class SourceActionBank
             float Multiplier(string key){float value=Read(powerDefaults.GetProperty(key));Need(value>=0&&value<=16,"Invalid native contact power multiplier.");return value;}
             contact=new(Multiplier("normalAttack"),Multiplier("normalReceive"),Multiplier("superAttack"),Multiplier("superReceive"));
         }
+        SourceContactMeterDefaults? meters=null;
+        if(hasMeters)
+        {
+            Shape(meterDefaults,"commonSha256","normalDizzy","superDizzy","normalGuard","superGuard","enableDizzy","enableGuard");
+            Need(Text(meterDefaults,"commonSha256")=="bc05f649e5403c28754ad06880c2cae18ba7354063e02f3d1e2b1234c48b5081","Unproved meter defaults.");
+            float Mul(string key){float value=Read(meterDefaults.GetProperty(key));Need(value>=0&&value<=16,"Invalid native meter multiplier.");return value;}
+            meters=new(Mul("normalDizzy"),Mul("superDizzy"),Mul("normalGuard"),Mul("superGuard"),meterDefaults.GetProperty("enableDizzy").GetBoolean(),meterDefaults.GetProperty("enableGuard").GetBoolean());
+        }
         return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
             new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])))
-            {ProjectileGuardDistance=hasProjWidth?new(Read(projWidth[0]),Read(projWidth[1])):null,ProjectileGuardHeight=hasProjHeight?new(Read(projHeight[0]),Read(projHeight[1])):null,GuardHeight=hasHeight?new(Read(guardHeight[0]),Read(guardHeight[1])):null,Downed=hasDown?Size("downed"):null,LieDownTime=hasDown?row.GetProperty("lieDownTime").GetInt32():null,DataAttack=authoredData?attack.GetInt32():null,DataAirJuggle=hasJuggle?juggle.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,LegacyCornerPush=hasCorner?legacyCorner.GetBoolean():null,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
+            {ProjectileGuardDistance=hasProjWidth?new(Read(projWidth[0]),Read(projWidth[1])):null,ProjectileGuardHeight=hasProjHeight?new(Read(projHeight[0]),Read(projHeight[1])):null,GuardHeight=hasHeight?new(Read(guardHeight[0]),Read(guardHeight[1])):null,Downed=hasDown?Size("downed"):null,LieDownTime=hasDown?row.GetProperty("lieDownTime").GetInt32():null,DataAttack=authoredData?attack.GetInt32():null,DataAirJuggle=hasJuggle?juggle.GetInt32():null,DataDizzyPoints=hasPoints?dizzyPoints.GetInt32():null,DataGuardPoints=hasPoints?row.GetProperty("dataGuardPoints").GetInt32():null,ContactMeters=meters,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,LegacyCornerPush=hasCorner?legacyCorner.GetBoolean():null,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
     }
 
     private SourceActionBank(JsonElement root, string digest)

@@ -31,6 +31,17 @@ def site(text):
 
 
 class ActionBankUnitTests(unittest.TestCase):
+    def test_native_meter_parameters_and_limits(self):
+        row=site('type=HitDef\ntrigger1=1\nattr=S,NA\nguardpoints=77\ndizzypoints=35\ndamage=50,5')
+        self.assertIsNone(row['barrier'])
+        self.assertEqual(['attr','damage','guarddamage','dizzypoints','guardpoints'],list(row['values']))
+        self.assertEqual('35',row['values']['dizzypoints']['value'])
+        self.assertEqual('77',row['values']['guardpoints']['value'])
+        data=_constants({'base':'[Data]\nlife=900\ndizzypoints=700\nguardpoints=600\n'},'base')['profile']
+        self.assertEqual((700,600),(data['dataDizzyPoints'],data['dataGuardPoints']))
+        data=_constants({'base':'[Data]\nlife=900\n'},'base')['profile']
+        self.assertEqual((900,900),(data['dataDizzyPoints'],data['dataGuardPoints']))
+
     def test_preserve_competing_guards_and_side_effect_order(self):
         result = site('type = Helper\ntriggerall = statetype=S\ntrigger1 = time=2\n'
                       'trigger1 = command="a"\ntrigger2 = 0 && random\nstateno=400')
