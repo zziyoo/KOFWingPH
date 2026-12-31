@@ -11,7 +11,10 @@ public enum SourceRouteStatus { None, Selected, Refused, Suppressed }
 // boundary (after -3/-2), not guessed defaults or a precalculated route.
 public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     IReadOnlyDictionary<string,float> Floats,IReadOnlyDictionary<string,string> Strings,
-    bool HitPause,bool OwnState,bool KeyControl,bool GlobalPaused,int? HitPauseLastControllerIndex=null);
+    bool HitPause,bool OwnState,bool KeyControl,bool GlobalPaused,int? HitPauseLastControllerIndex=null)
+{
+    [System.Text.Json.Serialization.JsonIgnore] internal Func<string,int?>? LiveInteger {get;init;}
+}
 public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? Animation,bool? Control,
     int? ControllerIndex,int? SourceLine,string? Reason,IReadOnlyDictionary<int,int> VariableWrites);
 
@@ -152,7 +155,7 @@ public sealed class SourceOrderedSelection
             if(writes.TryGetValue(index,out int value))return value;
             return IntegerFact($"var({index})");
         }
-        private int IntegerFact(string key)=>facts.Integers.TryGetValue(key,out var value)?value:throw new Gap("missing live integer: "+key);
+        private int IntegerFact(string key)=>facts.Integers.TryGetValue(key,out var value)?value:facts.LiveInteger?.Invoke(key)??throw new Gap("missing live integer: "+key);
         private Value FloatFact(string key)=>facts.Floats.TryGetValue(key,out var value)?Value.Float(value):throw new Gap("missing live float: "+key);
         private static Value Boolean(bool b)=>Value.Int(b?1:0);
         private static int Compare(Value a,Value b)

@@ -1,0 +1,46 @@
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.State;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+static void Check(bool value,string reason){if(!value)throw new Exception(reason);}
+static uint B(float value)=>BitConverter.SingleToUInt32Bits(value);
+static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+var bw=File.ReadAllBytes(args[0]);var bank=SourceCommandBank.Parse(bw,Hash(bw));
+var sw=File.ReadAllBytes(args[1]);var selection=SourceOrderedSelection.Parse(sw,Hash(sw),bank);
+var rw=File.ReadAllBytes(args[2]);var redirected=SourceOrderedSelection.Parse(rw,Hash(rw),bank);
+var cursor=bank.Step(bank.Begin(),new(SourceCommandKeys.A,1));
+var owned=new SourceOwnedRound(Control:true,Countdown:0);
+SourceActualNeutralFrame Root(int face,float x)=>new(new string('a',64),0,0,3,0,3,face,B(x),0,0,new int[60]);
+SourceLiveRouteActor Actor(int seat,int face,float x,float front,float back)=>SourceLiveRouteActor.FromHost(seat,bank.Archive,new(Root(face,x),3){OwnedRound=owned},new("S","I",front,back,0,0,1,3000,1000,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true},new(new[]{0,5},new[]{3,5},3,8),Array.Empty<SourceObjectInstance>(),Array.Empty<int>(),Enumerable.Range(0,60).ToArray());
+var self=Actor(0,1,-10,12,-9);var peer=Actor(1,-1,25,13,-15);
+var live=SourceLiveRouteFacts.Build(bank,self,peer,2,false);
+Check(live.Integers["time"]==3&&live.Integers["var(59)"]==0&&live.Integers["animtime"]==-5,"owned root clock and bank");
+Check(live.Floats["p2bodydist x"]==10&&live.Floats["p2dist x"]==35,"native front widths");
+Check(selection.Select(bank,cursor,live).State==205,"source near move from live pair");
+Check(redirected.Select(bank,cursor,live).VariableWrites[58]==3,"peer fact redirect from live pair");
+Check(selection.Select(bank,cursor,SourceLiveRouteFacts.Build(bank,self,peer with{Root=Root(-1,48)},2,false)).State==200,"distance changes selection");
+Check(SourceLiveRouteFacts.Build(bank,self,peer with{Root=Root(1,-45)},2,false).Floats["p2bodydist x"]==-34,"behind edges");
+Check(selection.Select(bank,cursor,SourceLiveRouteFacts.Build(bank,self,peer,2,true)).Status==SourceRouteStatus.Suppressed,"global pause");
+Check(selection.Select(bank,cursor,SourceLiveRouteFacts.Build(bank,self with{Body=self.Body with{OwnState=false}},peer,2,false)).Status==SourceRouteStatus.Suppressed,"foreign state");
+Check(selection.Select(bank,cursor,SourceLiveRouteFacts.Build(bank,self with{Body=self.Body with{Front=null}},peer,2,false)).Status==SourceRouteStatus.Refused,"unknown width");
+Check(selection.Select(bank,cursor,SourceLiveRouteFacts.Build(bank,self with{IntegerSlots=new[]{0}},peer,2,false)).Status==SourceRouteStatus.Refused,"missing root cell");
+Check(selection.Select(bank,cursor,SourceLiveRouteFacts.Build(bank,self with{Body=self.Body with{P2RootAuthority=false}},peer,2,false)).Status==SourceRouteStatus.Refused,"unknown P2 identity");
+try{SourceLiveRouteFacts.Build(bank,self,peer with{BoundaryTick=4},2,false);throw new Exception("mixed boundary accepted");}catch(ArgumentException){}
+var restore=JsonSerializer.Deserialize<SourceLiveRouteActor>(JsonSerializer.Serialize(self))!;
+Check(selection.Select(bank,cursor,SourceLiveRouteFacts.Build(bank,restore,peer,2,false)).State==205,"typed root restore");
+JsonObject E(string kind,string value,params JsonNode[] children)=>new(){["kind"]=kind,["value"]=value,["args"]=new JsonArray(children)};
+SourceOrderedSelection Probe(JsonNode predicate){var doc=JsonNode.Parse(sw)!;var rows=doc["controllers"]!.AsArray();var row=rows[1]!.DeepClone();row["all"]=new JsonArray(predicate);row["groups"]=new JsonArray(new JsonArray(E("number","1")));rows.Clear();rows.Add(row);var wire=System.Text.Encoding.UTF8.GetBytes(doc.ToJsonString());return SourceOrderedSelection.Parse(wire,Hash(wire),bank);}
+var zero=Probe(E("binary","=",E("call","numhelper",E("number","900")),E("number","0")));
+Check(zero.Select(bank,cursor,live).State==205,"known missing helper is zero");
+Check(zero.Select(bank,cursor,SourceLiveRouteFacts.Build(bank,self with{Helpers=null},peer,2,false)).Status==SourceRouteStatus.Refused,"unknown inventory not zero");
+SourceObjectInstance H(int id,int v)=>new(id,900,"helper",0,0,null,900,0,2,Facing.Right,new SourceActionState(null,0,new Dictionary<string,int>{{"var(2)",v}},Array.Empty<int>(),-1,"I","S"));
+var arr=new[]{H(1,7),H(2,9)};var captured=SourceLiveRouteFacts.Build(bank,self with{Helpers=arr,ProjectileSourceIds=new[]{33,33,44}},peer,2,false);arr[0]=H(3,10);
+var helper=Probe(E("binary","=",E("redirect",",",E("call","helper",E("number","900")),E("call","var",E("number","2"))),E("number","7")));
+Check(helper.Select(bank,cursor,captured).State==205,"first helper redirect frozen");
+Check(Probe(E("binary","=",E("call","numhelper",E("number","900")),E("number","2"))).Select(bank,cursor,captured).State==205,"independent helpers same source ID");
+Check(Probe(E("binary","=",E("call","numprojid",E("number","33")),E("number","2"))).Select(bank,cursor,captured).State==205,"projectile source IDs");
+Check(Probe(E("binary","=",E("call","selfanimexist",E("number","5")),E("number","1"))).Select(bank,cursor,captured).State==205,"self AIR inventory");
+Check(Probe(E("binary","=",E("call","animelemtime",E("number","100")),E("number","0"))).Select(bank,cursor,captured).Status==SourceRouteStatus.Refused,"missing element");
+Console.WriteLine("live root/AIR facts, distance, absent authority, frozen dynamic identities, deterministic restore: PASS");
