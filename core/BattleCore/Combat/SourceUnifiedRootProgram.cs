@@ -76,6 +76,7 @@ public sealed class SourceUnifiedRootProgram
             r.Facing==a.Facing&&input.Facing==a.Facing&&r.PositionX==Bits(a.X)&&r.VelocityX==Bits(a.VelocityX)&&r.Power==a.Power&&
             self.Round.Control==a.Control&&b.StateType==a.Execution.StateType&&b.MoveType==a.Execution.MoveType&&Same(b.PositionY,a.Y)&&Same(b.VelocityY,a.VelocityY)&&
             b.PowerMax==a.PowerMax&&r.ContactFreeze==facts.HitPause&&b.OwnState==facts.OwnState,"Contradictory root boundary.");
+        Need(b.Alive is null||facts.Alive is null||b.Alive==facts.Alive,"Contradictory native alive flag.");
         Need(self.Labels==Labels,"Contradictory own DEF labels.");
         Need(cursor.NativeActorId==self.NativeActorId&&(facts.NativeActorId is null||facts.NativeActorId==self.NativeActorId),"Contradictory native actor ID.");
         Need(r.Variables.Count==60&&self.IntegerSlots is {} slots&&slots.All(i=>i is >=0 and <60)&&
@@ -108,7 +109,7 @@ public sealed class SourceUnifiedRootProgram
         if(facts.GlobalPaused||!facts.OwnState)return Refuse("host","Global pause or foreign state requires match scheduling.");
         if(facts.HitPause>0&&cursor.Assertions!=SourceRootAssertions.None)return Refuse("host","Unproved native assertion lifetime during hitpause.");
         if(self.Body.Scale!=peer.Body.Scale)return Refuse("host","Mixed source coordinate scales require match projection.");
-        var route=SourceLiveRouteFacts.Build(Commands,self,peer,facts.RoundState!.Value,false);
+        var route=SourceLiveRouteFacts.Build(Commands,self with{Body=self.Body with{Alive=self.Body.Alive??facts.Alive}},peer,facts.RoundState!.Value,false);
         if(facts.GameTime is int gameTime)
         {
             Need(gameTime>=0,"Invalid source game time.");
@@ -135,7 +136,7 @@ public sealed class SourceUnifiedRootProgram
         try
         {
             var result=Actions.Step(cursor.Action,facts with{Commands=Commands.ActiveNames(clock).ToArray(),
-                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray()}},selected);
+                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray()}},selected);
             var assertions=negative.Assertions|choice.Assertions;
             return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,choice.DefenseWrite??negative.DefenseWrite??cursor.Defense),Positive:result,Selection:choice,Negative:negative);
         }

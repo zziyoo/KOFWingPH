@@ -41,7 +41,7 @@ public sealed class SourceOrderedSelection
     private static readonly HashSet<string> IntegerSymbols=new(StringComparer.Ordinal)
         {"id","ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
          "life","lifemax","palno","numproj","numhelper","numenemy","numpartner","numtarget","movecontact","movehit","moveguarded","movereversed",
-         "facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper",
+         "alive","facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper",
          "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted","backedgedist","frontedgedist"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
         {"p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
@@ -322,6 +322,7 @@ public sealed class SourceOrderedSelection
                         if(IntegerFact("ishelper")==0)return Boolean(false);
                         throw new Gap("non-root helper selection is out of scope");
                     }
+                    if(op=="gethitvar"&&args.Length==1&&args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString()=="damage")return Value.Int(IntegerFact("gethitvar(damage)"));
                     if(args.Length==1)
                     {
                         var a=Read(args[0]);
@@ -363,6 +364,7 @@ public sealed class SourceOrderedSelection
                     }
                     if(member.GetProperty("kind").GetString()=="call"&&parameters.Length==1)
                     {
+                        if(field=="gethitvar"&&parameters[0].GetProperty("kind").GetString()=="symbol"&&parameters[0].GetProperty("value").GetString()=="damage")return Value.Int(IntegerFact(prefix+"gethitvar(damage)"));
                         int n=Read(parameters[0]).Integer();
                         if(field=="var"&&n is >=0 and <60)return Value.Int(IntegerFact(prefix+$"var({n})"));
                         if(field=="fvar"&&n is >=0 and <40)return FloatFact(prefix+$"fvar({n})");

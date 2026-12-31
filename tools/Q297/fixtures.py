@@ -27,6 +27,7 @@ fv = 4
 value = 0.125
 [Statedef 74]''')
 out,engine=map(Path,sys.argv[1:3]);out.mkdir(parents=True,exist_ok=True)
+if '--rootfacts' in sys.argv: sys.argv.append('--damage')
 labels='--labels' in sys.argv or '--ids' in sys.argv or '--damage' in sys.argv
 if labels:
     code=code.replace('[State -2, adds second]',"""[State -2, debug receipt]
@@ -86,5 +87,17 @@ trigger1 = Time = 0
 v = 51
 range = 7
 [Statedef 74]""")
+if '--rootfacts' in sys.argv:
+    code=code.replace('[Statedef -2]', '''[State -3, explicit native root observations]
+type = VarSet
+triggerall = alive
+triggerall = enemy(0),alive
+triggerall = teamside = 1
+triggerall = enemynear(0),teamside = 2
+triggerall = enemy(0),gethitvar(damage) = 0
+trigger1 = gethitvar(damage) >= 0
+v = 53
+value = gethitvar(damage)
+[Statedef -2]''')
 archive=q['samples']['archive'](out/'float-unified.zip',cmd=cmd,code=code,author='Local test author' if labels else None)
 subprocess.run([sys.executable,'-m','mugen_importer.combat','--archive',str(archive.resolve()),'--policy',str(ROOT/'tests/fixtures/generic-import/policy.json'),'--source-domain',str(ROOT/'tests/fixtures/whole-import/domain.json'),'--fighter-id','Proof','--visual-id','proof','--output',str((out/'products').resolve()),'--command-bank-engine',str(engine),'--command-bank-common','--ordered-selection','--ordered-negative','--action-bank-engine',str(engine)],cwd=ROOT/'tools/MugenImporter',check=True)
