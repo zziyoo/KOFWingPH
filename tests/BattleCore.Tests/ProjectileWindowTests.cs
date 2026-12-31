@@ -50,13 +50,14 @@ public sealed partial class ProjectileWindowTests
 
     // Use a fresh simulation and actual serialized snapshot at every step, including gaps, stops and retirement.
     private static BattleStepResult Replay(BattleSimulation sim, BattleState state,
-        InputBits a = InputBits.None, InputBits b = InputBits.None)
+        InputBits a = InputBits.None, InputBits b = InputBits.None, bool historicalWriter = false)
     {
         var input = new FrameInput(state.Frame, a, b);
         var bytes = BattleCheckpoint.Write(state);
         var step = sim.Step(state, input);
         Assert.Equal(bytes, BattleCheckpoint.Write(state));
-        var restored = new BattleSimulation(sim.Roster, sim.Stage).Step(BattleCheckpoint.Read(bytes), input);
+        var wire = historicalWriter ? BattleCheckpoint.WriteHistorical(state) : bytes;
+        var restored = new BattleSimulation(sim.Roster, sim.Stage).Step(BattleCheckpoint.Read(wire), input);
         Assert.Equal(step.Input, restored.Input);
         Assert.Equal(step.Events, restored.Events);
         Assert.Equal(step.EventAnchors, restored.EventAnchors);
