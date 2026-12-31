@@ -1,0 +1,6 @@
+# Q305：根攻击倍率与同帧特效修改
+固定引擎 `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0` 的 AttackMulSet(value) 将四个攻击倍率同时直接写入同一值（不是累乘）；当前仅接纳无重定向、有限非负的 value 字段，其他独立字段仍拒绝。每个根的最后有效写入随连续游标保存，-1 覆盖 -2/-3；后续拒绝时不发布写入。已接通现有 SourceContactNumbers 的普通、未防、可致死伤害计算接口，未正式接入 BattleSimulation 碰撞；红生命、眩晕、防御点等独立结算未宣称完成。
+ModifyExplod：固定原生控制器先按所属角色 ID 查找实例，无匹配时不求值修改参数；匹配时修改同一实例的 scale（允许零）、显式 ignorehitpause。省略 ignorehitpause 保留原值。作用于当帧创建及此前同一所有者的匹配实例，不重建、不改创建出处、年龄、动画末帧保持或分配器。当前仅接纳双轴 scale、可选 ID 和 ignorehitpause，不接纳其他字段/重定向/单实例索引或负比例。RootVisual 仍只属于候选宿主，正式 BattleState 尚未接纳。
+运行 `python tools/Q305/fixtures.py "$PRIVATE/q305" "$PINNED_ENGINE"` 和 `dotnet run --project tools/Q305/MultiplierCheck -- "$PRIVATE/q305/products"`。测试覆盖跨相位写入与独立角色保持、普通伤害实际倍率(90→45、90→113)、零缩放、对方同ID不变、无匹配跳过未知数值查询、同帧后续覆盖、旧实例年龄/分配器/暂停标志保留、连续18帧、检查点恢复及后续失败原子回退。旧 Q304 pair、Q301–Q303 专项通过。Python ordered 21、action 16（固定引擎，不跳过）通过；其中新增2个严格控制器形状测试。
+五个授权原包重编 25 份 source 产品，19 份逐字节一致，仅京3个、卢卡尔4个、特瑞1个负控制器及各自绑定清单变化；全部其他条件与519个正状态保持一致。35 首帧受控输入：古利查力度与京均7推进/5选招；卢卡尔7拒绝到 lose (-2:1999)，零7拒绝 Helper (-2:743)，特瑞7拒绝 Helper (-2:150)。另外 `UnifiedCheck … actualpair` 重跑京7种输入，双方第一帧执行通过并精确恢复，第二帧均到达新的 AssertSpecial 阻塞；未证明完整招式或双方原生碰撞/渲染。
+历史相关 Core 四类专项共62项，42通过、20项在测试素材生成阶段因仓库原缺 `tools/R19F/art/atlas-000.png` 而失败，不声称全通过。源包、原始素材、导入产品及证据保持私有。

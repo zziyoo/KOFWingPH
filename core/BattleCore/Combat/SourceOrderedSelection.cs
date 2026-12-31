@@ -26,6 +26,8 @@ public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? 
     public IReadOnlyDictionary<int,float> FloatWrites {get;init;}=new Dictionary<int,float>();
     public SourceRootAssertions Assertions {get;init;}
     public SourceRootDefense? DefenseWrite {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceRootAttack? AttackWrite {get;init;}
     public IReadOnlyList<SourceRouteSoundStop> SoundStops {get;init;}=Array.Empty<SourceRouteSoundStop>();
     public IReadOnlyList<SourceRouteDiagnostic> Diagnostics {get;init;}=Array.Empty<SourceRouteDiagnostic>();
 }
@@ -84,6 +86,15 @@ public sealed class SourceOrderedSelection
                 string[] keys=["anim","id","x","y","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","scalex","scaley","ignorehitpause"];
                 Need(effect.EnumerateObject().Count()==keys.Length+2,"Invalid Explod shape.");
                 foreach(string key in keys)ValidateExpr(effect.GetProperty(key),0);
+            }
+            if(effect.GetProperty("kind").GetString()=="attackmulset")
+                Need(effect.EnumerateObject().Count()==2&&effect.TryGetProperty("value",out _),"Invalid AttackMulSet shape.");
+            if(effect.GetProperty("kind").GetString()=="modifyexplod-root")
+            {
+                string[] keys=["kind","id","scalex","scaley","ignorehitpause"];
+                Need(effect.EnumerateObject().All(p=>keys.Contains(p.Name))&&effect.EnumerateObject().Count() is 4 or 5,"Invalid ModifyExplod shape.");
+                foreach(string key in keys.Skip(1).Take(3))ValidateExpr(effect.GetProperty(key),0);
+                if(effect.TryGetProperty("ignorehitpause",out var ihp))ValidateExpr(ihp,0);
             }
             if(effect.GetProperty("kind").GetString()=="removeexplod-root")ValidateExpr(effect.GetProperty("id"),0);
             if(effect.GetProperty("kind").GetString() is "displaytoclipboard" or "appendtoclipboard")
@@ -153,9 +164,10 @@ public sealed class SourceOrderedSelection
         var soundStops=new List<SourceRouteSoundStop>();
         var assertions=SourceRootAssertions.None;
         SourceRootDefense? defense=null;
+        SourceRootAttack? attack=null;
         SourceRouteChoice Result(SourceRouteStatus status,int? state,int? anim,bool? ctrl,int? row,string? reason)
             =>new(status,state,anim,ctrl,row,row is int r?rows[r].GetProperty("line").GetInt32():null,
-                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray()};
+                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray()};
         if(suppressed)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
         var eval=new Evaluation(facts,active,writes,floatWrites,random);
         for(int i=0;i<rows.Length;i++)
@@ -208,6 +220,21 @@ public sealed class SourceOrderedSelection
                         bool onHit=eval.Read(effect.GetProperty("onhit")).Truth();
                         defense=SourceRootDefense.FromNative(defenseValue,reciprocal,onHit);
                         if(!defense.Value.Valid)throw new Gap("unproved defense multiplier");
+                        continue;
+                    case "attackmulset":
+                        attack=new(eval.Read(effect.GetProperty("value")).Numeric());
+                        if(!attack.Value.Valid)throw new Gap("unproved attack multiplier");
+                        continue;
+                    case "modifyexplod-root":
+                        var modify=facts.ExplodTransaction??throw new Gap("missing root Explod transaction");
+                        int selector=eval.Read(effect.GetProperty("id")).Integer();
+                        if(selector < -1)throw new Gap("unproved root ModifyExplod selector");
+                        // Native looks up matches before evaluating modifier operands.
+                        if(modify.Count(selector)==0)continue;
+                        float mx=eval.Read(effect.GetProperty("scalex")).Numeric();
+                        float my=eval.Read(effect.GetProperty("scaley")).Numeric();
+                        bool? ih=effect.TryGetProperty("ignorehitpause",out var ignore)?eval.Read(ignore).Truth():null;
+                        modify.Modify(selector,mx,my,ih);
                         continue;
                     case "removeexplod-root":
                         (facts.ExplodTransaction??throw new Gap("missing root Explod transaction")).Remove(eval.Read(effect.GetProperty("id")).Diagnostic().AsInt);

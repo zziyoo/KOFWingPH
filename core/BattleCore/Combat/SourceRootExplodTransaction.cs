@@ -23,6 +23,11 @@ internal sealed class SourceRootExplodTransaction
     {
         _frame.Remove(_owner,id);_changed=true;
     }
+    internal void Modify(int id,float sx,float sy,bool? ignore)
+    {
+        if(_actor.NativeActorId is not int nativeId)throw new InvalidOperationException("Missing root ModifyExplod actor authority.");
+        _changed|=_frame.ModifyRoot(_owner,id,sx,sy,ignore,nativeId,_actor.Archive,_actor.Root.Owner);
+    }
     internal static FixedPoint Exact(float value)
     {
         double scaled=(double)value*FixedPoint.Scale;

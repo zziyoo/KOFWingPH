@@ -80,6 +80,17 @@ def controller(sec):
         # All admitted ordered banks prove the legacy (MUGEN) DEF dialect.
         effect={'kind':'defencemulset','value':expression(attrs['value']),
                 'multype':expression(attrs.get('multype','0')),'onhit':expression(attrs.get('onhit','1'))}
+    elif kind == 'attackmulset' and set(attrs)=={'value'}:
+        effect={'kind':'attackmulset','value':expression(attrs['value'])}
+    elif kind == 'modifyexplod' and 'scale' in attrs and set(attrs)<={'id','scale'}:
+        from .combat_profile import split_values
+        scale=split_values(attrs['scale'])
+        if len(scale)==2 and all(scale):
+            effect={'kind':'modifyexplod-root','id':expression(attrs.get('id','-1')),
+                    'scalex':expression(scale[0]),'scaley':expression(scale[1])}
+            if explicit_pause:
+                effect['ignorehitpause']=expression(pause)
+        else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'removeexplod' and set(attrs)<={'id'}:
         effect={'kind':'removeexplod-root','id':expression(attrs.get('id','-1'))}
     elif kind == 'explod':

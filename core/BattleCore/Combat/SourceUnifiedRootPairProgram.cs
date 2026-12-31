@@ -64,6 +64,7 @@ public static class SourceUnifiedRootPairCheckpoint
     {
         int tick=state.Left.Action.Frame;
         if(tick<0||state.Right.Action.Frame!=tick||state.Left.NativeActorId is not int l||state.Right.NativeActorId is not int r||l==r||
+           state.Left.Attack is {} la&&!la.Valid||state.Right.Attack is {} ra&&!ra.Valid||
            state.Explods.Instances.Any(e=>e.RootVisual is not {} v||e.CreatedFrame>=tick||e.Time>tick-e.CreatedFrame||
              v.NativeActorId!=(e.Owner.Seat==0?l:r)||v.ActionOwner!=(e.Owner.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)))
             throw new ArgumentException("Unproved root object checkpoint.");

@@ -56,6 +56,17 @@ public sealed class SourceExplodFrame
             screen?FixedPoint.Zero:pose.Y-FixedPoint.FromInt(y),facing==1?anchor:Flip(anchor),anchor,facing,
             screen?4:0,null,bind,x,y,pause,super,ignore){RootVisual=visual,TerminalHold=hold,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
     }
+    internal bool ModifyRoot(SourceExplodOwner owner,int id,float sx,float sy,bool? ignore,int nativeId,string archive,string actionOwner)
+    {
+        if(id < -1||!float.IsFinite(sx)||!float.IsFinite(sy)||sx<0||sy<0)
+            throw new InvalidOperationException("Unproved root ModifyExplod operands.");
+        var targets=_live.Select((e,i)=>(e,i)).Where(t=>t.e.Owner==owner&&(id==-1||t.e.SourceId==id)).ToArray();
+        if(targets.Any(t=>t.e.RootVisual is not {} v||v.NativeActorId!=nativeId||v.Archive!=archive||v.ActionOwner!=actionOwner))
+            throw new InvalidOperationException("Unproved root ModifyExplod ownership.");
+        foreach(var (e,i) in targets)
+            _live[i]=e with{RootVisual=e.RootVisual! with{ScaleX=sx,ScaleY=sy},IgnoreHitPause=ignore??e.IgnoreHitPause};
+        return targets.Length>0;
+    }
     internal SourceExplodsState Snapshot()=>new(_next,_live,_removed);
     internal static void ValidateOperands(IReadOnlyDictionary<string,int> values)
     {

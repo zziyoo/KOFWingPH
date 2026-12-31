@@ -5,7 +5,11 @@ using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
 
-public sealed record SourceUnifiedRootCursor(string Identity,SourceActionCursor Action,SourceCommandBankCursor Commands,int FrameOffset,int? NativeActorId=null,SourceRootAssertions Assertions=SourceRootAssertions.None,SourceRootDefense? Defense=null);
+public sealed record SourceUnifiedRootCursor(string Identity,SourceActionCursor Action,SourceCommandBankCursor Commands,int FrameOffset,int? NativeActorId=null,SourceRootAssertions Assertions=SourceRootAssertions.None,SourceRootDefense? Defense=null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceRootAttack? Attack {get;init;}
+}
 public enum SourceUnifiedRootStatus { Advanced, Refused }
 public sealed record SourceUnifiedRootStep(SourceUnifiedRootStatus Status,SourceUnifiedRootCursor After,
     string? RefusedPhase=null,string? Reason=null,SourceActionStep? Positive=null,SourceRouteChoice? Selection=null,SourceNegativeChoice? Negative=null,int? RefusedLine=null)
@@ -61,12 +65,13 @@ public sealed class SourceUnifiedRootProgram
         catch(Exception e)when(e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or OverflowException)
         {throw new ArgumentException("Invalid unified manifest.",e);}
     }
-    public SourceUnifiedRootCursor Adopt(SourceActionCursor action,SourceCommandBankCursor commands,int? nativeActorId=null,SourceRootDefense? defense=null)
+    public SourceUnifiedRootCursor Adopt(SourceActionCursor action,SourceCommandBankCursor commands,int? nativeActorId=null,SourceRootDefense? defense=null,SourceRootAttack? attack=null)
     {
         Actions.ValidateCursor(action);_=Commands.ActiveNames(commands);
         Need(nativeActorId is null or >=0,"Invalid adopted native ID.");
         Need(defense is null||defense.Value.Valid,"Invalid adopted source defense.");
-        return new(_identity,action,commands,checked(action.Frame-commands.Frame),nativeActorId,Defense:defense);
+        Need(attack is null||attack.Value.Valid,"Invalid adopted source attack.");
+        return new(_identity,action,commands,checked(action.Frame-commands.Frame),nativeActorId,Defense:defense){Attack=attack};
     }
     private static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     private static bool Same(float? x,float y)=>x is float value&&Bits(value)==Bits(y);
@@ -74,7 +79,7 @@ public sealed class SourceUnifiedRootProgram
     {
         var a=cursor.Action;var r=self.Root;var b=self.Body;
         Actions.ValidateCursor(a);_=Commands.ActiveNames(cursor.Commands);
-        Need(cursor.Identity==_identity&&a.Frame-cursor.Commands.Frame==cursor.FrameOffset&&SourceRootAssertionRules.Valid(cursor.Assertions)&&(cursor.Defense is null||cursor.Defense.Value.Valid),"Mixed unified cursor.");
+        Need(cursor.Identity==_identity&&a.Frame-cursor.Commands.Frame==cursor.FrameOffset&&SourceRootAssertionRules.Valid(cursor.Assertions)&&(cursor.Defense is null||cursor.Defense.Value.Valid)&&(cursor.Attack is null||cursor.Attack.Value.Valid),"Mixed unified cursor.");
         Need(r.Owner==a.Identity&&self.Archive==Actions.Archive&&self.BoundaryTick==a.Frame&&peer.BoundaryTick==a.Frame&&
             r.State==a.State&&r.PreviousState==a.PreviousState&&r.Time==a.Time&&r.Animation==a.Animation&&r.AirTime==a.AirTime&&
             r.Facing==a.Facing&&input.Facing==a.Facing&&r.PositionX==Bits(a.X)&&r.VelocityX==Bits(a.VelocityX)&&r.Power==a.Power&&
@@ -149,7 +154,7 @@ public sealed class SourceUnifiedRootProgram
             var result=Actions.Step(cursor.Action,facts with{Commands=Commands.ActiveNames(clock).ToArray(),
                 PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds}},selected);
             var assertions=negative.Assertions|choice.Assertions;
-            return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,choice.DefenseWrite??negative.DefenseWrite??cursor.Defense),Positive:result,Selection:choice,Negative:negative){ExplodsAfterControllers=transaction?.Snapshot()};
+            return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,choice.DefenseWrite??negative.DefenseWrite??cursor.Defense){Attack=choice.AttackWrite??negative.AttackWrite??cursor.Attack},Positive:result,Selection:choice,Negative:negative){ExplodsAfterControllers=transaction?.Snapshot()};
         }
         catch(SourceActionRefusedException e){return Refuse("positive",e.Message,e.Issue.Line);}
     }

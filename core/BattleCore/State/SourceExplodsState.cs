@@ -34,7 +34,7 @@ public sealed record SourceRootExplodVisual(int NativeActorId,int Phase,int Sour
     float X,float Y,float ScaleX,float ScaleY,bool OwnPalette,bool OnTop,int SpritePriority,string Archive,string ActionOwner)
 {
     internal bool Valid=>NativeActorId>=0&&Phase is -3 or -2 or -1&&SourceLine>0&&
-        float.IsFinite(X)&&float.IsFinite(Y)&&float.IsFinite(ScaleX)&&float.IsFinite(ScaleY)&&ScaleX>0&&ScaleY>0&&
+        float.IsFinite(X)&&float.IsFinite(Y)&&float.IsFinite(ScaleX)&&float.IsFinite(ScaleY)&&ScaleX>=0&&ScaleY>=0&&
         Math.Abs(X)<=1000000&&Math.Abs(Y)<=1000000&&Archive is {Length:64}&&Archive.All(Uri.IsHexDigit)&&
         ActionOwner is {Length:64}&&ActionOwner.All(Uri.IsHexDigit);
 }

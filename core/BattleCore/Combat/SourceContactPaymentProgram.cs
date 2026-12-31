@@ -13,6 +13,8 @@ public readonly record struct SourceContactNumbers(int HitDamage,int GuardDamage
     int HitGivePower,int GuardGivePower,int AttackerPause,int ReceiverPause)
 {
     /// <summary>Living, kill-enabled, ordinary unguarded native damage only. Does not mutate either fighter.</summary>
+    public int BoundedDamage(int life,SourceRootAttack attack,int attackBase,double finalDefense)
+        =>BoundedDamage(life,attack.Value,attackBase,finalDefense);
     public int BoundedDamage(int life,float attackMultiplier,int attackBase,double finalDefense)
     {
         if(life<=0||HitDamage<0||!float.IsFinite(attackMultiplier)||attackMultiplier<0||attackBase<0||

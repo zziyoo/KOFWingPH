@@ -40,6 +40,40 @@ if(args.Length>1&&args[1]=="actual")
     Console.WriteLine($"actual controlled roots: {accepted} advanced, {refused} refused; no native parity claimed");
     return;
 }
+if(args.Length>1&&args[1]=="actualpair")
+{
+    var pair=new SourceUnifiedRootPairProgram(root,root);
+    var first=new SourceUnifiedRootPairCursor(cursor,root.Adopt(peer,root.Commands.Begin(),64),new SourceExplodsState(1,[],[]),self.Random);
+    foreach(var keys in new[]{SourceCommandKeys.None,SourceCommandKeys.X,SourceCommandKeys.Y,SourceCommandKeys.A,SourceCommandKeys.B,SourceCommandKeys.Right|SourceCommandKeys.X,SourceCommandKeys.Down|SourceCommandKeys.X})
+    {
+        var current=first;int count=0;
+        for(int i=0;i<24;i++)
+        {
+            var l=current.Left.Action;var r=current.Right.Action;
+            var left=Actor(0,l) with{Explods=current.Explods};var right=Actor(1,r) with{Explods=current.Explods};
+            SourceActionFacts Live(SourceActionCursor a,SourceActionCursor other,int id)
+            {
+                var box=b.PlayerBox(other.Execution.StateType);
+                return initialFacts with{NativeActorId=id,GameTime=a.Frame,Opponent=new(other.X,other.Y,other.Facing,other.State,other.Execution.StateType,other.Execution.MoveType,b.Profile.Life,box.Right,-box.Left)};
+            }
+            var li=new SourceCommandSample(i==0?keys:SourceCommandKeys.None,l.Facing);
+            var ri=new SourceCommandSample(SourceCommandKeys.None,r.Facing);
+            var lf=Live(l,r,17);var rf=Live(r,l,64);
+            var step=pair.Step(current,left,right,li,ri,lf,rf);
+            var replay=pair.Step(SourceUnifiedRootPairCheckpoint.Restore(SourceUnifiedRootPairCheckpoint.Capture(current)),left,right,li,ri,lf,rf);
+            Check(step.Status==replay.Status&&step.Reason==replay.Reason&&SourceUnifiedRootPairCheckpoint.Capture(step.After).SequenceEqual(SourceUnifiedRootPairCheckpoint.Capture(replay.After)),"actual pair checkpoint replay");
+            if(step.Status!=SourceUnifiedRootStatus.Advanced)
+            {
+                Check(step.After==current,"actual pair refusal committed");
+                Console.WriteLine($"{keys}: {count} frames, next refused seat {step.RefusedSeat}: {step.Reason}");break;
+            }
+            current=step.After;count++;
+        }
+        if(count==24)Console.WriteLine($"{keys}: {count} controlled dual-root frames, end {current.Left.Action.State}/{current.Right.Action.State}, Explods={current.Explods.Instances.Count}");
+    }
+    Console.WriteLine("controlled roots only, no collisions or native parity claimed");
+    return;
+}
 var idle=root.Step(cursor,new(SourceCommandKeys.None,1),lhs,rhs,facts);
 Check(idle.Status==SourceUnifiedRootStatus.Advanced&&idle.After.Action.Execution.Variables["var(3)"]==3&&idle.After.Action.State==0&&idle.After.Action.Random!.Value.Draws==(args.Length>1&&args[1] is "labels" or "ids" or "damage"?3:2),"negative phases apply with no command");
 var hit=root.Step(cursor,new(SourceCommandKeys.X,1),lhs,rhs,facts);
