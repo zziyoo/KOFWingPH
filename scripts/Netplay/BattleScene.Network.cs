@@ -50,7 +50,7 @@ public partial class BattleScene
     private delegate void PoseObserver(in PresentationFrame frame, bool paused);
     private delegate void CueObserver(FeedbackCue cue, in PresentationFrame frame);
 
-    internal void PrepareNetworkPresentation(PresentationFrame first)
+    internal void PrepareNetworkPresentation()
     {
         static void Prepare(Delegate method) =>
             System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(method.Method.MethodHandle);
@@ -62,17 +62,79 @@ public partial class BattleScene
         Prepare((Action)ForkNetworkPoses);
         Prepare((Action<PresentationFrame>)ObserveNetworkPoses);
         Prepare((CueObserver)ApplyCue);
+    }
 
-        // Preparing Drain does not compile the nested projection, LINQ and
-        // animation clocks. Observe one scratch frame on independent clocks.
-        // Never Apply a fork: its render nodes are shared with the live scene.
-        var grab = _throwVisual.Fork();
-        grab.Observe(first.StateAfter, first.Events, _activeRoster);
-        if (_visual1 != null) new FighterVisual(_visual1, grab).ObserveFrame(first, 0, ResolveGuardStance(first, 0));
-        if (_visual2 != null) new FighterVisual(_visual2, grab).ObserveFrame(first, 1, ResolveGuardStance(first, 1));
-        var projectiles = new ProjectileVisualLayer();
-        try { projectiles.Observe(first, maxFrozen: false); }
-        finally { projectiles.Free(); }
+    // Consume the existing pre-Ready simulation in order, including empty
+    // frames. No scene-tree attachment, real feedback, audio or sprite writes.
+    internal sealed class NetworkWarmup : IDisposable
+    {
+        private readonly BattleScene _scene;
+        private readonly ThrowVisual _grab;
+        private readonly FighterVisual?[] _bodies = new FighterVisual?[2];
+        private readonly FeedbackDirector _feedback = new();
+        private readonly PlayerCameraMotion _camera = new();
+        private readonly ProjectileVisualLayer _projectiles = new();
+        private readonly CombatFeedbackLayer _sparks = new();
+        private bool _createdProjectile;
+        private readonly (int?, int?, int, int, int, int) _before;
+
+        private (int?, int?, int, int, int, int) LiveCounters() =>
+            (_scene._visual1?.PoseLogicFrame, _scene._visual2?.PoseLogicFrame,
+                _scene._frameBuffer.PendingCount, _scene._feedback.EmittedCount,
+                _scene._feedback.SuppressedCount, _scene._fx.ActiveSparks);
+
+        internal NetworkWarmup(BattleScene scene)
+        {
+            _scene = scene;
+            _before = LiveCounters();
+            _grab = scene._throwVisual.Fork();
+            for (int i = 0; i < 2; i++)
+                if (scene.TargetVisual(i) is { } source)
+                    _bodies[i] = new FighterVisual(source, _grab);
+        }
+
+        internal void Observe(in PresentationFrame frame)
+        {
+            var state = frame.StateAfter;
+            bool paused = _scene.MaxActivationScreenFrozen(state);
+            _grab.Observe(state, frame.Events, _scene._activeRoster);
+            for (int i = 0; i < 2; i++)
+                _bodies[i]?.ObserveFrame(frame, i, !paused && _scene.ResolveGuardStance(frame, i),
+                    paused, paused && _scene.HoldsMaxActivationPose(state.Fighter(i), i));
+
+            // Never Apply the forked fighters. Only build the first projectile
+            // on a detached layer with no references to either sprite source.
+            _projectiles.Observe(frame, paused);
+            if (!_createdProjectile && state.Projectiles.Count > 0)
+            {
+                _projectiles.Apply(state, null, null, Vector2.Zero);
+                _createdProjectile = true;
+            }
+            foreach (var e in frame.Events)
+            {
+                if (!_feedback.TryConsume(frame.Scope, e, out var cue)) continue;
+                var (color, size, shake) = CueStyle(cue, frame);
+                if (size > 0)
+                {
+                    var (x, y) = FeedbackGeometry.Anchor(cue, frame);
+                    _sparks.Spawn(cue, new Vector2((float)x, (float)y), color, size, state.Frame);
+                    _sparks.Present(state.Frame, Vector2.Zero);
+                }
+                _camera.TriggerImpact(shake);
+                if (cue.TargetFighterId is 0 or 1 && VisualFlash.IsImpact(cue.Kind) &&
+                    !_scene.ReplacesHitFlash(frame, cue))
+                    _bodies[cue.TargetFighterId]?.FlashUntil(state.Frame + 5);
+            }
+            _camera.TickImpact();
+        }
+
+        public void Dispose()
+        {
+            _sparks.Free();
+            _projectiles.Free();
+            if (LiveCounters() != _before)
+                throw new InvalidOperationException("Warm-up changed live presentation.");
+        }
     }
 
     internal void CenterNetworkCamera() => UpdateManagedCamera();

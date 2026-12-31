@@ -46,10 +46,25 @@ public sealed partial class FriendRoom
         var simulation = new BattleSimulation(_scene.CurrentDuelRoster!, _scene.StageRuntime!.Definition,
             playRoundEndOutro: true);
         var state = _scene.CurrentBattleState!;
-        for (int frame = 0; frame < 1301 && !state.Round.IsFinished; frame++)
+        bool project = System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeCompiled;
+        using (var preview = project ? new BattleScene.NetworkWarmup(_scene) : null)
         {
-            var input = new FrameInput(frame, TerryDemo.Input(frame, 0), TerryDemo.Input(frame, 1));
-            state = simulation.Step(state, input).State;
+            // Exercise non-empty event formatting and duplicate checks only
+            // when collecting proof. No synthetic rows or live event credits.
+            var seen = _out != null && project ? new HashSet<(int, int)>() : null;
+            for (int frame = 0; frame < 1301 && !state.Round.IsFinished; frame++)
+            {
+                var input = new FrameInput(frame, TerryDemo.Input(frame, 0), TerryDemo.Input(frame, 1));
+                var step = simulation.Step(state, input);
+                preview?.Observe(new PresentationFrame(1, frame, state, step.State, step.Events,
+                    step.EventAnchors, step.ObjectContacts));
+                if (seen != null && step.Events.Count > 0)
+                {
+                    foreach (var e in step.Events) seen.Add((1, e.EventId));
+                    _ = FormatFrame(1, new(frame, 0, input, state, step));
+                }
+                state = step.State;
+            }
         }
         _warmMs = Elapsed(start);
         start = Stopwatch.GetTimestamp();
@@ -118,7 +133,7 @@ public sealed partial class FriendRoom
         Prepare((Action<int, InputBits>)ValidateProbeBits);
         Prepare((Func<RollbackConfirmation, bool, double>)_scene.CommitNetworkFrame);
         Prepare((Action<RollbackSession, double>)_scene.DrawNetworkMovement);
-        _scene.PrepareNetworkPresentation(first);
+        _scene.PrepareNetworkPresentation();
         if (_trace != null)
         {
             var feedback = new InputFeedbackTrace(1, 1, initial);
