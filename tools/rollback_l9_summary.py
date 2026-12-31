@@ -318,6 +318,7 @@ def write(path, records):
 
 def summarize(out, folders, grid):
     runs, tails, tables = [], [], []
+    crossings = []
     pools = defaultdict(Samples)
     fixtures, builds = defaultdict(Counter), defaultdict(set)
     names = {}
@@ -329,6 +330,7 @@ def summarize(out, folders, grid):
         display = load['display']
         if grid:
             require(load['sameAssemblies'] and not load.get('jitDump') and not load.get('recordEnet') and
+                    not load.get('recordOrdered') and
                     not load['keyProbe'] and load.get('witness', True) and
                     load.get('transport', 'Redundant') == 'Redundant', 'Grid needs scripted redundant pairs with P2 witness')
             if version == 3:
@@ -339,12 +341,14 @@ def summarize(out, folders, grid):
             names[version, fixture] = folder.name
             builds[version].add(tuple(sorted(load['assemblies'].items())))
             observer = load.get('observer') or {}
-            settings.add((display, observer.get('intervalMs'), observer.get('workItems')))
+            settings.add((display, observer.get('intervalMs'), observer.get('workItems'), observer.get('stealHz')))
         observer = Observer(folder, load['observer']) if load.get('observer') else None
         both, pair_tails, callbacks = Samples(), [], []
         for seat in SEATS:
             line, samples, commits = collect(folder/seat, info, observer, pair_tails)
             runs.append(line)
+            crossings.extend(dict(run=folder.name, seat=seat, **event)
+                             for event in info['seats'][seat]['requiredCopies'])
             callbacks.append(commits)
             both.merge(samples)
         commit_overlap(callbacks, both)
@@ -365,6 +369,7 @@ def summarize(out, folders, grid):
                  for j, v in enumerate(vs)}
         runs.sort(key=lambda r: order[r['run']])
         tails.sort(key=lambda r: order[r['run']])
+        crossings.sort(key=lambda r: order[r['run']])
         tables.sort(key=lambda r: order[r['scope']])
         for (version, display, scope), data in sorted(pools.items()):
             tables.extend(percentiles(scope, version, display, data))
@@ -372,6 +377,7 @@ def summarize(out, folders, grid):
     write(out/'runs.csv', runs)
     write(out/'samples.csv', tables)
     write(out/'tails.csv', tails)
+    write(out/'required-copies.csv', crossings)
     print(f'{len(folders)} runs, {sum(r["confirmed"] for r in runs)} confirmations, '
           f'{sum(r["events"] for r in runs)} events, {len(tails)} updates over one 60 Hz tick')
 

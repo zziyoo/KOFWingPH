@@ -5,6 +5,7 @@ directory, wait for shaper.json, then touch finish after both peers stop.
 By default isolate P1 -> P2 R1 F2 ch0 reliable Hash until 2265 ms after
 first observation. Drop earlier copies and release the newest original
 command with its original ENet timestamp. --once drops only the first copy.
+--retry N drops the first N attempts. Only a real ENet retry can fill the gap.
 --delay-ms adds fixed delay to both directions, including the release.
 --requests-after F drops reverse HashRequest commands until observing the
 ordered Hash for frame F. Other commands in the same datagram still pass.
@@ -155,9 +156,10 @@ class Relay:
                          coalesced=[describe(c) for c in parts if c is not cmd])
             target['attempts'].append(event)
             deadline = target['firstS'] + self.a.hold_ms / 1000
-            if self.a.once and len(target['attempts']) == 1:
+            losses = self.a.retry or int(self.a.once)
+            if len(target['attempts']) <= losses:
                 event['action'] = 'drop'
-            elif not self.a.once and now < deadline:
+            elif not losses and now < deadline:
                 if seat not in self.pending:
                     self.queue(deadline + self.a.delay_ms / 1000, seat, None)
                 else:
@@ -189,14 +191,17 @@ class Relay:
         a = self.a
         verified = all('ackS' in t and ('passS' in t or any(e['action'] == 'release' for e in t['attempts']))
                        for t in self.targets.values())
-        info = dict(profile='hash-once' if a.once else 'hash-hold', round=a.round, frame=a.frame, requestsAfter=a.requests_after,
+        mode = 'retry' if a.retry else 'once' if a.once else 'hold'
+        info = dict(profile='hash-' + mode, round=a.round, frame=a.frame, requestsAfter=a.requests_after,
                     partialReply=bool(a.partial_reply), resumeFrame=a.partial_reply,
-                    holdMs=0 if a.once else a.hold_ms, delayMs=a.delay_ms, targets=self.targets,
+                    holdMs=a.hold_ms if mode == 'hold' else 0, delayMs=a.delay_ms, targets=self.targets,
                     toHost=self.counts[1], toGuest=self.counts[2], done=done, ackObserved=verified)
         if a.stall_input:
             info['stallSenderFps'] = a.stall_input
         if a.sweep_input:
             info['sweepInput'] = True
+        if a.retry:
+            info['retryLosses'] = a.retry
         (a.folder / 'shaper.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf8')
         if done and a.drop_copies and not all(t.get('copiesDropped') for t in self.targets.values()):
             raise ValueError('No fallback copies dropped')
@@ -258,7 +263,7 @@ def self_test():
         other = bytes.fromhex('4901000000060012') + b'0' + body
         args = argparse.Namespace(to='both', frame=2, round=1, hold_ms=2400, delay_ms=0, once=False,
                                   drop_copies=False, requests_after=None, partial_reply=False,
-                                  stall_input=None, sweep_input=False)
+                                  stall_input=None, sweep_input=False, retry=False)
         r, sent = Relay(args), []
         def send(seat, data):
             sent.append((seat, data))
@@ -278,7 +283,17 @@ def self_test():
         r.receive(2, retry, .2)
         r.drain(.2, send)
         assert sent == [(2, retry)]
-    args.drop_copies = True
+        for losses in (3, 4):
+            args.once, args.retry = False, losses
+            r, sent = Relay(args), []
+            times = (0., .2, .6, 1.4, 2.8, 4.8)
+            for now in times[:losses+2]:
+                r.receive(2, h + ack + hashed + other, now)
+                r.drain(now, send)
+            assert sent == [(2, h + ack + other)]*losses + [(2, h + ack + hashed + other)]*2
+            assert [a['action'] for a in r.targets[2]['attempts']] == ['drop']*losses+['pass']*2
+            assert not r.pending and r.targets[2]['passS'] == times[losses]
+    args.retry, args.once, args.drop_copies = False, True, True
     r, sent = Relay(args), []
     copy = bytes.fromhex('4901000000060011') + body[:3] + bytes([11]) + body[4:]
     r.receive(2, h + copy + ack + other, .1)
@@ -335,7 +350,7 @@ def self_test():
     assert sent == [(1, h + ack), (2, h + last + gap), (1, h + last + copy), (1, h + gap + last)]
     assert r.targets[1]['sweepMarker']['datagram'] == 2
     assert [c['dropped'] for c in r.targets[1]['inputCovers']] == [True, True, True, False]
-    print('PASS v2/v3 direction, aggregation, ACK, retry, backup, one-shot, request, reply and both input controls')
+    print('PASS v2/v3 direction, aggregation, ACK, retry, backup, one-shot, 3/4 losses, request, reply and both input controls')
 
 
 if __name__ == '__main__':
@@ -357,7 +372,12 @@ if __name__ == '__main__':
         mode = p.add_mutually_exclusive_group()
         mode.add_argument('--hold-ms', type=float, default=2265)
         mode.add_argument('--once', action='store_true')
+        mode.add_argument('--retry', type=int, choices=(3, 4))
         args = p.parse_args()
+        if args.retry and (args.to != '2' or (args.round, args.frame) not in ((5, 2), (11, 536))
+                           or args.delay_ms or args.stall_input or args.sweep_input
+                           or args.requests_after is not None or args.partial_reply):
+            p.error('Use --retry only for P1 to P2 R5 F2 or R11 F536')
         if not (1024 <= args.port < 65535 and 1 <= args.round <= 250 and 0 <= args.frame <= 1000000
                 and 0 <= args.hold_ms <= 8000 and 0 <= args.delay_ms <= 500):
             p.error('Invalid loopback fixture settings')

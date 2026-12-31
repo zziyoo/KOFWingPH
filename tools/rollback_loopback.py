@@ -14,7 +14,11 @@ if not (1024 <= port < 65535 and profile in ("loss", "jitter", "gap", "burst", "
 host = ("127.0.0.1", port)
 peer = None
 capture = None
-if profile == "step" or "--record-enet" in sys.argv[4:]:
+ordered = "--record-ordered" in sys.argv[4:]
+checkpoints = []
+if ordered and (profile != "jitter" or "--record-enet" in sys.argv[4:]):
+    raise ValueError("Use --record-ordered with jitter only")
+if profile == "step" or "--record-enet" in sys.argv[4:] or ordered:
     from rollback_l9_route import Capture
     capture = Capture()
 flight = []
@@ -93,7 +97,11 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
     while True:
         now = clock()
         if now >= check:
+            if ordered:
+                start = monotonic_ns()
             save()
+            if ordered:
+                checkpoints.append((start, monotonic_ns()))
             if (folder / "finish").exists():
                 break
             check = now + 0.25
@@ -167,7 +175,10 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
             counter["duplicates"] += 1
             heapq.heappush(flight, (due + 0.095, side, seq, 1, data))
 
-if capture:
+if ordered:
+    from rollback_l9_ordered import write
+    write(capture, folder, checkpoints)
+elif capture:
     capture.write(folder)
 
 # Write only after capture. Arrival and send are local QPC seconds, not

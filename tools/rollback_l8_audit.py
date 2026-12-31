@@ -116,6 +116,7 @@ def timing(base, expected, received, hz, rounds, target):
     advances = rows(base/'advances.csv')
     advanced = 0
     last, credited, guards = {}, Counter(), []
+    crossings = []
     if target:
         key = target['round'], target['frame']
         cutoff = received['Hash', *key, int(expected[key], 16)]
@@ -152,6 +153,18 @@ def timing(base, expected, received, hz, rounds, target):
                         f'{base}: missing, reordered or mistimed advance R{rd} F{f}')
                 cursor = int(a['end'])
                 advanced += 1
+                # A delayed original is not proof by itself. To advance F,
+                # the receipt for F-128 must already exist, even mid-batch.
+                if f >= 128:
+                    prior = rd, f-128, int(expected[rd, f-128], 16)
+                    original = received['Hash', *prior]
+                    if original > cursor:
+                        copy = received.get(('HashCopy', *prior))
+                        require(copy is not None and copy <= int(a['prepare']),
+                                f'{base}: advanced before receiving a required hash R{rd} F{f-128}')
+                        crossings.append(dict(round=rd, frame=f-128, sample=f,
+                                              copyQpc=copy, advanceQpc=cursor, originalQpc=original,
+                                              leadMs=round((original-cursor)*1000/hz, 4)))
                 if target and rd == target['round']:
                     if cursor < cutoff:
                         target['nextBeforeOriginal'] = f + 1
@@ -185,7 +198,7 @@ def timing(base, expected, received, hz, rounds, target):
                 f'{base}: exceeded original receipt ledger')
     return dict(firstStep=first_step, cpuSamples=len(data.columns['threadCpuMs']), advances=advanced,
                 terminalPostMs=[float(t['postMs']) if t['postMs'] else None for t in transitions.values()],
-                hashGuards=guards, verifiedBeforeReliableRx=sum(credited.values()),
+                hashGuards=guards, requiredCopies=crossings, verifiedBeforeReliableRx=sum(credited.values()),
                 updatesMs=stats(data.columns['updateMs'], True), missingPostDraw=data.counts['postMissing'],
                 missingTerminalPostDraw=data.counts['terminalPostMissing'])
 
@@ -289,11 +302,11 @@ def audit(folder):
     shaper = read(folder/'shaper.json') if (folder/'shaper.json').exists() else {}
     background = folder/'background/shaper.json'
     if load.get('backgroundJitter'):
-        require(load['profile'] == 'hold' and load['relayExits'] == [0, 0], 'Expected two clean relay exits')
+        require(load['profile'] in ('hold', 'retry') and load['relayExits'] == [0, 0], 'Expected two clean relay exits')
         check_network(read(background), 'jitter')
     else:
         require(not background.exists(), 'Unexpected background shaping')
-    if load['profile'] in ('once', 'hold'):
+    if load['profile'] in ('once', 'hold', 'retry'):
         require(shaper.get('profile') == 'hash-' + load['profile'] and shaper['done'] and
                 shaper['ackObserved'] and shaper['targets'], 'Missing intervention or ACK')
     elif load['profile'] in ('loss', 'jitter'):
@@ -428,6 +441,10 @@ def audit(folder):
     if load.get('recordEnet'):
         from rollback_l9_route import inspect
         result['route'] = inspect(folder, result)
+    if load.get('recordOrdered') or load['profile'] == 'retry':
+        from rollback_l9_ordered import inspect
+        require(load.get('recordOrdered'), 'Missing ordered observation')
+        result['ordered'] = inspect(folder, result, wires, hz)
     if ('stallSenderFps' in load or 'stallSenderFps' in shaper or 'sweepInput' in load or 'sweepInput' in shaper or
             any('inputCovers' in t or 'sweepMarker' in t for t in shaper.get('targets', {}).values())):
         from rollback_l9_stall import inspect
@@ -436,49 +453,60 @@ def audit(folder):
 
 
 def check_recovery(baseline, result, negative):
-    # The single-direction experiment holds only F2. The two controls
+    # The single-direction experiment targets one Hash. The two controls
     # must actually stop at the verification guard, not at the input window.
     builds = result['load'].get('assemblies')
     require(builds and builds == negative['load'].get('assemblies') and
             baseline['load'].get('assemblies') != builds,
             'Candidate and copy-loss control need identical binaries, distinct from L7')
     jitter = result['load'].get('backgroundJitter', False)
-    rd, hold = (5, 2225) if jitter else (1, 2265)
-    require(result['matches'] in ((3, 10) if jitter else (1,)), 'Unexpected control length')
+    profile, matches = result['load']['profile'], result['matches']
+    retry = profile == 'retry'
+    fixtures = {(False, 1): (1, 2, 2265), (True, 3): (5, 2, 2225),
+                (True, 6): (11, 536, 2100), (True, 10): (5, 2, 2225)}
+    require((jitter, matches) in fixtures and
+            (profile == 'hold' or (retry and matches in (3, 6))), 'Unexpected control length')
+    rd, frame, hold = fixtures[jitter, matches]
+    if retry:
+        hold = 0
+    limit = frame + 128
     for case in (baseline, result, negative):
         seat = case['seats']['p2']
         target = seat['targetFromOriginalTx']
         load = case['load']
         require(case['scope'] == result['scope'] and case['sha256'] == result['sha256'] and case['delay'] == 2 and
                 case['matches'] == result['matches'] and load.get('backgroundJitter', False) == jitter and
-                load['profile'] == 'hold' and load.get('sameAssemblies') and
+                load['profile'] == profile and load.get('sameAssemblies') and
+                (not retry or len(case['ordered']['p2']['droppedAtFirstRelayMs']) ==
+                 result['load'].get('retryLosses', 3)) and
                 load['transport'] == 'Redundant' and load['witness'] and not load['keyProbe'] and
                 not load['jitDump'] and not load['observer'] and
                 case['wireVersion'] == (2 if case is baseline else 3) and
                 case['seats']['p1']['targetFromOriginalTx'] is None and target and
                 target.get('requestsAfter') is None and
-                (target['round'], target['frame'], target['holdMs'], target['delayMs']) == (rd, 2, hold, 0),
-                'Expected identical one-way F2 hold fixtures')
+                (target['round'], target['frame'], target['holdMs'], target['delayMs']) == (rd, frame, hold, 0),
+                'Expected identical one-way verification fixtures')
         if case is result:
             require(not any(g['round'] == rd for g in seat['hashGuards']) and not target['copiesDropped'] and
                     seat['waits'] is not None and not any(w['round'] == rd and w['mask'] & 2 for w in seat['waits']) and
                     target['verifiedEarly'] and target['recoveredBeforeTarget'] >= 16 and
-                    target['copyMs'] is not None and 0 < target['requestMs'] <= target['copyMs'] < target['reliableMs'],
+                    target['copyMs'] is not None and target['requestMs'] is not None and
+                    0 < target['requestMs'] <= target['copyMs'] < target['reliableMs'],
                     'Missing early copies or an observed verification wait')
             # No recorded hash wait is insufficient. An earlier input stall
             # can keep us below the guard until after the original arrives.
-            require(target.get('nextBeforeOriginal', 0) > 130 and
+            require(target.get('nextBeforeOriginal', 0) > limit and
                     (target.get('guardAdvanceLeadMs') or 0) > 0,
                     'Early copies did not advance past the guard before the original')
         else:
             require(target['copyMs'] is None and not target['verifiedEarly'] and target['earlyInRound'] == 0 and
-                    target.get('nextBeforeOriginal') == 130 and (target.get('guardAdvanceLeadMs') or 0) < 0 and
-                    any(g['round'] == rd and g['next'] == 130 and g['entryVerified'] == 1 and
+                    target.get('nextBeforeOriginal') == limit and (target.get('guardAdvanceLeadMs') or 0) < 0 and
+                    any(g['round'] == rd and g['next'] == limit and g['entryVerified'] == frame-1 and
                         g['entries'] > 1 and g['pollEndSpanMs'] and g['pollEndSpanMs'] > 0 for g in seat['hashGuards']),
                     'Control did not reproduce the expected wait')
     rejected = negative['seats']['p2']
     require(rejected['targetFromOriginalTx']['copiesDropped'] > 0 and
-            any(w['round'] == rd and w['next'] == 130 and w['verified'] == 1 and w['mask'] == 2 and w['ms'] > 0
+            any(w['round'] == rd and w['next'] == limit and w['verified'] == frame-1 and w['mask'] == 2 and w['ms'] > 0
                 for w in rejected['waits'] or ()), 'Negative control did not restore a measured hash-only wait')
 
 

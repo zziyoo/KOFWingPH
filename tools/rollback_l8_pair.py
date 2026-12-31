@@ -23,8 +23,8 @@ def assemblies(project):
             for name in ('NewKOF.dll', 'NewKOF.BattleCore.dll')}
 
 
-def observe(peers, folder, interval, until):
-    """Sample only our two child tasks. Observer timestamps use Linux CLOCK_MONOTONIC like Stopwatch."""
+def observe(peers, folder, interval, until, *, sample_host=False):
+    """Sample the two child tasks. All timestamps share Linux CLOCK_MONOTONIC with Stopwatch."""
     paths = [Path(f'/proc/{p.pid}/task/{p.pid}/schedstat') for p in peers]
     # This optional run has its own same-host reference outside Godot. Time
     # fixed, deterministic work separately from both /proc reads and sleep.
@@ -42,11 +42,13 @@ def observe(peers, folder, interval, until):
         tasks = [stack.enter_context(p.open('rb', buffering=0)) for p in paths]
         stat = Path('/sys/fs/cgroup/cpu.stat')
         group = stack.enter_context(stat.open('rb', buffering=0)) if stat.exists() else None
+        system = stack.enter_context(open('/proc/stat', 'rb', buffering=0)) if sample_host else None
+        extra = ('statStartNs', 'statEndNs', 'stealTicks') if system else ()
         f = stack.enter_context((folder/'observer.csv').open('x', encoding='ascii', newline='', buffering=65536))
         writer = csv.writer(f)
         writer.writerow(('wakeNs', 'sampledNs', 'observerCpuNs', 'throttledUs',
                          'p1RunNs', 'p1WaitNs', 'p1Slices', 'p2RunNs', 'p2WaitNs', 'p2Slices',
-                         'workStartNs', 'workEndNs', 'workCpuNs'))
+                         'workStartNs', 'workEndNs', 'workCpuNs', *extra))
         while all(p.poll() is None for p in peers):
             wake = time.monotonic_ns()
             if wake > until * 1e9:
@@ -56,6 +58,12 @@ def observe(peers, folder, interval, until):
             if group:
                 data = os.pread(group.fileno(), 4096, 0)
                 throttle = next((int(r.split()[1]) for r in data.splitlines() if r.startswith(b'throttled_usec ')), None)
+            if system:
+                t = time.monotonic_ns()
+                line = os.pread(system.fileno(), 1024, 0).split(b'\n', 1)[0].split()
+                if line[0] != b'cpu':
+                    raise RuntimeError('Missing aggregate CPU times')
+                extra = (t, time.monotonic_ns(), int(line[8]))
             cpu_at = time.thread_time_ns()
             before = time.monotonic_ns()
             value = sum(items)
@@ -64,25 +72,40 @@ def observe(peers, folder, interval, until):
             if value != expected:
                 raise RuntimeError('Unexpected observer result')
             writer.writerow((wake, time.monotonic_ns(), cpu_end-start, throttle, *a, *b,
-                             before, after, cpu_end-cpu_at))
+                             before, after, cpu_end-cpu_at, *extra))
             n += 1
             time.sleep(interval / 1000)
-    return dict(samples=n, intervalMs=interval, cpuSeconds=(time.thread_time_ns()-start)/1e9, workItems=len(items))
+    result = dict(samples=n, intervalMs=interval, cpuSeconds=(time.thread_time_ns()-start)/1e9, workItems=len(items))
+    if sample_host:
+        result.update(stealHz=os.sysconf('SC_CLK_TCK'), hostCpus=os.cpu_count())
+    return result
 
 
 def run(args):
+    if args.sample_host and not args.sample_ms:
+        raise ValueError('Use --sample-host with --sample-ms 1..20 on Linux')
     display = ['--headless']
     if args.virtual_display:
         if not os.environ.get('DISPLAY'):
             raise ValueError('Use xvfb-run to supply a private display')
         display = ['--display-driver', 'x11', '--rendering-method', 'gl_compatibility',
                    '--rendering-driver', 'opengl3', '--resolution', '480x270', '--disable-vsync']
-    if args.drop_copies and args.profile != 'hold':
-        raise ValueError('Use --drop-copies with --profile hold')
+    if args.drop_copies and args.profile not in ('hold', 'retry'):
+        raise ValueError('Use --drop-copies with --profile hold or retry')
     if args.requests_after is not None and args.profile != 'hold':
         raise ValueError('Use --requests-after with --profile hold')
-    if args.background_jitter and args.profile != 'hold':
-        raise ValueError('Use --background-jitter with --profile hold')
+    if args.background_jitter and args.profile not in ('hold', 'retry'):
+        raise ValueError('Use --background-jitter with --profile hold or retry')
+    if args.retry_losses and args.profile != 'retry':
+        raise ValueError('Use --retry-losses only with --profile retry')
+    if args.profile == 'retry':
+        if (not args.background_jitter or args.to != '2' or args.delay != 2 or args.delay_ms or
+                args.transport != 'redundant' or args.hold_ms != 2265 or
+                (args.matches, args.round, args.frame) not in ((3, 5, 2), (6, 11, 536))):
+            raise ValueError('Use retry with background jitter, D2, to P2, three matches R5 F2 or six R11 F536')
+    if args.record_ordered and (args.profile != 'jitter' or args.record_enet or
+                                args.matches > 10 or args.transport != 'redundant'):
+        raise ValueError('Use --record-ordered only for one to ten redundant jitter matches')
     if args.partial_reply and (args.profile != 'hold' or args.background_jitter or args.delay != 2 or args.matches != 1):
         raise ValueError('Use --partial-reply with D2 and one isolated hold')
     if args.stall_input or args.sweep_input:
@@ -91,8 +114,8 @@ def run(args):
         if (args.profile != 'hold' or args.background_jitter or args.transport != 'redundant' or
                 args.matches != 1 or args.delay != (0 if args.frame == 200 else 2)):
             raise ValueError('Use a single redundant hold at D0 (F200) or D2 (F886, F1074)')
-    if not 1 <= args.round <= 2*args.matches or (args.round != 1 and args.profile not in ('once', 'hold')):
-        raise ValueError('Select a round in the requested matches for --profile hold/once')
+    if not 1 <= args.round <= 2*args.matches or (args.round != 1 and args.profile not in ('once', 'hold', 'retry')):
+        raise ValueError('Select a round in the requested matches for --profile hold/once/retry')
     if not 1024 <= args.port <= 65534 - int(args.background_jitter):
         raise ValueError('Expected space for the private loopback relays')
     if (args.record_enet or args.profile == 'step') and (
@@ -130,21 +153,27 @@ def run(args):
                 cmd += ['--partial-reply', str(args.partial_reply)]
             if args.requests_after is not None:
                 cmd += ['--requests-after', str(args.requests_after)]
-            if args.profile == 'once':
-                cmd[cmd.index('--hold-ms'):cmd.index('--hold-ms')+2] = ['--once']
+            if args.profile in ('once', 'retry'):
+                mode = ['--once'] if args.profile == 'once' else ['--retry', str(args.retry_losses or 3)]
+                cmd[cmd.index('--hold-ms'):cmd.index('--hold-ms')+2] = mode
             elif args.profile in ('burst', 'loss', 'jitter', 'step'):
                 cmd = [sys.executable, '-B', Path(__file__).with_name('rollback_loopback.py'),
                        str(args.port), args.profile, folder]
                 if args.record_enet:
                     cmd.append('--record-enet')
+                if args.record_ordered:
+                    cmd.append('--record-ordered')
             launch_relay(cmd, folder)
             if args.background_jitter:
                 # P1 <-> hash relay <-> original L7 jitter relay <-> P2.
                 # Keep the original datagram impairment and its counters intact.
                 network = folder/'background'
                 network.mkdir()
-                launch_relay([sys.executable, '-B', Path(__file__).with_name('rollback_loopback.py'),
-                              str(args.port+1), 'jitter', network], network)
+                cmd = [sys.executable, '-B', Path(__file__).with_name('rollback_loopback.py'),
+                       str(args.port+1), 'jitter', network]
+                if args.profile == 'retry':
+                    cmd.append('--record-ordered')
+                launch_relay(cmd, network)
         for index, role in enumerate(('host', 'join')):
             port = args.port + index*len(relays)
             # Diagnostic only. The simulation stays at 60 Hz on both peers.
@@ -170,7 +199,7 @@ def run(args):
                 time.sleep(1)
         deadline = time.monotonic() + 90 * args.matches + 60
         if args.sample_ms:
-            observer = observe(peers, folder, args.sample_ms, deadline)
+            observer = observe(peers, folder, args.sample_ms, deadline, sample_host=args.sample_host)
         for peer in peers:
             if peer.wait(timeout=max(0, deadline-time.monotonic())):
                 raise RuntimeError('Failed peer, see host.txt and join.txt')
@@ -181,7 +210,8 @@ def run(args):
                 peer.wait(timeout=10)
         for _, evidence in relays:
             (evidence/'finish').touch()
-        exits = [relay.wait(timeout=5) for relay, _ in relays]
+        ordered = args.profile == 'retry' or args.record_ordered
+        exits = [relay.wait(timeout=30 if ordered else 5) for relay, _ in relays]
         status = next((code for code in exits if code), 0)
         elapsed = time.monotonic() - start
         delta = {k: v - initial[k] for k, v in cpu().items() if k in initial}
@@ -197,6 +227,10 @@ def run(args):
             load['stallSenderFps'] = args.stall_input
         if args.sweep_input:
             load['sweepInput'] = True
+        if ordered:
+            load['recordOrdered'] = True
+        if args.profile == 'retry':
+            load['retryLosses'] = args.retry_losses or 3
         (folder/'load.json').write_text(json.dumps(load, indent=2) + '\n')
         print(load)
     if status or not load['sameAssemblies'] or not all((folder/seat/'report.json').is_file() for seat in ('p1', 'p2')):
@@ -208,7 +242,12 @@ if __name__ == '__main__':
     p.add_argument('godot', type=Path)
     p.add_argument('project', type=Path)
     p.add_argument('out', type=Path)
-    p.add_argument('--profile', choices=('clean', 'once', 'hold', 'burst', 'loss', 'jitter', 'step'), default='hold')
+    p.add_argument('--profile', choices=('clean', 'once', 'hold', 'retry', 'burst', 'loss', 'jitter', 'step'), default='hold')
+    p.add_argument('--record-ordered', action='store_true',
+                   help='Observe channel-0 Hash and Input attempts before jitter. Automatic for retry.')
+    p.add_argument('--retry-losses', type=int, choices=(3, 4),
+                   help='Discard this many reliable attempts at the first relay (retry only, default 3)')
+    p.add_argument('--sample-host', action='store_true', help='Also record Linux aggregate CPU steal ticks')
     p.add_argument('--delay', type=int, choices=(0, 2, 4, 8), default=2)
     p.add_argument('--matches', type=int, choices=range(1, 51), metavar='1..50', default=1)
     p.add_argument('--record-enet', action='store_true', help='Observe one redundant loss/jitter match before shaping')

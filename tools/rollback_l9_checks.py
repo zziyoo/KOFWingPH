@@ -72,6 +72,20 @@ def check_overlap():
                         [covering(overlap, t) for t in range(n)] == expected, 'Incorrect rotated overlap')
 
 
+def check_clock():
+    from rollback_l9_clock import MS, SEC, clusters, offsets, pack
+    # Read-completion deltas belong to (left,right]. The counter at the
+    # left edge is already in the prior window.
+    stamps = [k*100*MS for k in range(50)]
+    ticks = [int(k >= 9)+int(k >= 10)+3*int(k >= 20)+2*int(k >= 33) for k in range(50)]
+    for hz, expected in ((100, [10, 30, 20]), (200, [5, 15, 10])):
+        require(offsets(stamps, ticks, hz, 2*SEC) == expected, 'Wrong host sample boundary or unit')
+    history = [(t*MS, v*MS) for t, v in [(0, 0), (900, 51), (1000, 50), (1200, 80), (1666, 90),
+                                          (2044, 70), (2550, 60), (3300, 70), (4200, 60)]]
+    require(clusters(history, 50) == (SEC, 3200*MS, [1200*MS, 2550*MS]) and
+            pack([1.1, 1.2, 2.3, 4.6])['median'] == 1.75, 'Incorrect trimmed clusters or median')
+
+
 def challenge_controls(receipt):
     """A causal comparison must use the very same candidate for the copy-loss control."""
     case = json.loads(receipt.read_text())
@@ -223,6 +237,20 @@ def challenge_sweep(source):
         reject('shaper.json', 'Incorrect covered input', lambda r: target(r)['inputCovers'][-1].update(dropped=True))
 
 
+def challenge_retry(source):
+    """Challenge the loss count, the reliable sequence and the separate jitter path."""
+    _, receipt = audit(source)
+    require(receipt['load']['profile'] == 'retry', 'Use an observed retry capture')
+    with mutations(source) as reject:
+        reject('load.json', 'Missing ordered observation', lambda r: r.pop('recordOrdered'))
+        reject('shaper.json', 'configured losses', lambda r: r['targets']['2']['attempts'][0].update(action='pass'))
+        reject('shaper.json', 'configured losses', lambda r: r['targets']['2'].update(ackS=0))
+        reject('load.json', 'Wrong retry fixture', lambda r: r.update(retryLosses=7-r.get('retryLosses', 3)))
+        reject('background/ordered.csv', 'Missing ordered attempts')
+        reject('background/ordered.csv', 'Invalid reliable sequence', lambda r: r.update(sequence=0))
+        reject('background/ordered.csv', 'Inconsistent datagram drop', lambda r: r.update(sentNs=r['arrivalNs']))
+
+
 def challenge(source):
     # A successful hold must include an early copy and at least one replay.
     _, reference = audit(source)
@@ -257,8 +285,10 @@ if __name__ == '__main__':
     parser.add_argument('--route', type=Path, help='Also mutate a candidate step capture')
     parser.add_argument('--stall', type=Path, help='Also mutate a six-loss input recovery')
     parser.add_argument('--sweep', type=Path, help='Also mutate the F905 marker for an F886 recovery')
+    parser.add_argument('--retry', type=Path, help='Also mutate a captured reliable retry')
     args = parser.parse_args()
     check_overlap()
+    check_clock()
     if args.controls:
         challenge_controls(args.controls)
     mixed_versions(args.mixed_versions)
@@ -266,6 +296,8 @@ if __name__ == '__main__':
     challenge(args.hold)
     if args.route:
         challenge_route(args.route)
+    if args.retry:
+        challenge_retry(args.retry)
     if args.stall:
         challenge_stall(args.stall)
     if args.sweep:
