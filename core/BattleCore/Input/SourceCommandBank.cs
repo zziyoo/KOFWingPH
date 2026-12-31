@@ -39,6 +39,8 @@ public sealed class SourceCommandBank
     private readonly Dictionary<string,int[]> _names;
     public IReadOnlyList<string> Names=>_names.Keys.ToArray();
     public string Archive {get;}
+    public string Identity=>_identity;
+    public string CommandSource {get;}
     public int RowCount=>_definitions.Length;
 
     private static void Need(bool value,string reason){if(!value)throw new ArgumentException(reason);}
@@ -54,7 +56,8 @@ public sealed class SourceCommandBank
         var common=d.GetProperty("commonSource");
         Need(common.ValueKind==JsonValueKind.Null||common.GetString()==CommonSource,"Unproved configured common command source.");
         Archive=d.GetProperty("archive").GetString()!;
-        Need(Hex(Archive)&&Hex(d.GetProperty("commandSource").GetString()),"Invalid source identity.");
+        CommandSource=d.GetProperty("commandSource").GetString()!;
+        Need(Hex(Archive)&&Hex(CommandSource),"Invalid source identity.");
         _definitions=d.GetProperty("commands").Deserialize<Definition[]>(Wire)!;
         Need(_definitions is {Length:>0 and <=4096},"Invalid command bank inventory.");
         foreach(var r in _definitions)

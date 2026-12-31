@@ -1,0 +1,288 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.Input;
+
+namespace NewKOF.BattleCore.Combat;
+
+public enum SourceRouteStatus { None, Selected, Refused, Suppressed }
+
+// The host supplies current, typed source facts at the actual -1 execution
+// boundary (after -3/-2), not guessed defaults or a precalculated route.
+public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
+    IReadOnlyDictionary<string,float> Floats,IReadOnlyDictionary<string,string> Strings,
+    bool HitPause,bool OwnState,bool KeyControl,bool GlobalPaused,int? HitPauseLastControllerIndex=null);
+public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? Animation,bool? Control,
+    int? ControllerIndex,int? SourceLine,string? Reason,IReadOnlyDictionary<int,int> VariableWrites);
+
+/// <summary>Ordered legacy authored -1 dispatch, driven by the real source CMD cursor.
+/// No ownership of -3/-2, common-state scheduling, redirects, RNG or positive state body.
+/// An unsupported reached predicate/effect refuses the entire transaction.</summary>
+public sealed class SourceOrderedSelection
+{
+    private const string Engine="5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0";
+    private readonly JsonElement[] _rows;
+    private readonly string _bank;
+    private readonly string _archive;
+    private static readonly HashSet<string> IntegerSymbols=new(StringComparer.Ordinal)
+        {"ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
+         "life","lifemax","palno","numproj","numhelper","numenemy","movecontact","movehit","moveguarded","movereversed",
+         "facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper"};
+    private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
+        {"p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
+    private static readonly HashSet<string> StringSymbols=new(StringComparer.Ordinal)
+        {"statetype","movetype","p2statetype","p2movetype"};
+    private sealed class Gap(string reason):Exception(reason);
+    private static void Need(bool value,string reason){if(!value)throw new ArgumentException(reason);}
+    private static bool Hex(string? s)=>s is {Length:64}&&s.All(Uri.IsHexDigit);
+    private SourceOrderedSelection(JsonElement root,SourceCommandBank bank)
+    {
+        _bank=root.GetProperty("commandBank").GetString()!;
+        _archive=root.GetProperty("archive").GetString()!;
+        Need(root.GetProperty("schema").GetString()=="source-ordered-selection-v1"&&root.GetProperty("engine").GetString()==Engine&&
+            string.Equals(root.GetProperty("source").GetString(),bank.CommandSource,StringComparison.OrdinalIgnoreCase)&&_archive==bank.Archive&&
+            string.Equals(_bank,bank.Identity,StringComparison.OrdinalIgnoreCase),"Invalid selection identity.");
+        _rows=root.GetProperty("controllers").EnumerateArray().Select(x=>x.Clone()).ToArray();
+        Need(_rows.Length is >0 and <=4096,"Invalid selection controller count.");
+        int prior=0;
+        foreach(var row in _rows)
+        {
+            int line=row.GetProperty("line").GetInt32();
+            Need(line>prior,"Selection rows must preserve source order.");prior=line;
+            _=row.GetProperty("ignoreHitPause").GetBoolean();
+            _=row.GetProperty("gap").GetString();
+            var all=row.GetProperty("all").EnumerateArray().ToArray();
+            var groups=row.GetProperty("groups").EnumerateArray().ToArray();
+            Need(groups.Length<=128&&all.Length+groups.Sum(g=>g.GetArrayLength())<=256,"Selection trigger budget.");
+            foreach(var expr in all.Concat(groups.SelectMany(g=>g.EnumerateArray())))ValidateExpr(expr,0);
+            var effect=row.GetProperty("effect");
+            Need(effect.GetProperty("kind").ValueKind==JsonValueKind.String,"Invalid effect kind.");
+            foreach(var p in effect.EnumerateObject())
+                if(p.Name is "destination" or "anim" or "ctrl" or "index" or "value")ValidateExpr(p.Value,0);
+        }
+    }
+    private static void ValidateExpr(JsonElement expression,int depth)
+    {
+        Need(depth<=48&&expression.GetProperty("kind").ValueKind==JsonValueKind.String&&
+             expression.GetProperty("value").ValueKind==JsonValueKind.String,"Invalid source expression.");
+        var args=expression.GetProperty("args");
+        Need(args.GetArrayLength()<=256,"Source expression argument limit.");
+        foreach(var arg in args.EnumerateArray())ValidateExpr(arg,depth+1);
+    }
+    public static SourceOrderedSelection Parse(byte[] wire,string digest,SourceCommandBank bank)
+    {
+        Need(Hex(digest)&&wire.Length is >0 and <=32*1024*1024&&
+             Convert.ToHexString(SHA256.HashData(wire)).Equals(digest,StringComparison.OrdinalIgnoreCase),"Selection digest mismatch.");
+        try{using var doc=JsonDocument.Parse(wire,new JsonDocumentOptions{MaxDepth=128});return new(doc.RootElement,bank);}
+        catch(Exception ex)when(ex is JsonException or InvalidOperationException or KeyNotFoundException or NullReferenceException or FormatException or OverflowException)
+        {throw new ArgumentException("Invalid selection bank.",ex);}
+    }
+
+    public SourceRouteChoice Select(SourceCommandBank bank,SourceCommandBankCursor cursor,SourceRouteFacts facts)
+    {
+        Need(_archive==bank.Archive&&string.Equals(_bank,bank.Identity,StringComparison.OrdinalIgnoreCase),"Wrong command bank for selection.");
+        var active=bank.ActiveNames(cursor).ToHashSet(StringComparer.Ordinal);
+        var writes=new Dictionary<int,int>();
+        SourceRouteChoice Result(SourceRouteStatus status,int? state,int? anim,bool? ctrl,int? row,string? reason)
+            =>new(status,state,anim,ctrl,row,row is int r?_rows[r].GetProperty("line").GetInt32():null,
+                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes));
+        if(!facts.OwnState||!facts.KeyControl||facts.GlobalPaused)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
+        var eval=new Evaluation(facts,active,writes);
+        for(int i=0;i<_rows.Length;i++)
+        {
+            var row=_rows[i];
+            try
+            {
+                if(facts.HitPause)
+                {
+                    if(!row.GetProperty("ignoreHitPause").GetBoolean())continue;
+                    if(facts.HitPauseLastControllerIndex is not int previous)throw new Gap("missing live hitpause controller index");
+                    if(previous==i)continue;
+                }
+                if(row.GetProperty("gap").GetString() is {Length:>0} gap)throw new Gap(gap);
+                if(!row.GetProperty("all").EnumerateArray().All(e=>eval.Read(e).Truth()))continue;
+                if(!row.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().All(e=>eval.Read(e).Truth())))continue;
+                var effect=row.GetProperty("effect");
+                string kind=effect.GetProperty("kind").GetString()!;
+                switch(kind)
+                {
+                    case "null":continue;
+                    case "varset":
+                    case "varadd":
+                        int index=eval.Read(effect.GetProperty("index")).Integer();
+                        if(index is <0 or >=60)throw new Gap("unproved root variable index");
+                        int val=eval.Read(effect.GetProperty("value")).Integer();
+                        writes[index]=kind=="varadd"?checked(eval.Variable(index)+val):val;
+                        continue;
+                    case "changestate":
+                        int destination=eval.Read(effect.GetProperty("destination")).Integer();
+                        if(destination<0)throw new Gap("unproved negative ChangeState destination");
+                        int? anim=effect.TryGetProperty("anim",out var a)?eval.Read(a).Integer():null;
+                        if(anim is < -1)throw new Gap("unproved negative animation");
+                        if(anim==-1)anim=null;
+                        int? requestedCtrl=effect.TryGetProperty("ctrl",out var c)?eval.Read(c).Integer():null;
+                        if(requestedCtrl is not (null or -1 or 0 or 1))throw new Gap("unproved control override");
+                        bool? ctrl=requestedCtrl is null or -1?null:requestedCtrl==1;
+                        return Result(SourceRouteStatus.Selected,destination,anim,ctrl,i,null);
+                    default:throw new Gap("reached unsupported controller: "+(effect.TryGetProperty("sourceKind",out var k)?k.GetString():kind));
+                }
+            }
+            catch(Exception error)when(error is Gap or OverflowException or DivideByZeroException or FormatException or KeyNotFoundException or InvalidOperationException)
+            {return Result(SourceRouteStatus.Refused,null,null,null,i,error.Message);}
+        }
+        return Result(SourceRouteStatus.None,null,null,null,null,null);
+    }
+
+    // The source bytecode distinguishes integer, single precision and string.
+    // Do not silently coerce an absent fact, undefined redirect or overflow.
+    private readonly record struct Value(int Kind,int I,float F,string? S)
+    {
+        public static Value Int(int v)=>new(0,v,0,null);
+        public static Value Float(float v)=>float.IsFinite(v)?new(1,0,v,null):throw new Gap("nonfinite source float");
+        public static Value String(string v)=>new(2,0,0,v);
+        public int Integer()=>Kind==0?I:throw new Gap("unproved integer conversion");
+        public float Numeric()=>Kind==0?I:Kind==1?F:throw new Gap("numeric operand required");
+        public bool Truth()=>Kind==2?throw new Gap("numeric condition required"):Kind==0?I!=0:F!=0;
+    }
+    private sealed class Evaluation(SourceRouteFacts facts,HashSet<string> active,Dictionary<int,int> writes)
+    {
+        public int Variable(int index)
+        {
+            if(index is <0 or >=60)throw new Gap("unproved root variable index");
+            if(writes.TryGetValue(index,out int value))return value;
+            return IntegerFact($"var({index})");
+        }
+        private int IntegerFact(string key)=>facts.Integers.TryGetValue(key,out var value)?value:throw new Gap("missing live integer: "+key);
+        private Value FloatFact(string key)=>facts.Floats.TryGetValue(key,out var value)?Value.Float(value):throw new Gap("missing live float: "+key);
+        private static Value Boolean(bool b)=>Value.Int(b?1:0);
+        private static int Compare(Value a,Value b)
+        {
+            if(a.Kind==2||b.Kind==2)
+            {
+                if(a.Kind!=2||b.Kind!=2)throw new Gap("mixed source string comparison");
+                return StringComparer.OrdinalIgnoreCase.Compare(a.S,b.S);
+            }
+            return a.Kind==0&&b.Kind==0?a.I.CompareTo(b.I):a.Numeric().CompareTo(b.Numeric());
+        }
+        private static Value Relation(string op,Value a,Value b)
+        {
+            if((a.Kind==2||b.Kind==2)&&op is not ("=" or "!="))throw new Gap("unproved string ordering");
+            int c=Compare(a,b);
+            return Boolean(op switch{"="=>c==0,"!="=>c!=0,"<"=>c<0,"<="=>c<=0,">"=>c>0,">="=>c>=0,_=>throw new Gap("unknown comparison")});
+        }
+        public Value Read(JsonElement node)
+        {
+            var kind=node.GetProperty("kind").GetString();var op=node.GetProperty("value").GetString()!;
+            var args=node.GetProperty("args").EnumerateArray().ToArray();
+            switch(kind)
+            {
+                case "number" when args.Length==0:
+                    return op.Contains('.')?Value.Float(float.Parse(op,CultureInfo.InvariantCulture)):Value.Int(int.Parse(op,CultureInfo.InvariantCulture));
+                case "string" when args.Length==0:return Value.String(op);
+                case "symbol" when args.Length==0:
+                    if(IntegerSymbols.Contains(op))return Value.Int(IntegerFact(op));
+                    if(FloatSymbols.Contains(op))return FloatFact(op);
+                    if(StringSymbols.Contains(op))
+                    {
+                        if(!facts.Strings.TryGetValue(op,out string? axis)||axis is null)throw new Gap("missing live axis: "+op);
+                        if(axis.Length!=1||!(op.Contains("statetype")?"SCAL":"IAH").Contains(axis,StringComparison.Ordinal))throw new Gap("unproved native axis");
+                        return Value.String(axis);
+                    }
+                    throw new Gap("unsupported source symbol: "+op);
+                case "legacy-animelem" when args.Length==2:
+                    return Relation(op,Value.Int(IntegerFact($"animelemtime({Read(args[0]).Integer()})")),Read(args[1]));
+                case "call":
+                    if(op=="ishelper"&&args.Length is 1 or 2)
+                    {
+                        foreach(var p in args)_=Read(p).Integer();
+                        // Char.isHelper first returns false for a root, even with an ID.
+                        if(IntegerFact("ishelper")==0)return Boolean(false);
+                        throw new Gap("non-root helper selection is out of scope");
+                    }
+                    if(args.Length==1)
+                    {
+                        var a=Read(args[0]);
+                        if(op=="var")return Value.Int(Variable(a.Integer()));
+                        if(op=="fvar"&&a.Integer() is >=0 and <40)return FloatFact($"fvar({a.Integer()})");
+                        if(op is "animelemtime" or "numprojid" or "numhelper" or "selfanimexist")return Value.Int(IntegerFact($"{op}({a.Integer()})"));
+                        if(op=="abs")return a.Kind==0?Value.Int(Math.Abs(a.I)):Value.Float(MathF.Abs(a.Numeric()));
+                        if(op is "floor" or "ceil")
+                        {
+                            var v=a.Numeric();return Value.Int(checked((int)(op=="floor"?MathF.Floor(v):MathF.Ceiling(v))));
+                        }
+                    }
+                    if(op=="ifelse"&&args.Length==3)
+                    {
+                        var c=Read(args[0]);var a=Read(args[1]);var b=Read(args[2]);return c.Truth()?a:b;
+                    }
+                    throw new Gap("unsupported source function: "+op);
+                case "redirect" when args.Length==2:
+                    // Only caller-resolved live subject facts are accepted. A missing
+                    // helper/enemy is not a zero-valued synthetic actor.
+                    var subject=args[0];var member=args[1];
+                    string subjectName=subject.GetProperty("value").GetString()!;
+                    var subjectArgs=subject.GetProperty("args").EnumerateArray().ToArray();
+                    if(subjectName is not ("enemynear" or "enemy" or "helper")||subjectArgs.Length>1||
+                        subject.GetProperty("kind").GetString() is not ("symbol" or "call")||
+                        (subjectName=="helper"&&subjectArgs.Length!=1))throw new Gap("unsupported source redirect subject");
+                    int selector=subjectArgs.Length==0?0:Read(subjectArgs[0]).Integer();
+                    if(selector<0)throw new Gap("unproved redirect selector");
+                    string prefix=$"{subjectName}({selector}),";
+                    string field=member.GetProperty("value").GetString()!;
+                    var parameters=member.GetProperty("args").EnumerateArray().ToArray();
+                    if(member.GetProperty("kind").GetString()=="symbol"&&parameters.Length==0)
+                    {
+                        if(IntegerSymbols.Contains(field))return Value.Int(IntegerFact(prefix+field));
+                        if(FloatSymbols.Contains(field))return FloatFact(prefix+field);
+                        if(StringSymbols.Contains(field)&&facts.Strings.TryGetValue(prefix+field,out var axis)&&axis is {Length:1}&&
+                            (field.Contains("statetype")?"SCAL":"IAH").Contains(axis,StringComparison.Ordinal))return Value.String(axis);
+                    }
+                    if(member.GetProperty("kind").GetString()=="call"&&parameters.Length==1)
+                    {
+                        int n=Read(parameters[0]).Integer();
+                        if(field=="var"&&n is >=0 and <60)return Value.Int(IntegerFact(prefix+$"var({n})"));
+                        if(field=="fvar"&&n is >=0 and <40)return FloatFact(prefix+$"fvar({n})");
+                        if(field is "animelemtime" or "numprojid" or "numhelper" or "selfanimexist")return Value.Int(IntegerFact(prefix+$"{field}({n})"));
+                    }
+                    throw new Gap("unsupported source redirect member");
+                case "unary" when args.Length==1:
+                    if(op=="-"&&args[0].GetProperty("kind").GetString()=="number"&&args[0].GetProperty("value").GetString()=="2147483648")return Value.Int(int.MinValue);
+                    var u=Read(args[0]);
+                    return op switch{"!"=>Boolean(!u.Truth()),"~"=>Value.Int(~u.Integer()),"+"=>u.Kind==2?throw new Gap("numeric unary operand"):u,
+                        "-"=>u.Kind==0?Value.Int(checked(-u.I)):Value.Float(-u.Numeric()),_=>throw new Gap("unsupported unary")};
+                case "interval" when args.Length==3:
+                    var x=Read(args[0]);var lo=Read(args[1]);var hi=Read(args[2]);
+                    if(op.Length<3||x.Kind==2||lo.Kind==2||hi.Kind==2)throw new Gap("unproved interval");
+                    bool inside=(op[^2]=='['?Compare(x,lo)>=0:Compare(x,lo)>0)&&(op[^1]==']'?Compare(x,hi)<=0:Compare(x,hi)<0);
+                    return Boolean(op.StartsWith('=')?inside:!inside);
+                case "binary" when args.Length==2:
+                    // CNS command trigger compiles to a named command boolean, not string equality.
+                    if(args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString()=="command")
+                    {
+                        var name=Read(args[1]);
+                        if(name.Kind!=2||op is not ("=" or "!="))throw new Gap("unproved CMD predicate");
+                        return Boolean(active.Contains(name.S!)==(op=="="));
+                    }
+                    // Inside a CNS controller expression &&/|| are eager in the pinned
+                    // compiler. Only triggerall/numbered trigger lines short-circuit.
+                    var lhs=Read(args[0]);var rhs=Read(args[1]);
+                    if(op is "=" or "!=" or "<" or "<=" or ">" or ">=")return Relation(op,lhs,rhs);
+                    if(op is "&&" or "||" or "^^")
+                    {
+                        bool l=lhs.Truth(),r=rhs.Truth();
+                        return Boolean(op=="&&"?l&&r:op=="||"?l||r:l!=r);
+                    }
+                    if(op is "&" or "|" or "^" or "%")
+                    {
+                        int l=lhs.Integer(),r=rhs.Integer();
+                        return Value.Int(op switch{"&"=>l&r,"|"=>l|r,"^"=>l^r,_=>l%r});
+                    }
+                    if(lhs.Kind==0&&rhs.Kind==0)return Value.Int(op switch
+                    { "+"=>checked(lhs.I+rhs.I),"-"=>checked(lhs.I-rhs.I),"*"=>checked(lhs.I*rhs.I),"/"=>lhs.I/rhs.I,_=>throw new Gap("unsupported integer operator: "+op)});
+                    float lf=lhs.Numeric(),rf=rhs.Numeric();
+                    return Value.Float(op switch{"+"=>lf+rf,"-"=>lf-rf,"*"=>lf*rf,"/"=>lf/rf,_=>throw new Gap("unsupported float operator: "+op)});
+                default:throw new Gap("unsupported source expression: "+kind+" "+op);
+            }
+        }
+    }
+}

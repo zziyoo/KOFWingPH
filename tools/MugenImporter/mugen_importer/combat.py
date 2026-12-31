@@ -773,8 +773,10 @@ def main():
     p.add_argument('--route-engine',type=Path,help='pinned runtime engine for admitted route package compilation')
     p.add_argument('--receiver-archive',type=Path,help='explicit receiver archive for ordered runtime route profile; static coverage remains issuer-local')
     p.add_argument('--command-bank-engine',type=Path,help='emit the source-native command bank from a pinned engine and authorized DEF; does not admit routes')
+    p.add_argument('--ordered-selection',action='store_true',help='emit the authored root state -1 selector; requires --command-bank-engine; does not admit battle')
     p.add_argument('--command-bank-common',action='store_true',help='also append the pinned default engine common.cmd')
     a=p.parse_args()
+    if a.ordered_selection and not a.command_bank_engine:p.error('--ordered-selection requires --command-bank-engine')
     if a.command_bank_common and not a.command_bank_engine:p.error('--command-bank-common requires --command-bank-engine')
     if a.command_bank_engine:
         from .admitted_route import ROOT as repository_root
@@ -820,6 +822,7 @@ def main():
     apply_archive_gaps(f,b,r,missing)
     from .source_ir import build_ir, summarize_gaps
     command_bank_wire=None
+    selection_wire=None
     if a.command_bank_engine:
         from .command_bank import compile_bank
         try:bank=compile_bank(a.archive,a.command_bank_engine,a.command_bank_common,a.def_file)
@@ -829,7 +832,15 @@ def main():
         r['sourceCommandBank']=dict(product='source-command-bank.json',sha256=hashlib.sha256(command_bank_wire).hexdigest(),
             rows=len(bank['commands']),names=len({c['name'] for c in bank['commands']}),commonSource=bank['commonSource'],
             runtime='SourceCommandBank',stateRoutesLinked=False,battleAdmitted=False)
+    if a.ordered_selection:
+        from .ordered_selection import compile_selection
+        try:selection=compile_selection(sources,air,command_bank_wire,provenance['zipSha256'])
+        except (ValueError,KeyError,OSError) as error:p.error(str(error))
+        selection_wire=json.dumps(selection,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode()
+        r['sourceOrderedSelection']=dict(product='source-ordered-selection.json',sha256=hashlib.sha256(selection_wire).hexdigest(),
+            rows=len(selection['controllers']),runtime='SourceOrderedSelection',stateExecutionLinked=False,battleAdmitted=False)
     a.output.mkdir(parents=True)
+    if selection_wire is not None:(a.output/'source-ordered-selection.json').write_bytes(selection_wire)
     if command_bank_wire is not None:(a.output/'source-command-bank.json').write_bytes(command_bank_wire)
     rejected_pair=r.get('targetStatePairing')=='rejected-source-domain'
     if a.load_resources and (r.get('objectBirthProducts') or r.get('nativeCommon')) and r['gaps']:
