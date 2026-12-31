@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NewKOF.BattleCore.Combat;
@@ -21,6 +22,17 @@ if (args is ["--probe-frame-writes", var sourceFolder, var outputFolder])
 // This lane must never project or re-label a private archived replay.
 bool noManifest = args is ["--no-manifest", ..];
 if (noManifest) args = args[1..];
+string? timingPath = null;
+List<(int Pass, int Round, int Frame, long StepTicks, long HashTicks)>? timings = null;
+if (args is ["--time-steps", ..])
+{
+    if (args.Length != 4 || !int.TryParse(args[1], out int count) || count is < 1 or > 101)
+        throw new ArgumentException("Expected --time-steps 1..101 NEW_CSV SINGLE_MATCH_FOLDER");
+    timingPath = args[2];
+    if (File.Exists(timingPath)) throw new IOException("Use a fresh timing path.");
+    timings = new(2300 * count);
+    args = Enumerable.Repeat(args[3], count).ToArray();
+}
 bool project = args is ["--project-l2", _];
 if (noManifest && project) throw new ArgumentException("Projection requires the original AIR manifest.");
 if (project) args = [args[1]];
@@ -65,8 +77,10 @@ var roster = new FightRoster(def, def, usePlayerRecoveryRules: true,
 Console.WriteLine($"airTech={roster.AirTechAnimationFramesFor(0)} buffer={roster.ActionBufferFramesFor(0)}");
 MatchState NewMatch() => MatchState.NotStarted(MatchRules.CreateDefault(), def.FighterId, def.FighterId);
 
+int pass = 0;
 foreach (var folder in args)
 {
+    pass++;
     string csv = Path.Combine(folder, "p1/frames.csv");
     var digest = Digest(csv);
     const string l2 = "C8406B04CDF7E3EF6D2EFD5FF81B4726DC34728164CA7BE5A01844B6F9BBD5F3";
@@ -76,6 +90,8 @@ foreach (var folder in args)
     if (project) writer.WriteLine(File.ReadLines(csv).First());
     if (digest != Digest(Path.Combine(folder, "p2/frames.csv"))) throw new InvalidDataException("Seats differ.");
     using var report = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "p1/report.json")));
+    if (timings != null && report.RootElement.GetProperty("matches").GetInt32() != 1)
+        throw new InvalidDataException("Use one match for repeat timings.");
     var rounds = report.RootElement.GetProperty("rounds");
     var match = NewMatch();
     int round = 0, frames = 0, events = 0, roundEvents = 0, matches = 0;
@@ -107,9 +123,14 @@ foreach (var folder in args)
         }
         if (state == null || sim == null || rd != round || f != state.Frame || state.Round.IsFinished)
             throw new InvalidDataException($"Unexpected R{rd} F{f}.");
-        var step = sim.Step(state, new FrameInput(f, (InputBits)ushort.Parse(r[2]), (InputBits)ushort.Parse(r[3])));
+        var input = new FrameInput(f, (InputBits)ushort.Parse(r[2]), (InputBits)ushort.Parse(r[3]));
+        long start = timings == null ? 0 : Stopwatch.GetTimestamp();
+        var step = sim.Step(state, input);
         state = step.State;
-        string hash = RollbackCheckpoint.ComputeHash(state).ToString("X16");
+        long stepped = timings == null ? 0 : Stopwatch.GetTimestamp();
+        ulong value = RollbackCheckpoint.ComputeHash(state);
+        timings?.Add((pass, rd, f, stepped - start, Stopwatch.GetTimestamp() - stepped));
+        string hash = value.ToString("X16");
         string emitted = string.Join('|', step.Events.Select(e => $"{e.EventId}-{e.Type}"));
         if (project) writer.WriteLine($"{rd},{f},{r[2]},{r[3]},{hash},{emitted}");
         if (rd == traceRound && from <= f && f <= to)
@@ -149,4 +170,16 @@ foreach (var folder in args)
         Console.WriteLine("projected=" + Convert.ToHexString(SHA256.HashData(projection.ToArray())));
     }
     Console.WriteLine($"{Path.GetFileName(folder)} matches={matches} rounds={round} frames={frames} events={events} sha256={digest}");
+}
+
+// Keep CSV formatting, I/O and comparison outside both measured intervals.
+// Write nothing until every pass has verified the complete match.
+if (timings != null)
+{
+    using var stream = new FileStream(timingPath!, FileMode.CreateNew, FileAccess.Write);
+    using var log = new StreamWriter(stream);
+    log.WriteLine("pass,round,frame,hz,stepTicks,hashTicks");
+    foreach (var t in timings)
+        log.WriteLine(FormattableString.Invariant(
+            $"{t.Pass},{t.Round},{t.Frame},{Stopwatch.Frequency},{t.StepTicks},{t.HashTicks}"));
 }
