@@ -89,6 +89,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionReactionFacts? Reaction {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionGuardFacts? GroundGuard {get;init;}
+    [JsonIgnore] internal int? PreparedGroundDirection {get;init;}
     [JsonIgnore] internal SourceActionHelperContext? HelperContext {get;init;}
     [JsonIgnore] internal SourceRootExplodTransaction? ExplodContext {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? TeamSide {get;init;}
@@ -171,12 +172,13 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ReactionEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool GuardEntryPending {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool DirectionEntryPending {get;init;}
     // Execution binds only controllers of this state. An inherited activation
     // never aliases an unrelated (or absent) slot in the new controller list.
     [JsonIgnore] public EvaluatedSourceHitDef? CurrentHit => InheritedHit ?? Execution.EvaluatedHitDef;
     [JsonIgnore] public SourceActionHitState HitState => new(Identity, ActiveHit, CurrentHit, AttackDistance);
 }
-public enum SourceActionTransferKind { Selection, ChangeState, SelfState, Landing }
+public enum SourceActionTransferKind { Selection, ChangeState, SelfState, Landing, NativeDirection }
 public sealed record SourceActionTransfer(int From, int To, SourceActionTransferKind Kind,
     int? ControllerIndex, int? SourceLine, bool KeepHitCounts, bool KeepContact, bool KeepHitDef = false);
 public sealed record SourceActionStep(SourceActionCursor After, SourceActionPose Display,

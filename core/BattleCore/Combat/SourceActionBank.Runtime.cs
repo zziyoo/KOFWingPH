@@ -63,6 +63,25 @@ public sealed partial class SourceActionBank
         return prepared;
     }
 
+    internal SourceActionCursor PrepareGroundDirection(SourceActionCursor before,int target)
+    {
+        ValidateCursor(before);
+        bool brake=target==0&&before.State==20;
+        bool direction=before.Control&&(target==10&&before.Execution.StateType=="S"||
+            target==12&&before.Execution.StateType=="C"||target==20&&before.Execution.StateType=="S");
+        Need((brake||direction)&&before.State!=target&&before.Execution.MoveType=="I"&&before.Y==0&&
+             before.ActiveHit==null&&_states.ContainsKey(target),"Unproved native direction preparation.");
+        var body=_states[target];
+        var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
+            Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"I",before.Execution.StateType,0,Enumerable.Repeat(-1,body.Motion).ToArray())
+            {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
+        var prepared=before with{State=target,PreviousState=before.State,Time=0,Execution=execution,
+            VelocityX=target==10&&before.State!=100?0:before.VelocityX,
+            MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,DirectionEntryPending=true};
+        ValidateCursor(prepared);
+        return prepared;
+    }
+
     private static string Move(int state) => "positive/" + state.ToString(CultureInfo.InvariantCulture);
     private static string Slot(int index) => "var(" + index.ToString(CultureInfo.InvariantCulture) + ")";
     private static EvaluatedSourceHitDef ActivePayload(SourceActionEffect receipt, int slot, int epoch)
@@ -96,9 +115,11 @@ public sealed partial class SourceActionBank
         CheckActor(cursor.Frame, cursor.State, cursor.Facing, cursor.X, cursor.Y, cursor.VelocityX, cursor.VelocityY,
             e.StateType, e.MoveType, cursor.Physics, cursor.Power, cursor.PowerMax, cursor.Floats);
         Need(cursor.Identity == Identity && _states.ContainsKey(cursor.State) && cursor.PreviousState >= 0 &&
-            _air.ContainsKey(cursor.Animation) && (cursor.Time>0&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending||
-            cursor.Time==0&&!cursor.GuardEntryPending&&cursor.ReactionEntryPending&&GroundReactionState(cursor.State)&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
-            cursor.Time==0&&!cursor.ReactionEntryPending&&cursor.GuardEntryPending&&cursor.State==120&&e.MoveType=="I"&&cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null) &&
+            _air.ContainsKey(cursor.Animation) && (cursor.Time>0&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending||
+            cursor.Time==0&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&cursor.ReactionEntryPending&&GroundReactionState(cursor.State)&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
+            cursor.Time==0&&!cursor.ReactionEntryPending&&!cursor.DirectionEntryPending&&cursor.GuardEntryPending&&cursor.State==120&&e.MoveType=="I"&&cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
+            cursor.Time==0&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&cursor.DirectionEntryPending&&
+            cursor.State is 0 or 10 or 12 or 20&&e.MoveType=="I"&&(cursor.Control||cursor.State==0&&cursor.PreviousState==20)&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null) &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
@@ -188,7 +209,7 @@ public sealed partial class SourceActionBank
         private bool _hitKnown, _inherited, _destroyed;
         private int[] _fired = [], _motion = [];
         private int[]? _repeats, _motionRepeats;
-        private bool _reactionEntryPending,_guardEntryPending;
+        private bool _reactionEntryPending,_guardEntryPending,_directionEntryPending;
         private bool Frozen => _facts.HitPause > 0;
         private ActionAir Air => _bank._air.TryGetValue(_animation, out var a) ? a :
             throw new InvalidOperationException("Missing AIR " + _animation + ": " +
@@ -276,6 +297,7 @@ public sealed partial class SourceActionBank
             _floats = new(c.Floats);
             _reactionEntryPending=c.ReactionEntryPending;
             _guardEntryPending=c.GuardEntryPending;
+            _directionEntryPending=c.DirectionEntryPending;
             _previous = c.PreviousState;
             _time = c.Time;
             _started = c.Execution.StartedFrame;
@@ -682,6 +704,12 @@ public sealed partial class SourceActionBank
                     if(_facts.GroundGuard is not {InGuardDistance:true,BackHeld:true}||Frozen)
                         throw new InvalidOperationException("Unproved deferred native guard entry.");
                     if(selected==null)Enter(120,null,null,SourceActionTransferKind.Selection,previousOverride:_previous);
+                }
+                if(_directionEntryPending)
+                {
+                    if(_facts.PreparedGroundDirection!=_state||Frozen)
+                        throw new InvalidOperationException("Unproved deferred native direction entry.");
+                    if(selected==null)Enter(_state,null,null,SourceActionTransferKind.NativeDirection,previousOverride:_previous);
                 }
                 if (selected != null)
                 {
