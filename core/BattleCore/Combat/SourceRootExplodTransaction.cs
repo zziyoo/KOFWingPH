@@ -36,12 +36,11 @@ internal sealed class SourceRootExplodTransaction
         if((_helper?.NativeId??_actor.NativeActorId) is not int nativeId)throw new InvalidOperationException("Missing ModifyExplod actor authority.");
         _changed|=_frame.ModifyRoot(_owner,id,sx,sy,ignore,nativeId,_actor.Archive,_actor.Root.Owner);
     }
-    internal static FixedPoint Exact(float value)
+    internal static (SourceObjectSpace Pose,SourceExplodFloatAnchor? ExactAnchor) Project(float x,float y)
     {
-        double scaled=(double)value*FixedPoint.Scale;
-        if(!double.IsFinite(scaled)||scaled!=Math.Truncate(scaled)||scaled<long.MinValue||scaled>=long.MaxValue)
-            throw new InvalidOperationException("Unproved Explod world projection.");
-        return FixedPoint.FromRaw(checked((long)scaled));
+        var anchor=new SourceExplodFloatAnchor(BitConverter.SingleToUInt32Bits(x),BitConverter.SingleToUInt32Bits(y));
+        if(!anchor.Valid)throw new InvalidOperationException("Unproved Explod world projection.");
+        return (new(SourceFloat32.Project(anchor.X),SourceFloat32.Project(anchor.Y),0,0),anchor.NonExact?anchor:null);
     }
     internal void Create(int phase,int site,int line,string postype,IReadOnlyDictionary<string,SourceActionValue> v)
         =>CreateAt(phase,_actor.Root.State,site,line,postype,v,BitConverter.UInt32BitsToSingle(_actor.Root.PositionX),
@@ -73,11 +72,9 @@ internal sealed class SourceRootExplodTransaction
             {ScreenRight=postype=="right",Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
         if(actorFacing is not (-1 or 1))throw new InvalidOperationException("Unproved effect facing.");
         var rootFacing=actorFacing==1?Facing.Right:Facing.Left;
-        FixedPoint px=screen?FixedPoint.Zero:Exact(actorX);
-        FixedPoint py=screen?FixedPoint.Zero:Exact(-actorY);
-        var pose=new SourceObjectSpace(px,py,0,0);
+        var (pose,exactAnchor)=Project(screen?0:actorX,screen?0:-actorY);
         _frame.CreateRoot(_owner,state,site,_actor.BoundaryTick,anim,length,loop,id,remove,bind,
-            I("pausemovetime"),I("supermovetime"),Flag("ignorehitpause"),facing,pose,rootFacing,visual,hold);
+            I("pausemovetime"),I("supermovetime"),Flag("ignorehitpause"),facing,pose,rootFacing,visual,hold,exactAnchor);
         _changed=true;
     }
     internal SourceExplodsState? Snapshot()=>_changed?_frame.Snapshot():null;

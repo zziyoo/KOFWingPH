@@ -226,7 +226,7 @@ public sealed class SourceImportedRoundProgram
                 GameWidth=_bounds.XMax-_bounds.XMin,GameHeight=240,RootDrawOffsetX=0,RootDrawOffsetY=0},
             new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),
             c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value)),ActorId(seat)) with
-            {Labels=p.Labels,StageBounds=_bounds,TargetHitIds=ground is {} g&&g.Receipt.AttackerSeat==seat&&!g.Recovered?[g.Receipt.HitDefId]:[],Explods=effects,ProjectileHistory=new(null,null,null)};
+            {Labels=p.Labels,StageBounds=_bounds,TargetHitIds=ground is {} g&&g.Receipt.AttackerSeat==seat&&!g.Recovered?[g.Receipt.HitDefId]:[],SingleTargetNativeId=ground is {} target&&target.Receipt.AttackerSeat==seat&&!target.Recovered?ActorId(target.Receipt.ReceiverSeat):null,Explods=effects,ProjectileHistory=new(null,null,null)};
     }
     private SourceActionOpponent Opponent(int seat,SourceActionCursor c,SourceImportedGroundExchange? ground=null,SourceImportedRoundContinuity? continuity=null)
     {

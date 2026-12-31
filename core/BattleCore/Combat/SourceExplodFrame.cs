@@ -42,7 +42,7 @@ public sealed class SourceExplodFrame
     // Controllers run before the global effect clock. Root effects preserve a
     // separate native visual contract and remain candidate-only until match admission.
     internal void CreateRoot(SourceExplodOwner owner,int state,int site,int frame,int anim,int length,int loop,
-        int id,int remove,int bind,int pause,int super,bool ignore,int facing,SourceObjectSpace pose,Facing rootFacing,SourceRootExplodVisual visual,bool hold=false)
+        int id,int remove,int bind,int pause,int super,bool ignore,int facing,SourceObjectSpace pose,Facing rootFacing,SourceRootExplodVisual visual,bool hold=false,SourceExplodFloatAnchor? exactAnchor=null)
     {
         if(_live.Count>=SourceExplodsState.Capacity||_next==int.MaxValue)throw new InvalidOperationException("Explod allocation budget exceeded.");
         if(!visual.Valid||site is <0 or >65535||state<0||frame<0||id<0||anim<0||length is <1 or >3600||loop<0||loop>=length||remove<-2||bind!=-1||
@@ -54,7 +54,7 @@ public sealed class SourceExplodFrame
         _live.Add(new(_next++,owner,id,state,site,owner.HelperId.HasValue?visual.ActionOwner:null,frame,anim,length,loop,remove,0,
             screen?FixedPoint.Zero:pose.X+FixedPoint.FromInt(x)*(rootFacing==Facing.Right?1:-1),
             screen?FixedPoint.Zero:pose.Y-FixedPoint.FromInt(y),facing==1?anchor:Flip(anchor),anchor,facing,
-            screen?4:0,screen?null:owner.HelperId,bind,x,y,pause,super,ignore){RootVisual=visual,TerminalHold=hold,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
+            screen?4:0,screen?null:owner.HelperId,bind,x,y,pause,super,ignore){RootVisual=visual,FloatAnchor=exactAnchor,TerminalHold=hold,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
     }
     internal bool ModifyRoot(SourceExplodOwner owner,int id,float sx,float sy,bool? ignore,int nativeId,string archive,string actionOwner)
     {
@@ -135,8 +135,9 @@ public sealed class SourceExplodFrame
                 // relative offsets and facing are captured at the actual firing site.
                 if(birth&&v.Phase<0&&v.Helper is null)e=e with{AnchorFacing=direction,Facing=e.FacingFactor==1?direction:Flip(direction)};
                 int sign=e.AnchorFacing==Facing.Right?1:-1;
-                e=e with{X=SourceRootExplodTransaction.Exact(after.X)+FixedPoint.FromInt(e.OffsetX)*sign,
-                    Y=SourceRootExplodTransaction.Exact(-after.Y)-FixedPoint.FromInt(e.OffsetY)};
+                var (pose,exactAnchor)=SourceRootExplodTransaction.Project(after.X,-after.Y);
+                e=e with{X=pose.X+FixedPoint.FromInt(e.OffsetX)*sign,
+                    Y=pose.Y-FixedPoint.FromInt(e.OffsetY),FloatAnchor=exactAnchor};
             }
             _live[_live.IndexOf(previous)]=frozen?e:AdvanceAge(e,frame);
         }

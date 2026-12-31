@@ -47,6 +47,13 @@ public sealed record SourceRootExplodVisual(int NativeActorId,int Phase,int Sour
         Math.Abs(X)<=1000000&&Math.Abs(Y)<=1000000&&Archive is {Length:64}&&Archive.All(Uri.IsHexDigit)&&
         ActionOwner is {Length:64}&&ActionOwner.All(Uri.IsHexDigit);
 }
+public readonly record struct SourceExplodFloatAnchor(uint X,uint Y)
+{
+    internal bool Valid=>SourceFloat32.Finite(X)&&SourceFloat32.Finite(Y)&&Math.Abs(BitConverter.UInt32BitsToSingle(X))<=1000000&&Math.Abs(BitConverter.UInt32BitsToSingle(Y))<=1000000;
+    internal bool NonExact=>SourceFloat32.Compare(SourceFloat32.FromFixed(SourceFloat32.Project(X)),X)!=0||SourceFloat32.Compare(SourceFloat32.FromFixed(SourceFloat32.Project(Y)),Y)!=0;
+    public float WorldX(int offset,Facing facing)=>BitConverter.UInt32BitsToSingle(X)+offset*(facing==Facing.Right?1:-1);
+    public float WorldY(int offset)=>BitConverter.UInt32BitsToSingle(Y)-offset;
+}
 /// <summary>Source AIR length and loop boundary are compiled data, independent of a visual node.</summary>
 public sealed record SourceExplodInstance(int InstanceId, SourceExplodOwner Owner, int SourceId,
     int SourceState, int ControllerSite, string? CreatorDefinition, int CreatedFrame,
@@ -63,6 +70,8 @@ public sealed record SourceExplodInstance(int InstanceId, SourceExplodOwner Owne
     public SourceScreenLeftTop? ScreenLeftTop {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceRootExplodVisual? RootVisual {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceExplodFloatAnchor? FloatAnchor {get;init;}
     [JsonIgnore] public int AnimationTick => Time == 0 ? 0 : TerminalHold ? Math.Min(Time-1,AnimationLength-1) :
         Time - 1 < AnimationLength ? Time - 1 : LoopStart + (Time - 1 - LoopStart) % (AnimationLength - LoopStart);
 }
@@ -91,6 +100,7 @@ public sealed class SourceExplodsState
                 e.RemoveTime < -2 || e.Time < 0 || (e.RemoveTime>=0 && e.Time>Math.Max(1,e.RemoveTime)) ||
                 (e.RemoveTime==-2 && !e.TerminalHold && e.Time>e.AnimationLength) || e.BindTime < -1 || e.BindTarget is < 0 or > 4 ||
                 (e.BindTarget==4)!=(e.RootVisual?.Screen==true) ||
+                e.FloatAnchor is {} fa&&(e.RootVisual is null||e.RootVisual.Screen||!fa.Valid||!fa.NonExact||e.X!=SourceFloat32.Project(fa.X)+FixedPoint.FromInt(e.OffsetX)*(e.AnchorFacing==Facing.Right?1:-1)||e.Y!=SourceFloat32.Project(fa.Y)-FixedPoint.FromInt(e.OffsetY)) ||
                 e.RootVisual is {} rootVisual && (!rootVisual.Valid||e.Owner.HelperId!=rootVisual.Helper?.InstanceId||e.BindTarget!=(rootVisual.Screen?4:0)||
                  e.BindTime!=-1||e.BindHelperId!=(rootVisual.Screen?null:e.Owner.HelperId)||e.ScreenLeftTop!=null||
                  rootVisual.Helper is {} creator&&(e.CreatorDefinition!=rootVisual.ActionOwner||creator.BirthFrame>e.CreatedFrame||

@@ -1,0 +1,229 @@
+using Godot;
+using System.Text.Json;
+using System.Security.Cryptography;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+
+public partial class RoundLab : Node2D
+{
+    private sealed record SpriteRecord(int Page,int X,int Y,int W,int H,int AxisX,int AxisY);
+    private sealed class Art
+    {
+        public readonly Dictionary<(int,int),SpriteRecord> Sprites=new();
+        public readonly Dictionary<int,Texture2D> Pages=new();
+        public Art(string dir,string expectedZip)
+        {
+            using var doc=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(dir,"manifest.json")));
+            if(doc.RootElement.GetProperty("sources").GetProperty("zip_sha256").GetString()!=expectedZip)
+                throw new InvalidDataException("Visual archive differs from live source bank.");
+            foreach(var s in doc.RootElement.GetProperty("sprites").EnumerateArray())
+            {
+                int I(string n)=>s.GetProperty(n).GetInt32();
+                var r=s.GetProperty("region"); int R(string n)=>r.GetProperty(n).GetInt32();
+                Sprites.TryAdd((I("group"),I("image")),new(R("page"),R("x"),R("y"),R("w"),R("h"),I("origin_x"),I("origin_y")));
+            }
+            foreach(int page in Sprites.Values.Select(s=>s.Page).Distinct())
+            {
+                var im=Image.LoadFromFile(Path.Combine(dir,$"atlas-{page:000}.png"));
+                if(im==null||im.IsEmpty())throw new InvalidDataException("Missing source atlas page.");
+                Pages.Add(page,ImageTexture.CreateFromImage(im));
+            }
+        }
+    }
+
+    private readonly HashSet<Key> _held=[];
+    private readonly HashSet<(int,int,int)> _missingSprites=[];
+    private readonly SourceUnifiedRootProgram[] _banks=new SourceUnifiedRootProgram[2];
+    private readonly Art[] _art=new Art[2];
+    private SourceImportedRoundProgram? _program;
+    private SourceImportedRoundCursor? _round;
+    private string _status="Loading";
+    private bool _blocked,_debug,_smoke,_startupSmoke;
+    private int _smokeTick,_smokePaid,_draws;
+    private bool _smokeMoved,_smokeAttack,_smokeRecovered;
+    private float _startX;
+    private readonly string[] _names=["P1","P2"];
+    private float _x0=-65,_x1=65;
+    private static SourceUnifiedRootProgram LoadBank(string dir)
+    {
+        byte[] F(string n)=>File.ReadAllBytes(Path.Combine(dir,n));
+        var m=F("source-unified-root.json");
+        return SourceUnifiedRootProgram.Parse(m,Convert.ToHexString(SHA256.HashData(m)).ToLowerInvariant(),
+            F("source-command-bank.json"),F("source-ordered-selection.json"),F("source-ordered-negative.json"),F("source-action-bank.json"));
+    }
+    public override void _Ready()
+    {
+        try
+        {
+            var args=OS.GetCmdlineUserArgs();
+            string Arg(string key,string fallback){int i=Array.IndexOf(args,key);return i>=0&&i+1<args.Length?args[i+1]:fallback;}
+            string root=Arg("--data",Path.Combine(ProjectSettings.GlobalizePath("res://"),"private-data"));
+            string[] roles=[Arg("--left","3"),Arg("--right","0")];
+            _startupSmoke=args.Contains("--startup-smoke");
+            _smoke=args.Contains("--smoke")||_startupSmoke;
+            if(_smoke&&!_startupSmoke){_x0=55;_x1=120;}
+            for(int i=0;i<2;i++)
+            {
+                string dir=Path.Combine(root,"banks",roles[i]);
+                _banks[i]=LoadBank(dir);
+                _art[i]=new(Path.Combine(root,"art",roles[i]),_banks[i].Actions.Archive);
+                _names[i]=_banks[i].Labels?.Name??$"P{i+1}";
+            }
+            _program=new(_banks[0],_banks[1],new(-160,160));
+            ResetRound();
+            GD.Print($"LAB READY {_names[0]} vs {_names[1]}, atlas pages {_art[0].Pages.Count}+{_art[1].Pages.Count}");
+        }
+        catch(Exception e){_status=e.Message;_blocked=true;GD.PushError(e.ToString());if(_smoke)GetTree().Quit(2);}
+    }
+    private void ResetRound()
+    {
+        if(_program==null)return;
+        _round=_program.Begin(_x0,_x1,1);_blocked=false;_held.Clear();
+        _status="LIVE SOURCE ROUND";_startX=_round.Left.Action.X;
+    }
+    public override void _Input(InputEvent ev)
+    {
+        if(ev is not InputEventKey k)return;
+        var key=k.PhysicalKeycode==Key.None?k.Keycode:k.PhysicalKeycode;
+        if(k.Pressed)
+        {
+            _held.Add(key);
+            if(!k.Echo&&key==Key.R&&!_smoke)ResetRound();
+            if(!k.Echo&&key==Key.F1)_debug=!_debug;
+        }
+        else _held.Remove(key);
+    }
+    public override void _Notification(int what){if(what==NotificationApplicationFocusOut)_held.Clear();}
+    private SourceCommandKeys Keys(int seat)
+    {
+        Key[] map=seat==0?[Key.W,Key.S,Key.A,Key.D,Key.J,Key.K,Key.L,Key.U,Key.I,Key.O]:
+            [Key.Up,Key.Down,Key.Left,Key.Right,Key.Kp1,Key.Kp2,Key.Kp3,Key.Kp4,Key.Kp5,Key.Kp6];
+        SourceCommandKeys[] flags=[SourceCommandKeys.Up,SourceCommandKeys.Down,SourceCommandKeys.Left,SourceCommandKeys.Right,
+            SourceCommandKeys.A,SourceCommandKeys.B,SourceCommandKeys.C,SourceCommandKeys.X,SourceCommandKeys.Y,SourceCommandKeys.Z];
+        SourceCommandKeys value=0;
+        for(int i=0;i<map.Length;i++)if(_held.Contains(map[i]))value|=flags[i];
+        return value;
+    }
+    private void Press(Key key,bool down)=>Input.ParseInputEvent(new InputEventKey{PhysicalKeycode=key,Keycode=key,Pressed=down});
+    private void SmokeInput()
+    {
+        // Same Godot keyboard event path as a real player; no direct source input injection.
+        if(_smokeTick==0){Press(Key.D,true);Press(Key.Right,true);}
+        if(_smokeTick==28){Press(Key.D,false);Press(Key.Right,false);}
+        if(_smokeTick==29)Press(Key.U,true);
+        if(_smokeTick==30)Press(Key.U,false);
+    }
+    public override void _PhysicsProcess(double delta)
+    {
+        if(_round==null||_program==null||_blocked)return;
+        if(_smoke&&!_startupSmoke){SmokeInput();Input.FlushBufferedEvents();}
+        var before=_round;var input=new SourceImportedRoundInput(before.Left.Action.Frame,Keys(0),Keys(1));
+        if(_smoke&&(_smokeTick>=26&&_smokeTick<=35))GD.Print($"LAB INPUT {_smokeTick} {input.Left}/{input.Right} state={before.Left.Action.State} x={before.Left.Action.X:R}/{before.Right.Action.X:R}");
+        var step=_program.StepCornerCombat(before,input);
+        if(step.Status!=SourceImportedRoundStatus.Advanced)
+        {
+            _blocked=true;_status=$"{step.Status}: {step.Reason}";GD.Print($"LAB REFUSAL frame={input.Frame} {_status}");
+            if(_smoke)GetTree().Quit(3);
+        }
+        else
+        {
+            _round=step.After;_status="LIVE SOURCE ROUND";
+            if(_smoke)
+            {
+                _smokeMoved|=_round.Left.Action.X!=_startX;
+                _smokeAttack|=_round.Left.Action.Execution.MoveType=="A";
+                _smokePaid=_round.Continuity?.Paid.Count??0;
+                _smokeRecovered|=_smokePaid>0&&_round.Ground?.Recovered==true;
+                _smokeTick++;
+                if(_startupSmoke&&_smokeTick>=12||!_startupSmoke&&_smokeTick>=50)
+                {
+                    var wire=SourceImportedRoundCheckpoint.Capture(_round);
+                    bool replay=SourceImportedRoundCheckpoint.Capture(SourceImportedRoundCheckpoint.Restore(wire)).SequenceEqual(wire);
+                    GD.Print($"LAB SMOKE {_smokeTick} ticks keyboard moved={_smokeMoved} attack={_smokeAttack} paid={_smokePaid} recovered={_smokeRecovered} checkpoint={replay} drawCalls={_draws}");
+                    GetTree().Quit(replay&&(_startupSmoke?_smokePaid==0:_smokeMoved&&_smokeAttack&&_smokePaid==1&&_smokeRecovered)?0:4);
+                }
+            }
+        }
+        QueueRedraw();
+    }
+    private const float Unit=2.25f;
+    private static Vector2 Screen(float x,float y)=>new(480+x*Unit,430+y*Unit);
+    private bool DrawPose(int seat,SourceActionElement a,Vector2 origin,int facing,float scaleX=1,float scaleY=1)
+    {
+        if(a.Group<0||a.Image<0)return true;
+        if(!_art[seat].Sprites.TryGetValue((a.Group,a.Image),out var sprite))
+        {
+            if(_missingSprites.Add((seat,a.Group,a.Image)))GD.Print($"LAB SOURCE BLANK {seat}:{a.Group},{a.Image} (native missing sprite)");
+            return true;
+        }
+        bool flipX=a.Flip.Contains('H',StringComparison.OrdinalIgnoreCase),flipY=a.Flip.Contains('V',StringComparison.OrdinalIgnoreCase);
+        float fx=facing*(flipX?-1:1),fy=flipY?-1:1;
+        float sx=Unit*a.Appearance.ScaleX*scaleX,sy=Unit*a.Appearance.ScaleY*scaleY;
+        DrawSetTransform(origin+new Vector2(facing*a.X*Unit*scaleX,a.Y*Unit*scaleY),-a.Appearance.Angle*Mathf.Pi/180,new(fx*sx,fy*sy));
+        DrawTextureRectRegion(_art[seat].Pages[sprite.Page],new Rect2(-sprite.AxisX,-sprite.AxisY,sprite.W,sprite.H),new Rect2(sprite.X,sprite.Y,sprite.W,sprite.H));
+        DrawSetTransform(Vector2.Zero);return true;
+    }
+    private void Effect(SourceExplodInstance effect)
+    {
+        if(effect.RootVisual is not {} visual)return;
+        int seat=effect.Owner.Seat;
+        var frame=_banks[seat].Actions.ReadAir(effect.Animation,effect.AnimationTick).Pose.Frame;
+        int facing=effect.Facing==Facing.Right?1:-1;
+        float x=effect.FloatAnchor is {} f?f.WorldX(effect.OffsetX,effect.AnchorFacing):(float)effect.X.ToDouble();
+        float y=effect.FloatAnchor is {} g?-g.WorldY(effect.OffsetY):-(float)effect.Y.ToDouble();
+        var position=visual.Screen?new Vector2((visual.ScreenRight?840:120)+visual.X*Unit,visual.Y*Unit):Screen(x,y);
+        DrawPose(seat,frame,position,facing,visual.ScaleX,visual.ScaleY);
+    }
+    private void Fighter(int seat,SourceActionCursor actor,bool debug=true)
+    {
+        var a=_banks[seat].Actions.ReadAir(actor.Animation,actor.AirTime,actor.AirElement).Pose.Frame;
+        int face=actor.Facing;
+        if(!DrawPose(seat,a,Screen(actor.X,actor.Y),face))return;
+        if(_debug&&debug)
+        {
+            void Boxes(IReadOnlyList<SourceActionBox> boxes,Color color)
+            {
+                foreach(var b in boxes)
+                {
+                    float left=face==1?b.Left:-b.Right;
+                    var r=new Rect2(Screen(actor.X+left,actor.Y+b.Top),new Vector2((b.Right-b.Left)*Unit,(b.Bottom-b.Top)*Unit));
+                    DrawRect(r,color,false,1.5f);
+                }
+            }
+            Boxes(a.Hurt,Colors.Cyan);Boxes(a.Attack,Colors.Red);
+        }
+    }
+    public override void _Draw()
+    {
+        _draws++;
+        DrawRect(new Rect2(0,0,960,540),new Color("#16202f"));
+        DrawRect(new Rect2(0,430,960,110),new Color("#31445c"));
+        DrawLine(Screen(-160,0),Screen(160,0),new Color("#93b4d4"),2);
+        for(int i=-160;i<=160;i+=20)DrawLine(Screen(i,0),Screen(i,6),new Color("#93b4d4"));
+        var font=ThemeDB.FallbackFont;
+        if(_round!=null)
+        {
+            foreach(var e in _round.Pair.Explods.Instances.Where(e=>e.RootVisual is {OnTop:false,SpritePriority:<0}))Effect(e);
+            Fighter(0,_round.Left.Action);Fighter(1,_round.Right.Action);
+            foreach(var h in _round.Pair.Helpers?.Instances??[])Fighter(h.Birth.Seat,h.Cursor,false);
+            foreach(var e in _round.Pair.Explods.Instances.Where(e=>e.RootVisual is {} v&&(v.OnTop||v.SpritePriority>=0)))Effect(e);
+            var actors=new[]{_round.Left.Action,_round.Right.Action};
+            for(int i=0;i<2;i++)
+            {
+                float x=i==0?48:540;
+                float max=_banks[i].Actions.Profile.Life;
+                float life=_round.Continuity?.Life(i)??max;
+                DrawString(font,new(x,40),_names[i],fontSize:22);
+                DrawRect(new Rect2(x,52,372,18),Colors.DarkSlateGray);
+                DrawRect(new Rect2(x,52,372*Math.Clamp(life/max,0,1),18),new Color("#46d19a"));
+                DrawString(font,new(x,95),$"HP {life}/{max}   POWER {actors[i].Power}   STATE {actors[i].State}",fontSize:15);
+            }
+            DrawString(font,new(390,123),$"FRAME {_round.Left.Action.Frame}     HIT {_round.Continuity?.Paid.Count??0}",fontSize:15);
+        }
+        DrawString(font,new(24,475),_status.Length>130?_status[..130]:_status,fontSize:15,modulate:_blocked?Colors.OrangeRed:Colors.White);
+        DrawString(font,new(24,502),"P1 WASD + JKL/UIO   P2 arrows + numpad 123/456    R reset   F1 boxes",fontSize:16);
+        DrawString(font,new(24,524),"Independent experimental ground-fight scene; unsupported controllers stop atomically.",fontSize:13);
+    }
+}

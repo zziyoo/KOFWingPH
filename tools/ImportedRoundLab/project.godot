@@ -1,0 +1,16 @@
+config_version=5
+[application]
+config/name="NewKOF Imported Round Lab"
+run/main_scene="res://Lab.tscn"
+config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+[display]
+window/size/viewport_width=960
+window/size/viewport_height=540
+window/stretch/mode="canvas_items"
+[dotnet]
+project/assembly_name="ImportedRoundLab"
+[physics]
+common/physics_ticks_per_second=60
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

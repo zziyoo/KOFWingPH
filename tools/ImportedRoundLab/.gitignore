@@ -1,0 +1,5 @@
+.godot/
+private-data/
+bin/
+obj/
+*.user

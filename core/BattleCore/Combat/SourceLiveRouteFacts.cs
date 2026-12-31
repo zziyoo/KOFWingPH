@@ -82,6 +82,7 @@ public sealed record SourceLiveRouteActor(int Seat,string Archive,SourceActualNe
     public SourceLiveStageBounds? StageBounds {get;init;}
     // Complete root target list only when every native target entry and hit ID is known.
     public IReadOnlyList<int>? TargetHitIds {get;init;}
+    public int? SingleTargetNativeId {get;init;}
     public IReadOnlyDictionary<int,uint>? FloatVariables {get;init;}
     public SourceExplodsState? Explods {get;init;}
     public SourceLiveProjectileHistory? ProjectileHistory {get;init;}
@@ -108,6 +109,7 @@ public static class SourceLiveRouteFacts
              b.StateType is "S" or "C" or "A" or "L"&&b.MoveType is "I" or "A" or "H"&&b.Scale>0&&float.IsFinite(b.Scale)&&Finite(b.Front)&&Finite(b.Back)&&b.Front is not <0&&b.Back is not >0&&
              Finite(b.PositionY)&&Finite(b.VelocityY)&&Finite(b.CameraX)&&b.PowerMax>=r.Power&&b.LifeMax>0&&d.Damage>=0&&b.Palette>0,"Invalid source live actor boundary.");
         Need(a.NativeActorId is null or >=0,"Invalid live actor ID.");
+        Need(a.SingleTargetNativeId is null||a.SingleTargetNativeId>=0&&a.SingleTargetNativeId!=a.NativeActorId&&a.TargetHitIds?.Count==1,"Invalid single target authority.");
         Need(a.StageBounds is null||a.StageBounds.Value.Valid,"Invalid native stage bounds.");
         Need(Finite(b.ScreenLeft)&&Finite(b.GameWidth)&&Finite(b.GameHeight)&&b.GameWidth is not <=0&&b.GameHeight is not <=0&&Finite(b.RootDrawOffsetX)&&Finite(b.RootDrawOffsetY),"Invalid native draw boundary.");
         Need(Finite(b.EdgeFront)&&Finite(b.EdgeBack),"Nonfinite native Width edge modifier.");
@@ -189,6 +191,12 @@ public static class SourceLiveRouteFacts
             }
         }
         Add(actor,enemy,"");Add(enemy,actor,"enemy(0),");Add(enemy,actor,"enemynear(0),");
+        if(actor.SingleTargetNativeId is int targetId)
+        {
+            Need(enemy.NativeActorId==targetId,"Single target does not identify the actual peer.");
+            Add(enemy,actor,"target(-1),");
+            if(actor.TargetHitIds![0]>=0)Add(enemy,actor,$"target({actor.TargetHitIds[0]}),");
+        }
         if(actor.Helpers!=null)
         {
             foreach(var h in actor.Helpers.GroupBy(x=>x.SourceId).Select(x=>x.First()).Concat(actor.Helpers.Take(1)).DistinctBy(x=>x.InstanceId))

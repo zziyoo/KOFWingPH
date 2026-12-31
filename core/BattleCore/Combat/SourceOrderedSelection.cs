@@ -611,11 +611,11 @@ public sealed class SourceOrderedSelection
                     var subject=args[0];var member=args[1];
                     string subjectName=subject.GetProperty("value").GetString()!;
                     var subjectArgs=subject.GetProperty("args").EnumerateArray().ToArray();
-                    if(subjectName is not ("enemynear" or "enemy" or "helper" or "root" or "parent")||subjectArgs.Length>1||
+                    if(subjectName is not ("enemynear" or "enemy" or "helper" or "root" or "parent" or "target")||subjectArgs.Length>1||
                         subject.GetProperty("kind").GetString() is not ("symbol" or "call")||
                         (subjectName=="helper"&&subjectArgs.Length!=1)||(subjectName is "root" or "parent"&&(subjectArgs.Length!=0||facts.SubjectCommands==null)))throw new Gap("unsupported source redirect subject");
-                    int selector=subjectArgs.Length==0?0:Read(subjectArgs[0]).Integer();
-                    if(selector<0)throw new Gap("unproved redirect selector");
+                    int selector=subjectArgs.Length==0?(subjectName=="target"?-1:0):Read(subjectArgs[0]).Integer();
+                    if(selector<0&&!(subjectName=="target"&&subjectArgs.Length==0))throw new Gap("unproved redirect selector");
                     string prefix=$"{subjectName}({selector}),";
                     string field=member.GetProperty("value").GetString()!;
                     var parameters=member.GetProperty("args").EnumerateArray().ToArray();
