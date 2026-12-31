@@ -351,6 +351,15 @@ def operands(kind, fields, legacy_cns=True):
 
     if kind == 'hitdef':
         out = hit(fields, legacy_cns)
+    elif kind == 'reversaldef':
+        need('reversal.attr' in fields and fields.get('numhits')=='0','unproved reversal contact count')
+        # Zero-damage, no-state-transfer root counters only. Native writes the
+        # reversal mask before the shared HitDef operands.
+        allowed={'reversal.attr','numhits','pausetime','sparkno','sparkxy','hitsound'}
+        need(set(fields)<=allowed,'unlinked reversal operands')
+        out['reversal.attr']=token(fields.pop('reversal.attr'),r'[SCA]+(?:,[NSHA][ATP])+')
+        fields['attr']=''
+        out.update(hit(fields,legacy_cns))
     elif kind == 'projectile':
         # Bounded flat native Projectile family; unsupported operands remain barriers.
         take(('projid','projanim','projhitanim','projremanim','projcancelanim','projremove',

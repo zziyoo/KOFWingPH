@@ -126,6 +126,16 @@ public sealed partial class SourceActionBank
         bool OptionalSound(string name) => !Has(name + ".bank") && !Has(name + ".group") && !Has(name + ".number") || Sound(name);
         bool Axis(string name, string allowed) => values.TryGetValue(name, out var value) &&
             Text(value, "kind") == "string" && Text(value, "value") is { Length: 1 } flag && allowed.Contains(flag[0]);
+        if(kind=="reversaldef")
+        {
+            string[] fields=["reversal.attr",..HitFields];
+            string[] supported=["reversal.attr","attr","numhits","hitpauseattacker","hitpausedefender","sparkno.bank","sparkno","sparkxy","sparkxy.2","hitsound.bank","hitsound.group","hitsound.number"];
+            Need(Ordered(fields)&&values.Keys.All(supported.Contains)&&Flag("reversal.attr","[SCA]+(?:,[NSHA][ATP])+")
+                &&Flag("attr","")&&Has("numhits")&&Text(values["numhits"],"kind")=="number"&&Text(values["numhits"],"value")=="0",
+                "Invalid bounded reversal operands.");
+            ValidateFields("hitdef",values.Where(x=>HitFields.Contains(x.Key)).ToDictionary(x=>x.Key,x=>x.Value,StringComparer.Ordinal));
+            return;
+        }
         if(kind=="projectile")
         {
             string[] projectileFields=["projid","projanim","projhitanim","projremanim","projcancelanim","projremove",

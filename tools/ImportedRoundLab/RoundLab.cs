@@ -40,7 +40,7 @@ public partial class RoundLab : Node2D
     private SourceImportedRoundProgram? _program;
     private SourceImportedRoundCursor? _round;
     private string _status="Loading";
-    private bool _koSmoke,_metered,_meterSmoke,_meterGuard,_meterSeen;
+    private bool _koSmoke,_metered,_meterSmoke,_meterGuard,_meterSeen,_reversalSmoke,_antiwaveSmoke;
     private int _meterLocked;
     private int _koPhase=-1;
     private bool _blocked,_debug,_smoke,_startupSmoke,_movementSmoke,_guardSmoke,_lowGuard,_basicSmoke,_jumpSmoke,_forwardJump,_jumpAttack,_jumpHit,_jumpAttackSent,_jumpAttackReleased,_airReceiver;
@@ -77,14 +77,14 @@ public partial class RoundLab : Node2D
             _startupSmoke=args.Contains("--startup-smoke");
             _movementSmoke=args.Contains("--movement-smoke");
             _guardSmoke=args.Contains("--guard-smoke");_lowGuard=args.Contains("--low");
-            _basicSmoke=args.Contains("--basic-smoke");_koSmoke=args.Contains("--ko-smoke");_meterSmoke=args.Contains("--meter-smoke")||args.Contains("--meter-guard-smoke");_meterGuard=args.Contains("--meter-guard-smoke");_projectileSmoke=_koSmoke||_meterSmoke||args.Contains("--projectile-smoke");_projectileGuard=args.Contains("--projectile-guard");_projectileClash=args.Contains("--projectile-clash");_projectileHeavy=args.Contains("--projectile-heavy");_specialSmoke=args.Contains("--special-smoke");_specialGuard=args.Contains("--special-guard");
+            _basicSmoke=args.Contains("--basic-smoke");_koSmoke=args.Contains("--ko-smoke");_meterSmoke=args.Contains("--meter-smoke")||args.Contains("--meter-guard-smoke");_meterGuard=args.Contains("--meter-guard-smoke");_reversalSmoke=args.Contains("--reversal-smoke");_antiwaveSmoke=args.Contains("--antiwave-smoke");_projectileSmoke=_koSmoke||_meterSmoke||_reversalSmoke||_antiwaveSmoke||args.Contains("--projectile-smoke");_projectileGuard=args.Contains("--projectile-guard");_projectileClash=args.Contains("--projectile-clash");_projectileHeavy=args.Contains("--projectile-heavy");_specialSmoke=args.Contains("--special-smoke");_specialGuard=args.Contains("--special-guard");
             _crossHit=args.Contains("--cross-hit");_crossSmoke=_crossHit||args.Contains("--cross-smoke");_crossMirror=args.Contains("--mirror");_crossCrouch=args.Contains("--cross-crouch");_airPushSmoke=args.Contains("--air-push-smoke");_jumpAttack=args.Contains("--jump-attack");_jumpHit=args.Contains("--jump-hit");
             _airTrigger=float.Parse(Arg("--air-trigger","-55"),System.Globalization.CultureInfo.InvariantCulture);_attackAt=int.Parse(Arg("--attack-frame","-1"));
             _borrowedSmoke=args.Contains("--borrowed-smoke");_airGroundGuard=args.Contains("--air-ground-guard");_airBackSmoke=args.Contains("--air-back-smoke");_pushSmoke=args.Contains("--push-smoke");_groundLaunch=args.Contains("--ground-launch");_denyUkemi=args.Contains("--deny-ukemi");_ukemiSmoke=args.Contains("--ukemi-air")||args.Contains("--ukemi-ground")||_denyUkemi;_ukemiGround=args.Contains("--ukemi-ground");_fallSmoke=args.Contains("--fall-smoke")||_ukemiSmoke;_anonymousSmoke=args.Contains("--anonymous-smoke");_airReceiver=args.Contains("--air-receiver");_jumpSmoke=_airPushSmoke||_crossSmoke||args.Contains("--jump-smoke")||_jumpAttack||_jumpHit||_airReceiver;_forwardJump=_crossSmoke||args.Contains("--forward");
             _basicKey=Arg("--button","a") switch{"x"=>Key.U,"y"=>Key.I,"b"=>Key.K,"c"=>Key.L,"z"=>Key.O,_=>Key.J};
             _smoke=_projectileSmoke||_specialSmoke||args.Contains("--smoke")||_startupSmoke||_movementSmoke||_guardSmoke||_basicSmoke||_jumpSmoke;
             _metered=_meterSmoke||!_smoke&&!args.Contains("--no-meters");
-            if(_projectileSmoke){float spacing=float.Parse(Arg("--spacing","90"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <50 or >130)throw new ArgumentException("Invalid projectile spacing.");_x0=-spacing;_x1=spacing;}else if(_specialSmoke||_airPushSmoke||_crossSmoke||_jumpHit||_airReceiver){float spacing=float.Parse(Arg("--spacing","34"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <20 or >100||!float.IsFinite(spacing))throw new ArgumentException("Invalid jump test spacing.");_x0=-spacing;_x1=spacing;
+            if(_reversalSmoke){_x0=-30;_x1=30;}else if(_projectileSmoke){float spacing=float.Parse(Arg("--spacing","90"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <50 or >130)throw new ArgumentException("Invalid projectile spacing.");_x0=-spacing;_x1=spacing;}else if(_specialSmoke||_airPushSmoke||_crossSmoke||_jumpHit||_airReceiver){float spacing=float.Parse(Arg("--spacing","34"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <20 or >100||!float.IsFinite(spacing))throw new ArgumentException("Invalid jump test spacing.");_x0=-spacing;_x1=spacing;
                 _basicKey=Arg("--button","x") switch{"a"=>Key.J,"b"=>Key.K,"y"=>Key.I,"c"=>Key.L,"z"=>Key.O,_=>Key.U};}else if(_jumpSmoke){_x0=-115;_x1=115;}else if(_guardSmoke||_basicSmoke){_x0=-35;_x1=35;}else if(_smoke&&!_startupSmoke&&!_movementSmoke){_x0=55;_x1=120;}
             for(int i=0;i<2;i++)
             {
@@ -132,6 +132,23 @@ public partial class RoundLab : Node2D
     private void SmokeInput()
     {
         // Same Godot keyboard event path as a real player; no direct source input injection.
+        if(_reversalSmoke||_antiwaveSmoke)
+        {
+            if(_smokeTick==0){Press(Key.S,true);if(_reversalSmoke)Press(Key.Kp4,true);}
+            if(_smokeTick==1){Press(Key.D,true);if(_reversalSmoke)Press(Key.Kp4,false);}
+            if(_smokeTick==2)Press(Key.S,false);
+            if(_smokeTick==3){Press(Key.D,false);Press(Key.U,true);}
+            if(_smokeTick==4)Press(Key.U,false);
+            if(_antiwaveSmoke)
+            {
+                if(_smokeTick==14)Press(Key.Down,true);
+                if(_smokeTick==15)Press(Key.Left,true);
+                if(_smokeTick==16)Press(Key.Down,false);
+                if(_smokeTick==17){Press(Key.Left,false);Press(Key.Kp4,true);}
+                if(_smokeTick==18)Press(Key.Kp4,false);
+            }
+            return;
+        }
         if(_meterSmoke)
         {
             var meter=_round?.Meters?.Right;
@@ -384,8 +401,19 @@ public partial class RoundLab : Node2D
                 _smokePaid=_round.Continuity?.Paid.Count??0;
                 _smokeRecovered|=_smokePaid>0&&_round.Ground?.Recovered==true;
                 _smokeTick++;
+                if(_reversalSmoke||_antiwaveSmoke)
+                {
+                    int reversals=_round.Continuity?.Reversals?.Count??0,cancels=_round.Projectiles?.RootCancels?.Count??0;
+                    bool observed=_reversalSmoke?reversals==1:cancels==1;
+                    if((_smokeTick>20&&observed&&l.State==0&&r.State==0&&(_round.Projectiles?.Instances.Count is null or 0))||_smokeTick>=160)
+                    {
+                        bool pass=observed&&l.State==0&&r.State==0&&_rollbackSteps==_smokeTick&&(!_antiwaveSmoke||_smokePaid==0);
+                        GD.Print($"LAB COUNTER {(pass?"PASS":"FAIL")} reversal={reversals} antiwave={cancels} ticks={_smokeTick} paid={_smokePaid} rollback={_rollbackSteps}");
+                        GetTree().Quit(pass?0:11);return;
+                    }
+                }
                 if(_koSmoke&&_smokeTick>=1800){GD.Print("LAB KO timeout");GetTree().Quit(7);return;}
-                if(!_koSmoke&&!_meterSmoke&&_projectileSmoke&&(_projectileBorn&&_round.Projectiles?.Instances.Count==0&&l.State==0&&r.State==0||_smokeTick>=180)||_specialSmoke&&(_smokePaid==3&&_smokeRecovered&&l.State==0&&r.State==0||_smokeTick>=120)||_airReceiver&&(_rightLanded&&_smokeRecovered||_smokeTick>=(_fallSmoke?300:125))||_crossSmoke&&(_leftTurned&&(!_crossHit||_smokeRecovered)||_smokeTick>=150)||_airPushSmoke&&(_leftLanded&&_rightLanded||_smokeTick>=100)||!_airPushSmoke&&!_crossSmoke&&!_airReceiver&&_jumpSmoke&&(_leftLanded&&(_forwardJump||_jumpAttack||_jumpHit||_rightLanded)&&(!_jumpHit||_smokeRecovered)||_smokeTick>=100)||_startupSmoke&&_smokeTick>=12||_movementSmoke&&_smokeTick>=34||(_guardSmoke||_basicSmoke)&&(_smokeRecovered||_smokeTick>=90)||!_projectileSmoke&&!_specialSmoke&&!_startupSmoke&&!_movementSmoke&&!_guardSmoke&&!_basicSmoke&&!_jumpSmoke&&_smokeTick>=50)
+                if(!_koSmoke&&!_meterSmoke&&!_reversalSmoke&&!_antiwaveSmoke&&_projectileSmoke&&(_projectileBorn&&_round.Projectiles?.Instances.Count==0&&l.State==0&&r.State==0||_smokeTick>=180)||_specialSmoke&&(_smokePaid==3&&_smokeRecovered&&l.State==0&&r.State==0||_smokeTick>=120)||_airReceiver&&(_rightLanded&&_smokeRecovered||_smokeTick>=(_fallSmoke?300:125))||_crossSmoke&&(_leftTurned&&(!_crossHit||_smokeRecovered)||_smokeTick>=150)||_airPushSmoke&&(_leftLanded&&_rightLanded||_smokeTick>=100)||!_airPushSmoke&&!_crossSmoke&&!_airReceiver&&_jumpSmoke&&(_leftLanded&&(_forwardJump||_jumpAttack||_jumpHit||_rightLanded)&&(!_jumpHit||_smokeRecovered)||_smokeTick>=100)||_startupSmoke&&_smokeTick>=12||_movementSmoke&&_smokeTick>=34||(_guardSmoke||_basicSmoke)&&(_smokeRecovered||_smokeTick>=90)||!_projectileSmoke&&!_specialSmoke&&!_startupSmoke&&!_movementSmoke&&!_guardSmoke&&!_basicSmoke&&!_jumpSmoke&&_smokeTick>=50)
                 {
                     var wire=SourceImportedRoundCheckpoint.Capture(_round);
                     bool replay=SourceImportedRoundCheckpoint.Capture(SourceImportedRoundCheckpoint.Restore(wire)).SequenceEqual(wire);

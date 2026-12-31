@@ -69,8 +69,9 @@ public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner
 public sealed record SourceImportedProjectileState(int NextId,IReadOnlyList<SourceImportedProjectile> Instances,
     SourceLiveProjectileHistory Left,SourceLiveProjectileHistory Right)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedRootProjectileCancel>? RootCancels {get;init;}
     internal static SourceImportedProjectileState Empty=>new(1,[],new(null,null,null),new(null,null,null));
-    internal bool Valid=>NextId>0&&Instances is {Count:<=128}&&Instances.All(p=>p.Valid&&p.Instance<NextId)&&Instances.Select(p=>p.Instance).Distinct().Count()==Instances.Count&&Good(Left)&&Good(Right);
+    internal bool Valid=>NextId>0&&Instances is {Count:<=128}&&Instances.All(p=>p.Valid&&p.Instance<NextId)&&Instances.Select(p=>p.Instance).Distinct().Count()==Instances.Count&&Good(Left)&&Good(Right)&&(RootCancels==null||RootCancels.Count is >0 and <=1024&&RootCancels.All(c=>c.Valid&&c.ProjectileInstance<NextId)&&RootCancels.Select(c=>c.ProjectileInstance).Distinct().Count()==RootCancels.Count);
     private static bool Good(SourceLiveProjectileHistory? h)=>h is {Id:null,Time:null,Kind:null}||h is {Id:>=0,Time:>=0,Kind:not null}&&Enum.IsDefined(h.Kind.Value);
     internal SourceLiveProjectileHistory History(int seat)=>seat==0?Left:Right;
     internal IReadOnlyList<int> Ids(int seat)=>Instances.Where(p=>p.Seat==seat).Select(p=>p.Id).ToArray();

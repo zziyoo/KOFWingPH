@@ -31,6 +31,14 @@ def site(text):
 
 
 class ActionBankUnitTests(unittest.TestCase):
+    def test_bounded_root_reversal_compiles_native_mask_and_pause(self):
+        row=site('type=ReversalDef\ntrigger1=1\nreversal.attr=SCA, NA, SA, AP\nnumhits=0\npausetime=12,13\nsparkno=s4120\nhitsound=s2,1')
+        self.assertIsNone(row['barrier'])
+        self.assertEqual('SCA,NA,SA,AP',row['values']['reversal.attr']['value'])
+        self.assertEqual('12',row['values']['hitpauseattacker']['value'])
+        self.assertEqual('13',row['values']['hitpausedefender']['value'])
+        self.assertIsNotNone(site('type=ReversalDef\ntrigger1=1\nreversal.attr=S,NA\nnumhits=0\np1stateno=1305')['barrier'])
+
     def test_native_meter_parameters_and_limits(self):
         row=site('type=HitDef\ntrigger1=1\nattr=S,NA\nguardpoints=77\ndizzypoints=35\ndamage=50,5')
         self.assertIsNone(row['barrier'])

@@ -17,6 +17,8 @@ public sealed record SourceImportedPaidContact(SourceImportedContactReceipt Rece
 public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int InitialRightLife,
     IReadOnlyList<SourceImportedPaidContact> Paid,SourceActionContact LeftContact,SourceActionContact RightContact)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedReversalReceipt>? Reversals {get;init;}
+    internal int Freeze(int seat,int frame)=>Reversals?.LastOrDefault()?.Freeze(seat,frame)??0;
     [System.Text.Json.Serialization.JsonIgnore] public int? WinnerSeat=>Life(0)==0?1:Life(1)==0?0:null;
     public int Life(int seat)
     {
@@ -38,11 +40,11 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     internal SourceImportedRoundContinuity Pay(SourceImportedGroundExchange g,int targetActorId)
         =>this with{Paid=Paid.Append(SourceImportedPaidContact.From(g,targetActorId)).ToArray()};
     internal bool Consumed(int seat,int targetActorId,SourceActionCursor actor,SourceActionEffect effect,SourceImportedGroundExchange? ground)
-        =>ground?.SameActivation(seat,actor,effect)==true||Paid.Any(e=>e.SameActivation(seat,targetActorId,actor,effect));
+        =>ground?.SameActivation(seat,actor,effect)==true||Reversals?.Any(r=>r.CounterSeat!=seat&&r.TargetStarted==actor.Execution.StartedFrame&&r.Target.State==effect.State&&r.Target.Site==effect.Site&&r.Target.Time==effect.Time)==true||Paid.Any(e=>e.SameActivation(seat,targetActorId,actor,effect));
     internal void Validate(SourceImportedRoundCursor cursor)
     {
-        static bool Good(SourceActionContact x,int frame)=>x.Hit>=0&&x.Guarded>=0&&x.Reversed==0&&
-            x.Hit<=frame&&x.Guarded<=frame&&(x.Hit==0||x.Guarded==0);
+        static bool Good(SourceActionContact x,int frame)=>x.Hit>=0&&x.Guarded>=0&&x.Reversed>=0&&
+            x.Hit<=frame&&x.Guarded<=frame&&x.Reversed<=frame&&new[]{x.Hit,x.Guarded,x.Reversed}.Count(v=>v>0)<=1;
         int frame=cursor.Left.Action.Frame;
         if(InitialLeftLife<=0||InitialRightLife<=0||Paid==null||Paid.Count>1024||
             !Good(LeftContact,frame)||!Good(RightContact,frame)||
@@ -55,6 +57,15 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
         var projectilePayments=new HashSet<int>();
         var roots=new[]{cursor.Left.Action,cursor.Right.Action};
         var ids=new[]{cursor.Left.NativeActorId,cursor.Right.NativeActorId};
+        if(Reversals is {} reversals)
+        {
+            if(!cursor.AirborneMovement||reversals.Count is <1 or >1024||
+                reversals.Any(r=>r==null||!r.Valid||r.Frame>=frame||r.CounterOwner!=roots[r.CounterSeat].Identity||r.TargetOwner!=roots[1-r.CounterSeat].Identity||
+                    !SourceImportedReversalReceipt.Matches(r.Counter,r.Target))||
+                reversals.Zip(reversals.Skip(1)).Any(x=>x.First.Frame>=x.Second.Frame||x.First.Freeze(0,x.Second.Frame)>0||x.First.Freeze(1,x.Second.Frame)>0))
+                throw new ArgumentException("Unproved root reversal history.");
+        }
+        else if(LeftContact.Reversed!=0||RightContact.Reversed!=0)throw new ArgumentException("Unproved reversed contact.");
         foreach(var p in Paid)
         {
             var r=p?.Receipt??throw new ArgumentException("Missing paid source receipt.");

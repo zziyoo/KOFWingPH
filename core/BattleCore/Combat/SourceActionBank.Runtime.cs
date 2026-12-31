@@ -33,11 +33,48 @@ public sealed partial class SourceActionBank
            site.Code.Values.Keys.SequenceEqual(effect.Values.Keys)&&effect.Time>=0&&
            site.Code.Values.All(v=>Text(v.Value,"kind") switch
            {
-               "string"=>effect.Values[v.Key].Text==Text(v.Value,"value"),
+               "string"=>effect.Values[v.Key].Text==v.Value.GetProperty("value").GetString(),
                "number"=>effect.Values[v.Key]==Numeric(Text(v.Value,"value")),
                _=>effect.Values[v.Key].Text==null&&!effect.Values[v.Key].LegacyUndefined&&float.IsFinite(effect.Values[v.Key].AsFloat)
            });
 
+    internal bool OwnsReversal(SourceActionEffect effect)=>OwnsCapturedContact(effect,"reversaldef");
+    internal bool OwnsRootHit(SourceActionEffect effect)=>OwnsCapturedContact(effect,"hitdef");
+    private bool OwnsCapturedContact(SourceActionEffect effect,string kind)
+        =>effect.Kind==kind&&effect.Time>=0&&_states.TryGetValue(effect.State,out var body)&&effect.Site>=0&&effect.Site<body.Sites.Length&&
+          body.Sites[effect.Site] is {} site&&site.Barrier==null&&site.Code.Kind==kind&&site.Line==effect.Line&&
+          site.Code.Values.Keys.SequenceEqual(effect.Values.Keys)&&site.Code.Values.All(v=>Text(v.Value,"kind") switch
+          {
+              "string"=>effect.Values[v.Key].Text==v.Value.GetProperty("value").GetString(),
+              "number"=>effect.Values[v.Key]==Numeric(Text(v.Value,"value")),
+              _=>effect.Values[v.Key].Text==null&&!effect.Values[v.Key].LegacyUndefined&&float.IsFinite(effect.Values[v.Key].AsFloat)
+          });
+    // Some native anti-air states keep StateDef physics S while switching
+    // StateType to A and explicitly integrate vertical velocity. Allow only
+    // their authored descending floor crossing into a state that resets y.
+    internal bool HasAuthoredFloorExit(int state)
+    {
+        if(!_states.TryGetValue(state,out var body))return false;
+        static bool Compare(JsonElement expr,string op,string symbol)
+        {
+            if(Text(expr,"kind")!="binary"||Text(expr,"value")!=op)return false;
+            var args=expr.GetProperty("args");
+            return args.GetArrayLength()==2&&Text(args[0],"kind")=="symbol"&&Text(args[0],"value")==symbol&&Text(args[1],"kind")=="number"&&Text(args[1],"value")=="0";
+        }
+        foreach(var site in body.Sites)
+        {
+            if(site.Barrier!=null||site.Code.Kind!="changestate"||!site.Code.Values.TryGetValue("value",out var value)||
+                Text(value,"kind")!="number"||!int.TryParse(Text(value,"value"),out int target)||!_states.TryGetValue(target,out var landing)||
+                Text(landing.Header["type"],"value")!="S"||Text(landing.Header["physics"],"value")!="S")continue;
+            var condition=site.Code.Condition;
+            if(Text(condition,"kind")!="binary"||Text(condition,"value")!="&&")continue;
+            var args=condition.GetProperty("args");
+            if(Compare(args[0],">","vel y")&&Compare(args[1],">=","pos y")&&
+                landing.Sites.Any(t=>t.Barrier==null&&t.Code.Kind=="posset"&&Compare(t.Code.Condition,"=","time")&&
+                    t.Code.Values.TryGetValue("y",out var y)&&Text(y,"kind")=="number"&&Text(y,"value")=="0"))return true;
+        }
+        return false;
+    }
     internal bool OwnsHistoricalProjectile(int state,int index,int activationTime,int contactTime)
         =>activationTime>=0&&contactTime>activationTime&&_states.TryGetValue(state,out var body)&&index>=0&&index<body.Sites.Length&&
           body.Sites[index].Barrier==null&&body.Sites[index].Code.Kind=="projectile";
@@ -59,22 +96,22 @@ public sealed partial class SourceActionBank
             Enumerable.Repeat(-1,b.Ordinary).ToArray(),-1,"H","A",0,Enumerable.Repeat(-1,b.Motion).ToArray())
             {RepeatCounters=b.Repeats?new int[b.Ordinary]:null};
         var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
-            ActiveHit=null,InheritedHit=null,MotionRepeatCounters=b.RepeatsMotion?new int[b.Motion]:null,HitCounts=new(0,0,0),
+            ActiveHit=null,ActiveReversal=null,InheritedHit=null,MotionRepeatCounters=b.RepeatsMotion?new int[b.Motion]:null,HitCounts=new(0,0,0),
             AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,ReactionEntryPending=true,BorrowedStateOwner=owner.Identity};
         ValidateCursor(prepared,owner);return prepared;
     }
 
-    internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target,bool continued=false)
+    internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target,bool continued=false,bool reversedReceiver=false)
     {
         ValidateCursor(before);
         Need(GroundReactionState(target)&&target is 150 or 152 or 5000 or 5010 or 5020&&
-            (before.Execution.MoveType=="I"||continued&&before.Execution.MoveType=="H"&&!before.ReactionEntryPending)&&(target==5020?before.Execution.StateType=="A"&&before.Y<=0:before.Y==0)&&_states.TryGetValue(target,out _),"Unproved ground receiver entry.");
+            (before.Execution.MoveType=="I"||continued&&before.Execution.MoveType=="H"&&!before.ReactionEntryPending||reversedReceiver&&before.Execution.MoveType=="A"&&before.ActiveHit==null&&before.ActiveReversal==null)&&(target==5020?before.Execution.StateType=="A"&&before.Y<=0:before.Y==0)&&_states.TryGetValue(target,out _),"Unproved ground receiver entry.");
         var body=_states[target];
         Need(Text(body.Header["movetype"],"value")=="H","Ground receiver state is not a reaction.");
         var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
             Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"H",target==5020?"A":target is 150 or 5000?"S":"C",0,Enumerable.Repeat(-1,body.Motion).ToArray())
             {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
-        var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,ActiveHit=null,
+        var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,ActiveHit=null,ActiveReversal=null,
             InheritedHit=null,MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,HitCounts=new(0,0,0),
             AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,ReactionEntryPending=true};
         ValidateCursor(prepared);
@@ -191,6 +228,8 @@ public sealed partial class SourceActionBank
         else
             Need(e.ActiveHitDef == -1 && e.EvaluatedHitDef == null, "Missing active HitDef.");
         ValidateHit(cursor.HitState, cursor.Frame);
+        if(cursor.ActiveReversal is {} reversal)
+            Need(!foreign&&cursor.ActiveHit==null&&cursor.Execution.MoveType=="A"&&reversal.State==cursor.State&&reversal.Time<cursor.Time&&OwnsReversal(reversal),"Unbound active reversal.");
     }
 
     private void ValidateHit(SourceActionHitState current, int frame)
@@ -245,7 +284,7 @@ public sealed partial class SourceActionBank
         private bool _ctrl, _freezePosition, _noFaceP2, _noAutoTurn;
         private SourceActionContact _contact;
         private SourceActionHitCounts? _counts;
-        private SourceActionEffect? _active;
+        private SourceActionEffect? _active,_reversal;
         private EvaluatedSourceHitDef? _captured;
         private bool _hitKnown, _inherited, _destroyed;
         private int[] _fired = [], _motion = [];
@@ -348,7 +387,7 @@ public sealed partial class SourceActionBank
             _time = c.Time;
             _started = c.Execution.StartedFrame;
             _epoch = c.Execution.ContactEpoch;
-            _active = c.ActiveHit;
+            _active = c.ActiveHit;_reversal=c.ActiveReversal;
             _captured = c.CurrentHit;
             _hitKnown = true;
             _inherited = c.InheritedHit.HasValue;
@@ -419,10 +458,11 @@ public sealed partial class SourceActionBank
             bool keepContact = h.TryGetValue("movehitpersist", out var contact) && Eval(contact).Truth;
             if (!keepContact) _contact = default;
             bool keepHit = h.TryGetValue("hitdefpersist", out var def) && Eval(def).Truth;
+            if(keepHit&&_reversal!=null)throw Missing("reversal persistence");
             if (keepHit && !_hitKnown) throw Missing("previous HitDef and AttackDist");
             if (!keepHit)
             {
-                _active = null;
+                _active = null;_reversal=null;
                 _captured = null;
                 _attackDistance = _bank.Profile.AttackDistance;
                 _guardHeight=_bank.Profile.GuardHeight;
@@ -506,7 +546,11 @@ public sealed partial class SourceActionBank
             }
             switch (_kind)
             {
+                case "reversaldef":
+                    _active=null;_captured=null;_inherited=false;_reversal=receipt;
+                    break;
                 case "hitdef":
+                    _reversal=null;
                     _inherited = false;
                     DistanceOverride("guard.dist", true);
                     if(values.TryGetValue("guard.dist.height",out var top)&&_guardHeight is {} height)
@@ -682,6 +726,9 @@ public sealed partial class SourceActionBank
                     if(_facts.HelperContext==null)throw new InvalidOperationException("Unproved positive root binding host.");
                     Effect(index,site);
                     break;
+                case "reversaldef":
+                    if(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null)throw new InvalidOperationException("Unlinked root reversal host.");
+                    Effect(index,site);break;
                 case "projectile":
                     if(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null)throw new InvalidOperationException("Unlinked projectile host.");
                     Effect(index,site);break;
@@ -866,7 +913,7 @@ public sealed partial class SourceActionBank
                     _ctrl, _facing, _physics, _x, _y, _vx, _vy,
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
                     _active, _counts, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats),
-                    _inherited ? _captured : null){PushDisabled=_pushDisabled,GuardHeight=_guardHeight,BorrowedStateOwner=_borrowedState?StateBank.Identity:null};
+                    _inherited ? _captured : null){ActiveReversal=_reversal,PushDisabled=_pushDisabled,GuardHeight=_guardHeight,BorrowedStateOwner=_borrowedState?StateBank.Identity:null};
                 _bank.ValidateCursor(after,_borrowedState?StateBank:null);
                 var local = new SourceActionCollision(_bank.LocalBoxes(pose.Frame.Attack), _bank.LocalBoxes(pose.Frame.Hurt),
                     _bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));
