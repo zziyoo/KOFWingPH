@@ -690,6 +690,74 @@ type = ChangeState
 trigger1 = time >= 3
 value = 0
 ctrl = 1
+
+[Statedef 110]
+type = S
+movetype = A
+physics = N
+anim = 401
+ctrl = 0
+[State 110, activate once]
+type = HitDef
+trigger1 = time = 1
+trigger1 = var(8)
+attr = S, NA
+damage = 30 + random%7, 2
+guard.dist = 67, 8
+pausetime = 5, 6
+[State 110, independent range]
+type = AttackDist
+trigger1 = time = 2
+value = 87, 9
+[State 110, enter]
+type = ChangeState
+trigger1 = time = 3
+value = 111
+
+[Statedef 111]
+type = S
+movetype = A
+physics = N
+anim = 402
+ctrl = 0
+hitcountpersist = var(6)
+movehitpersist = hitcount > 0
+hitdefpersist = movecontact && var(7)
+[State 111, observe inherited attribute]
+type = VarAdd
+trigger1 = HitDefAttr = S, NA
+var(37) = 1
+[State 111, transfer again]
+type = SelfState
+trigger1 = time = 1
+value = 112
+
+[Statedef 112]
+type = S
+movetype = A
+physics = N
+anim = 401
+ctrl = 0
+hitdefpersist = 1
+[State 112, keep or replace]
+type = HitDef
+trigger1 = time = 2
+attr = S, SA
+damage = 19,1
+pausetime = 1,2
+[State 112, read old]
+type = VarAdd
+trigger1 = HitDefAttr = S, NA
+var(38) = 1
+[State 112, read new]
+type = VarAdd
+trigger1 = HitDefAttr = S, SA
+var(39) = 1
+[State 112, reset on exit]
+type = ChangeState
+trigger1 = time = 5
+value = 0
+ctrl = 1
 '''
 
 

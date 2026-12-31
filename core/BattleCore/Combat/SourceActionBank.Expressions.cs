@@ -119,7 +119,7 @@ public sealed partial class SourceActionBank
             Text(value, "kind") == "string" && Text(value, "value") is { Length: 1 } flag && allowed.Contains(flag[0]);
         bool ok = kind switch
         {
-            "statedef" => Ordered("type", "movetype", "physics", "hitcountpersist", "movehitpersist",
+            "statedef" => Ordered("type", "movetype", "physics", "hitcountpersist", "movehitpersist", "hitdefpersist",
                 "sprpriority", "facep2", "juggle", "x", "y", "anim", "ctrl", "poweradd") &&
                 Axis("type", "SCAU") && Axis("movetype", "IAU") && Axis("physics", "SCANU") && (!Has("y") || Has("x")),
             "statetypeset" => Ordered("statetype", "movetype", "physics") && values.Count > 0 &&
@@ -295,7 +295,9 @@ public sealed partial class SourceActionBank
 
         private bool MatchAttribute(int mask)
         {
-            if (_moveType != "A" || _active == null) return false;
+            if (_moveType != "A") return false;
+            if (!_hitKnown) throw Missing("previous HitDef");
+            if (_active == null) return false;
             string attr = _active.Values["attr"].Text!;
             // CNS uses only the last posture when compiling a HitDef. In a
             // predicate the selected postures and attack classes are unions.

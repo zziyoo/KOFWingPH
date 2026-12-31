@@ -62,9 +62,10 @@ class ActionBankUnitTests(unittest.TestCase):
         self.assertEqual('S', out['hitsound.bank']['value'])
         self.assertEqual('var(2)', expression('var(02)')['value'])
         self.assertEqual('movement.yaccel', expression('const(movement.yaccel)')['value'])
-        self.assertEqual(['hitcountpersist', 'movehitpersist', 'anim'], list(header([
-            ('anim', '406'), ('movehitpersist', 'hitcount > 0'), ('hitcountpersist', 'var(3)')]))[3:])
-        for fields in ([('anim', '1'), ('anim', '2')], [('movetype', 'H')], [('hitdefpersist', '1')]):
+        self.assertEqual(['hitcountpersist', 'movehitpersist', 'hitdefpersist', 'anim'], list(header([
+            ('anim', '406'), ('hitdefpersist', 'movehit'), ('movehitpersist', 'hitcount > 0'),
+            ('hitcountpersist', 'var(3)')]))[3:])
+        for fields in ([('anim', '1'), ('anim', '2')], [('movetype', 'H')], [('hitdefpersist', 'gethitvar(xvel)')]):
             with self.assertRaises(ValueError):
                 header(fields)
         self.assertIn('unimplemented fields', site('type=HitDef\ntrigger1=1\nattr=S,NA\np2stateno=800')['barrier'])

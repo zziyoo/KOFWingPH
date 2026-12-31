@@ -22,7 +22,7 @@ static partial class Program
         new(c.Frame, c.State, c.Execution.StateType, c.Execution.MoveType, c.Physics, c.Control,
             c.Facing, c.X, c.Y, c.VelocityX, c.VelocityY, c.Power, c.PowerMax,
             Integers(c).Select((v, i) => (i, v)).ToDictionary(p => p.i, p => p.v),
-            c.Floats, c.Animation, c.AirTime, c.Random, c.SpritePriority, c.Juggle, c.AirElement);
+            c.Floats, c.Animation, c.AirTime, c.Random, c.SpritePriority, c.Juggle, c.AirElement, c.HitState);
 
     private static SourceLiveRouteActor Actor(SourceActionBank b, int seat, SourceActionCursor c)
     {
@@ -75,7 +75,7 @@ static partial class Program
             var active = commands.ActiveNames(clock);
             var facts = SourceLiveRouteFacts.Build(commands, Actor(b, seat, self), Actor(b, 1 - seat, peer), 2, false);
             var choice = selector.Select(commands, clock, facts);
-            var now = LiveInputs(b, 1 - seat, peer, active, t);
+            var now = LiveInputs(b, 1 - seat, peer, active, t) with { HitCounts = self.HitCounts };
             SourceActionSelection? selected = null;
 
             if (choice.Status == SourceRouteStatus.Selected)

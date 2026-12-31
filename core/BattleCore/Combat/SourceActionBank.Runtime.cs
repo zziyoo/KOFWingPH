@@ -66,7 +66,6 @@ public sealed partial class SourceActionBank
             "Missing locally reset hit counters.");
         Need(float.IsFinite(cursor.Width.PlayerFront) && float.IsFinite(cursor.Width.PlayerBack) &&
              float.IsFinite(cursor.Width.EdgeFront) && float.IsFinite(cursor.Width.EdgeBack), "Invalid Width modifier.");
-        Need(float.IsFinite(cursor.AttackDistance.Front) && float.IsFinite(cursor.AttackDistance.Back), "Invalid AttackDist.");
         e.ValidatePositive(cursor.Time);
         cursor.Random?.Validate();
         var body = _states[cursor.State];
@@ -83,11 +82,26 @@ public sealed partial class SourceActionBank
                 (count == 0 || fired >= 0 && site.Code.Persistent > 1 && count > 0 && count <= site.Code.Persistent),
                 "Invalid controller history.");
         }
-        if (cursor.ActiveHit is { } hit)
+        if (cursor.InheritedHit.HasValue)
+            Need(e.ActiveHitDef == -1 && e.EvaluatedHitDef == null && body.Header.ContainsKey("hitdefpersist"),
+                "Inherited HitDef was attached to a local controller.");
+        else if (cursor.ActiveHit is { } local)
+            Need(local.State == cursor.State && e.ActiveHitDef >= 0, "HitDef belongs to another state.");
+        else
+            Need(e.ActiveHitDef == -1 && e.EvaluatedHitDef == null, "Missing active HitDef.");
+        ValidateHit(cursor.HitState, cursor.Frame);
+    }
+
+    private void ValidateHit(SourceActionHitState current, int frame)
+    {
+        Need(current.Identity == Identity && float.IsFinite(current.AttackDistance.Front) &&
+            float.IsFinite(current.AttackDistance.Back), "Unbound HitDef or AttackDist.");
+        if (current.Activation is { } hit)
         {
-            Need(hit.Site >= 0 && hit.Site < body.Sites.Length && hit.Kind == "hitdef" && hit.State == cursor.State &&
-                 hit.Values != null && e.EvaluatedHitDef.HasValue, "Unbound active HitDef.");
-            var site = body.Sites[hit.Site];
+            Need(_states.TryGetValue(hit.State, out var source) && hit.Site >= 0 && hit.Site < source.Sites.Length &&
+                hit.Kind == "hitdef" && hit.Time >= 0 && hit.Time < frame && hit.Values != null &&
+                current.Payload is { Epoch: >= 0 and <= 3600 }, "Unbound active HitDef.");
+            var site = source!.Sites[hit.Site];
             bool ValidCapture(string key, SourceActionValue value)
             {
                 var source = site.Code.Values[key];
@@ -95,13 +109,13 @@ public sealed partial class SourceActionBank
                     return value.Integer == 0 && value.Real == null && value.Text == source.GetProperty("value").GetString();
                 return value.Text == null && (value.Real == null || value.Integer == 0 && float.IsFinite(value.Real.Value));
             }
-            Need(site.Code.Kind == "hitdef" && site.Line == hit.Line && site.Slot == e.ActiveHitDef &&
+            Need(site.Code.Kind == "hitdef" && site.Barrier == null && site.Line == hit.Line &&
                  hit.Values!.Keys.SequenceEqual(site.Code.Values.Keys) &&
                  hit.Values.All(p => ValidCapture(p.Key, p.Value)) &&
                  hit.Values["attr"].Text is { Length: > 0 } attr && attr == Text(site.Code.Values["attr"], "value") &&
-                 e.EvaluatedHitDef == ActivePayload(hit, site.Slot, e.EvaluatedHitDef!.Value.Epoch), "Invalid active HitDef binding.");
+                 current.Payload == ActivePayload(hit, site.Slot, current.Payload!.Value.Epoch), "Invalid active HitDef binding.");
         }
-        else Need(e.ActiveHitDef == -1 && e.EvaluatedHitDef == null, "Missing active HitDef.");
+        else Need(current.Payload == null, "Missing HitDef activation.");
     }
 
     private static void CheckCounts(SourceActionHitCounts? counts) =>
@@ -128,6 +142,7 @@ public sealed partial class SourceActionBank
         private SourceActionHitCounts? _counts;
         private SourceActionEffect? _active;
         private EvaluatedSourceHitDef? _captured;
+        private bool _hitKnown, _inherited;
         private int[] _fired = [], _motion = [];
         private int[]? _repeats, _motionRepeats;
         private bool Frozen => _facts.HitPause > 0;
@@ -173,6 +188,12 @@ public sealed partial class SourceActionBank
             _counts = facts.HitCounts;
             (_bank, _facts, _contact) = (bank, facts, facts.Contact);
             _frame = o.Frame;
+            if (o.HitState is { } prior)
+            {
+                bank.ValidateHit(prior, _frame);
+                _hitKnown = true;
+                (_active, _captured, _attackDistance) = (prior.Activation, prior.Payload, prior.AttackDistance);
+            }
             _state = o.State;
             _stateType = o.StateType;
             _moveType = o.MoveType;
@@ -213,7 +234,9 @@ public sealed partial class SourceActionBank
             _started = c.Execution.StartedFrame;
             _epoch = c.Execution.ContactEpoch;
             _active = c.ActiveHit;
-            _captured = c.Execution.EvaluatedHitDef;
+            _captured = c.CurrentHit;
+            _hitKnown = true;
+            _inherited = c.InheritedHit.HasValue;
             if (Frozen) _width = c.Width;
             _attackDistance = c.AttackDistance;
             _fired = c.Execution.FiredTicks.ToArray();
@@ -271,10 +294,17 @@ public sealed partial class SourceActionBank
             if (!keepCounts) _counts = new(0, 0, 0);
             bool keepContact = h.TryGetValue("movehitpersist", out var contact) && Eval(contact).Truth;
             if (!keepContact) _contact = default;
-            _active = null;
-            _captured = null;
-            _attackDistance = _bank.Profile.AttackDistance;
-            _transfers.Add(new(_previous, _state, kind, site, sourceLine, keepCounts, keepContact));
+            bool keepHit = h.TryGetValue("hitdefpersist", out var def) && Eval(def).Truth;
+            if (keepHit && !_hitKnown) throw Missing("previous HitDef and AttackDist");
+            if (!keepHit)
+            {
+                _active = null;
+                _captured = null;
+                _attackDistance = _bank.Profile.AttackDistance;
+            }
+            _hitKnown = true;
+            _inherited = _active != null;
+            _transfers.Add(new(_previous, _state, kind, site, sourceLine, keepCounts, keepContact, keepHit));
             if (h.TryGetValue("sprpriority", out var priority)) _priority = Eval(priority).AsInt;
             if (h.TryGetValue("facep2", out var face) && Eval(face).Truth && !_noFaceP2 && Distance(true) < 0) Turn();
             if (h.TryGetValue("juggle", out var juggle)) _juggle = Eval(juggle).AsInt;
@@ -347,6 +377,7 @@ public sealed partial class SourceActionBank
             switch (_kind)
             {
                 case "hitdef":
+                    _inherited = false;
                     DistanceOverride("guard.dist", true);
                     DistanceOverride("guard.dist.width", true);
                     _active = values["attr"].Text == "" ? null : receipt;
@@ -535,16 +566,18 @@ public sealed partial class SourceActionBank
                 if (!Frozen) Integrate();
                 var pose = Air.Pose(_airTime, _airElement);
                 int nextClock = Frozen ? _airTime : Air.Advance(_airTime);
-                var execution = new SourceActionState(Move(_state), _started, _variables, _fired, _captured?.Controller ?? -1,
+                var localHit = _inherited ? null : _captured;
+                var execution = new SourceActionState(Move(_state), _started, _variables, _fired, localHit?.Controller ?? -1,
                     _moveType, _stateType, _epoch, _motion)
                 {
-                    EvaluatedHitDef = _captured, RepeatCounters = _repeats == null ? null : Array.AsReadOnly(_repeats)
+                    EvaluatedHitDef = localHit, RepeatCounters = _repeats == null ? null : Array.AsReadOnly(_repeats)
                 };
                 var after = new SourceActionCursor(_bank.Identity, checked(_frame + 1), _state, _previous, Frozen ? _time : checked(_time + 1),
                     _animation, nextClock, Frozen ? _airElement : Air.ElementAt(nextClock),
                     _ctrl, _facing, _physics, _x, _y, _vx, _vy,
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
-                    _active, _counts, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats));
+                    _active, _counts, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats),
+                    _inherited ? _captured : null);
                 _bank.ValidateCursor(after);
                 var local = new SourceActionCollision(_bank.LocalBoxes(pose.Frame.Attack), _bank.LocalBoxes(pose.Frame.Hurt),
                     _bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));

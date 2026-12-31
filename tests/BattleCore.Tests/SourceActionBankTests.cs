@@ -5,7 +5,7 @@ using Xunit;
 
 namespace NewKOF.BattleCore.Tests;
 
-// An authored two-state program, independent of private archives and the Go toolchain.
+// An authored program independent of private archives and the Go toolchain.
 public sealed class SourceActionBankTests
 {
     private static object Leaf(string kind, string value) => new { kind, value, args = Array.Empty<object>() };
@@ -28,6 +28,9 @@ public sealed class SourceActionBankTests
             Site(4, "helper", Number(1), new { }, "unsupported helper")
         };
         var second = new[] { Site(6, "posadd", Number(1), new { x = Number(2) }) };
+        var strike = new[] { Site(8, "hitdef", Number(1),
+            new { attr = Leaf("string", "S,NA"), damage = Number(18), hitpauseattacker = Number(3) }) };
+        var hold = new { header.type, header.movetype, header.physics, hitdefpersist = Number(1), header.anim, header.ctrl };
         object Cell(int time) => new
         {
             group = 0, image = 0, x = 0, y = 0, time, flip = "",
@@ -50,8 +53,10 @@ public sealed class SourceActionBankTests
             },
             velocity = new[] { "walk.fwd.x", "walk.back.x", "run.fwd.x", "run.fwd.y", "run.back.x", "run.back.y" }
                 .ToDictionary(s => "velocity." + s, _ => F(0)),
-            states = new[] { new { state = 1, file, line = 1, header, controllers = first },
-                             new { state = 2, file, line = 5, header, controllers = second } },
+            states = new object[] { new { state = 1, file, line = 1, header, controllers = first },
+                                    new { state = 2, file, line = 5, header, controllers = second },
+                                    new { state = 3, file, line = 7, header, controllers = strike },
+                                    new { state = 4, file, line = 9, header = hold, controllers = Array.Empty<object>() } },
             animations = new[] { new { id = anim, loop = 0, elements = new[] { Cell(0), Cell(2), Cell(1) } } },
             rejected = Array.Empty<object>(), negativeStates = Array.Empty<object>(),
             rejectedAnimations = partial ? new object[] { new { animation = 9, reason = "unknown element" } } : [],
@@ -115,6 +120,40 @@ public sealed class SourceActionBankTests
                      JsonSerializer.Serialize(b.Step(restored, new(0, default))));
         Assert.Throws<ArgumentException>(() => b.ValidateCursor(restored with { AirElement = 1 }));
         Assert.Throws<ArgumentException>(() => b.ReadAir(5, 1, 3));
+    }
+
+    [Fact]
+    public void RetainedHitBindsItsOriginalActivationAcrossSelectionAndReplay()
+    {
+        var b = Bank();
+        var facts = new SourceActionFacts(0, default);
+        var old = b.BeginSelected(Choose(b) with { State = 3 }, Origin(1), facts).After;
+        var hold = Choose(b) with { State = 4 };
+        var kept = b.Step(old, facts, hold);
+        Assert.True(Assert.Single(kept.Transfers).KeepHitDef);
+        Assert.Empty(kept.After.Execution.FiredTicks);
+        Assert.Equal(-1, kept.After.Execution.ActiveHitDef);
+        Assert.Null(kept.After.Execution.EvaluatedHitDef);
+        Assert.Equal(old.CurrentHit, kept.After.InheritedHit);
+        Assert.Equal(18, kept.After.CurrentHit!.Value.Damage);
+        Assert.Equal(3, kept.After.ActiveHit!.State);
+        var restored = JsonSerializer.Deserialize<SourceActionCursor>(JsonSerializer.Serialize(kept.After))!;
+        Assert.Equal(old.CurrentHit, b.Step(restored, facts, hold).After.CurrentHit);
+        Assert.Null(b.Step(restored, facts, Choose(b)).After.CurrentHit);
+        var changed = restored.InheritedHit!.Value with { Damage = 900 };
+        Assert.Throws<ArgumentException>(() => b.ValidateCursor(restored with { InheritedHit = changed }));
+        Assert.Throws<ArgumentException>(() => b.ValidateCursor(restored with { InheritedHit = null }));
+        Assert.Throws<ArgumentException>(() => b.ValidateCursor(restored with
+            { ActiveHit = restored.ActiveHit! with { State = 4 } }));
+        Assert.Throws<SourceActionRefusedException>(() => b.BeginSelected(hold, Origin(1), facts));
+        var prior = Origin(1) with { State = old.State, Frame = old.Frame, HitState = old.HitState };
+        Assert.Equal(old.CurrentHit, b.BeginSelected(hold, prior, facts).After.CurrentHit);
+        var empty = new SourceActionHitState(b.Identity, null, null, new(81, 4));
+        var unarmed = b.BeginSelected(hold, prior with { HitState = empty }, facts).After;
+        Assert.Null(unarmed.CurrentHit);
+        Assert.Equal(empty.AttackDistance, unarmed.AttackDistance);
+        Assert.Throws<ArgumentException>(() => b.BeginSelected(hold, prior with
+            { HitState = old.HitState with { Identity = new string('0', 64) } }, facts));
     }
 
     [Fact]

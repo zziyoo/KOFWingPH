@@ -37,7 +37,8 @@ var interrupted = actions.Step(next.After, laterFacts, laterSelection);
 - 每个角色保留独立的动作库、指令时钟和正状态游标。宿主从本次选定角色的导入记录提供对应的 `selectedDefMember` 和 `selectedDefSha256`。同包的同名 DEF 及 CMD 内容都相同时，相对路径仍可能绑定到不同 CNS。仅单 DEF 包可以同时省略这两个参数。跨包、跨 DEF 或跨 CMD 的选择、跨库恢复均拒绝。
 - `origin` 是正状态入口前的真实根角色，含绝对帧、前状态、姿态、朝向、坐标、速度、能量、整数与浮点寄存器、可继承的 AIR 和共享随机数游标。初始寄存器缺项只在读取时拒绝。静态 `Profile` 来自 DEF 指向的 CNS，含生命、能量上限、尺寸、缩放与攻击距离。
 - 每帧由 `SourceActionFacts` 提供本帧的实际指令名、接触计时、命中暂停、对手、可见主体及其他依赖。观察到的空集合和未提供的集合含义不同。先应用 `PriorWrites`，再应用胜出选招的 `VariableWrites`。无新选招时，宿主可通过 `PriorWrites` 提供先前阶段产生的增量。
-- 宿主在外部裁决改变命中次数时传入 `HitCounts`。没有新裁决时沿用游标，入口尚无计数且保留旧值时不会猜测零值。`HitCountPersist` 先决定是否重置三项计数，`MoveHitPersist` 再决定是否保留接触计时。后者的表达式可以读取已经更新的计数。当前无法跨状态继承生效中的判定，`HitDefPersist = 1` 会明确拒绝。
+- 宿主在外部裁决改变命中次数时传入 `HitCounts`。没有新裁决时沿用游标，入口尚无计数且保留旧值时不会猜测零值。`HitCountPersist` 先决定是否重置三项计数，`MoveHitPersist` 再决定是否保留接触计时，`HitDefPersist` 最后决定是否保留生效中的判定与攻击距离。每项表达式都能读取前面已更新的计数和计时。
+- `After.CurrentHit` 为当前生效的伤害及暂停参数，`After.ActiveHit` 记录原状态、控制器、源行和完整参数。跨状态保留时，先前控制器的结果保存在 `After.InheritedHit`，不会占用新状态中的同号控制器，也不会重新求值。连续 `Step` 自动携带这些信息。重新从宿主进入且需要继承时，向 `origin.HitState` 传入该角色的 `After.HitState`。确认当前没有判定时可以传入 `new SourceActionHitState(actions.Identity, null, null, currentAttackDistance)`。若前一判定未知却需要继承，入口拒绝。
 - `BeginSelected` 已执行目标的第一帧。后续每帧只调用一次 `Step`。同帧的 `ChangeState` 或 `SelfState` 放弃旧状态剩余控制器，并立即执行目标入口和控制器。一个阶段最多访问 64 个状态，每帧仅积分一次。空中落地进入 52。
 - `Transfers` 按实际顺序列出选招、动作内转移和落地。动作内转移附源控制器序号与行号。`Contact` 是执行完所有重置和转移后的接触计时，不含后续碰撞裁决。
 - `Display` 是本阶段结束、推进 AIR 之前的源元素，含源组号、图号、偏移、翻转、混合、缩放、角度和原始局部碰撞框。`After` 保存供下一帧读取的状态与 AIR 时钟。`After.Execution` 使用已有的 `SourceActionState`，包含触发记录、寄存器和已求值的伤害与停顿参数。`SourceControllerProgram` 的共用判断、整数运算、变量写入和命中参数捕获保持既有认证接口。
@@ -85,7 +86,7 @@ python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/phy
 
 | 输入 | 原生逐帧一致 | 比较帧 | 观察到可控的 0 或 11 |
 | --- | ---: | ---: | ---: |
-| 六份自有样例包，包含旧版本变体 | 192 / 192 | 3,456 | 178 |
+| 六份自有样例包，包含旧版本变体 | 208 / 208 | 3,696 | 194 |
 | 另一个自有包，两个同名 DEF 共用相同指令 | 8 / 8 | 160 | 8 |
 | 同一批样例，双席位、双朝向物理选招后执行 20 帧 | 116 / 116 | 2,320 | 112 |
 

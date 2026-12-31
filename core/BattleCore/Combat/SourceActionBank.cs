@@ -18,7 +18,7 @@ public sealed record SourceActionOrigin(int Frame, int State, string StateType, 
     bool Control, int Facing, float X, float Y, float VelocityX, float VelocityY, int Power, int PowerMax,
     IReadOnlyDictionary<int, int> Variables, IReadOnlyDictionary<int, float> Floats,
     int? Animation = null, int AirTime = 0, SourceRandomState? Random = null, int SpritePriority = 0, int Juggle = 0,
-    int? AirElement = null);
+    int? AirElement = null, SourceActionHitState? HitState = null);
 
 public sealed record SourceActionOpponent(float X, float Y, int Facing, int State, string StateType, string MoveType,
     int Life, float? Front = null, float? Back = null);
@@ -83,6 +83,10 @@ public readonly record struct SourceActionValue(int Integer, float? Real = null,
 /// are requests for the host. No damage, target transfer, push, audio or graphics is performed here.</summary>
 public sealed record SourceActionEffect(int State, int Time, int Site, int Line, string Kind,
     IReadOnlyDictionary<string, SourceActionValue> Values);
+/// <summary>The currently active own-source HitDef and AttackDist. A known empty activation is distinct
+/// from an unknown host hit state. Preserve its original source state, slot, time and RNG result.</summary>
+public sealed record SourceActionHitState(string Identity, SourceActionEffect? Activation,
+    EvaluatedSourceHitDef? Payload, SourceActionRange AttackDistance);
 public sealed record SourceActionIssue(int State, string File, int Line, string Kind, string Reason);
 public sealed record SourceActionCursor(string Identity, int Frame, int State, int PreviousState, int Time,
     int Animation, int AirTime, int AirElement, bool Control, int Facing, string Physics, float X, float Y,
@@ -90,10 +94,16 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     SourceActionState Execution, IReadOnlyDictionary<int, float> Floats, SourceRandomState? Random,
     SourceActionEffect? ActiveHit, SourceActionHitCounts? HitCounts,
     SourceActionWidth Width = default, SourceActionRange AttackDistance = default,
-    IReadOnlyList<int>? MotionRepeatCounters = null);
+    IReadOnlyList<int>? MotionRepeatCounters = null, EvaluatedSourceHitDef? InheritedHit = null)
+{
+    // Execution binds only controllers of this state. An inherited activation
+    // never aliases an unrelated (or absent) slot in the new controller list.
+    [JsonIgnore] public EvaluatedSourceHitDef? CurrentHit => InheritedHit ?? Execution.EvaluatedHitDef;
+    [JsonIgnore] public SourceActionHitState HitState => new(Identity, ActiveHit, CurrentHit, AttackDistance);
+}
 public enum SourceActionTransferKind { Selection, ChangeState, SelfState, Landing }
 public sealed record SourceActionTransfer(int From, int To, SourceActionTransferKind Kind,
-    int? ControllerIndex, int? SourceLine, bool KeepHitCounts, bool KeepContact);
+    int? ControllerIndex, int? SourceLine, bool KeepHitCounts, bool KeepContact, bool KeepHitDef = false);
 public sealed record SourceActionStep(SourceActionCursor After, SourceActionPose Display,
     IReadOnlyList<SourceActionEffect> Effects, int Visits, SourceActionContact Contact,
     IReadOnlyList<SourceActionTransfer> Transfers, SourceActionCollision Local);

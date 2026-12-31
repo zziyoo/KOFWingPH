@@ -64,7 +64,7 @@ static partial class Program
             ivars = Enumerable.Range(0, 60).Select(i => x.Variables[$"var({i})"]),
             fvars = Enumerable.Range(0, 40).Select(i => Bits(a.Floats[i])),
             seed = a.Random!.Value.Seed,
-            hit = x.EvaluatedHitDef is { } h ? new[] { h.Damage, h.GuardDamage, h.HitPauseAttacker,
+            hit = a.CurrentHit is { } h ? new[] { h.Damage, h.GuardDamage, h.HitPauseAttacker,
                 h.HitPauseDefender, h.GuardPauseAttacker, h.GuardPauseDefender } : null
         };
     }

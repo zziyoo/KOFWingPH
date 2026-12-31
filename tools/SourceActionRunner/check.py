@@ -119,6 +119,11 @@ def sample_cases(index):
                 yield dict(name=f'carry-{contact}-{keep}-{retain}', state=102, facing=face, ticks=12,
                            variableWrites={'6': keep, '7': retain},
                            tape=[dict(tickNo=1, counts=dict(hits=5, uniqueHits=2, guards=1), **{contact: 1})])
+            for counts, keep, active in ((0, 1, 1), (1, 0, 1), (1, 1, 1), (1, 1, 0)):
+                yield dict(name=f'hitdef-{counts}-{keep}-{active}', state=110, facing=face, ticks=15,
+                           variableWrites={'6': counts, '7': keep, '8': active},
+                           tape=[dict(tickNo=3, counts=dict(hits=2, uniqueHits=1, guards=0), hit=1),
+                                 dict(tickNo=5, hitPause=2), dict(tickNo=6, hitPause=1)])
             for offset, seek in enumerate((1, 2, 3, 2)):
                 for element in (0, seek):
                     yield dict(name=f'zero-{offset}-{element}', state=101, ticks=12, facing=face,
