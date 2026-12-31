@@ -45,11 +45,16 @@ def covering(spans, at):
     return i >= 0 and at < spans[i][1]
 
 
-def timeline(folder, seat):
+def timeline(folder, seat, *, draw=False):
     rounds = defaultdict(list)
     last = 0
     for row in rows(folder/seat/'ticks.csv'):
         begin, ms = int(row['qpc']), float(row['updateMs'])
+        if draw:
+            require(row['renderMs'] and row['postMs'], 'Missing draw timestamp')
+            post, ms = float(row['postMs']), float(row['renderMs'])
+            require(post >= ms >= 0, 'Invalid draw interval')
+            begin += round(post * 1e6) - round(ms * 1e6)
         require(int(row['qpcHz']) == NS and begin >= last and ms >= 0, 'Unexpected tick clock')
         last = begin + round(ms * 1e6)
         rounds[int(row['round'])].append((begin, last, ms))
@@ -95,8 +100,23 @@ def compare(pairs, threshold):
                 sumCpuMsByActiveSeats=[stats(group) for group in work])
 
 
-def analyze(folders):
+def displays(folder):
+    # An optional Xvfb wrapper records the display and then execs Godot.
+    labels = []
+    for seat, role in zip(SEATS, ('host', 'join')):
+        path = folder/(seat+'-display.txt')
+        if path.exists():
+            side, pid, display = path.read_text().split()
+            require(side == seat and pid == (folder/(role+'.pid')).read_text().strip() and
+                    display.startswith(':'), 'Display does not match the observed local process')
+            labels.append(display)
+    require(len(labels) in (0, 2), 'Missing peer display')
+    return len(set(labels)) or None
+
+
+def analyze(folders, *, cross_draw=False):
     pairs = []
+    reverse = []
     names = set()
     keys = set()
     for folder in folders:
@@ -104,6 +124,7 @@ def analyze(folders):
         names.add(folder.name)
         _, info = audit(folder)
         load = info['load']
+        require(not cross_draw or load['display'] == 'x11', 'Use X11 for draw comparison')
         observer = Observer(folder, load['observer']) if load.get('observer') else None
         require(not observer or observer.fixed, 'No independent work samples')
         targets = tuple((seat, t['round'], t['frame'], t['holdMs'], t['delayMs'],
@@ -112,14 +133,23 @@ def analyze(folders):
         keys.add((load['display'], load['profile'], load['matches'], load['delay'], load.get('witness'),
                   load.get('transport'), load.get('backgroundJitter'), load.get('jitDump'),
                   load.get('keyProbe'), load.get('recordEnet'), observer.sleep_ms if observer else None,
-                  tuple(sorted(load['assemblies'].items())), info['sha256'], targets))
-        pairs.append((folder.name, *(timeline(folder, seat) for seat in SEATS), observer))
+                  tuple(sorted(load['assemblies'].items())), info['sha256'], targets, displays(folder)))
+        pairs.append((folder.name, timeline(folder, 'p1'), timeline(folder, 'p2', draw=cross_draw), observer))
+        if cross_draw:
+            reverse.append((folder.name, timeline(folder, 'p2'), timeline(folder, 'p1', draw=True), observer))
     require(len(keys) == 1, 'Mixed settings, assemblies or frame files')
     require(len({p1[1][0][0] for _, p1, _, _ in pairs}) == len(pairs), 'Reused timing trace')
-    return [compare(pairs, limit) for limit in (TICK, 50, 100, 200)]
+    limits = TICK, 50, 100, 200
+    result = [compare(pairs, limit) for limit in limits]
+    if cross_draw:
+        return dict(displays=next(iter(keys))[-1], p1UpdateP2Draw=result,
+                    p2UpdateP1Draw=[compare(reverse, limit) for limit in limits])
+    return result
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('runs', nargs='+', type=Path)
-    print(json.dumps(analyze(parser.parse_args().runs), indent=2))
+    parser.add_argument('--cross-draw', action='store_true', help='Compare each update with the other seat’s draw')
+    args = parser.parse_args()
+    print(json.dumps(analyze(args.runs, cross_draw=args.cross_draw), indent=2))

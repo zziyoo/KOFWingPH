@@ -15,6 +15,41 @@ from rollback_l9_overlap import covering, intersections, shift
 
 
 def check_overlap():
+    # A slow display can span most of the OTHER seat's update. PostDraw
+    # includes the update, so subtract the render interval from its end.
+    from rollback_l9_overlap import displays, timeline
+    with TemporaryDirectory() as name:
+        directory = Path(name)
+        (directory/'p1').mkdir()
+        file = directory/'p1/ticks.csv'
+        header = 'round,qpcHz,qpc,updateMs,postMs,renderMs\n'
+        tick = '3,1000000000,9000000,4,307,300\n'
+        file.write_text(header + tick, encoding='ascii')
+        require(timeline(directory, 'p1') == {3: [(9_000_000, 13_000_000, 4)]} and
+                timeline(directory, 'p1', draw=True) == {3: [(16_000_000, 316_000_000, 300)]},
+                'Incorrect draw boundaries')
+        for invalid in ('3,1000000000,9000000,4,,', tick.replace(',307,', ',30,'), tick + tick):
+            file.write_text(header + invalid, encoding='ascii')
+            try:
+                timeline(directory, 'p1', draw=True)
+            except ValueError:
+                continue
+            raise ValueError('Accepted invalid draw timestamps')
+        require(displays(directory) is None, 'Unexpected display markers')
+        (directory/'host.pid').write_text('10')
+        (directory/'join.pid').write_text('20')
+        (directory/'p1-display.txt').write_text('p1 10 :100')
+        for label, count in ((':100', 1), (':101', 2)):
+            (directory/'p2-display.txt').write_text('p2 20 ' + label)
+            require(displays(directory) == count, 'Wrong display count')
+        (directory/'p2-display.txt').write_text('p2 10 :101')
+        try:
+            displays(directory)
+        except ValueError:
+            pass
+        else:
+            raise ValueError('Accepted another seat’s PID')
+
     # Exhaust the occupancy patterns of two tiny clocks. A real update
     # boundary must not count twice, even for a span rotated across zero.
     def spans(bits):

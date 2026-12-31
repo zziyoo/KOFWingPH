@@ -152,7 +152,7 @@ def run(args):
                 env = dict(os.environ, DOTNET_PerfMapEnabled='1', DOTNET_PerfMapJitDumpPath=str(folder))
             with (folder / f'{role}.txt').open('wb') as log:
                 peers.append(subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env))
-            if args.jit_dump:
+            if args.jit_dump or args.sample_ms:
                 (folder/f'{role}.pid').write_text(str(peers[-1].pid), encoding='ascii')
             if index == 0:
                 time.sleep(1)
