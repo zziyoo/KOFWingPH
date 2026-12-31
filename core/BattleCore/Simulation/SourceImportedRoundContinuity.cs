@@ -1,0 +1,85 @@
+using NewKOF.BattleCore.Combat;
+
+namespace NewKOF.BattleCore.Simulation;
+
+/// <summary>An already paid native target contact, retained independently of the current reaction.</summary>
+public sealed record SourceImportedPaidContact(SourceImportedContactReceipt Receipt,int ActivationSite,int ActivationTime,int ActivationStarted,bool ComboHit,int TargetActorId)
+{
+    internal static SourceImportedPaidContact From(SourceImportedGroundExchange g,int targetActorId)
+        =>new(g.Receipt,g.ActivationSite,g.ActivationTime,g.ActivationStarted,g.ComboHit,targetActorId);
+    internal bool SameActivation(int seat,int targetActorId,SourceActionCursor actor,SourceActionEffect effect)
+        =>TargetActorId==targetActorId&&Receipt.AttackerSeat==seat&&Receipt.ReceiverSeat==1-seat&&Receipt.AttackerState==effect.State&&
+          ActivationSite==effect.Site&&ActivationTime==effect.Time&&ActivationStarted==actor.Execution.StartedFrame;
+}
+
+/// <summary>Bounded persistent payment and per-root contact history for the opt-in continuous host.
+/// A new HitDef activation can hit the same target; overlapping boxes of an existing activation cannot.</summary>
+public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int InitialRightLife,
+    IReadOnlyList<SourceImportedPaidContact> Paid,SourceActionContact LeftContact,SourceActionContact RightContact)
+{
+    public int Life(int seat)
+    {
+        for(int i=Paid.Count-1;i>=0;i--)if(Paid[i].Receipt.ReceiverSeat==seat)return Paid[i].Receipt.ReceiverLifeAfter;
+        return seat==0?InitialLeftLife:InitialRightLife;
+    }
+    public SourceActionContact Contact(int seat)=>seat==0?LeftContact:RightContact;
+    public int ReceivedHitCount(int seat,SourceImportedGroundExchange? current=null)
+    {
+        int count=0;
+        foreach(var entry in Paid)
+            if(entry.Receipt.ReceiverSeat==seat&&!entry.Receipt.Guarded)count=entry.ComboHit?checked(count+1):1;
+        if(current is {Paid:false}&&current.Receipt.ReceiverSeat==seat&&!current.Receipt.Guarded)
+            count=current.ComboHit?checked(count+1):1;
+        return count;
+    }
+    internal SourceImportedRoundContinuity WithContact(int seat,SourceActionContact contact)
+        =>seat==0?this with{LeftContact=contact}:this with{RightContact=contact};
+    internal SourceImportedRoundContinuity Pay(SourceImportedGroundExchange g,int targetActorId)
+        =>this with{Paid=Paid.Append(SourceImportedPaidContact.From(g,targetActorId)).ToArray()};
+    internal bool Consumed(int seat,int targetActorId,SourceActionCursor actor,SourceActionEffect effect,SourceImportedGroundExchange? ground)
+        =>ground?.SameActivation(seat,actor,effect)==true||Paid.Any(e=>e.SameActivation(seat,targetActorId,actor,effect));
+    internal void Validate(SourceImportedRoundCursor cursor)
+    {
+        static bool Good(SourceActionContact x,int frame)=>x.Hit>=0&&x.Guarded>=0&&x.Reversed==0&&
+            x.Hit<=frame&&x.Guarded<=frame&&(x.Hit==0||x.Guarded==0);
+        int frame=cursor.Left.Action.Frame;
+        if(InitialLeftLife<=0||InitialRightLife<=0||Paid==null||Paid.Count>1024||
+            !Good(LeftContact,frame)||!Good(RightContact,frame)||
+            cursor.Ground==null&&(cursor.Left.Action.Execution.MoveType=="H"||cursor.Right.Action.Execution.MoveType=="H"))
+            throw new ArgumentException("Invalid continuous round history.");
+        int[] life=[InitialLeftLife,InitialRightLife];
+        int[] hitCount=[0,0];
+        int last=-1;SourceImportedContactReceipt? prior=null;
+        var seen=new HashSet<(int,int,int,int,int)>();
+        var roots=new[]{cursor.Left.Action,cursor.Right.Action};
+        var ids=new[]{cursor.Left.NativeActorId,cursor.Right.NativeActorId};
+        foreach(var p in Paid)
+        {
+            var r=p?.Receipt??throw new ArgumentException("Missing paid source receipt.");
+            if(r.Frame<=last||r.Frame>=frame-1||r.AttackerSeat is not (0 or 1)||r.ReceiverSeat!=1-r.AttackerSeat||
+               r.AttackerOwner!=roots[r.AttackerSeat].Identity||r.ReceiverOwner!=roots[r.ReceiverSeat].Identity||
+               r.ReceiverStateOwnerSeat!=r.ReceiverSeat||r.ReceiverAnimationOwnerSeat!=r.ReceiverSeat||
+               r.ReceiverStateOwner!=r.ReceiverOwner||r.ReceiverAnimationOwner!=r.ReceiverOwner||
+               p!.TargetActorId!=ids[r.ReceiverSeat]||p.ActivationSite<0||p.ActivationTime<0||p.ActivationStarted<0||p.ActivationStarted>r.Frame||
+               !seen.Add((r.AttackerSeat,r.AttackerState,p.ActivationSite,p.ActivationTime,p.ActivationStarted))||
+               r.ReceiverLifeBefore!=life[r.ReceiverSeat]||r.ReceiverLifeAfter<=0||r.Damage<0||
+               r.ReceiverLifeAfter!=r.ReceiverLifeBefore-r.Damage||
+               (p.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat))||
+               r.AttackerPowerAfter<r.AttackerPowerBefore||r.ReceiverPowerAfter<r.ReceiverPowerBefore)
+                throw new ArgumentException("Unproved continuous payment chain.");
+            life[r.ReceiverSeat]=r.ReceiverLifeAfter;last=r.Frame;prior=r;
+            if(!r.Guarded)hitCount[r.ReceiverSeat]=p.ComboHit?checked(hitCount[r.ReceiverSeat]+1):1;
+        }
+        if(cursor.Ground is {} g)
+        {
+            var r=g.Receipt;
+            var c=Contact(r.AttackerSeat);
+            if((r.Guarded?c.Guarded:c.Hit)!=g.ContactAge||
+               (g.Paid?Paid.Count==0||Paid[^1]!=SourceImportedPaidContact.From(g,ids[r.ReceiverSeat]??throw new ArgumentException("Missing source receiver ID.")):
+                r.ReceiverLifeBefore!=life[r.ReceiverSeat]||
+                r.Frame<=last||seen.Contains((r.AttackerSeat,r.AttackerState,g.ActivationSite,g.ActivationTime,g.ActivationStarted))||
+                g.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat)))
+                throw new ArgumentException("Unproved continuous active exchange.");
+        }
+    }
+}

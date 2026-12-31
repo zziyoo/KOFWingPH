@@ -40,13 +40,13 @@ internal static class SourceImportedContactResolver
 
     internal static SourceImportedContactDecision Resolve(SourceImportedContact contact,
         SourceUnifiedRootCursor attackRoot,SourceUnifiedRootCursor defenseRoot,
-        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null)
+        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false)
     {
         var a=attackRoot.Action;var d=defenseRoot.Action;
         if(a.Identity!=attackerBank.Identity||d.Identity!=receiverBank.Identity||contact.AttackerOwner!=a.Identity||
            contact.ReceiverOwner!=d.Identity||a.ActiveHit!=contact.Activation||a.CurrentHit is not {Fault:SourceHitDefFault.None})
             return Unlinked("Unbound captured HitDef.");
-        if(a.Execution.MoveType!="A"||d.Execution.MoveType!="I"||a.Execution.StateType is not ("S" or "C")||
+        if(a.Execution.MoveType!="A"||(d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H"))||a.Execution.StateType is not ("S" or "C")||
             d.Execution.StateType is not ("S" or "C")||a.Y!=0||d.Y!=0||a.Facing!=-d.Facing)
             return Unlinked("First grounded uncontested root contact only.");
         var v=contact.Activation.Values;
@@ -59,7 +59,8 @@ internal static class SourceImportedContactResolver
             var attr=Text("attr","").Split(',');
             if(attr.Length!=2||attr[1] is not ("NA" or "SA" or "HA"))return Unlinked("Unlinked throw/projectile attribute.");
             var hitFlag=Text("hitflag","HLAF");
-            if(!Flag(hitFlag,d.Execution.StateType)||hitFlag.Contains('+'))
+            if(!Flag(hitFlag,d.Execution.StateType)||hitFlag.Contains('+')&&(!activeReaction||priorGuarded)||
+                receiverLife!=null&&hitFlag.Contains('-')&&activeReaction)
                 return Miss("Native first-contact hitflag excludes receiver posture/history.");
             // WinMugen/Mugen 1.x use the attacker's current posture rather than
             // the authored HitDef SCA bits for nonprojectile HitBy qualification.
@@ -75,7 +76,8 @@ internal static class SourceImportedContactResolver
             double defense=(defenseRoot.Defense??new SourceRootDefense(1f,false)).FinalDefense(defenseBase,1f,1f,d.Execution.MoveType);
             int hitDamage=Int("damage",0),guardDamage=Int("guarddamage",0);
             if(hitDamage<0||guardDamage<0||attackBase<0)return Unlinked("Unlinked negative hit payment.");
-            int life=receiverBank.Profile.Life;
+            int life=receiverLife??receiverBank.Profile.Life;
+            if(life<=0||life>receiverBank.Profile.Life)return Unlinked("Unbound continuous receiver life.");
             int Compute(int raw,bool kill)
             {
                 float factor=attack*(attackBase/100f);
@@ -94,7 +96,7 @@ internal static class SourceImportedContactResolver
             // is trying to block and that hardcoded state has not been linked.
             if(nativeGuardFlag==null&&heldBack&&d.Control&&!GuardState(d.State))
                 return Unlinked("Guard input requires the native guard-entry pose.");
-            bool guarded=(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
+            bool guarded=(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
             int damage=Compute(guarded?guardDamage:hitDamage,Int(guarded?"guard.kill":"kill",1)!=0);
             if(damage>=life)return Unlinked("Unlinked KO and guard-KO outcome.");
             int Power(string key,bool super,bool attacker)

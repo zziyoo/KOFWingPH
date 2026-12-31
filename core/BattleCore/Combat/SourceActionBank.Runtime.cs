@@ -23,11 +23,17 @@ public sealed partial class SourceActionBank
         return new Transaction(this, before, facts).Run(selected);
     }
 
-    internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target)
+    internal bool OwnsHistoricalGroundHitDef(int state,int index,int activationTime,int contactTime)
+        =>activationTime>=0&&contactTime>activationTime&&_states.TryGetValue(state,out var body)&&
+          index>=0&&index<body.Sites.Length&&body.Sites[index].Barrier==null&&
+          body.Sites[index].Code.Kind=="hitdef"&&body.Sites[index].Code.Values.TryGetValue("attr",out var attr)&&
+          Text(attr,"kind")=="string"&&Text(attr,"value").EndsWith(",NA",StringComparison.Ordinal);
+
+    internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target,bool continued=false)
     {
         ValidateCursor(before);
         Need(GroundReactionState(target)&&target is 150 or 152 or 5000 or 5010&&
-            before.Execution.MoveType=="I"&&before.Y==0&&_states.TryGetValue(target,out _),"Unproved ground receiver entry.");
+            (before.Execution.MoveType=="I"||continued&&before.Execution.MoveType=="H"&&!before.ReactionEntryPending)&&before.Y==0&&_states.TryGetValue(target,out _),"Unproved ground receiver entry.");
         var body=_states[target];
         Need(Text(body.Header["movetype"],"value")=="H","Ground receiver state is not a reaction.");
         var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
