@@ -90,8 +90,15 @@ def run(args):
             raise ValueError('Use xvfb-run to supply a private display')
         display = ['--display-driver', 'x11', '--rendering-method', 'gl_compatibility',
                    '--rendering-driver', 'opengl3', '--resolution', '480x270', '--disable-vsync']
-    if args.drop_copies and args.profile not in ('hold', 'retry'):
-        raise ValueError('Use --drop-copies with --profile hold or retry')
+    if args.ack_losses:
+        from rollback_l9_ack import settings
+        if (args.profile != 'once' or args.matches != 1 or args.delay != 2 or args.no_witness or
+                args.transport != 'redundant' or args.key_probe or args.virtual_display or
+                args.jit_dump or args.sample_ms or args.hold_ms != 2265):
+            raise ValueError('Use --ack-losses with a single headless D2 redundant --profile once')
+        settings(args)
+    if args.drop_copies and args.profile not in ('hold', 'retry') and not args.ack_losses:
+        raise ValueError('Use --drop-copies with --profile hold, retry or an ACK comparison')
     if args.requests_after is not None and args.profile != 'hold':
         raise ValueError('Use --requests-after with --profile hold')
     if args.background_jitter and args.profile not in ('hold', 'retry'):
@@ -145,6 +152,8 @@ def run(args):
                    '--delay-ms', str(args.delay_ms)]
             if args.drop_copies:
                 cmd.append('--drop-copies')
+            if args.ack_losses:
+                cmd += ['--ack-losses', str(args.ack_losses)]
             if args.stall_input:
                 cmd += ['--stall-input', str(args.stall_input)]
             if args.sweep_input:
@@ -231,6 +240,8 @@ def run(args):
             load['recordOrdered'] = True
         if args.profile == 'retry':
             load['retryLosses'] = args.retry_losses or 3
+        if args.ack_losses:
+            load.update(ackLosses=args.ack_losses, ackDelayMs=args.delay_ms, ackDropCopies=args.drop_copies)
         (folder/'load.json').write_text(json.dumps(load, indent=2) + '\n')
         print(load)
     if status or not load['sameAssemblies'] or not all((folder/seat/'report.json').is_file() for seat in ('p1', 'p2')):
@@ -260,6 +271,8 @@ if __name__ == '__main__':
     p.add_argument('--to', choices=('1', '2', 'both'), default='2')
     p.add_argument('--virtual-display', action='store_true')
     p.add_argument('--drop-copies', action='store_true')
+    p.add_argument('--ack-losses', type=int, choices=(4, 5),
+                   help='Compare lost ACKs for R2 F2 before a single F178 loss (--profile once)')
     p.add_argument('--stall-input', type=int, choices=(12, 15, 60), metavar='FPS',
                    help='Lose six covering bundles at F200 or F1074 and cap only the sending process')
     p.add_argument('--sweep-input', action='store_true',

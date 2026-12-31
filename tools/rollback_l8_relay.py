@@ -6,6 +6,7 @@ By default isolate P1 -> P2 R1 F2 ch0 reliable Hash until 2265 ms after
 first observation. Drop earlier copies and release the newest original
 command with its original ENet timestamp. --once drops only the first copy.
 --retry N drops the first N attempts. Only a real ENet retry can fill the gap.
+--ack-losses N also removes N F2 ACKs in the isolated R2 F178 --once comparison.
 --delay-ms adds fixed delay to both directions, including the release.
 --requests-after F drops reverse HashRequest commands until observing the
 ordered Hash for frame F. Other commands in the same datagram still pass.
@@ -75,10 +76,16 @@ class Relay:
         self.flight = []
         self.pending = {}
         self.serial = 0
+        self.early = None
+        if getattr(args, 'ack_losses', None):
+            from rollback_l9_ack import EarlierHash
+            self.early = EarlierHash(args.ack_losses)
 
     def queue(self, due, seat, data):
         self.serial += 1
         heapq.heappush(self.flight, (due, self.serial, seat, data))
+        if self.early:
+            self.early.enqueued(self.serial)
 
     def receive(self, seat, data, now):
         counts = self.counts[seat]
@@ -86,6 +93,8 @@ class Relay:
         header, parts = commands(data)
         kept = []
         for cmd in parts:
+            if self.early and self.early.drop(seat, header, cmd, now, counts['received']):
+                continue
             other = self.targets.get(3 - seat)
             if cmd[:2] == b'\x01\x00' and other and other.get('sequence') == int.from_bytes(cmd[4:6], 'big'):
                 other.setdefault('ackS', now)
@@ -169,6 +178,8 @@ class Relay:
             else:
                 event['action'] = 'pass'
                 target.setdefault('passS', now)
+                if self.early:
+                    self.early.forward.append(event)
                 kept.append(cmd)
         # Original command bytes, ordering and ACKs survive even on aggregates.
         if kept:
@@ -180,11 +191,18 @@ class Relay:
 
     def drain(self, now, send):
         while self.flight and self.flight[0][0] <= now:
-            due, _, seat, data = heapq.heappop(self.flight)
+            due, serial, seat, data = heapq.heappop(self.flight)
             if data is None:
                 data, event = self.pending.pop(seat)
                 event.update(action='release', dueS=due, releaseS=now)
+            records = self.early.pending.pop(serial, None) if self.early else None
+            if records:
+                start = perf_counter()
             send(seat, data)
+            if records:
+                end = perf_counter()
+                for record in records:
+                    record.update(beforeSend=start, sent=end)
             self.counts[seat]['forwarded'] += 1
 
     def save(self, done):
@@ -202,6 +220,8 @@ class Relay:
             info['sweepInput'] = True
         if a.retry:
             info['retryLosses'] = a.retry
+        if self.early:
+            info.update(earlyHash=self.early.record, ackLosses=self.early.losses)
         (a.folder / 'shaper.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf8')
         if done and a.drop_copies and not all(t.get('copiesDropped') for t in self.targets.values()):
             raise ValueError('No fallback copies dropped')
@@ -293,6 +313,29 @@ def self_test():
             assert sent == [(2, h + ack + other)]*losses + [(2, h + ack + hashed + other)]*2
             assert [a['action'] for a in r.targets[2]['attempts']] == ['drop']*losses+['pass']*2
             assert not r.pending and r.targets[2]['passS'] == times[losses]
+        # The earlier hash and unrelated ACKs must survive. One packet
+        # may carry both the old command and the later command's retry.
+        for losses in (4, 5):
+            cfg = argparse.Namespace(**vars(args))
+            cfg.to, cfg.retry, cfg.once, cfg.ack_losses = '2', None, True, losses
+            cfg.round, cfg.frame, cfg.delay_ms = 2, 178, 65
+            r, sent = Relay(cfg), []
+            early = hashed[:10] + bytes([2]) + hashed[11:]
+            late = bytes.fromhex('860000C00011') + struct.pack('<2sBBBIQ', b'NK', version, 6, 2, 178, 321)
+            unrelated = bytes.fromhex('0100000F000F0290')
+            for i in range(losses):
+                r.receive(2, h + early + (late if not i else b''), i)
+                r.receive(1, h + ack + (unrelated if i else b''), i+.1)
+            r.receive(2, h + early + late, losses)
+            r.receive(1, h + ack + unrelated, losses+.1)
+            r.drain(.064, send)
+            assert not sent
+            r.drain(losses+.2, send)
+            assert sent == ([(2, h + early)] + [(2, h + early), (1, h + unrelated)]*(losses-1) +
+                            [(2, h + early + late), (1, h + ack + unrelated)])
+            assert not r.early.pending and [a['dropped'] for a in r.early.record['acks']] == [True]*losses+[False]
+            assert 'sent' not in r.targets[2]['attempts'][0]
+            assert r.targets[2]['attempts'][1]['sent'] == r.early.record['transmissions'][-1]['sent']
     args.retry, args.once, args.drop_copies = False, True, True
     r, sent = Relay(args), []
     copy = bytes.fromhex('4901000000060011') + body[:3] + bytes([11]) + body[4:]
@@ -350,7 +393,7 @@ def self_test():
     assert sent == [(1, h + ack), (2, h + last + gap), (1, h + last + copy), (1, h + gap + last)]
     assert r.targets[1]['sweepMarker']['datagram'] == 2
     assert [c['dropped'] for c in r.targets[1]['inputCovers']] == [True, True, True, False]
-    print('PASS v2/v3 direction, aggregation, ACK, retry, backup, one-shot, 3/4 losses, request, reply and both input controls')
+    print('PASS v2/v3 direction, aggregation, ACK, retry, backup, 3/4 losses, 4/5 ACKs, request, reply and input controls')
 
 
 if __name__ == '__main__':
@@ -365,6 +408,7 @@ if __name__ == '__main__':
         p.add_argument('--to', choices=['1', '2', 'both'], default='2')
         p.add_argument('--delay-ms', type=float, default=0)
         p.add_argument('--drop-copies', action='store_true')
+        p.add_argument('--ack-losses', type=int, choices=(4, 5))
         p.add_argument('--stall-input', type=int, choices=(12, 15, 60))
         p.add_argument('--sweep-input', action='store_true')
         p.add_argument('--requests-after', type=int)
@@ -374,6 +418,11 @@ if __name__ == '__main__':
         mode.add_argument('--once', action='store_true')
         mode.add_argument('--retry', type=int, choices=(3, 4))
         args = p.parse_args()
+        if args.ack_losses:
+            from rollback_l9_ack import settings
+            if not args.once:
+                p.error('Use --ack-losses with --once only')
+            settings(args)
         if args.retry and (args.to != '2' or (args.round, args.frame) not in ((5, 2), (11, 536))
                            or args.delay_ms or args.stall_input or args.sweep_input
                            or args.requests_after is not None or args.partial_reply):

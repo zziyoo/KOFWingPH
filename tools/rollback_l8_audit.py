@@ -71,6 +71,12 @@ def wire(base, expected, inputs, rounds, delay, transport, *, forms=(0, 0), aren
             controls[direction].append((op, rd))
         if op == 'HashRequest':
             require((rd, f) in expected and value == 0, f'{base}: malformed request {key}')
+            # Even when the last request overlaps an earlier range, all
+            # 16 requested hashes must already be confirmed locally.
+            if direction == 'tx':
+                last = (rd, f + 15)
+                require(last in expected and ('Hash', *last, int(expected[last], 16)) in first['tx'],
+                        f'{base}: premature hash request {key}')
         if op == 'HashCopy':
             require(expected.get((rd, f)) == row['value'], f'{base}: wrong copy {key}')
             if direction == 'tx':
@@ -382,6 +388,21 @@ def audit(folder):
             proof = dict(round=rd, frame=f, wireVersion=target['version'], holdMs=shaper['holdMs'], delayMs=shaper['delayMs'],
                          attempts=len(target['attempts']), copiesDropped=target.get('copiesDropped', 0), reliableMs=offset(reliable),
                          requestMs=offset(request), copyMs=offset(shadow))
+            if shadow is not None:
+                # An older gap may place the target inside a 16-frame reply.
+                # Show the eligible starts separately. First observations of
+                # a repeated request cannot identify which datagram arrived.
+                copied = remote['tx']['HashCopy', *k]
+                covering = []
+                for start in range(max(0, f-15), f+1):
+                    token = 'HashRequest', rd, start, 0
+                    accepted = remote['rx'].get(token)
+                    if accepted is not None and accepted <= copied:
+                        issued = local['tx'].get(token)
+                        require(issued and issued <= accepted, f'{base}: noncausal request for F{f}')
+                        covering.append(dict(first=start, last=start+15, txMs=offset(issued), rxMs=offset(accepted)))
+                require(covering and send <= copied <= shadow, f'{base}: no request covering F{f}')
+                proof.update(coveringRequests=covering, copyTxMs=offset(copied))
             if shaper.get('partialReply'):
                 gate_frame = shaper.get('resumeFrame', 200)
                 require(gate_frame in (200, 244), f'{base}: invalid partial reply gate')
@@ -441,6 +462,9 @@ def audit(folder):
     if load.get('recordEnet'):
         from rollback_l9_route import inspect
         result['route'] = inspect(folder, result)
+    if any(k in load for k in ('ackLosses', 'ackDelayMs', 'ackDropCopies')) or 'ackLosses' in shaper or 'earlyHash' in shaper:
+        from rollback_l9_ack import inspect
+        result['earlyAck'] = inspect(folder, result, shaper, wires, hz)
     if load.get('recordOrdered') or load['profile'] == 'retry':
         from rollback_l9_ordered import inspect
         require(load.get('recordOrdered'), 'Missing ordered observation')
@@ -462,18 +486,33 @@ def check_recovery(baseline, result, negative):
     jitter = result['load'].get('backgroundJitter', False)
     profile, matches = result['load']['profile'], result['matches']
     retry = profile == 'retry'
+    ack = profile == 'once' and 'earlyAck' in result
     fixtures = {(False, 1): (1, 2, 2265), (True, 3): (5, 2, 2225),
                 (True, 6): (11, 536, 2100), (True, 10): (5, 2, 2225)}
-    require((jitter, matches) in fixtures and
-            (profile == 'hold' or (retry and matches in (3, 6))), 'Unexpected control length')
-    rd, frame, hold = fixtures[jitter, matches]
-    if retry:
-        hold = 0
+    # A non-targeted R12 F460 loss in the R11 comparison required four
+    # transmissions. Replay its 3200 ms retry horizon in a separate trial.
+    target = result['seats']['p2']['targetFromOriginalTx']
+    if profile == 'hold' and target and target['round'] == 12:
+        fixtures[True, 6] = (12, 460, 3200)
+    if ack:
+        rd, frame, hold, delay = 2, 178, 0, result['load']['ackDelayMs']
+    else:
+        require((jitter, matches) in fixtures and
+                (profile == 'hold' or (retry and matches in (3, 6))), 'Unexpected control length')
+        rd, frame, hold = fixtures[jitter, matches]
+        delay = 0
+        if retry:
+            hold = 0
     limit = frame + 128
     for case in (baseline, result, negative):
         seat = case['seats']['p2']
         target = seat['targetFromOriginalTx']
         load = case['load']
+        if ack:
+            prior = case.get('earlyAck', {})
+            require(prior.get('ackLosses') == 5 and prior['fifthAckToF178Ms'] > delay and
+                    prior['sameDatagram'] and prior['ackLeadMs'] < 0,
+                    'Expected the joint retry after five missing ACKs and a later single loss')
         require(case['scope'] == result['scope'] and case['sha256'] == result['sha256'] and case['delay'] == 2 and
                 case['matches'] == result['matches'] and load.get('backgroundJitter', False) == jitter and
                 load['profile'] == profile and load.get('sameAssemblies') and
@@ -484,7 +523,7 @@ def check_recovery(baseline, result, negative):
                 case['wireVersion'] == (2 if case is baseline else 3) and
                 case['seats']['p1']['targetFromOriginalTx'] is None and target and
                 target.get('requestsAfter') is None and
-                (target['round'], target['frame'], target['holdMs'], target['delayMs']) == (rd, frame, hold, 0),
+                (target['round'], target['frame'], target['holdMs'], target['delayMs']) == (rd, frame, hold, delay),
                 'Expected identical one-way verification fixtures')
         if case is result:
             require(not any(g['round'] == rd for g in seat['hashGuards']) and not target['copiesDropped'] and

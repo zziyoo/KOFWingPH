@@ -251,6 +251,28 @@ def challenge_retry(source):
         reject('background/ordered.csv', 'Inconsistent datagram drop', lambda r: r.update(sentNs=r['arrivalNs']))
 
 
+def challenge_ack(source):
+    """An earlier reliable message may have been delivered yet remain unacknowledged."""
+    _, receipt = audit(source)
+    require(receipt['earlyAck']['ackLosses'] == 5 and receipt['earlyAck']['sameDatagram'],
+            'Use an ACK comparison with a shared retry')
+    def acks(r):
+        return r['earlyHash']['acks']
+    def attempts(r):
+        return r['targets']['2']['attempts']
+    with mutations(source) as reject:
+        reject('load.json', 'mixed ACK comparison', lambda r: r.update(ackLosses=4))
+        reject('load.json', 'mixed ACK comparison', lambda r: r.pop('ackDelayMs'))
+        reject('shaper.json', 'Expected R2 F2', lambda r: r['earlyHash'].update(value=-1))
+        reject('shaper.json', 'ACK identity', lambda r: acks(r)[2].update(stamp=-1))
+        reject('shaper.json', 'ACK identity', lambda r: acks(r)[0].update(sequence=0))
+        reject('shaper.json', 'ACK identity', lambda r: acks(r)[4].update(dropped=False))
+        reject('shaper.json', 'ACK identity', lambda r: acks(r)[5].update(sent=0))
+        reject('shaper.json', 'exactly one lost', lambda r: attempts(r)[0].update(action='pass'))
+        reject('shaper.json', 'exactly one lost', lambda r: attempts(r)[1].update(beforeSend=0))
+        reject('shaper.json', 'Inconsistent F2', lambda r: attempts(r)[1]['coalesced'].clear())
+
+
 def challenge(source):
     # A successful hold must include an early copy and at least one replay.
     _, reference = audit(source)
@@ -263,6 +285,8 @@ def challenge(source):
         def flip(row):
             row['value'] = f"{int(row['value'], 16)^1:016X}"
         reject('p2', 'wire', lambda r: r['op'] == 'HashCopy' and r['dir'] == 'rx', 'wrong copy', flip)
+        reject('p2', 'wire', lambda r: r['op'] == 'HashRequest' and r['dir'] == 'tx', 'premature hash request',
+               lambda r: r.update(frame=1149))
         reject('p1', 'wire', lambda r: r['op'] == 'InputBundle' and r['dir'] == 'tx', 'incorrect input', flip)
         reject('p2', 'wire', lambda r: r['op'] == 'Hash' and r['dir'] == 'rx', 'incomplete or reordered controls')
         reject('p1', 'advances', lambda r: r['sample'] == '20', 'mistimed advance')
@@ -286,6 +310,7 @@ if __name__ == '__main__':
     parser.add_argument('--stall', type=Path, help='Also mutate a six-loss input recovery')
     parser.add_argument('--sweep', type=Path, help='Also mutate the F905 marker for an F886 recovery')
     parser.add_argument('--retry', type=Path, help='Also mutate a captured reliable retry')
+    parser.add_argument('--ack', type=Path, help='Also mutate an R2 F2 ACK control with a joint F178 retry')
     args = parser.parse_args()
     check_overlap()
     check_clock()
@@ -298,6 +323,8 @@ if __name__ == '__main__':
         challenge_route(args.route)
     if args.retry:
         challenge_retry(args.retry)
+    if args.ack:
+        challenge_ack(args.ack)
     if args.stall:
         challenge_stall(args.stall)
     if args.sweep:
