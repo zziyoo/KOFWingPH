@@ -20,8 +20,20 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
     [InlineData(8, false, 2, false)]
     [InlineData(2, false, 1, true)]
     public void HeldReliableSuffix(int delay, bool both, int transit, bool loseCopies)
+        => ExerciseHeld(delay, both, transit, loseCopies, lateRequest: false);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(8)]
+    public void RequestAfterTheGuardStillFindsTheOldestConfirmedHash(int delay)
+        => ExerciseHeld(delay, both: false, transit: 1, loseCopies: false, lateRequest: true);
+
+    private void ExerciseHeld(int delay, bool both, int transit, bool loseCopies, bool lateRequest)
     {
-        const int frames = 312, release = 139;
+        const int frames = 312, allowRequest = 145;
+        int release = lateRequest ? 180 : 139;
         int tick = 0, seq = 0, requests = 0, copies = 0;
         var stalls = new int[2];
         var wire = new PriorityQueue<(int To, int Channel, DuelPacket Packet), (int Due, int Order)>();
@@ -36,7 +48,7 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
             // Block the ordered suffix starting at F2, including repairs.
             if (channel == Control && (both || from == 0) && packet.Frame >= 2)
                 due = Math.Max(due, release);
-            if (packet.Op == DuelOp.HashRequest && ++requests == 1) return;
+            if (packet.Op == DuelOp.HashRequest && (++requests == 1 || lateRequest && tick < allowRequest)) return;
             if (packet.Op == DuelOp.HashCopy)
             {
                 if (++copies == 1 || loseCopies) return;
@@ -63,9 +75,29 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
         }
         for (; tick < frames + 100; tick++)
         {
+            if (lateRequest && tick == allowRequest)
+            {
+                // P2 has exhausted its 128 receipts at F2. Its last input
+                // sampled at F129 lets P1 confirm through F129 + D.
+                Assert.Equal(130, sessions[1].NextFrame);
+                Assert.Equal(129, sessions[1].ConfirmedFrame);
+                Assert.Equal(1, sessions[1].VerifiedFrame);
+                Assert.Equal(129 + delay, sessions[0].ConfirmedFrame);
+                Assert.False(sessions[1].CanAdvance);
+                Assert.Equal(0, copies);
+            }
             if (tick == release)
             {
                 Assert.Equal(1, channels[1].ReliableHashFrame);
+                if (lateRequest)
+                {
+                    // The first copy is also lost. A subsequent retry must
+                    // resolve F2 and resume play before ch0 finally catches up.
+                    output.WriteLine($"D{delay}: next={sessions[1].NextFrame} verified={sessions[1].VerifiedFrame} copies={copies} stalls={stalls[1]}");
+                    Assert.True(sessions[1].NextFrame > 130, "Stuck until reliable F2 despite reachable copies.");
+                    Assert.True(sessions[1].VerifiedFrame >= 17);
+                    Assert.InRange(stalls[1], 15, 31);
+                }
                 if (loseCopies)
                 {
                     Assert.Equal(1, sessions[1].VerifiedFrame);
@@ -104,7 +136,7 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
         Assert.Equal(hashes[0], hashes[1]);
         output.WriteLine($"waits={stalls[0]}/{stalls[1]} copies={copies} requests={requests}");
         if (loseCopies) Assert.True(stalls[1] > 0);
-        else Assert.Equal(0, stalls.Sum());
+        else if (!lateRequest) Assert.Equal(0, stalls.Sum());
     }
 
     // One real confirmation stream with manually scheduled peer receipts.

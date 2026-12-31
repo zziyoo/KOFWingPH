@@ -10,7 +10,11 @@ internal sealed class DuelVerification(int round, RollbackSession session, Actio
     private const int Capacity = RollbackSession.History;
     private const int Batch = 16;
     private const int IntervalMs = 100;
-    private readonly ulong[] _sent = new ulong[Capacity];
+    // If the peer stops with NextFrame=N and its oldest missing hash is
+    // N-History, its last sampled input targets N-1+D. We may already have
+    // confirmed through that frame. Keep this inclusive *outgoing* interval.
+    // Neither the session guard nor the outstanding original ledger grows.
+    private readonly ulong[] _sent = new ulong[Capacity + session.InputDelay];
     // The session can retire a verified frame before ENet delivers the
     // original. Retain an independent receipt for that exact comparison.
     private readonly bool[] _requested = new bool[Capacity];
@@ -25,7 +29,7 @@ internal sealed class DuelVerification(int round, RollbackSession session, Actio
     {
         if (message.Round != round || message.Frame != _next || message.Frame > session.ConfirmedFrame)
             throw new InvalidOperationException("Expected the next confirmed hash.");
-        _sent[_next++ % Capacity] = message.Value;
+        _sent[_next++ % _sent.Length] = message.Value;
     }
 
     public void Original(DuelPacket message)
@@ -48,7 +52,7 @@ internal sealed class DuelVerification(int round, RollbackSession session, Actio
         if (packet.Op == DuelOp.HashRequest)
         {
             // Requests cannot advance input ACKs. Coalesce repeats until flush.
-            if (frame >= _next - Capacity && frame < _next) _reply = Math.Max(_reply, frame);
+            if (frame >= _next - _sent.Length && frame < _next) _reply = Math.Max(_reply, frame);
             return true;
         }
         if (frame > ReliableFrame)
@@ -69,9 +73,9 @@ internal sealed class DuelVerification(int round, RollbackSession session, Actio
         if (_reply >= 0 && nowMs >= _replyAt)
         {
             // Check again after this tick's commitments to avoid a wrapped slot.
-            if (_reply >= _next - Capacity)
+            if (_reply >= _next - _sent.Length)
                 for (int f = _reply; f < Math.Min(_reply + Batch, _next); f++)
-                    send(DuelChannels.Inputs, new(DuelOp.HashCopy, round, f, _sent[f % Capacity]));
+                    send(DuelChannels.Inputs, new(DuelOp.HashCopy, round, f, _sent[f % _sent.Length]));
             _reply = -1;
             _replyAt = nowMs + IntervalMs;
         }
