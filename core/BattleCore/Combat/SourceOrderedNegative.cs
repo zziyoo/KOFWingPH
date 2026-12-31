@@ -6,10 +6,14 @@ namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceNegativeChoice(SourceRouteStatus Status,IReadOnlyDictionary<int,int> VariableWrites,
     IReadOnlyList<int> CompletedPhases,int? RefusedPhase,int? RefusedLine,string? Reason,SourceRandomState? Random,
-    IReadOnlyDictionary<int,IReadOnlyDictionary<int,int>> PhaseWrites);
+    IReadOnlyDictionary<int,IReadOnlyDictionary<int,int>> PhaseWrites)
+{
+    public IReadOnlyDictionary<int,float> FloatWrites {get;init;}=new Dictionary<int,float>();
+    public IReadOnlyDictionary<int,IReadOnlyDictionary<int,float>> PhaseFloatWrites {get;init;}=new Dictionary<int,IReadOnlyDictionary<int,float>>();
+}
 
-// Authored legacy root negative phases. This transaction is limited to pure
-// integer writes and deliberately rejects reached nonlocal effects or state
+// Authored legacy root negative phases. This transaction is limited to local
+// integer and float writes and deliberately rejects reached nonlocal effects or state
 // transitions. The caller remains responsible for binding live root facts and
 // committing before the distinct -1 phase; foreign state ownership is allowed
 // for -2, while native root -3 is restricted to the current owner's library.
@@ -66,18 +70,24 @@ public sealed class SourceOrderedNegative
         var draws=random is {} start?new SourceRandomFrame(start):null;
         var complete=new List<int>();var writes=new Dictionary<int,int>();
         var byPhase=new Dictionary<int,IReadOnlyDictionary<int,int>>();
+        var floatWrites=new Dictionary<int,float>();
+        var floatsByPhase=new Dictionary<int,IReadOnlyDictionary<int,float>>();
         SourceNegativeChoice Result(SourceRouteStatus status,int? phase=null,int? line=null,string? reason=null)=>
             new(status,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes),complete.ToArray(),phase,line,reason,status==SourceRouteStatus.Refused?random:draws?.State,
-                status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,int>>():new Dictionary<int,IReadOnlyDictionary<int,int>>(byPhase));
+                status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,int>>():new Dictionary<int,IReadOnlyDictionary<int,int>>(byPhase))
+            {FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),
+             PhaseFloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,float>>():new Dictionary<int,IReadOnlyDictionary<int,float>>(floatsByPhase)};
         if(facts.GlobalPaused)return Result(SourceRouteStatus.Suppressed);
         var ints=new Dictionary<string,int>(facts.Integers,StringComparer.Ordinal);
+        var floats=new Dictionary<string,float>(facts.Floats,StringComparer.Ordinal);
         foreach(int phase in SourceRootNegativeSchedule.Phases(()=>facts.OwnState,()=>facts.KeyControl,facts.GlobalPaused,false))
         {
-            var r=SourceOrderedSelection.EvaluateRows(_rows[phase+3],active,facts with{Integers=ints},false,phase,draws is null?null:draws.Next);
+            var r=SourceOrderedSelection.EvaluateRows(_rows[phase+3],active,facts with{Integers=ints,Floats=floats},false,phase,draws is null?null:draws.Next);
             if(r.Status==SourceRouteStatus.Refused)return Result(r.Status,phase,r.SourceLine,r.Reason);
             Need(r.Status==SourceRouteStatus.None,"Unsupported negative transition result.");
             foreach(var v in r.VariableWrites){writes[v.Key]=v.Value;ints[$"var({v.Key})"]=v.Value;}
-            byPhase[phase]=r.VariableWrites;
+            foreach(var v in r.FloatWrites){floatWrites[v.Key]=v.Value;floats[$"fvar({v.Key})"]=v.Value;}
+            byPhase[phase]=r.VariableWrites;floatsByPhase[phase]=r.FloatWrites;
             complete.Add(phase);
         }
         return Result(SourceRouteStatus.None);

@@ -57,6 +57,10 @@ def controller(sec):
         if compatibility:effect['ignoredLegacyFields']=compatibility
         if set(attrs) == {'v', 'value'}:
             effect.update(index=expression(attrs['v']), value=expression(attrs['value']))
+        elif set(attrs) == {'fv', 'value'}:
+            effect.update(kind='f'+kind,index=expression(attrs['fv']),value=expression(attrs['value']))
+        elif len(attrs) == 1 and (match := re.fullmatch(r'fvar\((.+)\)', next(iter(attrs)))):
+            effect.update(kind='f'+kind,index=expression(match[1]),value=expression(next(iter(attrs.values()))))
         elif len(attrs) == 1 and (match := re.fullmatch(r'var\((\d+)\)', next(iter(attrs)))):
             effect.update(index=expression(match[1]), value=expression(next(iter(attrs.values()))))
         else:

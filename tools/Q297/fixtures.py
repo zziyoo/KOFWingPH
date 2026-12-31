@@ -1,0 +1,31 @@
+"""Synthetic source input to verify shared float register ordering."""
+import runpy,sys,subprocess
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2]
+q=runpy.run_path(str(ROOT/'tools/Q296/fixtures.py'))
+cmd=q['CMD'].replace('[State -1, ordered write]', '''[State -1, float add]
+type = VarAdd
+triggerall = command = "jab"
+trigger1 = fvar(4) = 1.75
+fv = 4
+value = 0.5
+[State -1, ordered write]''').replace('trigger1 = var(3) = 8','trigger1 = var(3) = 8\ntrigger1 = fvar(4) = 2.25')
+code=q['CODE'].replace('[Statedef -2]','''[State -3, float set]
+type = VarSet
+triggerall = roundsexisted = 0
+trigger1 = teammode = single
+fvar(4) = 1.25
+[Statedef -2]''').replace('[Statedef 0]','''[State -2, float add]
+type = VarAdd
+trigger1 = fvar(4) = 1.25
+fvar(4) = 0.5
+[Statedef 0]''').replace('[Statedef 74]','''[State 73, float positive]
+type = VarAdd
+trigger1 = Time = 0
+trigger1 = fvar(4) = 2.25
+fv = 4
+value = 0.125
+[Statedef 74]''')
+out,engine=map(Path,sys.argv[1:3]);out.mkdir(parents=True,exist_ok=True)
+archive=q['samples']['archive'](out/'float-unified.zip',cmd=cmd,code=code)
+subprocess.run([sys.executable,'-m','mugen_importer.combat','--archive',str(archive.resolve()),'--policy',str(ROOT/'tests/fixtures/generic-import/policy.json'),'--source-domain',str(ROOT/'tests/fixtures/whole-import/domain.json'),'--fighter-id','Proof','--visual-id','proof','--output',str((out/'products').resolve()),'--command-bank-engine',str(engine),'--command-bank-common','--ordered-selection','--ordered-negative','--action-bank-engine',str(engine)],cwd=ROOT/'tools/MugenImporter',check=True)

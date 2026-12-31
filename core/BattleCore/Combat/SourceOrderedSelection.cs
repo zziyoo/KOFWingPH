@@ -17,7 +17,10 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal Func<string,int?>? LiveInteger {get;init;}
 }
 public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? Animation,bool? Control,
-    int? ControllerIndex,int? SourceLine,string? Reason,IReadOnlyDictionary<int,int> VariableWrites);
+    int? ControllerIndex,int? SourceLine,string? Reason,IReadOnlyDictionary<int,int> VariableWrites)
+{
+    public IReadOnlyDictionary<int,float> FloatWrites {get;init;}=new Dictionary<int,float>();
+}
 
 /// <summary>Ordered legacy authored -1 dispatch, driven by the real source CMD cursor.
 /// No ownership of -3/-2, common-state scheduling, redirects, RNG or positive state body.
@@ -32,7 +35,7 @@ public sealed class SourceOrderedSelection
         {"ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
          "life","lifemax","palno","numproj","numhelper","numenemy","movecontact","movehit","moveguarded","movereversed",
          "facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper",
-         "p2stateno","roundno","gametime","teamside","numexplod"};
+         "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
         {"p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
     private static readonly HashSet<string> StringSymbols=new(StringComparer.Ordinal)
@@ -105,11 +108,12 @@ public sealed class SourceOrderedSelection
     internal static SourceRouteChoice EvaluateRows(JsonElement[] rows,HashSet<string> active,SourceRouteFacts facts,bool suppressed,int phase,Func<int>? random=null)
     {
         var writes=new Dictionary<int,int>();
+        var floatWrites=new Dictionary<int,float>();
         SourceRouteChoice Result(SourceRouteStatus status,int? state,int? anim,bool? ctrl,int? row,string? reason)
             =>new(status,state,anim,ctrl,row,row is int r?rows[r].GetProperty("line").GetInt32():null,
-                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes));
+                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites)};
         if(suppressed)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
-        var eval=new Evaluation(facts,active,writes,random);
+        var eval=new Evaluation(facts,active,writes,floatWrites,random);
         for(int i=0;i<rows.Length;i++)
         {
             var row=rows[i];
@@ -136,6 +140,15 @@ public sealed class SourceOrderedSelection
                         if(index is <0 or >=60)throw new Gap("unproved root variable index");
                         int val=eval.Read(effect.GetProperty("value")).Integer();
                         writes[index]=kind=="varadd"?checked(eval.Variable(index)+val):val;
+                        continue;
+                    case "fvarset":
+                    case "fvaradd":
+                        int fi=eval.Read(effect.GetProperty("index")).Integer();
+                        if(fi is <0 or >=40)throw new Gap("unproved root float variable index");
+                        float fv=eval.Read(effect.GetProperty("value")).Numeric();
+                        float value=kind=="fvaradd"?eval.FloatVariable(fi).Numeric()+fv:fv;
+                        if(!float.IsFinite(value))throw new Gap("nonfinite root float write");
+                        floatWrites[fi]=value;
                         continue;
                     case "changestate":
                         if(phase != -1)throw new Gap("reached negative state transition requires a live state-transfer host");
@@ -168,7 +181,7 @@ public sealed class SourceOrderedSelection
         public float Numeric()=>Kind==0?I:Kind==1?F:throw new Gap("numeric operand required");
         public bool Truth()=>Kind==2?throw new Gap("numeric condition required"):Kind==0?I!=0:F!=0;
     }
-    private sealed class Evaluation(SourceRouteFacts facts,HashSet<string> active,Dictionary<int,int> writes,Func<int>? random)
+    private sealed class Evaluation(SourceRouteFacts facts,HashSet<string> active,Dictionary<int,int> writes,Dictionary<int,float> floatWrites,Func<int>? random)
     {
         public int Variable(int index)
         {
@@ -177,6 +190,11 @@ public sealed class SourceOrderedSelection
             return IntegerFact($"var({index})");
         }
         private int IntegerFact(string key)=>facts.Integers.TryGetValue(key,out var value)?value:facts.LiveInteger?.Invoke(key)??throw new Gap("missing live integer: "+key);
+        public Value FloatVariable(int index)
+        {
+            if(index is <0 or >=40)throw new Gap("unproved root float variable index");
+            return floatWrites.TryGetValue(index,out float value)?Value.Float(value):FloatFact($"fvar({index})");
+        }
         private Value FloatFact(string key)=>facts.Floats.TryGetValue(key,out var value)?Value.Float(value):throw new Gap("missing live float: "+key);
         private static Value Boolean(bool b)=>Value.Int(b?1:0);
         private static int Compare(Value a,Value b)
@@ -228,7 +246,7 @@ public sealed class SourceOrderedSelection
                     {
                         var a=Read(args[0]);
                         if(op=="var")return Value.Int(Variable(a.Integer()));
-                        if(op=="fvar"&&a.Integer() is >=0 and <40)return FloatFact($"fvar({a.Integer()})");
+                        if(op=="fvar")return FloatVariable(a.Integer());
                         if(op is "animelemtime" or "numprojid" or "numhelper" or "selfanimexist" or "numexplod" or "projcontacttime" or "projhittime" or "projguardedtime")return Value.Int(IntegerFact($"{op}({a.Integer()})"));
                         if(op=="abs")return a.Kind==0?Value.Int(Math.Abs(a.I)):Value.Float(MathF.Abs(a.Numeric()));
                         if(op is "floor" or "ceil")
@@ -287,6 +305,17 @@ public sealed class SourceOrderedSelection
                         var name=Read(args[1]);
                         if(name.Kind!=2||op is not ("=" or "!="))throw new Gap("unproved CMD predicate");
                         return Boolean(active.Contains(name.S!)==(op=="="));
+                    }
+                    // The legacy compiler emits a flagged TeamMode comparison.
+                    // Require a real mode from this actor's match-side history.
+                    if(args[0].GetProperty("kind").GetString()=="symbol"&&args[0].GetProperty("value").GetString()=="teammode")
+                    {
+                        string? mode=args[1].GetProperty("value").GetString();
+                        if(op is not ("=" or "!=")||args[1].GetProperty("kind").GetString()!="symbol"||
+                            mode is not ("single" or "simul" or "turns" or "tag"))throw new Gap("unproved team mode predicate");
+                        if(!facts.Strings.TryGetValue("teammode",out string? actual)||actual is not ("single" or "simul" or "turns" or "tag"))
+                            throw new Gap("missing live team mode");
+                        return Boolean((mode==actual)==(op=="="));
                     }
                     // Native legacy ProjContactID = 1 is ProjContactTime(ID)==0,
                     // not an integer comparison against a status or the timer's age.

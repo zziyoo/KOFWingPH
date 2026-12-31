@@ -108,9 +108,13 @@ public sealed class SourceUnifiedRootProgram
         var ints=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal);
         var writes=new Dictionary<int,int>(negative.VariableWrites);
         foreach(var v in writes)ints[$"var({v.Key})"]=v.Value;
-        var selection=_selection.SelectTransaction(Commands,clock,route with{Integers=ints},negative.Random);
+        var floats=new Dictionary<string,float>(route.Floats,StringComparer.Ordinal);
+        var floatWrites=new Dictionary<int,float>(negative.FloatWrites);
+        foreach(var v in floatWrites)floats[$"fvar({v.Key})"]=v.Value;
+        var selection=_selection.SelectTransaction(Commands,clock,route with{Integers=ints,Floats=floats},negative.Random);
         var choice=selection.Choice;
         if(choice.Status==SourceRouteStatus.Refused)return Refuse("selection/-1",choice.Reason);
+        foreach(var v in choice.FloatWrites)floatWrites[v.Key]=v.Value;
         SourceActionSelection? selected=null;
         if(choice.Status==SourceRouteStatus.Selected)
             selected=new(Actions.Archive,Actions.CommandSource,choice.State!.Value,choice.Animation,choice.Control,choice.VariableWrites,Actions.Definition,Actions.DefinitionSource);
@@ -118,7 +122,7 @@ public sealed class SourceUnifiedRootProgram
         try
         {
             var result=Actions.Step(cursor.Action,facts with{Commands=Commands.ActiveNames(clock).ToArray(),
-                PriorWrites=new(writes),SharedRandom=selection.Random},selected);
+                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random},selected);
             return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset),Positive:result,Selection:choice,Negative:negative);
         }
         catch(SourceActionRefusedException e){return Refuse("positive",e.Message);}

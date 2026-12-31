@@ -16,7 +16,7 @@ SourceActionCursor self,peer;
 try{self=b.BeginSelected(proof,Origin(1,0),initialFacts).After;peer=b.BeginSelected(proof,Origin(-1,70),initialFacts).After;}
 catch(SourceActionRefusedException e)when(args.Length>1&&args[1]=="actual"){Console.WriteLine($"own state 0 entry refused: {e.Message}");return;}
 var cursor=root.Adopt(self,root.Commands.Begin());
-SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value))) with{Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
+SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,TeamMode=SourceRouteTeamMode.Single},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value))) with{Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
 var lhs=Actor(0,self);var rhs=Actor(1,peer);var rect=b.PlayerBox(peer.Execution.StateType);
 var facts=initialFacts with{Opponent=new(peer.X,peer.Y,peer.Facing,peer.State,peer.Execution.StateType,peer.Execution.MoveType,b.Profile.Life,rect.Right,-rect.Left),GameTime=self.Frame,SharedRandom=self.Random};
 if(args.Length>1&&args[1]=="actual")
@@ -37,6 +37,16 @@ var idle=root.Step(cursor,new(SourceCommandKeys.None,1),lhs,rhs,facts);
 Check(idle.Status==SourceUnifiedRootStatus.Advanced&&idle.After.Action.Execution.Variables["var(3)"]==3&&idle.After.Action.State==0&&idle.After.Action.Random!.Value.Draws==2,"negative phases apply with no command");
 var hit=root.Step(cursor,new(SourceCommandKeys.X,1),lhs,rhs,facts);
 Check(hit.Status==SourceUnifiedRootStatus.Advanced&&hit.After.Action.State==73&&hit.After.Action.Execution.Variables["var(3)"]==12&&hit.After.Action.Random!.Value.Draws==4,"-3 then -2 then -1 then positive sees ordered shared writes");
+if(args.Length>1&&args[1]=="floats")
+{
+    var unknown=root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{Body=lhs.Body with{RoundsExisted=null}},rhs,facts);
+    Check(unknown.Status==SourceUnifiedRootStatus.Refused&&unknown.After==cursor,"unknown rounds not assumed zero");
+    var wrongMode=root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{Body=lhs.Body with{TeamMode=SourceRouteTeamMode.Turns}},rhs,facts);
+    Check(wrongMode.Status==SourceUnifiedRootStatus.Advanced&&wrongMode.After.Action.Floats[4]==0f,"turns and single differ");
+    Check(idle.After.Action.Floats[4]==1.75f,"negative float ordering");
+    Check(hit.After.Action.Floats[4]==2.375f&&hit.Negative!.PhaseFloatWrites[-3][4]==1.25f&&
+        hit.Negative.PhaseFloatWrites[-2][4]==1.75f&&hit.Selection!.FloatWrites[4]==2.25f,"all three phase float writes applied to positive");
+}
 var bad=root.Step(cursor,new(SourceCommandKeys.Y,1),lhs,rhs,facts);
 Check(bad.Status==SourceUnifiedRootStatus.Refused&&bad.After==cursor,"positive barrier rolls back negative writes, command clock and RNG");
 var restore=JsonSerializer.Deserialize<SourceUnifiedRootCursor>(JsonSerializer.Serialize(cursor))!;
