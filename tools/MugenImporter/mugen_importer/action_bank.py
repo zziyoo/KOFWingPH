@@ -595,6 +595,33 @@ def _air(ir, raw):
     return animations, rejected
 
 
+def _legacy_compiler_order(deps, source):
+    # Pinned compareNatural regards st and st0 (also st1/st01) as
+    # equal. The native Go map order is unspecified. For the bounded
+    # legacy positive bank, equal-rank distinct members are interchangeable
+    # only if their complete executable StateDef inventories are disjoint.
+    # Repeated identical members retain their first definition in legacy CNS.
+    ranks = defaultdict(set)
+    for key, member in deps.items():
+        if re.fullmatch(r'st[0-9]*', key):
+            ranks[literal(key[2:] or '0', 0, 2147483647)].add(member)
+    order = []
+    for rank, members in sorted(ranks.items()):
+        if len(members) > 1:
+            states = set()
+            for member in sorted(members):
+                inventory = {r['number'] for r in build_ir({member: _compiler_source(member, source[member])}, '')['states']}
+                need(states.isdisjoint(inventory), 'ambiguous st index: competing StateDef')
+                states.update(inventory)
+        order.extend(sorted(members))
+    order.append(deps['cmd'])
+    if 'stcommon' in deps:
+        order.append(deps['stcommon'])
+    order = list(dict.fromkeys(order))
+    need(not any(name.lower().endswith('.zss') for name in order), 'unsupported state compiler dialect')
+    return order
+
+
 def _sources(archive, engine, definition):
     for member, pin in ENGINE_FILES.items():
         path = engine / member
@@ -623,14 +650,7 @@ def _sources(archive, engine, definition):
              missing[0]['expression'].strip('"').lower() == 'common1.cns', 'unresolved DEF dependency')
         need(not any((engine / name).exists() for name in ('common1.cns', 'common1.cns.zss', 'data/common1.cns')),
              'shadowed common state source')
-    ranked = [(literal(k[2:] or '0', 0, 2147483647), member) for k, member in deps.items()
-              if re.fullmatch(r'st[0-9]*', k)]
-    need(len({rank for rank, _ in ranked}) == len(ranked), 'ambiguous st index')
-    order = [name for _, name in sorted(ranked)] + [deps['cmd']]
-    if 'stcommon' in deps:
-        order.append(deps['stcommon'])
-    need(len(order) == len(set(order)) and not any(name.lower().endswith('.zss') for name in order),
-         'unsupported state compiler order or dialect')
+    order = _legacy_compiler_order(deps, source)
     air, air_receipt = select_equivalent_air_blocks(raw_air)
     # cns declares movement constants. It can contain executable states only
     # when explicitly included by the ordered CNS compiler as well.
