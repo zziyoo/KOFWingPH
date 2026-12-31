@@ -85,6 +85,9 @@ public sealed class SourceUnifiedRootProgram
             r.Facing==a.Facing&&input.Facing==a.Facing&&r.PositionX==Bits(a.X)&&r.VelocityX==Bits(a.VelocityX)&&r.Power==a.Power&&
             self.Round.Control==a.Control&&b.StateType==a.Execution.StateType&&b.MoveType==a.Execution.MoveType&&Same(b.PositionY,a.Y)&&Same(b.VelocityY,a.VelocityY)&&
             b.PowerMax==a.PowerMax&&r.ContactFreeze==facts.HitPause&&b.OwnState==facts.OwnState,"Contradictory root boundary.");
+        bool heldBack=input.Held.HasFlag(input.Facing==1?SourceCommandKeys.Left:SourceCommandKeys.Right)&&
+            !input.Held.HasFlag(input.Facing==1?SourceCommandKeys.Right:SourceCommandKeys.Left);
+        Need(facts.GroundGuard==null||facts.GroundGuard.InGuardDistance==self.Round.InGuardDistance&&facts.GroundGuard.BackHeld==heldBack,"Contradictory source guard distance or physical input.");
         Need(b.Alive is null||facts.Alive is null||b.Alive==facts.Alive,"Contradictory native alive flag.");
         Need((facts.Win is null||facts.Win==b.Win)&&(facts.WinKo is null||facts.WinKo==b.WinKo)&&(facts.Lose is null||facts.Lose==b.Lose)&&(facts.MatchOver is null||facts.MatchOver==b.MatchOver)&&(facts.HitOver is null||facts.HitOver==b.HitOver)&&(facts.TeamSide is null||facts.TeamSide==b.TeamSide)&&(facts.NumPartner is null||
             b.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns&&facts.NumPartner==0),"Contradictory native team facts.");
@@ -162,7 +165,7 @@ public sealed class SourceUnifiedRootProgram
         var transaction=self.Explods==null?null:new SourceRootExplodTransaction(self,Actions,preserveExplodRemovals);
         if(facts.Subjects?.ExplodIds is {} ids&&transaction is not null)Need(ids.SequenceEqual(transaction.Ids()),"Contradictory root Explod inventory.");
         if(helperTransaction!=null&&facts.Subjects?.Helpers!=null)return Refuse("host","Competing helper inventory supplied to candidate.");
-        route=route with{ExplodTransaction=transaction,HelperTransaction=helperTransaction,HelperSeat=self.Seat};
+        route=route with{ExplodTransaction=transaction,HelperTransaction=helperTransaction,HelperSeat=self.Seat,AcceptRootGuardMask=facts.GroundGuard!=null};
         var clock=Commands.Step(cursor.Commands,input);
         var negative=_negative.Run(Commands,clock,route,facts.SharedRandom??cursor.Action.Random);
         if(negative.Status==SourceRouteStatus.Refused)return Refuse($"negative/{negative.RefusedPhase}",negative.Reason,negative.RefusedLine);

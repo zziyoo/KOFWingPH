@@ -16,6 +16,9 @@ class OrderedSelectionTest(unittest.TestCase):
         wire=json.dumps(bank,sort_keys=True).encode()
         src=SourceInputs({'x.cmd':source,**(extra or {})},info={'commandMember':'x.cmd'})
         return compile_selection(src,'',wire,bank['archive'])
+    def test_guard_throw_mask_not_admitted_in_selection(self):
+        row=self.make('[State -1,A]\ntype=NotHitBy\ntrigger1=1\nvalue=,AT\ntime=1')['controllers'][0]
+        self.assertEqual('unsupported',row['effect']['kind'])
     def test_order_kept_and_unparsed_expression_is_in_place(self):
         d=self.make('[State -1, A]\ntype=ChangeState\ntriggerall=0\ntrigger1=@\nvalue=205\n[State -1,B]\ntype=ChangeState\ntrigger1=command="a"\ntrigger1=ctrl\nvalue=200\n')
         a,b=d['controllers']

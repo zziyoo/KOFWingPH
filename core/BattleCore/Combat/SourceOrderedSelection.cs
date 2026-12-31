@@ -23,6 +23,7 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyDictionary<string,IReadOnlyCollection<string>>? SubjectCommands {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyDictionary<string,string>? HitAttributes {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal int? HelperScriptId {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootGuardMask {get;init;}
 }
 public sealed record SourceRouteSoundStop(int Phase,int SourceLine,int NativeActorId,int Channel);
 /// <summary>Ordered, evaluated source sound request. No sound asset lookup, mixer admission or playback here.</summary>
@@ -40,6 +41,8 @@ public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? 
     public IReadOnlyList<SourceRouteSoundStop> SoundStops {get;init;}=Array.Empty<SourceRouteSoundStop>();
     public IReadOnlyList<SourceRouteSoundPlay> SoundPlays {get;init;}=Array.Empty<SourceRouteSoundPlay>();
     public IReadOnlyList<SourceRouteDiagnostic> Diagnostics {get;init;}=Array.Empty<SourceRouteDiagnostic>();
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SourceActionEffect>? HitByWrites {get;init;}
 }
 
 /// <summary>Ordered legacy authored -1 dispatch, driven by the real source CMD cursor.
@@ -140,6 +143,12 @@ public sealed class SourceOrderedSelection
                 var flags=effect.GetProperty("flags");
                 Need(flags.GetArrayLength() is >=1 and <=3&&flags.EnumerateArray().All(f=>f.GetString() is "noairguard" or "nojugglecheck" or "noshadow"),"Invalid local assertion.");
             }
+            if(effect.GetProperty("kind").GetString()=="guard-throw-mask")
+            {
+                Need(effect.EnumerateObject().Count()==4&&effect.GetProperty("slot").GetInt32() is 0 or 1&&
+                    effect.GetProperty("mask").GetString()==",AT","Invalid native guard throw mask.");
+                ValidateExpr(effect.GetProperty("time"),0);
+            }
             if(effect.GetProperty("kind").GetString()=="varrandom")
             {
                 var range=effect.GetProperty("range");
@@ -195,11 +204,12 @@ public sealed class SourceOrderedSelection
         var soundStops=new List<SourceRouteSoundStop>();
         var soundPlays=new List<SourceRouteSoundPlay>();
         var assertions=SourceRootAssertions.None;
+        var hitBy=new List<SourceActionEffect>();
         SourceRootDefense? defense=null;
         SourceRootAttack? attack=null;
         SourceRouteChoice Result(SourceRouteStatus status,int? state,int? anim,bool? ctrl,int? row,string? reason)
             =>new(status,state,anim,ctrl,row,row is int r?rows[r].GetProperty("line").GetInt32():null,
-                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray()};
+                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray(),HitByWrites=status==SourceRouteStatus.Refused||hitBy.Count==0?null:hitBy.ToArray()};
         if(suppressed)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
         var eval=new Evaluation(facts,active,writes,floatWrites,random);
         for(int i=0;i<rows.Length;i++)
@@ -221,6 +231,13 @@ public sealed class SourceOrderedSelection
                 string kind=effect.GetProperty("kind").GetString()!;
                 switch(kind)
                 {
+                    case "guard-throw-mask":
+                        if(!facts.AcceptRootGuardMask||phase==-1)throw new Gap("Unlinked root guard throw mask host.");
+                        int slot=effect.GetProperty("slot").GetInt32(),duration=eval.Read(effect.GetProperty("time")).Integer();
+                        if(duration is < -1 or >3600)throw new Gap("Unproved guard mask duration.");
+                        hitBy.Add(new(phase,0,i,row.GetProperty("line").GetInt32(),"nothitby",
+                            new Dictionary<string,SourceActionValue>{{slot==0?"value":"value2",SourceActionValue.Literal(",AT")},{"time",new(duration)}}));
+                        continue;
                     case "null":continue;
                     case "varset":
                     case "varadd":

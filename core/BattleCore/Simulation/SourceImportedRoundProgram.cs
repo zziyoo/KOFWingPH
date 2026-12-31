@@ -23,16 +23,38 @@ public sealed record SourceImportedGroundExchange(SourceImportedContactReceipt R
     internal bool SameActivation(int seat,SourceActionCursor actor,SourceActionEffect effect)=>seat==Receipt.AttackerSeat&&
         actor.Execution.StartedFrame==ActivationStarted&&effect.State==ActivationState&&effect.Site==ActivationSite&&effect.Time==ActivationTime;
 }
+/// <summary>Native guard flags from the previous action and collision boundary.</summary>
+public sealed record SourceImportedGuardSeat(bool InGuardDistance,bool Guarding,bool BackHeld);
+public sealed record SourceImportedGuardPair(SourceImportedGuardSeat Left,SourceImportedGuardSeat Right)
+{
+    internal SourceImportedGuardSeat At(int seat)=>seat==0?Left:Right;
+    internal static bool Near(SourceActionCursor attacker,SourceActionCursor receiver)
+    {
+        if(attacker.Execution.MoveType!="A"||attacker.Y!=receiver.Y)return false;
+        float dx=(receiver.X-attacker.X)*attacker.Facing;
+        return dx<attacker.AttackDistance.Front&&dx>-attacker.AttackDistance.Back;
+    }
+    internal void Validate(SourceUnifiedRootPairCursor pair)
+    {
+        if(Left==null||Right==null||Left.InGuardDistance!=Near(pair.Right.Action,pair.Left.Action)||
+           Right.InGuardDistance!=Near(pair.Left.Action,pair.Right.Action)||
+           Left.Guarding&&!Left.BackHeld&&!SourceActionBank.NativeGuardState(pair.Left.Action.State)||
+           Right.Guarding&&!Right.BackHeld&&!SourceActionBank.NativeGuardState(pair.Right.Action.State))
+            throw new ArgumentException("Unproved imported guard boundary.");
+    }
+}
 public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,SourceLiveStageBounds Stage,
     IReadOnlyList<SourceCandidateHitBySlot>? LeftHitBy=null,IReadOnlyList<SourceCandidateHitBySlot>? RightHitBy=null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedGroundExchange? Ground=null)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedGroundExchange? Ground=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedGuardPair? Guard=null)
 {
     [JsonIgnore] public SourceUnifiedRootCursor Left=>Pair.Left;
     [JsonIgnore] public SourceUnifiedRootCursor Right=>Pair.Right;
     internal void Validate()
     {
-        if(!Stage.Valid||Stage.XMin!=-Stage.XMax||!SourceCandidateHitBySlot.ValidSlots(LeftHitBy)||!SourceCandidateHitBySlot.ValidSlots(RightHitBy))
+        if(Left.Action.GuardEntryPending||Right.Action.GuardEntryPending||!Stage.Valid||Stage.XMin!=-Stage.XMax||!SourceCandidateHitBySlot.ValidSlots(LeftHitBy)||!SourceCandidateHitBySlot.ValidSlots(RightHitBy))
             throw new ArgumentException("Unproved imported round checkpoint.");
+        Guard?.Validate(Pair);
         if(Ground is {} g)
         {
             var receipt=g.Receipt??throw new ArgumentException("Missing ground exchange receipt.");
@@ -47,10 +69,10 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
                receipt.AttackerOwner!=attacker.Identity||receipt.ReceiverOwner!=receiver.Identity||
                receipt.ReceiverStateOwnerSeat!=receipt.ReceiverSeat||receipt.ReceiverAnimationOwnerSeat!=receipt.ReceiverSeat||
                receipt.ReceiverStateOwner!=receiver.Identity||receipt.ReceiverAnimationOwner!=receiver.Identity||
-               receipt.Frame>=receiver.Frame||receipt.Guarded||receipt.ReceiverState is not (5000 or 5010)||receipt.Fall||receipt.YVelocity!=0||receipt.XAcceleration!=0||
+               receipt.Frame>=receiver.Frame||(receipt.Guarded?Guard==null||receipt.ReceiverState is not (150 or 152):receipt.ReceiverState is not (5000 or 5010))||receipt.Fall||receipt.YVelocity!=0||receipt.XAcceleration!=0||
                !g.Reaction.Valid||elapsed<0||g.AttackerFreeze!=Math.Max(0,receipt.AttackerFreeze-elapsed)||g.ContactAge<0||g.ContactAge>elapsed+1||
                g.Paid!=(elapsed>0)||g.Reaction.ShakeTime!=expectedShake||g.Reaction.HitTime!=expectedHit||
-               g.Recovered!=(receiver.Execution.MoveType=="I"&&receiver.Control)||g.ActivationState!=receipt.AttackerState||g.ActivationSite<0||g.ActivationTime<0||
+               g.Recovered!=(receiver.Execution.MoveType=="I"&&(receipt.Guarded||receiver.Control))||g.ActivationState!=receipt.AttackerState||g.ActivationSite<0||g.ActivationTime<0||
                g.ActivationStarted<0||g.ActivationStarted>receipt.Frame||
                g.Reaction.Damage!=(g.Paid?0:receipt.Damage)||g.Reaction.ShakeTime>receipt.ReceiverShake||g.Reaction.HitTime>receipt.HitTime||
                g.Reaction.XVelocity!=receipt.XVelocity||g.Reaction.YVelocity!=receipt.YVelocity||g.Reaction.Fall!=receipt.Fall||
@@ -68,12 +90,13 @@ public static class SourceImportedRoundCheckpoint
 {
     private sealed record Wire(int Format,byte[] Pair,SourceLiveStageBounds Stage,
         IReadOnlyList<SourceCandidateHitBySlot>? LeftHitBy,IReadOnlyList<SourceCandidateHitBySlot>? RightHitBy,
-        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedGroundExchange? Ground=null);
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedGroundExchange? Ground=null,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedGuardPair? Guard=null);
     private static readonly JsonSerializerOptions Options=new(){UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     public static byte[] Capture(SourceImportedRoundCursor state)
     {
         state.Validate();
-        return JsonSerializer.SerializeToUtf8Bytes(new Wire(1,SourceUnifiedRootPairCheckpoint.Capture(state.Pair),state.Stage,state.LeftHitBy,state.RightHitBy,state.Ground),Options);
+        return JsonSerializer.SerializeToUtf8Bytes(new Wire(1,SourceUnifiedRootPairCheckpoint.Capture(state.Pair),state.Stage,state.LeftHitBy,state.RightHitBy,state.Ground,state.Guard),Options);
     }
     public static SourceImportedRoundCursor Restore(byte[] bytes)
     {
@@ -82,7 +105,7 @@ public static class SourceImportedRoundCheckpoint
         {
             var w=JsonSerializer.Deserialize<Wire>(bytes,Options)??throw new ArgumentException("Missing imported round checkpoint.");
             if(w.Format!=1||w.Pair==null)throw new ArgumentException("Wrong imported round checkpoint version.");
-            var result=new SourceImportedRoundCursor(SourceUnifiedRootPairCheckpoint.Restore(w.Pair),w.Stage,w.LeftHitBy,w.RightHitBy,w.Ground);
+            var result=new SourceImportedRoundCursor(SourceUnifiedRootPairCheckpoint.Restore(w.Pair),w.Stage,w.LeftHitBy,w.RightHitBy,w.Ground,w.Guard);
             result.Validate();return result;
         }
         catch(JsonException e){throw new ArgumentException("Invalid imported round checkpoint.",e);}
@@ -164,7 +187,7 @@ public sealed class SourceImportedRoundProgram
     private static SourceActionReactionFacts? Reaction(int seat,SourceImportedGroundExchange? ground)
         =>ground is {} g&&g.Receipt.ReceiverSeat==seat?g.Reaction:null;
 
-    private SourceLiveRouteActor Actor(int seat,SourceUnifiedRootCursor cursor,SourceExplodsState effects,SourceImportedGroundExchange? ground=null)
+    private SourceLiveRouteActor Actor(int seat,SourceUnifiedRootCursor cursor,SourceExplodsState effects,SourceImportedGroundExchange? ground=null,SourceImportedGuardSeat? guard=null)
     {
         var p=_programs[seat];var b=p.Actions;var c=cursor.Action;
         var box=b.PlayerBox(c.Execution.StateType,c.Width);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);
@@ -172,7 +195,7 @@ public sealed class SourceImportedRoundProgram
         var variables=Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray();
         return SourceLiveRouteActor.FromHost(seat,b.Archive,
             new(new(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,variables){ContactFreeze=Freeze(seat,ground)},c.Frame)
-                {OwnedRound=new(Control:c.Control,Damage:b.Profile.Life-Life(seat,ground),MoveContact:contact.Hit+contact.Guarded,Guarded:contact.Guarded>0)},
+                {OwnedRound=new(Control:c.Control,Damage:b.Profile.Life-Life(seat,ground),MoveContact:contact.Hit+contact.Guarded,Guarded:contact.Guarded>0,InGuardDistance:guard?.InGuardDistance??false)},
             new(c.Execution.StateType,c.Execution.MoveType,box.Right,box.Left,c.Y,c.VelocityY,1f,b.Profile.PowerMax,b.Profile.Life,1,true,true)
             {Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,RoundNo=1,TeamMode=SourceRouteTeamMode.Single,
                 TeamSide=seat+1,Alive=true,HitPauseLastControllerIndex=Freeze(seat,ground)>0?-1:null,GetHitDamage=reaction?.Damage??0,GetHitTime=reaction?.HitTime??-1,
@@ -212,7 +235,14 @@ public sealed class SourceImportedRoundProgram
     public SourceImportedRoundStep StepGroundCombat(SourceImportedRoundCursor before,SourceImportedRoundInput input)
         =>StepCore(before,input,true,true);
 
-    private SourceActionFacts LiveFacts(int seat,SourceImportedRoundCursor cursor)
+    /// <summary>One real sourced standing/crouching guard or ground hit; unsupported movement and further contacts stop atomically.</summary>
+    public SourceImportedRoundStep StepGuardCombat(SourceImportedRoundCursor before,SourceImportedRoundInput input)
+        =>StepCore(before,input,true,true,true);
+
+    private static bool Back(SourceCommandKeys keys,int facing)=>keys.HasFlag(facing==1?SourceCommandKeys.Left:SourceCommandKeys.Right)&&
+        !keys.HasFlag(facing==1?SourceCommandKeys.Right:SourceCommandKeys.Left);
+
+    private SourceActionFacts LiveFacts(int seat,SourceImportedRoundCursor cursor,SourceActionGuardFacts? guard=null)
     {
         var self=seat==0?cursor.Left.Action:cursor.Right.Action;
         var peer=seat==0?cursor.Right.Action:cursor.Left.Action;
@@ -221,7 +251,7 @@ public sealed class SourceImportedRoundProgram
             Life(1-seat,ground),peer.Execution.Variables.ToDictionary(x=>int.Parse(x.Key[4..^1]),x=>x.Value),peer.Floats)
             {Power=peer.Power,NativeId=ActorId(1-seat),PositionX=peer.X,PositionY=peer.Y,Alive=true,LifeMax=_programs[1-seat].Actions.Profile.Life};
         return Facts(seat,self,Opponent(1-seat,peer,ground)) with{Life=Life(seat,ground),HitPause=Freeze(seat,ground),Contact=Contact(seat,ground),Reaction=reaction,
-            HitOver=reaction==null||reaction.HitTime<0,Subjects=new(Enemies:[subject],NearestEnemies:[subject])};
+            HitOver=reaction==null||reaction.HitTime<0,GroundGuard=guard,Subjects=new(Enemies:[subject],NearestEnemies:[subject])};
     }
 
     private SourceCommandSample Sample(int seat,SourceCommandKeys keys,int facing,SourceImportedGroundExchange? ground)
@@ -231,10 +261,12 @@ public sealed class SourceImportedRoundProgram
         return new(keys,facing,hpbuf,false,hpbuf?(bank.UsesMugen1HitPause?1:2):0);
     }
 
-    private SourceImportedRoundStep StepCore(SourceImportedRoundCursor before,SourceImportedRoundInput input,bool resolve,bool live=false)
+    private SourceImportedRoundStep StepCore(SourceImportedRoundCursor before,SourceImportedRoundInput input,bool resolve,bool live=false,bool guardMode=false)
     {
         before.Validate();
         Need(live||before.Ground==null,"Ground exchange requires its native host.");
+        Need(guardMode||before.Guard==null,"Guard checkpoint requires its native host.");
+        Need(!guardMode||before.Guard!=null||before.Ground==null&&before.Left.Action.Frame==1,"Cannot replace a live reaction host.");
         Need(before.Stage==_bounds&&before.Left.Action.Frame==input.Frame&&before.Right.Action.Frame==input.Frame&&input.Frame>0&&
             before.Left.NativeActorId==LeftId&&before.Right.NativeActorId==RightId&&before.Pair.Helpers!=null&&before.Pair.Random!=null,
             "Stale or incomplete imported frame.");
@@ -248,11 +280,47 @@ public sealed class SourceImportedRoundProgram
                 (bound.AttackerFreeze==0||_programs[bound.Receipt.AttackerSeat].Actions.Profile.HitPauseInput!=null),
                 "Unbound ground exchange source profile.");
         if(live&&before.Ground?.Recovered==true)return new(SourceImportedRoundStatus.PhysicalBoundary,before,[],"Ground exchange complete; further contacts require the next host stage.");
-        var left=Actor(0,before.Left,before.Pair.Explods,before.Ground);var right=Actor(1,before.Right,before.Pair.Explods,before.Ground);
-        var result=_pair.Step(before.Pair,left,right,Sample(0,input.Left,l.Facing,before.Ground),Sample(1,input.Right,r.Facing,before.Ground),
-            live?LiveFacts(0,before):Facts(0,l,Opponent(1,r)),live?LiveFacts(1,before):Facts(1,r,Opponent(0,l)),admitGroundReaction:before.Ground!=null);
         SourceImportedRoundStep Stop(SourceImportedRoundStatus kind,string reason,IReadOnlyList<SourceImportedContact>? contacts=null)
             =>new(kind,before,contacts??[],reason);
+        var scan=before;
+        SourceImportedGuardPair? previousGuard=before.Guard;
+        bool[] backs=[Back(input.Left,l.Facing),Back(input.Right,r.Facing)];
+        if(guardMode)
+        {
+            previousGuard??=new(new(false,false,false),new(false,false,false));
+            try
+            {
+                var roots=new[]{before.Left,before.Right};
+                var keys=new[]{input.Left,input.Right};
+                for(int seat=0;seat<2;seat++)
+                {
+                    var actor=roots[seat].Action;var prev=previousGuard.At(seat);
+                    if(actor.Execution.StateType is not ("S" or "C")||actor.Y!=0)
+                        return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked airborne guard preparation.");
+                    if(keys[seat].HasFlag(SourceCommandKeys.Left)&&keys[seat].HasFlag(SourceCommandKeys.Right))
+                        return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked opposed physical guard directions.");
+                    if(!actor.Control||SourceActionBank.NativeGuardState(actor.State)||Freeze(seat,before.Ground)>0)continue;
+                    bool directional=(keys[seat]&(SourceCommandKeys.Left|SourceCommandKeys.Right|SourceCommandKeys.Up|SourceCommandKeys.Down))!=0;
+                    if(!directional)continue;
+                    if(actor.Execution.MoveType!="I"||!backs[seat]||!prev.InGuardDistance||keys[seat].HasFlag(SourceCommandKeys.Up))
+                        return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked native walk, retreat or jump before guard.");
+                    if(prev.Guarding)
+                        roots[seat]=roots[seat] with{Action=_programs[seat].Actions.PrepareGuardEntry(actor)};
+                    else if(keys[seat].HasFlag(SourceCommandKeys.Down)||actor.Execution.StateType!="S")
+                        return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked native crouch/stand before initial guard.");
+                    // With prior proximity and only back, native actionPrepare does
+                    // not walk. actionRun can enter 120 after current controllers.
+                }
+                scan=before with{Pair=before.Pair with{Left=roots[0],Right=roots[1]}};
+            }
+            catch(Exception e)when(e is InvalidOperationException or ArgumentException)
+            {return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message);}
+        }
+        var left=Actor(0,scan.Left,scan.Pair.Explods,scan.Ground,previousGuard?.Left);
+        var right=Actor(1,scan.Right,scan.Pair.Explods,scan.Ground,previousGuard?.Right);
+        SourceActionGuardFacts? GuardFacts(int seat)=>guardMode?new(previousGuard!.At(seat).InGuardDistance,backs[seat]):null;
+        var result=_pair.Step(scan.Pair,left,right,Sample(0,input.Left,l.Facing,before.Ground),Sample(1,input.Right,r.Facing,before.Ground),
+            live?LiveFacts(0,scan,GuardFacts(0)):Facts(0,l,Opponent(1,r)),live?LiveFacts(1,scan,GuardFacts(1)):Facts(1,r,Opponent(0,l)),admitGroundReaction:before.Ground!=null);
         if(result.Status!=SourceUnifiedRootStatus.Advanced)
             return Stop(SourceImportedRoundStatus.SourceRefused,$"seat {result.RefusedSeat}, {result.RefusedPhase}:{result.RefusedLine}: {result.Reason}");
         var next=result.After;var acts=new[]{result.Left!.Positive!,result.Right!.Positive!};
@@ -281,12 +349,22 @@ public sealed class SourceImportedRoundProgram
             int age=prior.Receipt.Guarded?contact.Guarded:contact.Hit;
             if(age>0&&prior.AttackerFreeze==0)age++;
             ground=prior with{Paid=true,Reaction=react with{Damage=0,ShakeTime=shake,HitTime=hit},
-                AttackerFreeze=Math.Max(0,prior.AttackerFreeze-1),ContactAge=age,Recovered=prior.Recovered||defense.Action.Execution.MoveType=="I"&&defense.Action.Control};
+                AttackerFreeze=Math.Max(0,prior.AttackerFreeze-1),ContactAge=age,Recovered=prior.Recovered||defense.Action.Execution.MoveType=="I"&&(prior.Receipt.Guarded||defense.Action.Control)};
+        }
+        SourceImportedGuardPair? nextGuard=null;
+        if(guardMode)
+        {
+            if(acts.Any(x=>x.Guarding==null))
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Missing native guard flag.");
+            nextGuard=new(new(SourceImportedGuardPair.Near(acts[1].After,acts[0].After),acts[0].Guarding!.Value,backs[0]),
+                new(SourceImportedGuardPair.Near(acts[0].After,acts[1].After),acts[1].Guarding!.Value,backs[1]));
         }
         var contacts=new List<SourceImportedContact>();
         IReadOnlyList<SourceCandidateHitBySlot>?[] masks;
-        try{masks=[SourceCandidateHitBySlot.Advance(before.LeftHitBy,acts[0].Effects),
-                   SourceCandidateHitBySlot.Advance(before.RightHitBy,acts[1].Effects)];}
+        static IEnumerable<SourceActionEffect> MaskEffects(SourceUnifiedRootStep step)=>
+            (step.Negative?.HitByWrites??[]).Concat(step.Selection?.HitByWrites??[]).Concat(step.Positive!.Effects);
+        try{masks=[SourceCandidateHitBySlot.Advance(before.LeftHitBy,MaskEffects(result.Left!)),
+                   SourceCandidateHitBySlot.Advance(before.RightHitBy,MaskEffects(result.Right!))];}
         catch(InvalidOperationException e){return Stop(SourceImportedRoundStatus.SourceRefused,e.Message);}
         bool Transformed(SourceActionStep pose)=>pose.Display.Frame.Appearance.Angle!=0f||
             pose.Display.Frame.Appearance.ScaleX!=1f||pose.Display.Frame.Appearance.ScaleY!=1f;
@@ -323,11 +401,11 @@ public sealed class SourceImportedRoundProgram
                     with{Decisions=[new(SourceImportedContactKind.Unlinked,"Competing root attacks.")]};
             var c=candidates[0];var roots=new[]{next.Left,next.Right};
             var decision=SourceImportedContactResolver.Resolve(c,roots[c.AttackerSeat],roots[c.ReceiverSeat],
-                _programs[c.AttackerSeat].Actions,_programs[c.ReceiverSeat].Actions,c.ReceiverSeat==0?input.Left:input.Right);
+                _programs[c.AttackerSeat].Actions,_programs[c.ReceiverSeat].Actions,c.ReceiverSeat==0?input.Left:input.Right,guardMode?nextGuard!.At(c.ReceiverSeat).Guarding:null);
             decisions=[decision];
-            if(live&&decision.Receipt is {} receipt&&decision.Kind==SourceImportedContactKind.Hit&&
+            if(live&&decision.Receipt is {} receipt&&(decision.Kind==SourceImportedContactKind.Hit||guardMode&&decision.Kind==SourceImportedContactKind.Guard)&&
                receipt.ReceiverStateOwnerSeat==receipt.ReceiverSeat&&receipt.ReceiverAnimationOwnerSeat==receipt.ReceiverSeat&&
-               receipt.ReceiverState is 5000 or 5010&&c.Activation.Values["attr"].Text?.EndsWith(",NA",StringComparison.Ordinal)==true&&!receipt.Fall&&receipt.YVelocity==0&&receipt.XAcceleration==0&&
+               (receipt.Guarded?receipt.ReceiverState is 150 or 152:receipt.ReceiverState is 5000 or 5010)&&c.Activation.Values["attr"].Text?.EndsWith(",NA",StringComparison.Ordinal)==true&&!receipt.Fall&&receipt.YVelocity==0&&receipt.XAcceleration==0&&
                (receipt.AttackerFreeze==0||_programs[c.AttackerSeat].Actions.Profile.HitPauseInput!=null)&&receipt.ReceiverLifeAfter>0&&receipt.ReceiverY==0&&roots[c.ReceiverSeat].Action.Facing==receipt.ReceiverFacing&&
                roots[c.AttackerSeat].Action.InheritedHit==null&&(!c.Activation.Values.TryGetValue("numhits",out var hits)||hits.AsInt==1))
             {
@@ -357,7 +435,7 @@ public sealed class SourceImportedRoundProgram
         var a=World(acts[0].Local.Player,next.Left.Action);var b=World(acts[1].Local.Player,next.Right.Action);
         if(!InStage(a)||!InStage(b)||next.Left.Action.X>=next.Right.Action.X||Penetrates(a,b))
             return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked wall, crossover or player push.") with{Decisions=decisions};
-        var committed=new SourceImportedRoundCursor(next,_bounds,masks[0],masks[1],ground);
+        var committed=new SourceImportedRoundCursor(next,_bounds,masks[0],masks[1],ground,nextGuard);
         try{committed.Validate();}
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
         return new(SourceImportedRoundStatus.Advanced,committed,live&&ground!=null&&!ground.Paid?contacts.AsReadOnly():[]){Decisions=decisions};

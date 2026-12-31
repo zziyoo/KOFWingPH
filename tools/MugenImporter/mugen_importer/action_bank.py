@@ -34,6 +34,7 @@ _REACTION = ContextVar('source_ground_reaction', default=False)
 MOTION = {'posadd', 'posset', 'velset', 'veladd', 'velmul'}
 AXES = {'type': 'SCAU', 'movetype': 'IAU', 'physics': 'SCANU'}
 GROUND_REACTION_STATES = {150, 151, 152, 153, 5000, 5001, 5010, 5011}
+GROUND_GUARD_STATES = {120, 130, 131, 140}
 GETHIT_FIELDS = {'animtype','groundtype','damage','hitshaketime','hittime','slidetime','ctrltime','xvel','yvel','xaccel','yaccel','guarded','fall'}
 DEFAULTS = {'type': 'S', 'movetype': 'I', 'physics': 'N'}
 MOVEMENT = {'stand.friction': '.85', 'crouch.friction': '.82', 'yaccel': '.44',
@@ -121,7 +122,7 @@ def lower(node, depth=0):
             return Expr('call', op, (Expr('number', '-1'),))
         if op == 'numproj':
             return node
-        need(op in SYMBOLS or _REACTION.get() and op in ('hitshakeover','hitfall'), 'unresolved positive read ' + op)
+        need(op in SYMBOLS or _REACTION.get() and op in ('hitshakeover','hitfall','inguarddist'), 'unresolved positive read ' + op)
     elif kind == 'string':
         need(op in ('S', 'C', 'A', 'I', 'H', 'L', 'N'), 'unknown string operand')
     elif kind == 'call':
@@ -881,7 +882,7 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
             reject(row, exc)
         for site in row['controllers']:
             try:
-                controllers.append(compile_site(site, not row["file"].lower().endswith(".zss"), number in GROUND_REACTION_STATES))
+                controllers.append(compile_site(site, not row["file"].lower().endswith(".zss"), number in GROUND_REACTION_STATES | GROUND_GUARD_STATES))
             except ValueError as exc:
                 reject(site, exc)
         motions = sum(c['kind'] in MOTION for c in controllers)

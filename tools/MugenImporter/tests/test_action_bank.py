@@ -59,6 +59,12 @@ class ActionBankUnitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compile_site(row)
 
+    def test_guard_distance_compilation_is_scoped(self):
+        row=dict(line=1,type='changestate',entries=[('type','changestate'),('trigger1','inguarddist'),('value','130')])
+        self.assertEqual('inguarddist',compile_site(row,ground_reaction=True)['condition']['value'])
+        with self.assertRaises(ValueError):
+            compile_site(row)
+
     def test_source_axes_and_typed_parameter_order(self):
         h = header([('type', 'U'), ('poweradd', 'var(1)'), ('velset', '-2,0'), ('anim', '234')])
         self.assertEqual(['type', 'movetype', 'physics', 'x', 'y', 'anim', 'poweradd'], list(h))

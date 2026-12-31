@@ -77,6 +77,8 @@ public sealed record SourceActionReactionFacts(int ShakeTime,int HitTime,int Sli
         AnimType is >=0 and <=5&&GroundType is >=0 and <=4&&
         float.IsFinite(XVelocity)&&float.IsFinite(YVelocity)&&float.IsFinite(XAcceleration)&&float.IsFinite(YAcceleration);
 }
+/// <summary>Guard proximity is the previous collision phase; back is this physical input sample.</summary>
+public sealed record SourceActionGuardFacts(bool InGuardDistance,bool BackHeld);
 public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact, SourceActionOpponent? Opponent = null,
     IReadOnlyCollection<string>? Commands = null, int? Life = null, int? LifeMax = null, int? RoundState = null,
     int? PalNo = null, int? GameTime = null, float? Front = null, bool AutoTurn = true,
@@ -86,6 +88,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     SourceActionHitCounts? HitCounts = null,int? NativeActorId = null)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionReactionFacts? Reaction {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionGuardFacts? GroundGuard {get;init;}
     [JsonIgnore] internal SourceActionHelperContext? HelperContext {get;init;}
     [JsonIgnore] internal SourceRootExplodTransaction? ExplodContext {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? TeamSide {get;init;}
@@ -163,6 +166,7 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     IReadOnlyList<int>? MotionRepeatCounters = null, EvaluatedSourceHitDef? InheritedHit = null)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ReactionEntryPending {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool GuardEntryPending {get;init;}
     // Execution binds only controllers of this state. An inherited activation
     // never aliases an unrelated (or absent) slot in the new controller list.
     [JsonIgnore] public EvaluatedSourceHitDef? CurrentHit => InheritedHit ?? Execution.EvaluatedHitDef;
@@ -176,6 +180,7 @@ public sealed record SourceActionStep(SourceActionCursor After, SourceActionPose
     IReadOnlyList<SourceActionTransfer> Transfers, SourceActionCollision Local)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool Destroyed {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Guarding {get;init;}
 }
 
 public sealed class SourceActionRefusedException(SourceActionIssue issue)

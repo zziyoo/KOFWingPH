@@ -35,3 +35,13 @@ class OrderedNegativeTest(unittest.TestCase):
         self.assertIsNone(out['phases'][0]['member'])
         self.assertEqual([],out['phases'][0]['controllers'])
         self.assertEqual('unsupported',out['phases'][1]['controllers'][0]['effect']['kind'])
+
+    def test_exact_guard_throw_mask_scope(self):
+        prefix='[Statedef -2]\n[State -2,guard]\ntype=NotHitBy\ntrigger1=stateno >= 130\n'
+        for attrs,slot in [('value=,AT\ntime=1',0),('value2=, AT\ntime=2',1)]:
+            effect=self.build(prefix+attrs)['phases'][1]['controllers'][0]['effect']
+            self.assertEqual('guard-throw-mask',effect['kind'])
+            self.assertEqual(slot,effect['slot'])
+            self.assertEqual(',AT',effect['mask'])
+        for attrs in ('value=SCA,AA','value=,AT\nredirectid=1','value=,AT\nvalue2=,AT'):
+            self.assertEqual('unsupported',self.build(prefix+attrs)['phases'][1]['controllers'][0]['effect']['kind'])

@@ -17,6 +17,8 @@ public sealed record SourceNegativeChoice(SourceRouteStatus Status,IReadOnlyDict
     public IReadOnlyList<SourceRouteSoundStop> SoundStops {get;init;}=Array.Empty<SourceRouteSoundStop>();
     public IReadOnlyList<SourceRouteSoundPlay> SoundPlays {get;init;}=Array.Empty<SourceRouteSoundPlay>();
     public IReadOnlyList<SourceRouteDiagnostic> Diagnostics {get;init;}=Array.Empty<SourceRouteDiagnostic>();
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SourceActionEffect>? HitByWrites {get;init;}
 }
 
 // Authored legacy root negative phases. This transaction is limited to local
@@ -83,13 +85,14 @@ public sealed class SourceOrderedNegative
         var soundStops=new List<SourceRouteSoundStop>();
         var soundPlays=new List<SourceRouteSoundPlay>();
         var assertions=SourceRootAssertions.None;
+        var hitBy=new List<SourceActionEffect>();
         SourceRootDefense? defense=null;
         SourceRootAttack? attack=null;
         SourceNegativeChoice Result(SourceRouteStatus status,int? phase=null,int? line=null,string? reason=null)=>
             new(status,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes),complete.ToArray(),phase,line,reason,status==SourceRouteStatus.Refused?random:draws?.State,
                 status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,int>>():new Dictionary<int,IReadOnlyDictionary<int,int>>(byPhase))
             {FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),
-             PhaseFloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,float>>():new Dictionary<int,IReadOnlyDictionary<int,float>>(floatsByPhase),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray()};
+             PhaseFloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,float>>():new Dictionary<int,IReadOnlyDictionary<int,float>>(floatsByPhase),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray(),HitByWrites=status==SourceRouteStatus.Refused||hitBy.Count==0?null:hitBy.ToArray()};
         if(facts.GlobalPaused)return Result(SourceRouteStatus.Suppressed);
         var ints=new Dictionary<string,int>(facts.Integers,StringComparer.Ordinal);
         var floats=new Dictionary<string,float>(facts.Floats,StringComparer.Ordinal);
@@ -101,6 +104,7 @@ public sealed class SourceOrderedNegative
             foreach(var v in r.VariableWrites){writes[v.Key]=v.Value;ints[$"var({v.Key})"]=v.Value;}
             foreach(var v in r.FloatWrites){floatWrites[v.Key]=v.Value;floats[$"fvar({v.Key})"]=v.Value;}
             diagnostics.AddRange(r.Diagnostics);soundStops.AddRange(r.SoundStops);soundPlays.AddRange(r.SoundPlays);assertions|=r.Assertions;defense=r.DefenseWrite??defense;attack=r.AttackWrite??attack;
+            if(r.HitByWrites is {} maskWrites)hitBy.AddRange(maskWrites);
             byPhase[phase]=r.VariableWrites;floatsByPhase[phase]=r.FloatWrites;
             complete.Add(phase);
         }

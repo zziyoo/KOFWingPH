@@ -15,7 +15,7 @@ def expression(raw):
         return Expr('unsupported', str(error)).document()
 
 
-def controller(sec):
+def controller(sec, guard_masks=False):
     all_, groups, attrs, gaps, effect_gaps = [], {}, {}, [], []
     for key, value in sec.entries:
         if key == 'triggerall':
@@ -70,6 +70,11 @@ def controller(sec):
             effect.update(index=expression(match[1]), value=expression(next(iter(attrs.values()))))
         else:
             effect = {'kind': 'unsupported', 'sourceKind': kind}
+    elif guard_masks and kind == 'nothitby' and set(attrs) <= {'value','value2','time'}:
+        slots=[k for k in ('value','value2') if k in attrs]
+        if len(slots)==1 and re.sub(r'\s+','',attrs[slots[0]]).upper()==',AT':
+            effect={'kind':'guard-throw-mask','slot':0 if slots[0]=='value' else 1,'mask':',AT','time':expression(attrs.get('time','1'))}
+        else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'varrandom' and 'v' in attrs and set(attrs)<={'v','range'}:
         from .combat_profile import split_values
         bounds=split_values(attrs['range']) if 'range' in attrs else ['1000']
@@ -255,7 +260,7 @@ def compile_negative(sources, air, bank_wire, archive):
             rows=[]
             for child in sections[i+1:]:
                 if child.title.startswith('statedef '):break
-                if child.title.startswith('state '):rows.append(controller(child))
+                if child.title.startswith('state '):rows.append(controller(child,guard_masks=True))
             need(len(rows)<=4096, 'negative controller budget exceeded')
             phases[n].append(dict(state=n,member=name,source=sha256(source.encode()).hexdigest(),line=sec.line,controllers=rows))
     need(all(len(p)<=1 for p in phases.values()), 'duplicate negative StateDef owner')

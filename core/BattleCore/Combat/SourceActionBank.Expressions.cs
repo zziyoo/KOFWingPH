@@ -25,7 +25,7 @@ public sealed partial class SourceActionBank
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
         "hitpausetime" or "random" or "power" or "powermax" or "alive" or
         "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
-        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "hitshakeover" or "hitfall" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
+        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "hitshakeover" or "hitfall" or "inguarddist" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
         "movement.crouch.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
@@ -317,6 +317,7 @@ public sealed partial class SourceActionBank
                 "drawgame" => SourceActionValue.Flag(_facts.RoundState is >=0 and <3?false:_facts.DrawGame??throw Missing(op)),
                 "hitover" => SourceActionValue.Flag(_facts.Reaction is {} reaction ? reaction.HitTime<0 : _facts.HitOver??throw Missing(op)),
                 "hitshakeover" => SourceActionValue.Flag(Reaction().ShakeTime<=0),
+                "inguarddist" => SourceActionValue.Flag(_facts.GroundGuard?.InGuardDistance??throw Missing(op)),
                 "hitfall" => SourceActionValue.Flag(Reaction().Fall),
                 "ghv.animtype"=>new(Reaction().AnimType), "ghv.groundtype"=>new(Reaction().GroundType),
                 "ghv.damage"=>new(Reaction().Damage), "ghv.hitshaketime"=>new(Reaction().ShakeTime),

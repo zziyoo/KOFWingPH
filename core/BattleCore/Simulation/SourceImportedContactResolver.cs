@@ -40,7 +40,7 @@ internal static class SourceImportedContactResolver
 
     internal static SourceImportedContactDecision Resolve(SourceImportedContact contact,
         SourceUnifiedRootCursor attackRoot,SourceUnifiedRootCursor defenseRoot,
-        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld)
+        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null)
     {
         var a=attackRoot.Action;var d=defenseRoot.Action;
         if(a.Identity!=attackerBank.Identity||d.Identity!=receiverBank.Identity||contact.AttackerOwner!=a.Identity||
@@ -92,9 +92,9 @@ internal static class SourceImportedContactResolver
             // The native hardcoded guard entry may change AIR before collision.
             // No guard can be inferred from an idle/standing pose if the player
             // is trying to block and that hardcoded state has not been linked.
-            if(heldBack&&d.Control&&!GuardState(d.State))
+            if(nativeGuardFlag==null&&heldBack&&d.Control&&!GuardState(d.State))
                 return Unlinked("Guard input requires the native guard-entry pose.");
-            bool guarded=GuardState(d.State)&&Flag(Text("guardflag",""),d.Execution.StateType);
+            bool guarded=(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
             int damage=Compute(guarded?guardDamage:hitDamage,Int(guarded?"guard.kill":"kill",1)!=0);
             if(damage>=life)return Unlinked("Unlinked KO and guard-KO outcome.");
             int Power(string key,bool super,bool attacker)

@@ -40,6 +40,23 @@ public sealed partial class SourceActionBank
         return prepared;
     }
 
+    internal static bool NativeGuardState(int state)=>state is 120 or >=130 and <=132 or 140 or >=150 and <=155;
+
+    internal SourceActionCursor PrepareGuardEntry(SourceActionCursor before)
+    {
+        ValidateCursor(before);
+        Need(before.Control&&!NativeGuardState(before.State)&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&
+             before.Y==0&&before.ActiveHit==null&&_states.ContainsKey(120),"Unproved native guard preparation.");
+        var body=_states[120];
+        var execution=new SourceActionState(Move(120),before.Frame,before.Execution.Variables,
+            Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"I",before.Execution.StateType,0,Enumerable.Repeat(-1,body.Motion).ToArray())
+            {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
+        var prepared=before with{State=120,PreviousState=before.State,Time=0,Execution=execution,
+            MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,GuardEntryPending=true};
+        ValidateCursor(prepared);
+        return prepared;
+    }
+
     private static string Move(int state) => "positive/" + state.ToString(CultureInfo.InvariantCulture);
     private static string Slot(int index) => "var(" + index.ToString(CultureInfo.InvariantCulture) + ")";
     private static EvaluatedSourceHitDef ActivePayload(SourceActionEffect receipt, int slot, int epoch)
@@ -73,7 +90,9 @@ public sealed partial class SourceActionBank
         CheckActor(cursor.Frame, cursor.State, cursor.Facing, cursor.X, cursor.Y, cursor.VelocityX, cursor.VelocityY,
             e.StateType, e.MoveType, cursor.Physics, cursor.Power, cursor.PowerMax, cursor.Floats);
         Need(cursor.Identity == Identity && _states.ContainsKey(cursor.State) && cursor.PreviousState >= 0 &&
-            _air.ContainsKey(cursor.Animation) && (cursor.Time>0&&!cursor.ReactionEntryPending||cursor.Time==0&&cursor.ReactionEntryPending&&GroundReactionState(cursor.State)&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null) &&
+            _air.ContainsKey(cursor.Animation) && (cursor.Time>0&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending||
+            cursor.Time==0&&!cursor.GuardEntryPending&&cursor.ReactionEntryPending&&GroundReactionState(cursor.State)&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
+            cursor.Time==0&&!cursor.ReactionEntryPending&&cursor.GuardEntryPending&&cursor.State==120&&e.MoveType=="I"&&cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null) &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
@@ -162,7 +181,7 @@ public sealed partial class SourceActionBank
         private bool _hitKnown, _inherited, _destroyed;
         private int[] _fired = [], _motion = [];
         private int[]? _repeats, _motionRepeats;
-        private bool _reactionEntryPending;
+        private bool _reactionEntryPending,_guardEntryPending;
         private bool Frozen => _facts.HitPause > 0;
         private ActionAir Air => _bank._air.TryGetValue(_animation, out var a) ? a :
             throw new InvalidOperationException("Missing AIR " + _animation + ": " +
@@ -249,6 +268,7 @@ public sealed partial class SourceActionBank
             _variables = new(c.Execution.Variables, StringComparer.Ordinal);
             _floats = new(c.Floats);
             _reactionEntryPending=c.ReactionEntryPending;
+            _guardEntryPending=c.GuardEntryPending;
             _previous = c.PreviousState;
             _time = c.Time;
             _started = c.Execution.StartedFrame;
@@ -650,6 +670,12 @@ public sealed partial class SourceActionBank
                     if(selected!=null||_facts.Reaction==null||Frozen)throw new InvalidOperationException("Unlinked competing ground reception entry.");
                     Enter(_state,null,false,SourceActionTransferKind.Selection,previousOverride:_previous);
                 }
+                if(_guardEntryPending)
+                {
+                    if(_facts.GroundGuard is not {InGuardDistance:true,BackHeld:true}||Frozen)
+                        throw new InvalidOperationException("Unproved deferred native guard entry.");
+                    if(selected==null)Enter(120,null,null,SourceActionTransferKind.Selection,previousOverride:_previous);
+                }
                 if (selected != null)
                 {
                     if (selected.VariableWrites != null)
@@ -658,6 +684,28 @@ public sealed partial class SourceActionBank
                 }
                 if(_moveType=="H"&&_facts.Reaction==null)throw Missing("ground reaction state authority");
                 Controllers();
+                bool? guarding=null;
+                if(_facts.GroundGuard is {} guard&&!_destroyed)
+                {
+                    if(_stateType is not ("S" or "C")||_y!=0)
+                        throw new InvalidOperationException("Unlinked airborne guard geometry.");
+                    // Native actionRun checks the freshly buffered physical back after controllers.
+                    guarding=guard.BackHeld&&((_ctrl&&_moveType=="I")||NativeGuardState(_state));
+                    if(!Frozen&&_ctrl&&_moveType=="I"&&guard.InGuardDistance&&guarding.Value&&!NativeGuardState(_state))
+                    {
+                        Enter(120,null,null,SourceActionTransferKind.Selection);
+                        Controllers();
+                    }
+                    // Native actionRun guard-end exit precedes its one position update.
+                    if(!Frozen&&_state==140)
+                    {
+                        int total=_bank.ReadAir(_animation,_airTime,_airElement).TotalTime;
+                        if(total<0||_time>=total){Enter(_stateType=="C"?11:0,null,null,SourceActionTransferKind.ChangeState);Controllers();}
+                    }
+                    // Native update() sets SCF_guard in all guard states for active actors,
+                    // including a guard-end/impact state on the frame physical back is released.
+                    if(!Frozen&&NativeGuardState(_state))guarding=true;
+                }
                 if(_moveType=="H"&&(_stateType=="A"||_facts.Reaction?.Fall==true))throw new InvalidOperationException("Unlinked airborne reaction motion.");
                 if (!Frozen&&!_destroyed) Integrate();
                 var pose = Air.Pose(_airTime, _airElement);
@@ -677,7 +725,7 @@ public sealed partial class SourceActionBank
                 _bank.ValidateCursor(after);
                 var local = new SourceActionCollision(_bank.LocalBoxes(pose.Frame.Attack), _bank.LocalBoxes(pose.Frame.Hurt),
                     _bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));
-                return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly(), local){Destroyed=_destroyed};
+                return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly(), local){Destroyed=_destroyed,Guarding=guarding};
             }
             catch (SourceActionRefusedException) { throw; }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or ArithmeticException or KeyNotFoundException)
