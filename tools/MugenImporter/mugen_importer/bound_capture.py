@@ -1,0 +1,58 @@
+"""Explicit two-source partial bound-capture compilation, never battle admission."""
+from argparse import ArgumentParser
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+import sys
+
+from .admitted_route import ROOT,TOOLS,ENGINE,archive_digest,_load
+
+PROFILE='kyo-rugal-bound-capture'
+KYO='f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb'
+RUGAL='1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390'
+BODY='82a9757a0c9413402898f9f7de08ce9757ac344e00f44f59b1485e35f5098d93'
+CAPTURE='6b5a9f0dd1e4aceb2def515c9569b4d88a97b4de7850ae616418cb6aae02e6cc'
+
+def partial_profiles(issuer,receiver):
+    if (issuer,receiver)!=(KYO,RUGAL):return []
+    return [dict(profile=PROFILE,entry=1410,issuerState=1415,borrowedState=1420,
+        proofStage='Q288',verifiedPartialCapture=True,wholeRoleCertified=False,battleAdmitted=False,
+        scope='post-contact root to ordinary hit interruption; no physical command or common wake runtime admission')]
+
+def compile_package(issuer,receiver,engine,output,states):
+    issuer,receiver,engine,output=map(lambda p:Path(p).resolve(),(issuer,receiver,engine,output))
+    if output.exists() or output.is_relative_to(ROOT):raise ValueError('fresh private capture directory required')
+    identity=(archive_digest(issuer),archive_digest(receiver))
+    old_path=sys.path[:]
+    try:
+        c=_load('_bound_capture_compiler',TOOLS/'Q288/capture_schedule.py')
+        c.check_engine(engine)
+        a,b=c.load(issuer,engine),c.load(receiver,engine)
+        if (a.archive,b.archive)!=identity:raise ValueError('capture source changed during compilation')
+        body=c.canonical(c.compile_body(a,b,states[2]))
+        capture=c.canonical(c.compile_capture(a,b,*states))
+    finally:sys.path[:]=old_path
+    pins={'body.json':sha256(body).hexdigest(),'capture.json':sha256(capture).hexdigest()}
+    verified=(identity==(KYO,RUGAL) and tuple(states)==(1410,1415,1420) and pins=={'body.json':BODY,'capture.json':CAPTURE})
+    manifest=dict(schema='source-partial-capture-v1',archives=dict(issuer=identity[0],receiver=identity[1]),
+        engine=ENGINE,states=list(states),products=pins,verifiedCapture=verified,battleAdmitted=False,wholeRole=False,formalRoster=False,
+        scope='post-contact source body only; common hit-reaction and physical-command authority not included')
+    raw=json.dumps(manifest,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode()
+    output.parent.mkdir(parents=True,exist_ok=True)
+    with TemporaryDirectory(prefix='.capture-',dir=output.parent) as temp:
+        stage=Path(temp)/'package';stage.mkdir(mode=0o700)
+        for name,data in (('manifest.json',raw),('body.json',body),('capture.json',capture)):(stage/name).write_bytes(data)
+        if output.exists():raise ValueError('capture output already exists')
+        stage.rename(output)
+    return manifest,sha256(raw).hexdigest()
+
+def main():
+    p=ArgumentParser(description=__doc__)
+    p.add_argument('zip_path',type=Path);p.add_argument('output',type=Path)
+    p.add_argument('--receiver-archive',type=Path,required=True);p.add_argument('--engine',type=Path,required=True)
+    p.add_argument('--bound-capture',type=int,nargs=3,metavar=('ENTRY','ISSUER_STATE','BORROWED_STATE'),required=True)
+    a=p.parse_args()
+    try:manifest,digest=compile_package(a.zip_path,a.receiver_archive,a.engine,a.output,a.bound_capture)
+    except (ValueError,KeyError,OSError) as error:p.exit(1,'Bound capture refused: '+str(error)+'\n')
+    print('Partial capture package',digest,'verifiedCapture='+str(manifest['verifiedCapture']).lower(),'battleAdmitted=false')

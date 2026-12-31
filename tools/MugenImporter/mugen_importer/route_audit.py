@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 from .admitted_route import ROOT,PROFILE,archive_digest,matching_profiles,compile_route
 from .mixed_route import PROFILE as MIXED_PROFILE
+from .bound_capture import partial_profiles
 
 # Evidence describes the exact proved scope, not arbitrary uses of state IDs.
 PROOF={
@@ -74,6 +75,8 @@ def integrate(report,archive,mode,engine,output,*,receiver_archive=None):
             return False
         source['receiverArchiveSha256']=receiver_digest
         static['basis']='issuer source-domain and policy only; receiver identity used for runtime route selection'
+    partial=partial_profiles(digest,receiver_digest)
+    if partial:runtime['partialCaptureProfiles']=partial
     matches=matching_profiles(digest,receiver_digest)
     for profile in matches:
         if profile not in PROOF:raise ValueError('route profile lacks runtime scope metadata')

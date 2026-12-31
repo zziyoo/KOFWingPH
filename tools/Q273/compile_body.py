@@ -9,24 +9,30 @@ def need(ok, msg):
 OPS={'velset':{'x','y'},'veladd':{'x','y'},'velmul':{'x','y'},
      'posset':{'x','y'},'changeanim2':{'value'},'changeanim':{'value'},
      'changestate':{'value'},'selfstate':{'value','ctrl'},'nothitby':{'value','time'},
-     'makedust':{'spacing'}}
+     'makedust':{'spacing'},'screenbound':{'value','movecamera'}}
 SYMBOLS={'time','animtime','pos x','pos y','vel x','vel y','alive','facing','hitshakeover'}
-def checked(e):
+def checked(e,*,allow_peer=False):
     k,v,a=e['kind'],e['value'],e['args']
     ok=(k=='number' and not a or k=='symbol' and v in SYMBOLS and not a
         or k=='unary' and v in ('-','+','!') and len(a)==1
         or k=='binary' and v in ('=','!=','<','<=','>','>=','&&','||','+','-','*') and len(a)==2
         or k=='legacy-animelem' and v in ('=','!=','<','<=','>','>=') and len(a)==2
         or k=='call' and v=='ifelse' and len(a)==3)
+    if k=='redirect':
+        need(allow_peer and len(a)==2 and a[0]==dict(kind='symbol',value='enemy',args=[]) and
+             a[1]==dict(kind='symbol',value='stateno',args=[]),'unsupported borrowed peer expression')
+        return e
     if k=='call' and v=='gethitvar' and len(a)==1 and a[0]['kind']=='symbol' and a[0]['value']=='xvel':
         return e
     need(ok,'unsupported borrowed expression: '+str((k,v)))
-    for child in a:checked(child)
+    for child in a:checked(child,allow_peer=allow_peer)
     return e
 
 def compile_body(issuer,receiver,entry,prior_actions=()):
     issuer.check_snapshot();receiver.check_snapshot()
-    states={};tracks={};returns=set();pending=deque([entry])
+    states={};tracks={};returns=set();pending=deque([entry]);uses_peer=False;uses_screen=False
+    def peer_expression(e):
+        return e['kind']=='redirect' or any(peer_expression(c) for c in e['args'])
     def track(bank,owner,n):
         key=(owner,n)
         if key in tracks:return
@@ -53,10 +59,18 @@ def compile_body(issuer,receiver,entry,prior_actions=()):
             kind=c['type'];p,all_,groups=fields(c)
             need(c['semantics']=={'persistent':'1','ignorehitpause':'0'} and kind in OPS and
                  set(p)<=OPS[kind] and len([v for k,v in c['entries'] if k=='type'])==1,'unsupported borrowed controller')
-            for e in all_+[e for g in groups for e in g]:checked(e)
+            for e in all_+[e for g in groups for e in g]:
+                checked(e,allow_peer=True)
+                uses_peer|=peer_expression(e)
             if kind=='nothitby':
                 need(p.get('value')=='SCA' and p.get('time','1')=='1','unsupported protection')
                 effect={}
+            elif kind=='screenbound':
+                need(set(p)==OPS[kind] and p['value']=='1','unproved screen-bound stage policy')
+                camera=split_values(p['movecamera'])
+                need(len(camera)==2 and all(v in ('0','1') for v in camera),'unsupported camera axes')
+                effect=dict(value=checked(expr(p['value'])),movecamera=[checked(expr(v)) for v in camera])
+                uses_screen=True
             else:
                 need(bool(p) and (kind in ('velset','veladd','velmul','posset') or
                      ('spacing' in p if kind=='makedust' else 'value' in p)),'missing controller parameter')
@@ -73,6 +87,10 @@ def compile_body(issuer,receiver,entry,prior_actions=()):
             controllers.append(dict(kind=kind,all=all_,groups=groups,effect=effect,line=c['line']))
         states[n]=dict(state=n,velocity=vel,controllers=controllers)
     need(returns,'borrowed chain lacks owner return')
-    return dict(schema='borrowed-body-v1',issuer=issuer.archive,receiver=receiver.archive,
+    result=dict(schema='borrowed-body-v1',issuer=issuer.archive,receiver=receiver.archive,
                 issuerIdentity=issuer.identity(),receiverIdentity=receiver.identity(),entry=entry,
                 states=[states[n] for n in sorted(states)],tracks=[tracks[k] for k in sorted(tracks)],returns=sorted(returns))
+
+    if uses_peer or uses_screen:
+        result.update(schema='borrowed-body-v2',context=dict(enemyState=uses_peer,screenBound=uses_screen))
+    return result
