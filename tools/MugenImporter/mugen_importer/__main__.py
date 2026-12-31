@@ -158,6 +158,9 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATL
 
 def main():
     import sys
+    if "--command-bank" in sys.argv[1:]:
+        from .command_bank import main as commands
+        return commands()
     if "--bound-capture" in sys.argv[1:]:
         from .bound_capture import main as capture
         return capture()

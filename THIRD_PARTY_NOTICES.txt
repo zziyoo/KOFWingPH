@@ -126,3 +126,45 @@ LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE A
 EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+13. Ikemen GO command-clock compatibility
+   Source: Ikemen GO src/input.go and src/compiler.go, commit
+   5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0. The shared command bank uses
+   compatible input-age, timing, sequence and alias logic; the private
+   comparison tool extracts the original engine methods at runtime.
+   https://github.com/ikemen-engine/Ikemen-GO/tree/5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0
+   No game assets, sounds, fonts or original character CMD files are redistributed.
+
+MIT License
+
+Copyright (c) 2016 Suehiro
+Copyright (c) 2018 K4thos, NeatUnsou, ShinLucho
+Copyright (c) 2019 Daniel Porto, Gacel, Nikolay Griva
+Copyright (c) 2020 Wintermourn
+Copyright (c) 2021 Amavect, BwdYeti, Eiton, Super, two4teezee
+Copyright (c) 2022 fantasma, GaryCXJk, PotS, Sam Hocevar, Wreq!
+Copyright (c) 2023 Foobs, RollinJay, Wftk, wily-coyote
+Copyright (c) 2024 Jesuszilla, Kasasagi, Orange-Dolphin, Rakíel
+Copyright (c) 2025 Alceris, Kase, Leon Kasovan
+Copyright (c) 2026 Kokorz
+Copyright (c) 2016-2026 Ikemen GO contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The MIT License applies to the Ikemen GO engine and the scripts in this repo.

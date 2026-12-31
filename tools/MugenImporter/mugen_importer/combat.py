@@ -772,7 +772,14 @@ def main():
     p.add_argument('--admitted-routes',choices=['diagnose','compile'],help='identify isolated runtime proof profiles; optionally compile their private packages')
     p.add_argument('--route-engine',type=Path,help='pinned runtime engine for admitted route package compilation')
     p.add_argument('--receiver-archive',type=Path,help='explicit receiver archive for ordered runtime route profile; static coverage remains issuer-local')
+    p.add_argument('--command-bank-engine',type=Path,help='emit the source-native command bank from a pinned engine and authorized DEF; does not admit routes')
+    p.add_argument('--command-bank-common',action='store_true',help='also append the pinned default engine common.cmd')
     a=p.parse_args()
+    if a.command_bank_common and not a.command_bank_engine:p.error('--command-bank-common requires --command-bank-engine')
+    if a.command_bank_engine:
+        from .admitted_route import ROOT as repository_root
+        if not (a.archive and a.source_domain) or a.output.resolve().is_relative_to(repository_root):
+            p.error('command bank export requires an authorized archive, unified domain and private output')
     if a.receiver_archive and not (a.archive and a.admitted_routes):p.error('--receiver-archive requires --archive and --admitted-routes')
     if a.admitted_routes:
         from .admitted_route import ROOT as repository_root
@@ -812,7 +819,18 @@ def main():
         r['sourceCoordinates']=coordinate_receipt(sources.source_info)
     apply_archive_gaps(f,b,r,missing)
     from .source_ir import build_ir, summarize_gaps
+    command_bank_wire=None
+    if a.command_bank_engine:
+        from .command_bank import compile_bank
+        try:bank=compile_bank(a.archive,a.command_bank_engine,a.command_bank_common,a.def_file)
+        except (ValueError,KeyError,OSError) as error:p.error(str(error))
+        if bank['archive']!=provenance.get('zipSha256'):p.error('archive changed during command bank compilation')
+        command_bank_wire=json.dumps(bank,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode()
+        r['sourceCommandBank']=dict(product='source-command-bank.json',sha256=hashlib.sha256(command_bank_wire).hexdigest(),
+            rows=len(bank['commands']),names=len({c['name'] for c in bank['commands']}),commonSource=bank['commonSource'],
+            runtime='SourceCommandBank',stateRoutesLinked=False,battleAdmitted=False)
     a.output.mkdir(parents=True)
+    if command_bank_wire is not None:(a.output/'source-command-bank.json').write_bytes(command_bank_wire)
     rejected_pair=r.get('targetStatePairing')=='rejected-source-domain'
     if a.load_resources and (r.get('objectBirthProducts') or r.get('nativeCommon')) and r['gaps']:
         # The character-wide export cannot start until the upstream root
