@@ -26,6 +26,22 @@ public sealed partial class SourceActionBank
     internal static bool RoundStrikeAttribute(string? attr,bool special)
         =>attr is "S,NA" or "C,NA" or "A,NA"||special&&attr is "S,SA" or "C,SA" or "A,SA";
 
+    internal bool OwnsProjectileSite(SourceActionEffect effect)
+        =>effect.Kind=="projectile"&&effect.ProjectileOrigin is {} origin&&origin.Frame>=origin.StartedFrame&&
+           _states.TryGetValue(effect.State,out var body)&&effect.Site>=0&&effect.Site<body.Sites.Length&&
+           body.Sites[effect.Site] is {} site&&site.Barrier==null&&site.Code.Kind=="projectile"&&site.Line==effect.Line&&
+           site.Code.Values.Keys.SequenceEqual(effect.Values.Keys)&&effect.Time>=0&&
+           site.Code.Values.All(v=>Text(v.Value,"kind") switch
+           {
+               "string"=>effect.Values[v.Key].Text==Text(v.Value,"value"),
+               "number"=>effect.Values[v.Key]==Numeric(Text(v.Value,"value")),
+               _=>effect.Values[v.Key].Text==null&&!effect.Values[v.Key].LegacyUndefined&&float.IsFinite(effect.Values[v.Key].AsFloat)
+           });
+
+    internal bool OwnsHistoricalProjectile(int state,int index,int activationTime,int contactTime)
+        =>activationTime>=0&&contactTime>activationTime&&_states.TryGetValue(state,out var body)&&index>=0&&index<body.Sites.Length&&
+          body.Sites[index].Barrier==null&&body.Sites[index].Code.Kind=="projectile";
+
     internal bool OwnsHistoricalGroundHitDef(int state,int index,int activationTime,int contactTime,bool special=false)
         =>activationTime>=0&&contactTime>activationTime&&_states.TryGetValue(state,out var body)&&
           index>=0&&index<body.Sites.Length&&body.Sites[index].Barrier==null&&
@@ -477,7 +493,7 @@ public sealed partial class SourceActionBank
                 values.Add(name,evaluated);
             }
             var receipt = new SourceActionEffect(_state, _time, index, site.Line, _kind,
-                new ReadOnlyDictionary<string, SourceActionValue>(values)){CallPath=site.CallPath,CallOrdinal=site.CallOrdinal};
+                new ReadOnlyDictionary<string, SourceActionValue>(values)){CallPath=site.CallPath,CallOrdinal=site.CallOrdinal,ProjectileOrigin=_kind=="projectile"?new(_frame,_started,_x,_y,_facing):null};
             _effects.Add(receipt);
             void DistanceOverride(string key, bool hit)
             {
@@ -666,6 +682,9 @@ public sealed partial class SourceActionBank
                     if(_facts.HelperContext==null)throw new InvalidOperationException("Unproved positive root binding host.");
                     Effect(index,site);
                     break;
+                case "projectile":
+                    if(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null)throw new InvalidOperationException("Unlinked projectile host.");
+                    Effect(index,site);break;
                 case "hitdef": case "playsnd": case "width": case "hitby": case "nothitby":
                 case "assertspecial": case "attackdist": case "makedust": case "afterimage":
                     Effect(index, site);

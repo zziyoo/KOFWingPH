@@ -42,6 +42,8 @@ public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, f
     public SourceBodyPushProfile? BodyPush {get;init;}
     public bool? LegacyCornerPush {get;init;}
     public SourceActionRange? GuardHeight {get;init;}
+    public SourceActionRange? ProjectileGuardDistance {get;init;}
+    public SourceActionRange? ProjectileGuardHeight {get;init;}
     public SourceActionSize? Downed {get;init;}
     public int? LieDownTime {get;init;}
 }
@@ -154,9 +156,11 @@ public readonly record struct SourceActionValue(int Integer, float? Real = null,
 
 /// <summary>Site is the source ordinal including motion. HitDef, PlaySnd, Width and HitBy receipts
 /// are requests for the host. No damage, target transfer, push, audio or graphics is performed here.</summary>
+public sealed record SourceProjectileBirthOrigin(int Frame,int StartedFrame,float X,float Y,int Facing);
 public sealed record SourceActionEffect(int State, int Time, int Site, int Line, string Kind,
     IReadOnlyDictionary<string, SourceActionValue> Values)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceProjectileBirthOrigin? ProjectileOrigin {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<int>? CallPath {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int CallOrdinal {get;init;}
 }
@@ -285,6 +289,10 @@ public sealed partial class SourceActionBank
         return air.View(clock, actual);
     }
 
+    internal int AdvanceProjectileAir(int animation,int clock)=>_air[animation].Advance(clock);
+    internal IReadOnlyList<SourceActionLocalBox> ProjectileAirBoxes(int animation,int clock,bool attack)
+        =>LocalBoxes(attack?ReadAir(animation,clock).Pose.Frame.Attack:ReadAir(animation,clock).Pose.Frame.Hurt);
+
     private static SourceActionLocalBox LocalRect(float left, float top, float right, float bottom)
     {
         Need(float.IsFinite(left) && float.IsFinite(top) && float.IsFinite(right) && float.IsFinite(bottom),
@@ -387,6 +395,8 @@ public sealed partial class SourceActionBank
         if(hasPush)keys=[..keys,"bodyPush"];
         bool hasCorner=row.TryGetProperty("legacyCornerPush",out var legacyCorner);
         bool hasHeight=row.TryGetProperty("guardHeight",out var guardHeight);if(hasHeight)keys=[..keys,"guardHeight"];
+        bool hasProjWidth=row.TryGetProperty("projGuardDistance",out var projWidth);if(hasProjWidth)keys=[..keys,"projGuardDistance"];
+        bool hasProjHeight=row.TryGetProperty("projGuardHeight",out var projHeight);if(hasProjHeight)keys=[..keys,"projGuardHeight"];
         bool hasDown=row.TryGetProperty("downed",out _);if(hasDown)keys=[..keys,"downed","lieDownTime"];
         if(hasCorner)keys=[..keys,"legacyCornerPush"];
         Shape(row,keys);
@@ -429,7 +439,7 @@ public sealed partial class SourceActionBank
         }
         return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
             new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])))
-            {GuardHeight=hasHeight?new(Read(guardHeight[0]),Read(guardHeight[1])):null,Downed=hasDown?Size("downed"):null,LieDownTime=hasDown?row.GetProperty("lieDownTime").GetInt32():null,DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,LegacyCornerPush=hasCorner?legacyCorner.GetBoolean():null,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
+            {ProjectileGuardDistance=hasProjWidth?new(Read(projWidth[0]),Read(projWidth[1])):null,ProjectileGuardHeight=hasProjHeight?new(Read(projHeight[0]),Read(projHeight[1])):null,GuardHeight=hasHeight?new(Read(guardHeight[0]),Read(guardHeight[1])):null,Downed=hasDown?Size("downed"):null,LieDownTime=hasDown?row.GetProperty("lieDownTime").GetInt32():null,DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,LegacyCornerPush=hasCorner?legacyCorner.GetBoolean():null,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
     }
 
     private SourceActionBank(JsonElement root, string digest)

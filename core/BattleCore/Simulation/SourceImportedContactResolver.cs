@@ -18,6 +18,7 @@ public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int
     float XVelocity,float YVelocity,float XAcceleration,float YAcceleration,
     bool Fall,int AnimType,int GroundType)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? ProjectileInstance {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceActionFallFacts? FallFacts {get;init;}
 }
@@ -46,12 +47,12 @@ internal static class SourceImportedContactResolver
         SourceUnifiedRootCursor attackRoot,SourceUnifiedRootCursor defenseRoot,
         SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false,bool airToGround=false)
     {
-        var a=attackRoot.Action;var d=defenseRoot.Action;
+        var a=attackRoot.Action;var d=defenseRoot.Action;var projectile=contact.Projectile;int face=projectile?.Facing??a.Facing;
         if(a.Identity!=attackerBank.Identity||d.Identity!=receiverBank.Identity||contact.AttackerOwner!=a.Identity||
-           contact.ReceiverOwner!=d.Identity||a.ActiveHit!=contact.Activation||a.CurrentHit is not {Fault:SourceHitDefFault.None})
+           contact.ReceiverOwner!=d.Identity||(projectile==null?(a.ActiveHit!=contact.Activation||a.CurrentHit is not {Fault:SourceHitDefFault.None}):projectile.Owner!=a.Identity||!attackerBank.OwnsProjectileSite(contact.Activation)))
             return Unlinked("Unbound captured HitDef.");
-        if(a.Execution.MoveType!="A"||(d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H"))||!(a.Execution.StateType is "S" or "C"&&a.Y==0||airToGround&&a.Execution.StateType=="A"&&(a.Y<0||SourceImportedRoundProgram.AuthoredAirMotion(a,attackerBank)))||
-            !(d.Execution.StateType is "S" or "C"&&d.Y==0||airToGround&&d.Execution.StateType=="A"&&d.Y<=0)||a.Facing!=-d.Facing)
+        if(projectile==null&&a.Execution.MoveType!="A"||(d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H"))||projectile==null&&!(a.Execution.StateType is "S" or "C"&&a.Y==0||airToGround&&a.Execution.StateType=="A"&&(a.Y<0||SourceImportedRoundProgram.AuthoredAirMotion(a,attackerBank)))||
+            !(d.Execution.StateType is "S" or "C"&&d.Y==0||airToGround&&d.Execution.StateType=="A"&&d.Y<=0)||face!=-d.Facing)
             return Unlinked("First grounded uncontested root contact only.");
         bool aerialReceiver=d.Execution.StateType=="A";
         if(aerialReceiver&&activeReaction)return Unlinked("Unlinked repeated airborne reception.");
@@ -63,14 +64,14 @@ internal static class SourceImportedContactResolver
         try
         {
             var attr=Text("attr","").Split(',');
-            if(attr.Length!=2||attr[1] is not ("NA" or "SA" or "HA"))return Unlinked("Unlinked throw/projectile attribute.");
+            if(attr.Length!=2||(projectile==null?attr[1] is not ("NA" or "SA" or "HA"):attr[1]!="SP"))return Unlinked("Unlinked throw/projectile attribute.");
             var hitFlag=Text("hitflag","HLAF");
             if(!Flag(hitFlag,d.Execution.StateType)||hitFlag.Contains('+')&&(!activeReaction||priorGuarded)||
                 receiverLife!=null&&hitFlag.Contains('-')&&activeReaction)
                 return Miss("Native first-contact hitflag excludes receiver posture/history.");
             // WinMugen/Mugen 1.x use the attacker's current posture rather than
             // the authored HitDef SCA bits for nonprojectile HitBy qualification.
-            if(contact.ReceiverHitBy?.Any(x=>!x.Allows(a.Execution.StateType,attr[1]))==true)
+            if(contact.ReceiverHitBy?.Any(x=>!x.Allows(projectile!=null?attr[0]:a.Execution.StateType,attr[1]))==true)
                 return Miss("Native receiver HitBy slot excludes attack.");
             if(Text("priority.type","HIT")!="HIT"||Int("chainid",-1)!=-1||
                Enabled("keepstate")||v.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal))||
@@ -78,7 +79,7 @@ internal static class SourceImportedContactResolver
                 return Unlinked("Unlinked contact priority, chaining, binding or facing override.");
             int attackBase=attackerBank.Profile.DataAttack??throw new InvalidOperationException("Unknown native attack base.");
             int defenseBase=receiverBank.Profile.DataDefence??throw new InvalidOperationException("Unknown native defense base.");
-            float attack=attackRoot.Attack?.Value??1f;
+            float attack=projectile?.AttackMultiplier??attackRoot.Attack?.Value??1f;
             double defense=(defenseRoot.Defense??new SourceRootDefense(1f,false)).FinalDefense(defenseBase,1f,1f,d.Execution.MoveType);
             int hitDamage=Int("damage",0),guardDamage=Int("guarddamage",0);
             if(hitDamage<0||guardDamage<0||attackBase<0)return Unlinked("Unlinked negative hit payment.");
@@ -120,7 +121,7 @@ internal static class SourceImportedContactResolver
             if(get<0||give<0)return Unlinked("Unlinked negative power receipt.");
             int pause=Int("hitpauseattacker",0),shake=Int("hitpausedefender",0);
             if(guarded){pause=Int("guardpauseattacker",pause);shake=Int("guardpausedefender",shake);}
-            int freeze=Math.Max(1,pause+(attackerBank.UsesMugen1HitPause?1:0))-1;
+            int freeze=projectile!=null?0:Math.Max(1,pause+(attackerBank.UsesMugen1HitPause?1:0))-1;
             int groundTime=Int("ground.hittime",0),slide=Int("ground.slidetime",0),ctrl=groundTime;
             float x=Real("ground.velocity",0),y=Real("ground.velocity.2",0);
             bool fall=Enabled("fall");
@@ -169,12 +170,12 @@ internal static class SourceImportedContactResolver
                 if(proposal.ActionOwner!=a.Identity||proposal.KeepState)return Unlinked("Unlinked receiver transfer.");
                 state=proposal.State;useAttacker=proposal.UseAttackerLibrary;
             }
-            int facing=guarded||Int("p2facing",0)==0?d.Facing:Int("p2facing",0)>0?-a.Facing:a.Facing;
+            int facing=guarded||Int("p2facing",0)==0?d.Facing:Int("p2facing",0)>0?-face:face;
             return new(guarded?SourceImportedContactKind.Guard:SourceImportedContactKind.Hit,Receipt:new(
-                contact.Frame,contact.AttackerSeat,contact.ReceiverSeat,a.Identity,d.Identity,attackerBank.Archive,receiverBank.Archive,contact.AttackerState,a.Time,
+                contact.Frame,contact.AttackerSeat,contact.ReceiverSeat,a.Identity,d.Identity,attackerBank.Archive,receiverBank.Archive,contact.AttackerState,projectile!=null?projectile.Birth.Time+1:a.Time,
                 Int("id",0),Int("priority",4),state,useAttacker?contact.AttackerSeat:contact.ReceiverSeat,useAttacker?a.Identity:d.Identity,contact.ReceiverSeat,d.Identity,d.Animation,facing,d.X,d.Y,guarded,
                 damage,life,life-damage,a.Power,AddPower(a.Power,get,a.PowerMax),d.Power,AddPower(d.Power,give,d.PowerMax),
-                freeze,Math.Max(0,shake),time,slide,ctrl,x*-a.Facing,y,Real("xaccel",0)*-a.Facing,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0,FallFacts=fallFacts});
+                freeze,Math.Max(0,shake),time,slide,ctrl,x*-face,y,Real("xaccel",0)*-face,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0,FallFacts=fallFacts,ProjectileInstance=projectile?.Instance});
         }
         catch(Exception e)when(e is ArgumentException or ArithmeticException or InvalidOperationException)
         {return Unlinked(e.Message);}

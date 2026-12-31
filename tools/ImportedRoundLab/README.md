@@ -20,3 +20,5 @@ Q330：不提供空中防御，空中按后仍可受到合法攻击；空中攻�
 Q331：`--cross-smoke --left 0 --right 1 --spacing 28` 真实键盘前跳越过对手，下一次中立输入扫描转身并用新方向更新 CMD；加 `--mirror` 测另一座次、`--cross-crouch` 测蹲姿；`--air-push-smoke --spacing 28` 测双空中身体推挤；`--cross-hit`（可加 `--mirror`）验证换边后普通攻击产生一次命中与完整受击恢复。逐帧回滚检查。
 
 Q332：`--special-smoke --left 4 --right 0 --spacing 31` 从真实键盘输入特瑞1300的原包指令并要求三次合法命中、恢复和逐帧回滚；`--special-guard --spacing 20` 验证三次防御磨血且无连击标记。普通非投技 SA 接入通用实战入口，地面连段可击飞进入受击流程；不开放未经验证的 HA 和空中连打。
+
+Q333：卢卡尔原生飞行道具生成、运动、命中/防御、等优先级对消已接入。`--projectile-smoke --left 2 --right 0 --spacing 130`（或 `--projectile-guard --spacing 90`、`--projectile-clash --left 2 --right 2 --spacing 90`）测试。

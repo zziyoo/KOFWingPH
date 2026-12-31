@@ -351,6 +351,20 @@ def operands(kind, fields, legacy_cns=True):
 
     if kind == 'hitdef':
         out = hit(fields, legacy_cns)
+    elif kind == 'projectile':
+        # Bounded flat native Projectile family; unsupported operands remain barriers.
+        take(('projid','projanim','projhitanim','projremanim','projcancelanim','projremove',
+              'projremovetime','projpriority','projhits','projedgebound','projstagebound','projsprpriority','ownpal'),
+             ('projanim',))
+        if 'postype' in fields:
+            out['postype']=token(fields.pop('postype'),'P1')
+        for key in ('velocity','offset'):
+            if key in fields:
+                vector(out,key,fields.pop(key))
+        if 'projshadow' in fields:
+            need(all(re.fullmatch(r'0(?:\.0+)?',x) for x in split_values(fields.pop('projshadow'))),'unlinked projectile shadow')
+        out.update(hit(fields,legacy_cns))
+
     elif kind == 'null' and _REACTION.get():
         fields.clear()  # Native nullStateController ignores all non-trigger parameters.
     elif kind == 'hitvelset' and _REACTION.get():
@@ -810,6 +824,14 @@ def _profile(data, size):
     if authored is not None:
         parts=split_values(authored);need(1<=len(parts)<=2 and all(parts),'unproved guard height')
         height_guard[:len(parts)]=map(scalar,parts)
+    proj_width=[scalar(size('proj.attack.dist','90')),0]
+    proj_height=[scalar('1000'),scalar('1000')]
+    for suffix,values in (('width',proj_width),('height',proj_height)):
+        authored=size('proj.attack.dist.'+suffix,None)
+        if authored is not None:
+            parts=split_values(authored)
+            need(1<=len(parts)<=2 and all(parts),'unproved projectile guard distance')
+            values[:len(parts)]=map(scalar,parts)
     weight = literal(size('weight', '100'), 1, 1000000)
     factor = size('pushfactor', '1')
     need(0 <= float(factor) <= 16, 'unproved native pushfactor')
@@ -820,7 +842,7 @@ def _profile(data, size):
                 dataDefence=literal(data('defence','100'),-2147483648,2147483647),
                 scaleX=scalar(size('xscale', '1')), scaleY=scalar(size('yscale', '1')),
                 height=stand[2] ^ 0x80000000,
-                standing=stand, crouching=crouch, airborne=air, downed=override('down',ground), lieDownTime=literal(data('liedown.time','60'),0,100000), attackDistance=attack,guardHeight=height_guard)
+                standing=stand, crouching=crouch, airborne=air, downed=override('down',ground), lieDownTime=literal(data('liedown.time','60'),0,100000), attackDistance=attack,guardHeight=height_guard,projGuardDistance=proj_width,projGuardHeight=proj_height)
 
 
 def _movement(get):

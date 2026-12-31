@@ -1,0 +1,4 @@
+# Q333 通用原包 Projectile 生成、命中、防御及对消
+从真实原包正状态 Projectile 控制器编译独立参数回执（出生帧、源状态/控制器、位置、朝向、独立 ID），持久保存实际 AIR、运动、生命周期及命中/对消历史。原生 Clsn2 对消以双方 priorityPoints/hits 结算；单次 Projectile 命中沿现有受击事务支付，不伪造根 HitDef 或 MoveContact。地面防御距离读取原包 projectile guard distance；空防仍禁用。渲染实验入口使用原包 AIR 贴图。
+实际卢卡尔1100/1150：红版第16帧 Projectile 控制器拒绝；修复后轻重、换座位、磨血和远距离（本体已收招）以及同优先级互消均通过，每帧回滚相等，六条共524帧，五次支付、互消零扣血。实战 Hit108，Guard10，原包风波速度4/7。Godot 实际键盘 `--projectile-smoke --left 2 --right 0 --spacing 130`；`--projectile-guard --spacing 90` 防御，`--projectile-clash --left 2 --right 2 --spacing 90` 对消。独立 Check 支持 `dotnet run --project tools/Q333/Check -- <private-bank-root>`，加 `--heavy`、`--mirror`、`--far`、`--guard` 或 `--clash`。
+当前范围：平面等比例单次 SP、水平原生波、源角色 p1 偏移，原包动画、有效期、固定场地边界、无射手暂停；带伤害的消失动画、投技/自定义 p2state、多次命中和非水平复杂运动仍拒绝。反波/根击飞行道具、Helper 攻击不虚构；空中连击/足气 HA/KO 等待后续。Kyo 1000/1050 仍需真实模式选择，未声称通过；新原生二进制和窗口实机未运行。

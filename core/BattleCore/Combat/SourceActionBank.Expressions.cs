@@ -126,6 +126,17 @@ public sealed partial class SourceActionBank
         bool OptionalSound(string name) => !Has(name + ".bank") && !Has(name + ".group") && !Has(name + ".number") || Sound(name);
         bool Axis(string name, string allowed) => values.TryGetValue(name, out var value) &&
             Text(value, "kind") == "string" && Text(value, "value") is { Length: 1 } flag && allowed.Contains(flag[0]);
+        if(kind=="projectile")
+        {
+            string[] projectileFields=["projid","projanim","projhitanim","projremanim","projcancelanim","projremove",
+                "projremovetime","projpriority","projhits","projedgebound","projstagebound","projsprpriority",
+                "ownpal","postype","velocity","velocity.2","offset","offset.2"];
+            Need(Has("projanim")&&Has("velocity")&&Ordered([..projectileFields,..HitFields])&&
+                (!Has("postype")||Flag("postype","P1"))&&(!Has("velocity.2")||Has("velocity"))&&(!Has("offset.2")||Has("offset")),
+                "Invalid projectile operands.");
+            ValidateFields("hitdef",values.Where(x=>HitFields.Contains(x.Key)).ToDictionary(x=>x.Key,x=>x.Value,StringComparer.Ordinal));
+            return;
+        }
         bool ok = kind switch
         {
             "statedef" => Ordered("type", "movetype", "physics", "hitcountpersist", "movehitpersist", "hitdefpersist",

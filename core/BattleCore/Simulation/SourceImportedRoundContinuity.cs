@@ -8,7 +8,7 @@ public sealed record SourceImportedPaidContact(SourceImportedContactReceipt Rece
     internal static SourceImportedPaidContact From(SourceImportedGroundExchange g,int targetActorId)
         =>new(g.Receipt,g.ActivationSite,g.ActivationTime,g.ActivationStarted,g.ComboHit,targetActorId);
     internal bool SameActivation(int seat,int targetActorId,SourceActionCursor actor,SourceActionEffect effect)
-        =>TargetActorId==targetActorId&&Receipt.AttackerSeat==seat&&Receipt.ReceiverSeat==1-seat&&Receipt.AttackerState==effect.State&&
+        =>Receipt.ProjectileInstance==null&&TargetActorId==targetActorId&&Receipt.AttackerSeat==seat&&Receipt.ReceiverSeat==1-seat&&Receipt.AttackerState==effect.State&&
           ActivationSite==effect.Site&&ActivationTime==effect.Time&&ActivationStarted==actor.Execution.StartedFrame;
 }
 
@@ -51,6 +51,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
         int[] hitCount=[0,0];
         int last=-1;SourceImportedContactReceipt? prior=null;
         var seen=new HashSet<(int,int,int,int,int)>();
+        var projectilePayments=new HashSet<int>();
         var roots=new[]{cursor.Left.Action,cursor.Right.Action};
         var ids=new[]{cursor.Left.NativeActorId,cursor.Right.NativeActorId};
         foreach(var p in Paid)
@@ -62,6 +63,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
                r.ReceiverStateOwner!=r.ReceiverOwner||r.ReceiverAnimationOwner!=r.ReceiverOwner||
                p!.TargetActorId!=ids[r.ReceiverSeat]||p.ActivationSite<0||p.ActivationTime<0||p.ActivationStarted<0||p.ActivationStarted>r.Frame||
                !seen.Add((r.AttackerSeat,r.AttackerState,p.ActivationSite,p.ActivationTime,p.ActivationStarted))||
+               r.ProjectileInstance is int pi&&(cursor.Projectiles==null||pi<1||pi>=cursor.Projectiles.NextId||!projectilePayments.Add(pi))||
                r.ReceiverLifeBefore!=life[r.ReceiverSeat]||r.ReceiverLifeAfter<=0||r.Damage<0||
                r.ReceiverLifeAfter!=r.ReceiverLifeBefore-r.Damage||
                (p.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat))||
@@ -74,9 +76,9 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
         {
             var r=g.Receipt;
             var c=Contact(r.AttackerSeat);
-            if((r.Guarded?c.Guarded:c.Hit)!=g.ContactAge||
+            if(r.ProjectileInstance==null&&(r.Guarded?c.Guarded:c.Hit)!=g.ContactAge||
                (g.Paid?Paid.Count==0||Paid[^1]!=SourceImportedPaidContact.From(g,ids[r.ReceiverSeat]??throw new ArgumentException("Missing source receiver ID.")):
-                r.ReceiverLifeBefore!=life[r.ReceiverSeat]||
+                r.ReceiverLifeBefore!=life[r.ReceiverSeat]||r.ProjectileInstance is int pending&&projectilePayments.Contains(pending)||
                 r.Frame<=last||seen.Contains((r.AttackerSeat,r.AttackerState,g.ActivationSite,g.ActivationTime,g.ActivationStarted))||
                 g.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat)))
                 throw new ArgumentException("Unproved continuous active exchange.");

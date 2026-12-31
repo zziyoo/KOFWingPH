@@ -1,0 +1,85 @@
+using System.Text.Json.Serialization;
+using NewKOF.BattleCore.Combat;
+
+namespace NewKOF.BattleCore.Simulation;
+
+public enum SourceImportedProjectilePhase { Active, Hit, Cancel, Remove }
+public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner,SourceActionEffect Birth,int Id,int Animation,int Clock,
+    float X,float Y,int Facing,float Vx,float Vy,int Priority,int Hits,int Remaining,int HitAnim,int RemAnim,int CancelAnim,
+    float EdgeBound,float StageBound,float AttackMultiplier,SourceActionRange GuardDistance,SourceActionRange GuardHeight,
+    SourceImportedProjectilePhase Phase=SourceImportedProjectilePhase.Active,bool Removing=false)
+{
+    internal bool Valid=>Instance>0&&Seat is 0 or 1&&Owner is {Length:64}&&Birth.ProjectileOrigin is {} o&&o.Frame>=o.StartedFrame&&
+        Id>=0&&Animation>=0&&Clock>=0&&Facing is 1 or -1&&float.IsFinite(o.X)&&float.IsFinite(o.Y)&&o.Facing is -1 or 1&&float.IsFinite(X)&&float.IsFinite(Y)&&float.IsFinite(Vx)&&float.IsFinite(Vy)&&
+        float.IsFinite(AttackMultiplier)&&AttackMultiplier>=0&&Priority>=0&&Hits is 0 or 1&&Remaining>=-1&&EdgeBound>=0&&StageBound>=0&&
+        Enum.IsDefined(Phase)&&(!Removing||Phase!=SourceImportedProjectilePhase.Active)&&
+        (Phase==SourceImportedProjectilePhase.Active?Hits==1:Phase==SourceImportedProjectilePhase.Remove||Hits==0)&&
+        float.IsFinite(GuardDistance.Front)&&float.IsFinite(GuardDistance.Back)&&float.IsFinite(GuardHeight.Front)&&float.IsFinite(GuardHeight.Back);
+    internal static SourceImportedProjectile Spawn(int id,int seat,SourceActionBank bank,SourceActionEffect e,float attack)
+    {
+        var o=e.ProjectileOrigin??throw new InvalidOperationException("Missing source projectile birth coordinates.");
+        var v=e.Values;
+        int I(string k,int d)=>v.TryGetValue(k,out var x)?x.AsInt:d;
+        float F(string k,float d)=>v.TryGetValue(k,out var x)?x.AsFloat:d;
+        string T(string k,string d)=>v.TryGetValue(k,out var x)?x.Text??throw new InvalidOperationException("Invalid projectile token."):d;
+        if(!bank.OwnsProjectileSite(e)||bank.Profile.ScaleX!=1||bank.Profile.ScaleY!=1||I("projremove",1)!=1||I("projhits",1)!=1||I("projremovetime",-1)<-1||
+           F("velocity.2",0)!=0||F("velocity",0)<0||T("postype","P1")!="P1"||T("attr","") is not ("S,SP" or "C,SP" or "A,SP")||
+           I("hitpauseattacker",0)!=0||I("guardpauseattacker",0)!=0||v.ContainsKey("p2stateno")||v.ContainsKey("p1stateno")||
+           I("numhits",1)!=1||bank.Profile.ProjectileGuardDistance is not {} distance||bank.Profile.ProjectileGuardHeight is not {} height)
+            throw new InvalidOperationException("Unlinked source projectile operands.");
+        var anim=I("projanim",-1);var hit=I("projhitanim",-1);var rem=I("projremanim",hit);var cancel=I("projcancelanim",rem);
+        foreach(int a in new[]{anim,hit,rem,cancel})if(a>=0&&!bank.HasKnownAction(a))throw new InvalidOperationException("Unbound projectile AIR.");
+        foreach(int a in new[]{hit,rem,cancel}.Distinct().Where(x=>x>=0))
+        {
+            var view=bank.ReadAir(a,0);
+            if(view.TotalTime is <=0 or >4096)throw new InvalidOperationException("Unlinked projectile removal duration.");
+            for(int clock=0;clock<view.TotalTime;clock++)if(bank.ProjectileAirBoxes(a,clock,true).Count!=0)
+                throw new InvalidOperationException("Unlinked damaging projectile removal animation.");
+        }
+        SourceActionRange Override(SourceActionRange r,string k)
+            =>v.ContainsKey(k)?new(F(k,r.Front)<0?r.Front:F(k,r.Front),F(k+".2",0)<0?r.Back:F(k+".2",0)):r;
+        return new(id,seat,bank.Identity,e,Math.Max(0,I("projid",0)),anim,0,o.X+F("offset",0)*o.Facing,o.Y+F("offset.2",0),o.Facing,F("velocity",0),0,I("projpriority",1),1,I("projremovetime",-1),hit,rem,cancel,F("projedgebound",40),F("projstagebound",40),attack,Override(Override(distance,"guard.dist"),"guard.dist.width"),Override(height,"guard.dist.height"));
+    }
+    internal bool Near(SourceActionCursor d)
+    {
+        if(Phase!=SourceImportedProjectilePhase.Active||d.Execution.StateType is "A" or "L")return false;
+        var dx=(d.X-X)*Facing;var dy=d.Y-Y;
+        return dx<GuardDistance.Front&&dx>-GuardDistance.Back&&dy>-GuardHeight.Front&&dy<GuardHeight.Back;
+    }
+    internal IReadOnlyList<SourceActionLocalBox> Boxes(SourceActionBank bank,bool attack)
+        =>bank.ProjectileAirBoxes(Animation,Clock,attack).Select(b=>new SourceActionLocalBox(X+(Facing==1?b.Left:-b.Right),Y+b.Top,X+(Facing==1?b.Right:-b.Left),Y+b.Bottom)).ToArray();
+    internal SourceImportedProjectile? Move(SourceActionBank bank,SourceLiveStageBounds bounds)
+    {
+        var p=this;
+        if(p.Phase==SourceImportedProjectilePhase.Active&&(p.Remaining==0||p.X<bounds.XMin-p.EdgeBound||p.X>bounds.XMax+p.EdgeBound||
+            p.Vx*p.Facing<0&&p.X<bounds.XMin-p.StageBound||p.Vx*p.Facing>0&&p.X>bounds.XMax+p.StageBound))
+            p=p with{Phase=SourceImportedProjectilePhase.Remove};
+        if(p.Phase!=SourceImportedProjectilePhase.Active&&!p.Removing)
+        {
+            int anim=p.Phase switch{SourceImportedProjectilePhase.Hit=>HitAnim,SourceImportedProjectilePhase.Cancel=>CancelAnim,_=>RemAnim};
+            if(anim<0)return null;
+            p=p with{Removing=true,Animation=anim,Clock=0,Vx=0,Vy=0};
+        }
+        if(p.Removing&&(bank.ReadAir(p.Animation,p.Clock).TotalTime<=0||bank.ReadAir(p.Animation,p.Clock).Pose.AnimTime==0))return null;
+        return p with{X=p.X+p.Vx*p.Facing,Y=p.Y+p.Vy};
+    }
+    internal SourceImportedProjectile Tick(SourceActionBank bank)
+        =>this with{Clock=bank.AdvanceProjectileAir(Animation,Clock),Remaining=Remaining>0?Remaining-1:Remaining};
+}
+public sealed record SourceImportedProjectileState(int NextId,IReadOnlyList<SourceImportedProjectile> Instances,
+    SourceLiveProjectileHistory Left,SourceLiveProjectileHistory Right)
+{
+    internal static SourceImportedProjectileState Empty=>new(1,[],new(null,null,null),new(null,null,null));
+    internal bool Valid=>NextId>0&&Instances is {Count:<=128}&&Instances.All(p=>p.Valid&&p.Instance<NextId)&&Instances.Select(p=>p.Instance).Distinct().Count()==Instances.Count&&Good(Left)&&Good(Right);
+    private static bool Good(SourceLiveProjectileHistory? h)=>h is {Id:null,Time:null,Kind:null}||h is {Id:>=0,Time:>=0,Kind:not null}&&Enum.IsDefined(h.Kind.Value);
+    internal SourceLiveProjectileHistory History(int seat)=>seat==0?Left:Right;
+    internal IReadOnlyList<int> Ids(int seat)=>Instances.Where(p=>p.Seat==seat).Select(p=>p.Id).ToArray();
+    internal bool Near(int seat,SourceActionCursor actor)=>Instances.Any(p=>p.Seat!=seat&&p.Near(actor));
+    internal SourceImportedProjectileState Contact(int seat,int id,SourceProjectileContactKind kind)
+        =>seat==0?this with{Left=new(id,0,kind)}:this with{Right=new(id,0,kind)};
+    internal SourceImportedProjectileState AdvanceHistory()
+    {
+        SourceLiveProjectileHistory Tick(SourceLiveProjectileHistory h)=>h.Time is int t?h with{Time=checked(t+1)}:h;
+        return this with{Left=Tick(Left),Right=Tick(Right)};
+    }
+}
