@@ -100,12 +100,11 @@ internal static class SourceImportedContactResolver
             // The native hardcoded guard entry may change AIR before collision.
             // No guard can be inferred from an idle/standing pose if the player
             // is trying to block and that hardcoded state has not been linked.
-            if(airToGround&&a.Execution.StateType=="A"&&(heldBack||nativeGuardFlag==true||GuardState(d.State)))
-                return Unlinked("Unlinked air-to-ground guard geometry.");
-            if(aerialReceiver&&(heldBack||nativeGuardFlag==true))return Unlinked("Unlinked airborne guard reception.");
-            if(nativeGuardFlag==null&&heldBack&&d.Control&&!GuardState(d.State))
+            // NewKOF deliberately disables airborne guarding. Holding back while airborne
+            // does not block or veto an otherwise valid hit.
+            if(!aerialReceiver&&nativeGuardFlag==null&&heldBack&&d.Control&&!GuardState(d.State))
                 return Unlinked("Guard input requires the native guard-entry pose.");
-            bool guarded=!attackRoot.Assertions.HasFlag(SourceRootAssertions.Unguardable)&&(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
+            bool guarded=!aerialReceiver&&!attackRoot.Assertions.HasFlag(SourceRootAssertions.Unguardable)&&(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
             int damage=Compute(guarded?guardDamage:hitDamage,Int(guarded?"guard.kill":"kill",1)!=0);
             if(damage>=life)return Unlinked("Unlinked KO and guard-KO outcome.");
             int Power(string key,bool super,bool attacker)

@@ -19,7 +19,7 @@ public sealed partial class SourceActionBank
     public SourceActionStep Step(SourceActionCursor before, SourceActionFacts facts, SourceActionSelection? selected = null)
     {
         ArgumentNullException.ThrowIfNull(before);
-        ValidateCursor(before);
+        ValidateCursor(before,facts.BorrowedStateBank);
         return new Transaction(this, before, facts).Run(selected);
     }
 
@@ -28,6 +28,22 @@ public sealed partial class SourceActionBank
           index>=0&&index<body.Sites.Length&&body.Sites[index].Barrier==null&&
           body.Sites[index].Code.Kind=="hitdef"&&body.Sites[index].Code.Values.TryGetValue("attr",out var attr)&&
           Text(attr,"kind")=="string"&&Text(attr,"value").EndsWith(",NA",StringComparison.Ordinal);
+
+    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target)
+    {
+        ValidateCursor(before);
+        Need(before.Execution.MoveType=="H"&&before.Execution.StateType=="A"&&before.BorrowedStateOwner==null&&
+            owner._states.TryGetValue(target,out var body)&&Text(body.Header["movetype"],"value")=="H"&&
+            Text(body.Header["type"],"value")=="A"&&before.ActiveHit==null,"Unproved borrowed receiver transfer.");
+        var b=owner._states[target];
+        var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
+            Enumerable.Repeat(-1,b.Ordinary).ToArray(),-1,"H","A",0,Enumerable.Repeat(-1,b.Motion).ToArray())
+            {RepeatCounters=b.Repeats?new int[b.Ordinary]:null};
+        var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
+            ActiveHit=null,InheritedHit=null,MotionRepeatCounters=b.RepeatsMotion?new int[b.Motion]:null,HitCounts=new(0,0,0),
+            AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,ReactionEntryPending=true,BorrowedStateOwner=owner.Identity};
+        ValidateCursor(prepared,owner);return prepared;
+    }
 
     internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target,bool continued=false)
     {
@@ -41,7 +57,7 @@ public sealed partial class SourceActionBank
             {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
         var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,ActiveHit=null,
             InheritedHit=null,MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,HitCounts=new(0,0,0),
-            AttackDistance=Profile.AttackDistance,ReactionEntryPending=true};
+            AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,ReactionEntryPending=true};
         ValidateCursor(prepared);
         return prepared;
     }
@@ -107,14 +123,17 @@ public sealed partial class SourceActionBank
             floats.All(v => v.Key is >= 0 and < 40 && float.IsFinite(v.Value)), "Invalid own-root actor.");
     }
 
-    public void ValidateCursor(SourceActionCursor cursor)
+    public void ValidateCursor(SourceActionCursor cursor,SourceActionBank? borrowed=null)
     {
         ArgumentNullException.ThrowIfNull(cursor);
         ArgumentNullException.ThrowIfNull(cursor.Execution);
         var e = cursor.Execution;
+        bool foreign=cursor.BorrowedStateOwner!=null;
+        Need(!foreign||borrowed!=null&&cursor.BorrowedStateOwner==borrowed.Identity&&e.MoveType=="H"&&cursor.ActiveHit==null&&cursor.InheritedHit==null,"Unbound borrowed state owner.");
+        var stateBank=foreign?borrowed!:this;
         CheckActor(cursor.Frame, cursor.State, cursor.Facing, cursor.X, cursor.Y, cursor.VelocityX, cursor.VelocityY,
             e.StateType, e.MoveType, cursor.Physics, cursor.Power, cursor.PowerMax, cursor.Floats);
-        Need(cursor.Identity == Identity && _states.ContainsKey(cursor.State) && cursor.PreviousState >= 0 &&
+        Need(cursor.Identity == Identity && stateBank._states.ContainsKey(cursor.State) && cursor.PreviousState >= 0 &&
             _air.ContainsKey(cursor.Animation) && (cursor.Time>0&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending||
             cursor.Time==0&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&cursor.ReactionEntryPending&&GroundReactionState(cursor.State)&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
             cursor.Time==0&&!cursor.ReactionEntryPending&&!cursor.DirectionEntryPending&&cursor.GuardEntryPending&&cursor.State==120&&e.MoveType=="I"&&cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
@@ -125,13 +144,13 @@ public sealed partial class SourceActionBank
             "Action cursor source or clock mismatch.");
         _air[cursor.Animation].Check(cursor.AirTime, cursor.AirElement);
         CheckCounts(cursor.HitCounts);
-        Need(cursor.HitCounts.HasValue || _states[cursor.State].Header.ContainsKey("hitcountpersist"),
+        Need(cursor.HitCounts.HasValue || stateBank._states[cursor.State].Header.ContainsKey("hitcountpersist"),
             "Missing locally reset hit counters.");
         Need(float.IsFinite(cursor.Width.PlayerFront) && float.IsFinite(cursor.Width.PlayerBack) &&
              float.IsFinite(cursor.Width.EdgeFront) && float.IsFinite(cursor.Width.EdgeBack), "Invalid Width modifier.");
         e.ValidatePositive(cursor.Time,GroundReactionState(cursor.State));
         cursor.Random?.Validate();
-        var body = _states[cursor.State];
+        var body = stateBank._states[cursor.State];
         Need(e.FiredTicks.Count == body.Ordinary && e.MotionFiredTicks.Count == body.Motion &&
              body.Repeats == (e.RepeatCounters != null) && body.RepeatsMotion == (cursor.MotionRepeatCounters != null) &&
              (cursor.MotionRepeatCounters == null || cursor.MotionRepeatCounters.Count == body.Motion), "Invalid controller cursor.");
@@ -201,6 +220,9 @@ public sealed partial class SourceActionBank
         private float _x, _y, _vx, _vy;
         private SourceActionWidth _width;
         private SourceActionRange _attackDistance;
+        private SourceActionRange? _guardHeight;
+        private bool _borrowedState;
+        private SourceActionBank StateBank=>_borrowedState?_facts.BorrowedStateBank??throw Missing("borrowed state bank"):_bank;
         private bool _ctrl, _freezePosition, _noFaceP2, _noAutoTurn;
         private SourceActionContact _contact;
         private SourceActionHitCounts? _counts;
@@ -256,6 +278,7 @@ public sealed partial class SourceActionBank
             _counts = facts.HitCounts;
             (_bank, _facts, _contact) = (bank, facts, facts.Contact);
             _frame = o.Frame;
+            _guardHeight=bank.Profile.GuardHeight;
             if (o.HitState is { } prior)
             {
                 bank.ValidateHit(prior, _frame);
@@ -290,6 +313,7 @@ public sealed partial class SourceActionBank
             _counts = facts.HitCounts ?? c.HitCounts;
             (_bank, _facts, _contact) = (bank, facts, facts.Contact);
             _pushDisabled=Frozen&&c.PushDisabled;
+            _borrowedState=c.BorrowedStateOwner!=null;
             (_frame, _state, _stateType, _moveType) = (c.Frame, c.State, c.Execution.StateType, c.Execution.MoveType);
             (_physics, _ctrl, _facing) = (c.Physics, c.Control, c.Facing);
             (_x, _y, _vx, _vy) = (c.X, c.Y, c.VelocityX, c.VelocityY);
@@ -313,6 +337,7 @@ public sealed partial class SourceActionBank
             if(_facts.PreparedVelocity is {} velocity)(_vx,_vy)=velocity;
             if(_facts.PreparedPosition is {} position)(_x,_y)=position;
             _attackDistance = c.AttackDistance;
+            _guardHeight=c.GuardHeight;
             _fired = c.Execution.FiredTicks.ToArray();
             _motion = c.Execution.MotionFiredTicks.ToArray();
             _repeats = c.Execution.RepeatCounters?.ToArray();
@@ -341,8 +366,9 @@ public sealed partial class SourceActionBank
         {
             int? sourceLine = site.HasValue ? _line : null;
             if (Frozen) throw new InvalidOperationException("Deferred HitPause state initialization requires the host.");
-            if (!_bank._states.TryGetValue(state, out var body))
-                throw new SourceActionRefusedException(_bank.Rejected.FirstOrDefault(r => r.State == state)
+            if(kind==SourceActionTransferKind.SelfState)_borrowedState=false;
+            if (!StateBank._states.TryGetValue(state, out var body))
+                throw new SourceActionRefusedException(StateBank.Rejected.FirstOrDefault(r => r.State == state)
                     ?? new(state, _file, _line, _kind, "Missing positive state destination."));
             if (_ctrl && _stateType is "S" or "C" && _facts.AutoTurn && !_noAutoTurn && !_noFaceP2 &&
                 (_facts.RoundState ?? throw Missing("roundstate")) <= 2 && Distance(true) < 0)
@@ -380,6 +406,7 @@ public sealed partial class SourceActionBank
                 _active = null;
                 _captured = null;
                 _attackDistance = _bank.Profile.AttackDistance;
+                _guardHeight=_bank.Profile.GuardHeight;
             }
             _hitKnown = true;
             _inherited = _active != null;
@@ -463,6 +490,11 @@ public sealed partial class SourceActionBank
                 case "hitdef":
                     _inherited = false;
                     DistanceOverride("guard.dist", true);
+                    if(values.TryGetValue("guard.dist.height",out var top)&&_guardHeight is {} height)
+                    {
+                        float bottom=values.TryGetValue("guard.dist.height.2",out var low)?low.AsFloat:0;
+                        _guardHeight=new(top.AsFloat<0?height.Front:top.AsFloat,bottom<0?height.Back:bottom);
+                    }
                     DistanceOverride("guard.dist.width", true);
                     _active = values["attr"].Text == "" ? null : receipt;
                     _captured = _active == null ? null : ActivePayload(receipt, site.Slot, _epoch);
@@ -648,7 +680,7 @@ public sealed partial class SourceActionBank
             while (true)
             {
                 if (++_visits > 64) throw new InvalidOperationException("Same-tick transition budget exceeded.");
-                var body = _bank._states[_state];
+                var body = StateBank._states[_state];
                 _fallLocal=null;
                 bool changed = false;
                 for (int index = 0; index < body.Sites.Length; index++)
@@ -713,7 +745,7 @@ public sealed partial class SourceActionBank
             }
             try
             {
-                if (!_facts.OwnState || _facts.GlobalPaused)
+                if ((!_facts.OwnState&&!_borrowedState) || _facts.GlobalPaused)
                     throw new InvalidOperationException(!_facts.OwnState ? "Foreign state ownership requires the host."
                         : "Global pause scheduling requires the host.");
                 // No receiver state is transferred by the candidate positive
@@ -786,7 +818,7 @@ public sealed partial class SourceActionBank
                     if(!Frozen&&NativeGuardState(_state))guarding=true;
                     }
                 }
-                if(_moveType=="H"&&(_stateType is "A" or "L")&&(!_facts.AirAwareGroundGuard||_state is not (5000 or 5010 or 5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110 or 5200 or 5201)||_facts.Reaction?.Fall==true&&_facts.Reaction.FallFacts==null))throw new InvalidOperationException("Unlinked airborne reaction motion.");
+                if(_moveType=="H"&&(_stateType is "A" or "L")&&(!_facts.AirAwareGroundGuard||_state is not (5000 or 5010 or 5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110 or 5200 or 5201 or 290 or 291 or 292 or 293)||_facts.Reaction?.Fall==true&&_facts.Reaction.FallFacts==null))throw new InvalidOperationException("Unlinked airborne reaction motion.");
                 if (!Frozen&&!_destroyed) Integrate();
                 var pose = Air.Pose(_airTime, _airElement);
                 int nextClock = Frozen ? _airTime : Air.Advance(_airTime);
@@ -801,8 +833,8 @@ public sealed partial class SourceActionBank
                     _ctrl, _facing, _physics, _x, _y, _vx, _vy,
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
                     _active, _counts, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats),
-                    _inherited ? _captured : null){PushDisabled=_pushDisabled};
-                _bank.ValidateCursor(after);
+                    _inherited ? _captured : null){PushDisabled=_pushDisabled,GuardHeight=_guardHeight,BorrowedStateOwner=_borrowedState?StateBank.Identity:null};
+                _bank.ValidateCursor(after,_borrowedState?StateBank:null);
                 var local = new SourceActionCollision(_bank.LocalBoxes(pose.Frame.Attack), _bank.LocalBoxes(pose.Frame.Hurt),
                     _bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));
                 return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly(), local){Destroyed=_destroyed,Guarding=guarding};

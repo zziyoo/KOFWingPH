@@ -39,16 +39,18 @@ public sealed record SourceImportedGuardSeat(bool InGuardDistance,bool Guarding,
 public sealed record SourceImportedGuardPair(SourceImportedGuardSeat Left,SourceImportedGuardSeat Right)
 {
     internal SourceImportedGuardSeat At(int seat)=>seat==0?Left:Right;
-    internal static bool Near(SourceActionCursor attacker,SourceActionCursor receiver)
+    internal static bool Near(SourceActionCursor attacker,SourceActionCursor receiver,bool airMode=false)
     {
-        if(attacker.Execution.MoveType!="A"||attacker.Y!=receiver.Y)return false;
+        if(attacker.Execution.MoveType!="A"||airMode&&receiver.Execution.StateType is "A" or "L")return false;
+        float dy=receiver.Y-attacker.Y;
+        if(dy!=0&&(!airMode||attacker.GuardHeight is not {} height||dy<=-height.Front||dy>=height.Back))return false;
         float dx=(receiver.X-attacker.X)*attacker.Facing;
         return dx<attacker.AttackDistance.Front&&dx>-attacker.AttackDistance.Back;
     }
-    internal void Validate(SourceUnifiedRootPairCursor pair)
+    internal void Validate(SourceUnifiedRootPairCursor pair,bool airMode=false)
     {
-        if(Left==null||Right==null||Left.InGuardDistance!=Near(pair.Right.Action,pair.Left.Action)||
-           Right.InGuardDistance!=Near(pair.Left.Action,pair.Right.Action)||
+        if(Left==null||Right==null||Left.InGuardDistance!=Near(pair.Right.Action,pair.Left.Action,airMode)||
+           Right.InGuardDistance!=Near(pair.Left.Action,pair.Right.Action,airMode)||
            Left.Guarding&&!Left.BackHeld&&!SourceActionBank.NativeGuardState(pair.Left.Action.State)||
            Right.Guarding&&!Right.BackHeld&&!SourceActionBank.NativeGuardState(pair.Right.Action.State))
             throw new ArgumentException("Unproved imported guard boundary.");
@@ -68,10 +70,10 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
     [JsonIgnore] public SourceUnifiedRootCursor Right=>Pair.Right;
     internal void Validate()
     {
-        if(Left.Action.GuardEntryPending||Right.Action.GuardEntryPending||Left.Action.DirectionEntryPending||Right.Action.DirectionEntryPending||
+        if(Left.Action.BorrowedStateOwner is {} lo&&lo!=Right.Action.Identity||Right.Action.BorrowedStateOwner is {} ro&&ro!=Left.Action.Identity||Left.Action.GuardEntryPending||Right.Action.GuardEntryPending||Left.Action.DirectionEntryPending||Right.Action.DirectionEntryPending||
            AirborneMovement&&!CornerPushing||CornerPushing&&!Pushing||Pushing&&!Directional||Directional&&(Continuity==null||Guard==null)||!Stage.Valid||Stage.XMin!=-Stage.XMax||!SourceCandidateHitBySlot.ValidSlots(LeftHitBy)||!SourceCandidateHitBySlot.ValidSlots(RightHitBy))
             throw new ArgumentException("Unproved imported round checkpoint.");
-        Guard?.Validate(Pair);
+        Guard?.Validate(Pair,AirborneMovement);
         if(Ground is {} g)
         {
             var receipt=g.Receipt??throw new ArgumentException("Missing ground exchange receipt.");
@@ -223,7 +225,7 @@ public sealed class SourceImportedRoundProgram
         return SourceLiveRouteActor.FromHost(seat,b.Archive,
             new(new(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,variables){ContactFreeze=Freeze(seat,ground)},c.Frame)
                 {OwnedRound=new(Control:c.Control,Damage:b.Profile.Life-Life(seat,ground,continuity),MoveContact:contact.Hit+contact.Guarded,Guarded:contact.Guarded>0,InGuardDistance:guard?.InGuardDistance??false)},
-            new(c.Execution.StateType,c.Execution.MoveType,box.Right,box.Left,c.Y,c.VelocityY,1f,b.Profile.PowerMax,b.Profile.Life,1,true,true)
+            new(c.Execution.StateType,c.Execution.MoveType,box.Right,box.Left,c.Y,c.VelocityY,1f,b.Profile.PowerMax,b.Profile.Life,1,c.BorrowedStateOwner==null,true)
             {Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,RoundNo=1,TeamMode=SourceRouteTeamMode.Single,
                 TeamSide=seat+1,Alive=true,HitPauseLastControllerIndex=Freeze(seat,ground)>0?-1:null,GetHitDamage=reaction?.Damage??0,GetHitTime=reaction?.HitTime??-1,
                 GetHitVariables=reaction is {} hit?new(continuity?.ReceivedHitCount(seat,ground)??(hit.Guarded?0:1),hit.ShakeTime,hit.AnimType,hit.SlideTime,hit.Guarded,hit.YAcceleration,hit.XVelocity):new(continuity?.ReceivedHitCount(seat)??0,0,0,0,false,.35f,0),
@@ -373,7 +375,7 @@ public sealed class SourceImportedRoundProgram
             Life(1-seat,ground,continuity),peer.Execution.Variables.Where(x=>x.Key.StartsWith("var(",StringComparison.Ordinal)).ToDictionary(x=>int.Parse(x.Key[4..^1]),x=>x.Value),peer.Floats)
             {Power=peer.Power,NativeId=ActorId(1-seat),PositionX=peer.X,PositionY=peer.Y,Alive=true,LifeMax=_programs[1-seat].Actions.Profile.Life};
         return Facts(seat,self,Opponent(1-seat,peer,ground,continuity)) with{Life=Life(seat,ground,continuity),HitPause=Freeze(seat,ground),Contact=Contact(seat,ground,continuity),Reaction=reaction,
-            HitOver=reaction==null||reaction.HitTime<0,GroundGuard=guard,PreparedGroundDirection=self.DirectionEntryPending?self.State:null,Subjects=new(Enemies:[subject],NearestEnemies:[subject])};
+            HitOver=reaction==null||reaction.HitTime<0,OwnState=self.BorrowedStateOwner==null,GroundGuard=guard,PreparedGroundDirection=self.DirectionEntryPending?self.State:null,Subjects=new(Enemies:[subject],NearestEnemies:[subject])};
     }
 
     private SourceCommandSample Sample(int seat,SourceCommandKeys keys,int facing,SourceImportedGroundExchange? ground)
@@ -572,7 +574,7 @@ public sealed class SourceImportedRoundProgram
                 else
                 {
                     var lp=acts[0].After;var rp=acts[1].After;
-                    bool FloorAllowed(int seat,SourceActionCursor actor)=>actor.Y<=0||ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)&&actor.State is 5030 or 5035 or 5040 or 5050 or 5101 or 5200 or 5210&& (actor.State==5101||actor.VelocityY>0)&&actor.Y<=Math.Abs(actor.VelocityY)+(actor.State==5101?Math.Max(_programs[seat].Actions.DownBounceOffsetY,_programs[seat].Actions.DownBounceGroundLevel):actor.State==5200?Math.Max(0,_programs[seat].Actions.GroundRecoverLevel):Math.Max(0,_programs[seat].Actions.AirGetHitGroundLevel));
+                    bool FloorAllowed(int seat,SourceActionCursor actor)=>actor.Y<=0||ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)&&actor.State is 5030 or 5035 or 5040 or 5050 or 5101 or 5200 or 5210 or 291 or 292 or 293&& (actor.State==5101||actor.VelocityY>0)&&actor.Y<=Math.Abs(actor.VelocityY)+(actor.State==5101?Math.Max(_programs[seat].Actions.DownBounceOffsetY,_programs[seat].Actions.DownBounceGroundLevel):actor.State==5200?Math.Max(0,_programs[seat].Actions.GroundRecoverLevel):Math.Max(0,_programs[seat].Actions.AirGetHitGroundLevel));
                     if(!FloorAllowed(0,lp)||!FloorAllowed(1,rp))throw new InvalidOperationException("Unlinked native floor penetration.");
                     lp=lp with{X=ClampGround(lp,lp.X)};rp=rp with{X=ClampGround(rp,rp.X)};
                     if(lp.X>=rp.X||!lp.PushDisabled&&!rp.PushDisabled&&Penetrates(World(acts[0].Local.Player,lp),World(acts[1].Local.Player,rp))&&
@@ -591,8 +593,8 @@ public sealed class SourceImportedRoundProgram
         {
             if(acts.Any(x=>x.Guarding==null))
                 return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Missing native guard flag.");
-            nextGuard=new(new(SourceImportedGuardPair.Near(acts[1].After,acts[0].After),acts[0].Guarding!.Value,backs[0]),
-                new(SourceImportedGuardPair.Near(acts[0].After,acts[1].After),acts[1].Guarding!.Value,backs[1]));
+            nextGuard=new(new(SourceImportedGuardPair.Near(acts[1].After,acts[0].After,airMode),acts[0].Guarding!.Value,backs[0]),
+                new(SourceImportedGuardPair.Near(acts[0].After,acts[1].After,airMode),acts[1].Guarding!.Value,backs[1]));
         }
         var contacts=new List<SourceImportedContact>();
         IReadOnlyList<SourceCandidateHitBySlot>?[] masks;

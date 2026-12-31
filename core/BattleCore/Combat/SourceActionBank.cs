@@ -41,6 +41,7 @@ public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, f
     public bool? HitPauseInput {get;init;}
     public SourceBodyPushProfile? BodyPush {get;init;}
     public bool? LegacyCornerPush {get;init;}
+    public SourceActionRange? GuardHeight {get;init;}
     public SourceActionSize? Downed {get;init;}
     public int? LieDownTime {get;init;}
 }
@@ -99,6 +100,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     SourceActionHitCounts? HitCounts = null,int? NativeActorId = null)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionReactionFacts? Reaction {get;init;}
+    [JsonIgnore] internal SourceActionBank? BorrowedStateBank {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionGuardFacts? GroundGuard {get;init;}
     [JsonIgnore] internal int? PreparedGroundDirection {get;init;}
     [JsonIgnore] internal bool AirAwareGroundGuard {get;init;}
@@ -189,7 +191,9 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ReactionEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool GuardEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool DirectionEntryPending {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? BorrowedStateOwner {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PushDisabled {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionRange? GuardHeight {get;init;}
     // Execution binds only controllers of this state. An inherited activation
     // never aliases an unrelated (or absent) slot in the new controller list.
     [JsonIgnore] public EvaluatedSourceHitDef? CurrentHit => InheritedHit ?? Execution.EvaluatedHitDef;
@@ -346,9 +350,9 @@ public sealed partial class SourceActionBank
             : throw new ArgumentException("Missing action bank field " + key);
     // Negative-state reads use the same validated activation receipt as positive reads.
     // Inherited captures are not promoted until their native posture update is proved.
-    internal string? BoundHitAttribute(SourceActionCursor cursor)
+    internal string? BoundHitAttribute(SourceActionCursor cursor,SourceActionBank? borrowed=null)
     {
-        ValidateCursor(cursor);
+        ValidateCursor(cursor,borrowed);
         if(cursor.InheritedHit!=null)return null;
         return cursor.ActiveHit==null?"":cursor.ActiveHit.Values["attr"].Text;
     }
@@ -382,6 +386,7 @@ public sealed partial class SourceActionBank
         bool hasPush=row.TryGetProperty("bodyPush",out var push);
         if(hasPush)keys=[..keys,"bodyPush"];
         bool hasCorner=row.TryGetProperty("legacyCornerPush",out var legacyCorner);
+        bool hasHeight=row.TryGetProperty("guardHeight",out var guardHeight);if(hasHeight)keys=[..keys,"guardHeight"];
         bool hasDown=row.TryGetProperty("downed",out _);if(hasDown)keys=[..keys,"downed","lieDownTime"];
         if(hasCorner)keys=[..keys,"legacyCornerPush"];
         Shape(row,keys);
@@ -424,7 +429,7 @@ public sealed partial class SourceActionBank
         }
         return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
             new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])))
-            {Downed=hasDown?Size("downed"):null,LieDownTime=hasDown?row.GetProperty("lieDownTime").GetInt32():null,DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,LegacyCornerPush=hasCorner?legacyCorner.GetBoolean():null,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
+            {GuardHeight=hasHeight?new(Read(guardHeight[0]),Read(guardHeight[1])):null,Downed=hasDown?Size("downed"):null,LieDownTime=hasDown?row.GetProperty("lieDownTime").GetInt32():null,DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,LegacyCornerPush=hasCorner?legacyCorner.GetBoolean():null,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
     }
 
     private SourceActionBank(JsonElement root, string digest)

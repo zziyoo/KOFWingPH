@@ -18,7 +18,7 @@ public sealed partial class SourceActionBank
             index >= 0 && index < (real ? 40 : system?16:60);
     }
 
-    private static bool GroundReactionState(int state)=>state is >=150 and <=153 or 5000 or 5001 or 5010 or 5011 or 5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110 or 5120 or 5200 or 5201 or 5210;
+    private static bool GroundReactionState(int state)=>state is 290 or 291 or 292 or 293 or >=150 and <=153 or 5000 or 5001 or 5010 or 5011 or 5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110 or 5120 or 5200 or 5201 or 5210;
     private static bool ReactionSymbol(string key)=>key is "ghv.animtype" or "ghv.groundtype" or "ghv.airtype" or "ghv.damage" or "ghv.hitshaketime" or "ghv.hittime" or
         "ghv.slidetime" or "ghv.ctrltime" or "ghv.xvel" or "ghv.yvel" or "ghv.xaccel" or "ghv.yaccel" or "ghv.guarded" or "ghv.fall" or "ghv.fall.yvel";
     private static bool SymbolKnown(string key) => key is "id" or "time" or "animtime" or "anim" or "stateno" or
@@ -101,7 +101,7 @@ public sealed partial class SourceActionBank
         sparkxy.2 down.hittime p1facing p1getp2facing mindist mindist.2 maxdist maxdist.2 snap snap.2 p2facing
         air.hittime fall air.fall air.cornerpush.velmul air.cornerpush.veloff down.bounce down.velocity down.velocity.2
         down.cornerpush.velmul down.cornerpush.veloff ground.hittime guard.hittime guard.dist guard.dist.2
-        guard.dist.width guard.dist.width.2 hitpauseattacker
+        guard.dist.width guard.dist.width.2 guard.dist.height guard.dist.height.2 hitpauseattacker
         hitpausedefender guardpauseattacker guardpausedefender air.velocity air.velocity.2 airguard.velocity
         airguard.velocity.2 ground.slidetime guard.slidetime guard.ctrltime airguard.ctrltime ground.velocity
         ground.velocity.2 guard.velocity guard.velocity.2 ground.cornerpush.velmul ground.cornerpush.veloff

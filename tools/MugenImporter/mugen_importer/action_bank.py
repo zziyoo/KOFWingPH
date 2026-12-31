@@ -34,6 +34,7 @@ _REACTION = ContextVar('source_ground_reaction', default=False)
 MOTION = {'posadd', 'posset', 'velset', 'veladd', 'velmul'}
 AXES = {'type': 'SCAU', 'movetype': 'IAU', 'physics': 'SCANU'}
 GROUND_REACTION_STATES = {150, 151, 152, 153, 5000, 5001, 5010, 5011, 5020, 5030, 5035, 5040, 5050, 5100, 5101, 5110, 5120, 5200, 5201, 5210}
+BORROWED_REACTION_STATES = {290,291,292,293}
 GROUND_GUARD_STATES = {120, 130, 131, 140}
 GETHIT_FIELDS = {'animtype','groundtype','airtype','damage','hitshaketime','hittime','slidetime','ctrltime','xvel','yvel','xaccel','yaccel','guarded','fall','fall.yvel'}
 DEFAULTS = {'type': 'S', 'movetype': 'I', 'physics': 'N'}
@@ -65,7 +66,7 @@ HIT_ORDER = '''attr guardflag hitflag ground.type air.type animtype air.animtype
     fall.damage fall.xvelocity fall.yvelocity fall.recover fall.recovertime sparkno guard.sparkno
     sparkxy down.hittime p1facing p1getp2facing mindist maxdist snap p2facing air.hittime fall
     air.fall air.cornerpush.velmul air.cornerpush.veloff down.bounce down.velocity down.cornerpush.velmul
-    down.cornerpush.veloff ground.hittime guard.hittime guard.dist guard.dist.width pausetime guard.pausetime
+    down.cornerpush.veloff ground.hittime guard.hittime guard.dist guard.dist.width guard.dist.height pausetime guard.pausetime
     air.velocity airguard.velocity ground.slidetime guard.slidetime guard.ctrltime airguard.ctrltime
     ground.velocity guard.velocity ground.cornerpush.velmul ground.cornerpush.veloff guard.cornerpush.velmul
     guard.cornerpush.veloff airguard.cornerpush.velmul airguard.cornerpush.veloff xaccel yaccel
@@ -74,7 +75,7 @@ HIT_ORDER = '''attr guardflag hitflag ground.type air.type animtype air.animtype
     fall.envshake.phase'''.split()
 HIT_PAIRS = {'damage': ('damage', 'guarddamage'), 'pausetime': ('hitpauseattacker', 'hitpausedefender'),
              'guard.pausetime': ('guardpauseattacker', 'guardpausedefender')}
-HIT_WIDTH = {k: 2 for k in ('getpower', 'givepower', 'sparkxy', 'guard.dist', 'guard.dist.width', 'air.velocity', 'airguard.velocity',
+HIT_WIDTH = {k: 2 for k in ('getpower', 'givepower', 'sparkxy', 'guard.dist', 'guard.dist.width', 'guard.dist.height', 'air.velocity', 'airguard.velocity',
                             'ground.velocity', 'guard.velocity', 'down.velocity', 'mindist', 'maxdist', 'snap')}
 HIT_WIDTH.update({'palfx.add': 3, 'palfx.mul': 3, 'palfx.sinadd': 4})
 SOUND_ORDER = ('value', 'channel', 'lowpriority', 'pan', 'abspan', 'volume', 'volumescale',
@@ -804,6 +805,11 @@ def _profile(data, size):
         parts = split_values(width)
         need(1 <= len(parts) <= 2 and all(parts), 'unproved attack width')
         attack[:len(parts)] = map(scalar, parts)
+    height_guard=[scalar('1000'),scalar('1000')]
+    authored=size('attack.dist.height',None)
+    if authored is not None:
+        parts=split_values(authored);need(1<=len(parts)<=2 and all(parts),'unproved guard height')
+        height_guard[:len(parts)]=map(scalar,parts)
     weight = literal(size('weight', '100'), 1, 1000000)
     factor = size('pushfactor', '1')
     need(0 <= float(factor) <= 16, 'unproved native pushfactor')
@@ -814,7 +820,7 @@ def _profile(data, size):
                 dataDefence=literal(data('defence','100'),-2147483648,2147483647),
                 scaleX=scalar(size('xscale', '1')), scaleY=scalar(size('yscale', '1')),
                 height=stand[2] ^ 0x80000000,
-                standing=stand, crouching=crouch, airborne=air, downed=override('down',ground), lieDownTime=literal(data('liedown.time','60'),0,100000), attackDistance=attack)
+                standing=stand, crouching=crouch, airborne=air, downed=override('down',ground), lieDownTime=literal(data('liedown.time','60'),0,100000), attackDistance=attack,guardHeight=height_guard)
 
 
 def _movement(get):
@@ -1080,7 +1086,7 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
         try:
             need(len(rows) == 1, 'unresolved duplicate positive definition')
             need(number <= 9_999_999, 'state outside supported range')
-            entry = header(row['entries'], number in GROUND_REACTION_STATES)
+            entry = header(row['entries'], number in GROUND_REACTION_STATES | BORROWED_REACTION_STATES)
             anim = entry.get('anim')
             if anim and anim['kind'] == 'number' and anim['value'].isdigit():
                 need(int(anim['value']) in available, 'missing or unsupported entry AIR ' + anim['value'])
@@ -1088,7 +1094,7 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
             reject(row, exc)
         for site in row['controllers']:
             try:
-                controllers.append(compile_site(site, not row["file"].lower().endswith(".zss"), number in GROUND_REACTION_STATES | GROUND_GUARD_STATES))
+                controllers.append(compile_site(site, not row["file"].lower().endswith(".zss"), number in GROUND_REACTION_STATES | BORROWED_REACTION_STATES | GROUND_GUARD_STATES))
             except ValueError as exc:
                 reject(site, exc)
         motions = sum(c['kind'] in MOTION for c in controllers)

@@ -26,8 +26,29 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootWidthTransaction? WidthTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootVelocityTransaction? VelocityTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootGuardMask {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal SourceTargetTransfer? TargetTransfer {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootReactionVisual {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootPresentationVisual {get;init;}
+}
+internal sealed class SourceTargetTransfer(int hitId,int priorState,Action<int> apply)
+{
+    internal int? State {get;private set;}
+    internal void Request(int id,int state)
+    {
+        if(id>=0&&id!=hitId)return;
+        if(State!=null||state<0)throw new InvalidOperationException("Unlinked repeated target state transfer.");
+        apply(state);State=state;
+    }
+    internal int? Integer(string key)
+    {
+        if(State is not int state)return null;
+        if(key=="p2stateno")return state;
+        var prefixes=new[]{"target(-1),",$"target({hitId}),","enemy(0),","enemynear(0),"};
+        foreach(string prefix in prefixes)
+            if(key.StartsWith(prefix,StringComparison.Ordinal))
+                return key[prefix.Length..] switch{"stateno"=>state,"prevstateno"=>priorState,"time"=>0,_=>null};
+        return null;
+    }
 }
 public sealed record SourceRouteSoundStop(int Phase,int SourceLine,int NativeActorId,int Channel);
 /// <summary>Ordered, evaluated source sound request. No sound asset lookup, mixer admission or playback here.</summary>
@@ -146,6 +167,7 @@ public sealed class SourceOrderedSelection
                 if(effect.TryGetProperty("ignorehitpause",out var ihp))ValidateExpr(ihp,0);
             }
             if(effect.GetProperty("kind").GetString()=="removeexplod-root")ValidateExpr(effect.GetProperty("id"),0);
+            if(effect.GetProperty("kind").GetString()=="targetstate-root"){ValidateExpr(effect.GetProperty("id"),0);ValidateExpr(effect.GetProperty("destination"),0);}
             if(effect.GetProperty("kind").GetString() is "displaytoclipboard" or "appendtoclipboard")
             {
                 var format=effect.GetProperty("text").GetString();
@@ -400,6 +422,9 @@ public sealed class SourceOrderedSelection
                         var parameters=effect.GetProperty("params").EnumerateArray().Select(p=>eval.Read(p).Diagnostic()).ToArray();
                         diagnostics.Add(new(phase,row.GetProperty("line").GetInt32(),kind,effect.GetProperty("text").GetString()!,parameters));
                         continue;
+                    case "targetstate-root":
+                        if(phase!=-3||facts.TargetTransfer is not {} transfer)throw new Gap("Reached unsupported target state transfer host.");
+                        transfer.Request(eval.Read(effect.GetProperty("id")).Integer(),eval.Read(effect.GetProperty("destination")).Integer());continue;
                     case "changestate":
                         if(phase != -1)throw new Gap("reached negative state transition requires a live state-transfer host");
                         int destination=eval.Read(effect.GetProperty("destination")).Integer();
@@ -474,6 +499,7 @@ public sealed class SourceOrderedSelection
                 if(key.StartsWith("numexplod(",StringComparison.Ordinal)&&key.EndsWith(')')&&
                    int.TryParse(key.AsSpan(10,key.Length-11),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int id))return transaction.Count(id);
             }
+            if(facts.TargetTransfer?.Integer(key) is int targetFact)return targetFact;
             if(facts.WidthTransaction?.Integer(key) is int widthFact)return widthFact;
             return facts.Integers.TryGetValue(key,out var value)?value:facts.LiveInteger?.Invoke(key)??throw new Gap("missing live integer: "+key);
         }

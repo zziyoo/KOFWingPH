@@ -40,8 +40,8 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
         // Validate the original host snapshots before any staged register
         // write can replace a field. In particular a stale/forged root register
         // must not be silently corrected by the helper transaction.
-        left.Validate(before.Left,li,l,r,lf);
-        right.Validate(before.Right,ri,r,l,rf);
+        left.Validate(before.Left,li,l,r,lf,right.Actions);
+        right.Validate(before.Right,ri,r,l,rf,left.Actions);
         SourceRootHelperTransaction? helpers;
         try{helpers=before.Helpers is {} live?new(live,l,r,left,right,li,ri,admitGroundReaction):null;}
         catch(InvalidOperationException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message);}
@@ -82,21 +82,38 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
             {
                 Early(seat);
                 SourceUnifiedRootStep step;
+                SourceActionCursor? transferred=null;
+                var attackerActor=seat==0?l:r;var targetActor=seat==0?r:l;
+                SourceTargetTransfer? targetTransfer=null;
+                if(admitGroundReaction&&attackerActor.SingleTargetNativeId==targetActor.NativeActorId&&attackerActor.TargetHitIds is {Count:1} ids)
+                    targetTransfer=new(ids[0],targetActor.Root.State,destination=>
+                    {
+                        var target=seat==0?ra.Action:la.Action;
+                        if(target.Frame!=tick)throw new InvalidOperationException("TargetState after receiver action remains unlinked.");
+                        transferred=(seat==0?right.Actions:left.Actions).PrepareBorrowedReception(target,seat==0?left.Actions:right.Actions,destination);
+                    });
                 if(seat==0)
                 {
                     step=left.StepOrdered(la,li,l with{Explods=staged},r with{Explods=staged},
                         lf with{SharedRandom=rng},changed,helpers,right.Actions,
-                        ra.Action.Frame==tick?ra.Action:before.Right.Action,rightNames,ra.Action.Frame==tick?null:ra.Action.Width,ra.Action.Frame==tick?null:(ra.Action.VelocityX,ra.Action.VelocityY),second?.OrderedPosition);
+                        ra.Action.Frame==tick?ra.Action:before.Right.Action,rightNames,ra.Action.Frame==tick?null:ra.Action.Width,ra.Action.Frame==tick?null:(ra.Action.VelocityX,ra.Action.VelocityY),second?.OrderedPosition,targetTransfer);
                 }
                 else
                 {
                     step=right.StepOrdered(ra,ri,r with{Explods=staged},l with{Explods=staged},
                         rf with{SharedRandom=rng},changed,helpers,left.Actions,
-                        la.Action.Frame==tick?la.Action:before.Left.Action,leftNames,la.Action.Frame==tick?null:la.Action.Width,la.Action.Frame==tick?null:(la.Action.VelocityX,la.Action.VelocityY),first?.OrderedPosition);
+                        la.Action.Frame==tick?la.Action:before.Left.Action,leftNames,la.Action.Frame==tick?null:la.Action.Width,la.Action.Frame==tick?null:(la.Action.VelocityX,la.Action.VelocityY),first?.OrderedPosition,targetTransfer);
                 }
                 if(step.Status!=SourceUnifiedRootStatus.Advanced)
                     return new(SourceUnifiedRootStatus.Refused,before,seat,step.Reason){RefusedPhase=step.RefusedPhase,RefusedLine=step.RefusedLine};
                 if(seat==0){la=step.After;first=step;}else{ra=step.After;second=step;}
+                if(transferred is {} target)
+                {
+                    SourceLiveRouteActor TransferActor(SourceLiveRouteActor a)=>a with{Root=a.Root with{State=target.State,PreviousState=target.PreviousState,Time=target.Time},
+                        Body=a.Body with{OwnState=false}};
+                    if(seat==0){ra=ra with{Action=target};r=TransferActor(r);rf=rf with{OwnState=false};}
+                    else{la=la with{Action=target};l=TransferActor(l);lf=lf with{OwnState=false};}
+                }
                 rng=step.After.Action.Random??rng;staged=step.ExplodsAfterControllers??staged;
                 changed|=step.ExplodsAfterControllers!=null;
             }

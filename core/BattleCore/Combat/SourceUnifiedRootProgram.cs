@@ -76,10 +76,10 @@ public sealed class SourceUnifiedRootProgram
     }
     private static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     private static bool Same(float? x,float y)=>x is float value&&Bits(value)==Bits(y);
-    internal void Validate(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
+    internal void Validate(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,SourceActionBank? peerBank=null)
     {
         var a=cursor.Action;var r=self.Root;var b=self.Body;
-        Actions.ValidateCursor(a);_=Commands.ActiveNames(cursor.Commands);
+        Actions.ValidateCursor(a,peerBank);_=Commands.ActiveNames(cursor.Commands);
         Need(cursor.Identity==_identity&&a.Frame-cursor.Commands.Frame==cursor.FrameOffset&&SourceRootAssertionRules.Valid(cursor.Assertions)&&(cursor.Defense is null||cursor.Defense.Value.Valid)&&(cursor.Attack is null||cursor.Attack.Value.Valid),"Mixed unified cursor.");
         Need(r.Owner==a.Identity&&self.Archive==Actions.Archive&&self.BoundaryTick==a.Frame&&peer.BoundaryTick==a.Frame&&
             r.State==a.State&&r.PreviousState==a.PreviousState&&r.Time==a.Time&&r.Animation==a.Animation&&r.AirTime==a.AirTime&&
@@ -125,11 +125,11 @@ public sealed class SourceUnifiedRootProgram
         =>_selection.SelectTransaction(Commands,clock,facts,random);
     public SourceUnifiedRootStep Step(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
         =>StepOrdered(cursor,input,self,peer,facts,false);
-    internal SourceUnifiedRootStep StepOrdered(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,bool preserveExplodRemovals,SourceRootHelperTransaction? helperTransaction=null,SourceActionBank? peerBank=null,SourceActionCursor? peerAction=null,IReadOnlyCollection<string>? peerCommands=null,SourceActionWidth? peerCurrentWidth=null,(float X,float Y)? peerCurrentVelocity=null,(float X,float Y)? peerOrderedPosition=null)
+    internal SourceUnifiedRootStep StepOrdered(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,bool preserveExplodRemovals,SourceRootHelperTransaction? helperTransaction=null,SourceActionBank? peerBank=null,SourceActionCursor? peerAction=null,IReadOnlyCollection<string>? peerCommands=null,SourceActionWidth? peerCurrentWidth=null,(float X,float Y)? peerCurrentVelocity=null,(float X,float Y)? peerOrderedPosition=null,SourceTargetTransfer? targetTransfer=null)
     {
-        Validate(cursor,input,self,peer,facts);
+        Validate(cursor,input,self,peer,facts,peerBank);
         SourceUnifiedRootStep Refuse(string phase,string? reason,int? line=null)=>new(SourceUnifiedRootStatus.Refused,cursor,phase,reason,RefusedLine:line);
-        if(facts.GlobalPaused||!facts.OwnState)return Refuse("host","Global pause or foreign state requires match scheduling.");
+        if(facts.GlobalPaused||!facts.OwnState&&cursor.Action.BorrowedStateOwner==null)return Refuse("host","Global pause or foreign state requires match scheduling.");
         if(self.Body.Scale!=peer.Body.Scale)return Refuse("host","Mixed source coordinate scales require match projection.");
         var route=SourceLiveRouteFacts.Build(Commands,self with{Body=self.Body with{Alive=self.Body.Alive??facts.Alive}},peer,facts.RoundState!.Value,false);
         if(facts.GameTime is int gameTime)
@@ -148,13 +148,13 @@ public sealed class SourceUnifiedRootProgram
             peerBank.BindRouteConstants(constants,scalarConstants,"enemynear(0),");
         }
         var hitAttributes=new Dictionary<string,string>(StringComparer.Ordinal);
-        if(Actions.BoundHitAttribute(cursor.Action) is string ownAttr)hitAttributes["movetype"]=ownAttr;
+        if(Actions.BoundHitAttribute(cursor.Action,peerBank) is string ownAttr)hitAttributes["movetype"]=ownAttr;
         if(peerAction!=null)
         {
             Need(peerBank!=null&&peerAction.Frame==peer.BoundaryTick&&peerAction.Identity==peer.Root.Owner&&
                  peerAction.State==peer.Root.State&&peerAction.Time==peer.Root.Time&&peerAction.Execution.MoveType==peer.Body.MoveType,
                  "Unbound peer HitDefAttr boundary.");
-            if(peerBank!.BoundHitAttribute(peerAction) is string peerAttr)
+            if(peerBank!.BoundHitAttribute(peerAction,Actions) is string peerAttr)
             {
                 hitAttributes["enemy(0),movetype"]=peerAttr;hitAttributes["enemynear(0),movetype"]=peerAttr;
             }
@@ -169,7 +169,7 @@ public sealed class SourceUnifiedRootProgram
         if(peerAction!=null&&self.Body.Scale==1&&peer.Body.Scale==1&&self.Body.Front!=null&&self.Body.Back!=null&&self.Body.EdgeFront!=null&&self.Body.EdgeBack!=null&&peer.Body.Front!=null&&peer.Body.Back!=null&&peer.Body.EdgeFront!=null&&peer.Body.EdgeBack!=null)
             width=new(Commands,self,peer,cursor.Action.Width,peerAction.Width,peerCurrentWidth,facts.RoundState!.Value,peerOrderedPosition);
         var velocity=new SourceRootVelocityTransaction(cursor.Action.VelocityX,cursor.Action.VelocityY,peerCurrentVelocity??(peerAction is {} priorPeer?(priorPeer.VelocityX,priorPeer.VelocityY):null));
-        route=route with{VelocityTransaction=velocity,WidthTransaction=width,ExplodTransaction=transaction,HelperTransaction=helperTransaction,HelperSeat=self.Seat,AcceptRootGuardMask=facts.GroundGuard!=null,AcceptRootPresentationVisual=facts.AirAwareGroundGuard,AcceptRootReactionVisual=facts.Reaction!=null&&cursor.Action.Execution.MoveType=="H"};
+        route=route with{VelocityTransaction=velocity,WidthTransaction=width,ExplodTransaction=transaction,HelperTransaction=helperTransaction,HelperSeat=self.Seat,TargetTransfer=targetTransfer,AcceptRootGuardMask=facts.GroundGuard!=null,AcceptRootPresentationVisual=facts.AirAwareGroundGuard,AcceptRootReactionVisual=facts.Reaction!=null&&cursor.Action.Execution.MoveType=="H"};
         var clock=Commands.Step(cursor.Commands,input);
         var negative=_negative.Run(Commands,clock,route,facts.SharedRandom??cursor.Action.Random);
         if(negative.Status==SourceRouteStatus.Refused)return Refuse($"negative/{negative.RefusedPhase}",negative.Reason,negative.RefusedLine);
@@ -189,7 +189,16 @@ public sealed class SourceUnifiedRootProgram
         else foreach(var v in choice.VariableWrites)writes[v.Key]=v.Value;
         try
         {
-            var result=Actions.Step(cursor.Action,facts with{Commands=Commands.ActiveNames(clock).ToArray(),
+            if(targetTransfer?.State is int transferred)
+            {
+                if(facts.Opponent is {} observed)facts=facts with{Opponent=observed with{State=transferred}};
+                if(facts.Subjects is {} subjects)
+                {
+                    IReadOnlyList<SourceActionSubject>? Update(IReadOnlyList<SourceActionSubject>? a)=>a?.Select(s=>s with{State=transferred,Time=0}).ToArray();
+                    facts=facts with{Subjects=subjects with{Enemies=Update(subjects.Enemies),NearestEnemies=Update(subjects.NearestEnemies)}};
+                }
+            }
+            var result=Actions.Step(cursor.Action,facts with{BorrowedStateBank=peerBank,Commands=Commands.ActiveNames(clock).ToArray(),
                 PreparedVelocity=velocity.Current,PreparedPosition=width?.PositionChanged==true?width.CurrentPosition:null,PreparedWidth=width?.Current,Opponent=width is {} w&&facts.Opponent is {} opponent?opponent with{Front=w.PeerBody.Front,Back=-w.PeerBody.Back,X=w.PeerPosition?.X??opponent.X,Y=w.PeerPosition?.Y??opponent.Y}:facts.Opponent,PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,TeamSide=self.Body.TeamSide,TeamMode=self.Body.TeamMode,DrawGame=facts.RoundState is >=0 and <3?false:self.Body.DrawGame,NumEnemy=self.Body.P2RootAuthority&&peer.Body.P2RootAuthority&&self.Body.TeamMode==SourceRouteTeamMode.Single&&peer.Body.TeamMode==SourceRouteTeamMode.Single?1:facts.NumEnemy,NumPartner=self.Body.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns?0:null,HitOver=self.Body.HitOver,Win=self.Body.Win,WinKo=self.Body.WinKo,Lose=self.Body.Lose,MatchOver=self.Body.MatchOver,ExplodContext=transaction,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds,Helpers=helperTransaction?.Subjects(self.Seat)??facts.Subjects?.Helpers}},selected);
             var assertions=(facts.HitPause>0&&!Actions.UsesMugen1HitPause?cursor.Assertions:SourceRootAssertions.None)|negative.Assertions|choice.Assertions;
             var defense=result.Effects.Any(e=>e.Kind=="defencemulset")?new SourceRootDefense(1f,true):choice.DefenseWrite??negative.DefenseWrite??cursor.Defense;

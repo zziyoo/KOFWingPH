@@ -105,6 +105,8 @@ def controller(sec, guard_masks=False):
             for field,default in {'id':'0','stateno':'0','facing':'1','ownpal':'0','pausemovetime':'0','supermovetime':'0'}.items():
                 effect[field]=expression(attrs.get(field,default))
         else:effect={'kind':'unsupported','sourceKind':kind}
+    elif kind == 'targetstate' and 'value' in attrs and set(attrs)<={'value','id'}:
+        effect={'kind':'targetstate-root','id':expression(attrs.get('id','-1')),'destination':expression(attrs['value'])}
     elif kind == 'attackmulset' and set(attrs)=={'value'}:
         effect={'kind':'attackmulset','value':expression(attrs['value'])}
     elif kind == 'modifyexplod' and 'scale' in attrs and set(attrs)<={'id','scale'}:
