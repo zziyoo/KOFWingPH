@@ -474,6 +474,8 @@ CurrentState.Frame - 初始帧号  ==  Scheduler.TotalSteps
 
 ### 阶段 08D 决策（飞行道具）
 
+> D99 和 D82 的后续扩展见[飞行道具反射和抵消](r17/PROJECTILE_REFLECT_CLASH.md)。独立的反射框和抵消框、出生帧交互、同招多枚及反射伤害均按配置启用。下表记录阶段 08D 的历史合同。旧对局的事件间距保持 16，启用密集交互的对局可达 4096。读取事件编号时使用该场的 `BattleSimulation.EventIdStride`。
+
 | # | 决策 | 理由 |
 |---|---|---|
 | **D99** | **飞行道具是 <see cref="ProjectileState"/> 形式的权威实体，住在 `BattleState.Projectiles` 里；ID 由快照内的 `NextProjectileId` 单调分配（溢出显式失败）。数据在 `MoveDefinition.Projectiles` → `ProjectileDefinition`：<b>命中载荷直接复用 `AttackDefinition`</b>（`OffsetForward/Up` 解释为出生偏移、`HalfWidth/Height` 解释为碰撞盒尺寸、`Height` 走 D77 防御表、伤害/硬直/击退/击飞/停顿与近战同源；生效帧字段不适用）。<b>时间线</b>：招式 Active 阶段经过帧 == 出生帧的那一帧<b>只建立实体</b>（不运动、不判定），下一逻辑帧才开始移动与命中。阶段顺序：近战结算 → 投技 → <b>飞行道具</b> → KO。每帧顺序：已有实体运动（寿命 −1、越界删除）→ P×P 对撞（不同发射者、正面积重叠 → 双方消失）→ P×F 命中/防御（命中即消失；每名目标每帧至多一枚，按 ID 升序）→ 新实体入列。| 实体必须能与发射者解耦：发射者进入收招、被击中、被投中都不影响已在场的弹——它们只读自己的位置/速度/寿命/来源身份（`SourceMoveId` + `TypeId`），因此无需「发射者还活着」这类隐式前提，也不会因为发射者动作状态变化而被误删。生成当帧不判定，是为了让「生成 → 下一帧生效」成为可逐帧预测的固定语义（而不是依赖同一帧内的处理顺序）。复用 `AttackDefinition` 作为命中载荷，避免第二套伤害/防御/击退规则（D77/D92/D93 全部自动一致）；`ProjectileSpawnMask` 把「这次发动已经发过」变成显式事实，否则命中停顿冻结动作时间时同一帧会反复生成。每帧每个目标至多被一枚弹命中（ID 升序），保证多来源同帧结算稳定可复现。**本阶段不支持**：飞行道具被普通攻击打掉（P×Hitbox 暂不结算，已显式记录为扩展边界）、追踪/反弹/耐久/等级。事件：`ProjectileHit`（Amount = 实扣伤害）、`ProjectileBlocked`（Amount = 防御硬直）、`ProjectileClash`（每对一次）；生成不单独发事件（实体本身在快照里）。StateVersion 11 → 12，CoreVersion 12 → 13。 |
