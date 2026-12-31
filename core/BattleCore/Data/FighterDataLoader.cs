@@ -614,7 +614,9 @@ public static partial class FighterDataLoader
             RequiredInt(dto.TargetHitstop, source, path + ".targetHitstop"),
             dto.ProjectileResponse is { } response
                 ? ParseEnum<ProjectileResponse>(response, source, path + ".projectileResponse")
-                : ProjectileResponse.LegacyReversal);
+                : ProjectileResponse.LegacyReversal,
+            dto.ReflectionDamageMultiplier.ValueKind == JsonValueKind.Undefined ? null :
+                ReadMultiplier(dto.ReflectionDamageMultiplier, source, path + ".reflectionDamageMultiplier"));
 
     private static MovePositionStep BuildMovePositionStep(MovePositionStepDto dto, string source, string path) =>
         new(RequiredInt(dto.Frame, source, path + ".frame"), Fraction(dto.X, source, path + ".x"));
@@ -837,7 +839,9 @@ public static partial class FighterDataLoader
             edgeBound: dto.EdgeBound is { } edge ? Fraction(edge, source, path + ".edgeBound") : null,
             interaction: dto.Interaction is { } interaction ? new ProjectileInteractionProfile(
                 interaction.Reflectable, interaction.DestructibleByStrikes, interaction.ClashesWithProjectiles,
-                interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause) : null,
+                interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause,
+                interaction.ClashHitbox is { } box ? BuildHurtbox(box, source, path + ".interaction.clashHitbox") : null,
+                interaction.MaxReflections) : null,
             reflectionHelper: dto.ReflectionHelper is { } helper ? new ReflectionHelperProfile(
                 BuildHurtbox(helper.Sensor ?? throw Fail(source, path + ".reflectionHelper.sensor", "Missing sensor."),
                     source, path + ".reflectionHelper.sensor"),

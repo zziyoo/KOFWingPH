@@ -6,7 +6,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed class MoveReversal
 {
     public MoveReversal(int firstFrame, int lastFrame, IReadOnlyList<FixedRect> boxes, int sourceHitstop, int targetHitstop,
-        ProjectileResponse projectileResponse = ProjectileResponse.LegacyReversal)
+        ProjectileResponse projectileResponse = ProjectileResponse.LegacyReversal, decimal? reflectionDamageMultiplier = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(firstFrame);
         if (lastFrame < firstFrame)
@@ -20,6 +20,13 @@ public sealed class MoveReversal
             throw new ArgumentOutOfRangeException(nameof(targetHitstop));
         if (!Enum.IsDefined(projectileResponse))
             throw new ArgumentOutOfRangeException(nameof(projectileResponse));
+        if (reflectionDamageMultiplier is { } factor)
+        {
+            if (projectileResponse != ProjectileResponse.Reflect)
+                throw new ArgumentException("Only Reflect can set a reflection damage multiplier.", nameof(reflectionDamageMultiplier));
+            if (factor != 1m)
+                ReflectionDamageUnits = FighterDefinition.MultiplierUnits(factor, nameof(reflectionDamageMultiplier));
+        }
 
         FirstFrame = firstFrame;
         LastFrame = lastFrame;
@@ -35,6 +42,8 @@ public sealed class MoveReversal
     public int SourceHitstop { get; }
     public int TargetHitstop { get; }
     public ProjectileResponse ProjectileResponse { get; }
+    internal int? ReflectionDamageUnits { get; }
+    public decimal ReflectionDamageMultiplier => ReflectionDamageUnits / (decimal)FighterDefinition.MultiplierScale ?? 1m;
 }
 
 /// <summary>A proposed reversal of one opposing strike in the common pre-settlement view.</summary>
