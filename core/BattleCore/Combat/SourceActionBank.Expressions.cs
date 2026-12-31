@@ -1,0 +1,275 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace NewKOF.BattleCore.Combat;
+
+public sealed partial class SourceActionBank
+{
+    private static bool Register(string key, out bool real, out int index)
+    {
+        real = key.StartsWith("fvar(", StringComparison.Ordinal);
+        index = -1;
+        int start = real ? 5 : 4;
+        return (real || key.StartsWith("var(", StringComparison.Ordinal)) && key.EndsWith(')') &&
+            key.Length > start + 1 && (key[start] != '0' || key.Length == start + 2) &&
+            int.TryParse(key.AsSpan(start, key.Length - start - 1), NumberStyles.None, CultureInfo.InvariantCulture, out index) &&
+            index >= 0 && index < (real ? 40 : 60);
+    }
+
+    private static bool SymbolKnown(string key) => key is "time" or "animtime" or "anim" or "stateno" or
+        "prevstateno" or "statetype" or "movetype" or "ctrl" or "facing" or "movecontact" or "movehit" or
+        "moveguarded" or "movereversed" or "hitpausetime" or "random" or "power" or "powermax" or "alive" or
+        "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
+        "palno" or "gametime" or "ishelper" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
+        "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
+        "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
+        "movement.crouch.friction.threshold" || Register(key, out _, out _);
+
+    private static SourceActionValue Numeric(string text)
+    {
+        if (text.Contains('.'))
+        {
+            float f = float.Parse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+            Need(Math.Abs(f) <= 100_000_000, "Source literal out of range.");
+            return SourceActionValue.Number(f);
+        }
+        return new(int.Parse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
+    }
+
+    private static void ValidateExpression(JsonElement node, int depth = 0)
+    {
+        Need(depth < 40, "Source expression nesting exceeded.");
+        Shape(node, "kind", "value", "args");
+        string kind = Text(node, "kind");
+        string op = node.GetProperty("value").GetString() ?? throw new ArgumentException("Null operand.");
+        var a = node.GetProperty("args");
+        int n = a.GetArrayLength();
+        Need(op.Length <= 1024 && kind switch
+        {
+            "number" => n == 0,
+            "string" => n == 0,
+            "command" => n == 0 && op.Length > 0,
+            "symbol" => n == 0 && SymbolKnown(op),
+            "unary" => n == 1 && op is "+" or "-" or "!" or "~",
+            "binary" => n == 2 && op is "+" or "-" or "*" or "/" or "%" or "=" or "!=" or "<" or ">" or
+                "<=" or ">=" or "&" or "|" or "^" or "&&" or "||" or "^^",
+            "group" => n == 2 && op is "&&" or "||",
+            "assign" => n == 2 && op == ":=" && Text(a[0], "kind") == "symbol" && Register(Text(a[0], "value"), out _, out _),
+            "interval" => n == 3 && op is "=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()",
+            "call" => n == 1 && op is "animelemtime" or "animelemno" or "abs" or "ceil" or "floor" ||
+                n == 3 && op is "ifelse" or "cond",
+            _ => false
+        }, "Unknown or malformed source operand " + kind);
+        if (kind == "number") _ = Numeric(op);
+        if (kind == "call" && op == "animelemno")
+            Need(Text(a[0], "kind") == "number" && Text(a[0], "value") == "0", "Relative AnimElemNo.");
+        foreach (var arg in a.EnumerateArray()) ValidateExpression(arg, depth + 1);
+    }
+
+    private static readonly HashSet<string> HitFields = new(("""
+        attr guardflag hitflag ground.type air.type animtype air.animtype fall.animtype id chainid kill guard.kill
+        fall.kill keepstate hitonce air.juggle getpower getpower.2 damage guarddamage givepower givepower.2
+        numhits hitsound.bank hitsound.group hitsound.number guardsound.bank guardsound.group guardsound.number
+        priority priority.type sprpriority p2sprpriority forcestand forcecrouch forcenofall fall.damage fall.xvelocity
+        fall.yvelocity fall.recover fall.recovertime sparkno.bank sparkno guard.sparkno.bank guard.sparkno sparkxy
+        sparkxy.2 down.hittime p1facing p1getp2facing mindist mindist.2 maxdist maxdist.2 snap snap.2 p2facing
+        air.hittime fall air.fall air.cornerpush.velmul air.cornerpush.veloff down.bounce down.velocity down.velocity.2
+        down.cornerpush.velmul down.cornerpush.veloff ground.hittime guard.hittime guard.dist hitpauseattacker
+        hitpausedefender guardpauseattacker guardpausedefender air.velocity air.velocity.2 airguard.velocity
+        airguard.velocity.2 ground.slidetime guard.slidetime guard.ctrltime airguard.ctrltime ground.velocity
+        ground.velocity.2 guard.velocity guard.velocity.2 ground.cornerpush.velmul ground.cornerpush.veloff
+        guard.cornerpush.velmul guard.cornerpush.veloff airguard.cornerpush.velmul airguard.cornerpush.veloff
+        xaccel yaccel palfx.time palfx.add palfx.add.2 palfx.add.3 palfx.mul palfx.mul.2 palfx.mul.3
+        palfx.sinadd palfx.sinadd.2 palfx.sinadd.3 palfx.sinadd.4 palfx.invertall palfx.color envshake.time
+        envshake.ampl envshake.freq envshake.phase fall.envshake.time fall.envshake.ampl fall.envshake.freq
+        fall.envshake.phase
+        """).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
+
+    private static void ValidateFields(string kind, Dictionary<string, JsonElement> values)
+    {
+        bool Has(string name) => values.ContainsKey(name);
+        bool Only(params string[] names) => values.Keys.All(k => names.Contains(k));
+        bool Axis(string name, string allowed) => values.TryGetValue(name, out var value) &&
+            Text(value, "kind") == "string" && Text(value, "value") is { Length: 1 } flag && allowed.Contains(flag[0]);
+        bool ok = kind switch
+        {
+            "statedef" => Only("type", "movetype", "physics", "sprpriority", "facep2", "juggle", "x", "y", "anim", "ctrl", "poweradd") &&
+                Axis("type", "SCAU") && Axis("movetype", "IAU") && Axis("physics", "SCANU") && (!Has("y") || Has("x")),
+            "statetypeset" => Only("statetype", "movetype", "physics") && values.Count > 0 &&
+                (!Has("statetype") || Axis("statetype", "SCA")) && (!Has("movetype") || Axis("movetype", "IA")) &&
+                (!Has("physics") || Axis("physics", "SCAN")),
+            "veladd" or "velset" or "velmul" or "posadd" or "posset" => values.Count > 0 && Only("x", "y"),
+            "varset" or "varadd" => values.Count == 1 && Register(values.Keys.Single(), out _, out _),
+            "changestate" or "selfstate" => Has("value") && Only("value", "ctrl", "anim"),
+            "changeanim" => Has("value") && Only("value", "elem"),
+            "ctrlset" or "poweradd" or "powerset" or "sprpriority" or "attackdist" or "posfreeze" => Has("value") && Only("value"),
+            "playsnd" => Has("value.bank") && Has("value.group") && Has("value.number") &&
+                Only("value.bank", "value.group", "value.number", "channel", "lowpriority", "pan",
+                    "abspan", "volume", "volumescale", "freqmul", "loop", "priority"),
+            "hitdef" => Has("attr") && Text(values["attr"], "kind") == "string" && values.Keys.All(HitFields.Contains),
+            "width" => (Has("player") || Has("edge") || Has("value")) &&
+                Only("player", "player.2", "edge", "edge.2", "value", "value.2"),
+            "hitby" or "nothitby" => Has("value") != Has("value2") && Only("value", "value2", "time"),
+            "assertspecial" => Has("flag") && Only("flag", "flag2", "flag3") && values.Values.All(a =>
+                Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE"),
+            "turn" or "null" or "movehitreset" or "gravity" => values.Count == 0,
+            _ => false
+        };
+        Need(ok, "Invalid operands for " + kind);
+    }
+
+
+    private sealed partial class Transaction
+    {
+        private SourceActionOpponent Opponent => _facts.Opponent ?? throw Missing("opponent");
+        private static InvalidOperationException Missing(string key) => new("Missing live source read " + key);
+        private float Distance(bool horizontal, bool body = false)
+        {
+            var other = Opponent;
+            float d = horizontal ? other.X - _x : other.Y - _y;
+            if (horizontal)
+            {
+                if (Math.Abs(d) < .0001f) d = 0;
+                if (body)
+                {
+                    float ownWidth = (_facts.Front ?? throw Missing("width")) + _width;
+                    float otherWidth = (d * _facing >= 0) == (other.Facing != _facing)
+                        ? other.Front ?? throw Missing("opponent front") : -(other.Back ?? throw Missing("opponent back"));
+                    d = d - ownWidth * _facing + otherWidth * other.Facing;
+                }
+                d *= _facing;
+            }
+            return _bank._truncateDistance ? checked((int)d) : d;
+        }
+
+        private SourceActionValue Symbol(string op)
+        {
+            if (Register(op, out bool real, out int index))
+            {
+                if (real)
+                    return _floats.TryGetValue(index, out float f) ? SourceActionValue.Number(f) : throw Missing(op);
+                return _variables.TryGetValue(op, out int i) ? new(i) : throw Missing(op);
+            }
+            if (op.StartsWith("movement.", StringComparison.Ordinal)) return SourceActionValue.Number(_bank._movement[op[9..]]);
+            return op switch
+            {
+                "time" => new(_time), "animtime" => new(Air.Pose(_airTime).AnimTime),
+                "anim" => new(_animation), "stateno" => new(_state), "prevstateno" => new(_previous),
+                "statetype" => SourceActionValue.Literal(_stateType), "movetype" => SourceActionValue.Literal(_moveType),
+                "ctrl" => SourceActionValue.Flag(_ctrl), "facing" => new(_facing),
+                "movecontact" => new(Math.Max(_contact.Hit, _contact.Guarded)),
+                "movehit" => new(_contact.Hit), "moveguarded" => new(_contact.Guarded),
+                "movereversed" => new(_contact.Reversed), "hitpausetime" => new(_facts.HitPause),
+                "random" => new((_random ?? throw Missing("shared RNG")).Next()),
+                "power" => new(_power), "powermax" => new(_powerMax),
+                "life" => new(_facts.Life ?? throw Missing(op)), "lifemax" => new(_facts.LifeMax ?? throw Missing(op)),
+                "alive" => SourceActionValue.Flag(_facts.Alive ?? throw Missing(op)),
+                "roundstate" => new(_facts.RoundState ?? throw Missing(op)),
+                "palno" => new(_facts.PalNo ?? throw Missing(op)), "gametime" => new(_facts.GameTime ?? throw Missing(op)),
+                "p2movetype" => SourceActionValue.Literal(Opponent.MoveType),
+                "p2statetype" => SourceActionValue.Literal(Opponent.StateType),
+                "p2stateno" => new(Opponent.State), "p2life" => new(Opponent.Life),
+                "ishelper" => new(0), "pos x" => SourceActionValue.Number(_x - _facts.CameraX), "pos y" => SourceActionValue.Number(_y),
+                "vel x" => SourceActionValue.Number(_vx), "vel y" => SourceActionValue.Number(_vy),
+                "p2dist x" => SourceActionValue.Number(Distance(true)), "p2bodydist x" => SourceActionValue.Number(Distance(true, true)),
+                "p2dist y" or "p2bodydist y" => SourceActionValue.Number(Distance(false)),
+                _ => throw Missing(op)
+            };
+        }
+
+        private SourceActionValue Write(string key, SourceActionValue value, bool add)
+        {
+            if (!Register(key, out bool real, out int index)) throw new InvalidOperationException("Unbound register.");
+            if (real)
+            {
+                float before = add ? Symbol(key).AsFloat : 0f;
+                var next = SourceActionValue.Number(add ? before + value.AsFloat : value.AsFloat);
+                _floats[index] = next.AsFloat;
+                return next;
+            }
+            if (add && !_variables.ContainsKey(key)) throw Missing(key);
+            SourceControllerProgram.WriteVariable(_variables, key, value.AsInt, add);
+            return new(_variables[key]);
+        }
+
+        private static SourceActionValue Binary(string op, SourceActionValue a, SourceActionValue b)
+        {
+            bool real = a.Real.HasValue || b.Real.HasValue;
+            if (op is "=" or "!=")
+            {
+                bool same = a.Text != null || b.Text != null
+                    ? string.Equals(a.Text, b.Text, StringComparison.OrdinalIgnoreCase)
+                    : real ? a.AsFloat == b.AsFloat : a.Integer == b.Integer;
+                return SourceActionValue.Flag(same == (op == "="));
+            }
+            if (op == "&&") return SourceActionValue.Flag(a.Truth && b.Truth);
+            if (op == "||") return SourceActionValue.Flag(a.Truth || b.Truth);
+            if (op == "^^") return SourceActionValue.Flag(a.Truth != b.Truth);
+            if (!real || op is "%" or "&" or "|" or "^")
+                return new(SourceControllerProgram.IntegerOperation(op, a.AsInt, b.AsInt));
+            float x = a.AsFloat, y = b.AsFloat;
+            return op switch
+            {
+                "+" => SourceActionValue.Number(x + y), "-" => SourceActionValue.Number(x - y),
+                "*" => SourceActionValue.Number(x * y), "/" => SourceActionValue.Number(x / y),
+                "<" => SourceActionValue.Flag(x < y), ">" => SourceActionValue.Flag(x > y),
+                "<=" => SourceActionValue.Flag(x <= y), ">=" => SourceActionValue.Flag(x >= y),
+                _ => throw new InvalidOperationException("Unknown numeric operation.")
+            };
+        }
+
+        private SourceActionValue Eval(JsonElement node)
+        {
+            string kind = Text(node, "kind");
+            string op = node.GetProperty("value").GetString()!;
+            var args = node.GetProperty("args");
+            switch (kind)
+            {
+                case "number": return Numeric(op);
+                case "string": return SourceActionValue.Literal(op);
+                case "symbol": return Symbol(op);
+                case "command": return SourceActionValue.Flag(
+                    (_facts.Commands ?? throw Missing("command clock")).Contains(op, StringComparer.Ordinal));
+                case "assign": return Write(Text(args[0], "value"), Eval(args[1]), false);
+            }
+            var x = Eval(args[0]);
+            switch (kind)
+            {
+                case "unary":
+                    return op switch
+                    {
+                        "!" => SourceActionValue.Flag(!x.Truth), "~" => new(~x.AsInt),
+                        "-" => x.Real.HasValue ? SourceActionValue.Number(-x.AsFloat) : new(checked(-x.AsInt)),
+                        _ => x
+                    };
+                // Numbered clauses short-circuit. A classic CNS expression within one
+                // clause evaluates both operands, including writes or Random draws.
+                case "group":
+                    return SourceActionValue.Flag(op == "&&" ? x.Truth && Eval(args[1]).Truth : x.Truth || Eval(args[1]).Truth);
+                case "binary": return Binary(op, x, Eval(args[1]));
+                case "interval":
+                    var low = Eval(args[1]);
+                    var high = Eval(args[2]);
+                    bool inside = Binary(op[^2] == '[' ? ">=" : ">", x, low).Truth &&
+                        Binary(op[^1] == ']' ? "<=" : "<", x, high).Truth;
+                    return SourceActionValue.Flag(inside != op.StartsWith('!'));
+                case "call":
+                    switch (op)
+                    {
+                        case "cond": return Eval(args[x.Truth ? 1 : 2]);
+                        case "ifelse":
+                            var yes = Eval(args[1]);
+                            var no = Eval(args[2]);
+                            return x.Truth ? yes : no;
+                        case "animelemtime": return new(Air.ElementTime(_airTime, x.AsInt));
+                        case "animelemno": return new(Air.Pose(_airTime).Element);
+                        case "floor": return x.Real.HasValue ? new(checked((int)MathF.Floor(x.AsFloat))) : x;
+                        case "ceil": return x.Real.HasValue ? new(checked((int)MathF.Ceiling(x.AsFloat))) : x;
+                        case "abs": return x.Real.HasValue ? SourceActionValue.Number(Math.Abs(x.AsFloat)) : new(Math.Abs(x.AsInt));
+                    }
+                    break;
+            }
+            throw new InvalidOperationException("Unsupported expression " + op);
+        }
+    }
+}

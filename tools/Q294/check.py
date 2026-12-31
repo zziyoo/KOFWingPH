@@ -1,0 +1,196 @@
+"""Private differential test of the selected own-root positive phase only."""
+from argparse import ArgumentParser
+from collections import Counter
+from hashlib import sha256
+import json
+import os
+from pathlib import Path, PurePosixPath
+import shutil
+import subprocess
+import sys
+from zipfile import ZipFile
+
+from fixtures import ROOT, owned
+
+sys.path.insert(0, str(ROOT/'tools/MugenImporter'))
+from mugen_importer.action_bank import compile_bank, encode, summary
+
+HERE = Path(__file__).resolve().parent
+COMMON = ('common.air', 'common.cmd', 'common.const', 'common1.cns.zss',
+          'action.zss', 'demo.zss', 'dizzy.zss', 'functions.zss', 'guardbreak.zss',
+          'score.zss', 'system.zss', 'tag.zss', 'training.zss')
+# The exact 98 clean engine compiler, runtime and configuration inputs,
+# normalizing text line endings only. No executable is accepted from a pack.
+ENGINE_FILES = '60b9249b7936bc3a9fdc45800e8ba650de276fb7475d3a78c3a37496ff769ff9'
+
+
+def build(engine, out):
+    src = engine/'src'
+    items = [engine/'go.mod', engine/'go.sum', *src.glob('*.go'), *(src/'resources').glob('*.ini'),
+             *(src/'shaders').glob('*.glsl'), *(src/'shaders').glob('*.spv'), *(engine/'data'/k for k in COMMON)]
+    data = {p.relative_to(engine).as_posix(): p.read_bytes() for p in items}
+    receipt = ''
+    for name, raw in sorted(data.items()):
+        norm = raw if name.endswith('.spv') else raw.replace(b'\r\n', b'\n')
+        receipt += sha256(norm).hexdigest() + '  ' + name + '\n'
+    if sha256(receipt.encode()).hexdigest() != ENGINE_FILES:
+        raise ValueError('unexpected engine source inventory')
+    for name, raw in data.items():
+        path = out/name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+    # The raw build omits platform output. The probe never requests a renderer.
+    (out/'src/headless.go').write_text('''package main
+func Logcat(s string) {}
+func selectRenderer(string) (Renderer, FontRenderer) { panic("headless") }
+''')
+    shutil.copyfile(HERE/'q294_test.go', out/'src/q294_test.go')
+    exe = out/'action.test'
+    subprocess.run(['go', 'test', '-tags', 'raw', '-buildvcs=false', '-vet=off', '-c', '-o', exe, './src'],
+                   cwd=out, check=True)
+    return exe
+
+
+def install(archive, root, definition, order):
+    # The importer validates dependencies and ownership before this copy. Never
+    # extract directory entries, archive links, scripts or executable content.
+    with ZipFile(archive) as z:
+        if sum(i.file_size for i in z.infolist()) > 512*1024*1024:
+            raise ValueError('archive too large')
+        for item in z.infolist():
+            n = PurePosixPath(item.filename.replace('\\', '/'))
+            if n.is_absolute() or '..' in n.parts or ':' in str(n):
+                raise ValueError('unsafe archive name')
+            if item.is_dir() or (item.filename not in order and
+                    n.suffix.lower() not in ('.def', '.air', '.cmd', '.cns', '.sff', '.act', '.snd')):
+                continue
+            dest = root/n
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with dest.open('xb') as stream, z.open(item) as source:
+                shutil.copyfileobj(source, stream)
+    return root/PurePosixPath(definition.replace('\\', '/'))
+
+
+def observe(engine, path, request, prefix):
+    case = prefix.with_suffix('.input.json')
+    trace = prefix.with_suffix('.native.jsonl')
+    case.write_text(json.dumps(request))
+    env = dict(os.environ, ACTION_DEF=path.relative_to(engine).as_posix(), ACTION_CASE=str(case), ACTION_OUT=str(trace))
+    with prefix.with_suffix('.native.log').open('xb') as log:
+        subprocess.run([engine/'action.test', '-test.run', '^TestQ294$', '-test.timeout', '45s'], cwd=engine,
+                       env=env, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=55)
+    with trace.open() as reader:
+        profile = json.loads(next(reader))
+        return profile, [json.loads(row) for row in reader]
+
+
+def sample_cases(combined):
+    for face in (1, -1):
+        if combined:
+            yield dict(name='jab', state=73, facing=face,
+                       tape=[dict(tickNo=t, hitPause=5-t, hit=1) for t in (3, 4)])
+            yield dict(name='double', state=88, facing=face)
+            yield dict(name='hold', state=77, facing=face,
+                       tape=[dict(tickNo=t, commands=['holdfwd']) for t in range(10, 15)])
+            yield dict(name='release', state=164, facing=face)
+        else:
+            yield dict(name='near', state=73, facing=face, gap=40.25, writes={'3': 12})
+            yield dict(name='far', state=73, facing=face, gap=120.75, writes={'3': -8})
+            yield dict(name='paused', state=73, facing=face, gap=62,
+                       tape=[dict(tickNo=t, hitPause=6-t, hit=1) for t in (3, 4, 5)])
+            yield dict(name='crouch', state=86, facing=face, previous=11)
+            yield dict(name='air', state=87, facing=face)
+            yield dict(name='random', state=90, facing=face)
+            yield dict(name='false-barrier', state=91, facing=face)
+            yield dict(name='inherit', state=94, facing=face, velocity=3.5, animation=401, control=False)
+            yield dict(name='behind', state=73, facing=face, gap=-75.75)
+        yield dict(name='stand', state=0, facing=face, velocity=6)
+        yield dict(name='crouch-in', state=10, facing=face, velocity=5)
+        yield dict(name='crouch-out', state=12, facing=face, previous=11)
+
+
+def trial(template, profile):
+    req = dict(previous=0, facing=1, gap=70, ticks=20, seed=314159, power=500)
+    req.update(template)
+    req.update(profile)
+    if req['previous'] not in (0, 11) or req['facing'] not in (1, -1) or not 1 <= req['ticks'] <= 3600:
+        raise ValueError('invalid trial')
+    return req
+
+
+def compare(exe, out, archive, trials, index, source, core, *, strict=False, definition=None):
+    own = out/f'owner-{index}'
+    own.mkdir()
+    bank = compile_bank(archive, source, definition)
+    digest = sha256(wire := encode(bank)).hexdigest()
+    (own/'bank.json').write_bytes(wire)
+    path = install(archive, exe.parent/'chars'/str(index), bank['definition'], bank['order'])
+    profile, _ = observe(exe.parent, path, dict(ticks=0, facing=1), own/'profile')
+    cases = [trial(t, profile) for t in trials]
+    if not cases:
+        raise ValueError('no positive trials')
+    (own/'cases.json').write_text(json.dumps(cases))
+    subprocess.run(['dotnet', core, '--run', own/'bank.json', digest, own/'cases.json', own/'core.json'], check=True)
+    actual = json.loads((own/'core.json').read_bytes())
+    totals = Counter()
+    issues = []
+    for case_no, (q, result) in enumerate(zip(cases, actual, strict=True)):
+        n = len(result['rows'])
+        if q['name'] != result['name'] or (n < q['ticks']) != bool(result['refusal']):
+            raise ValueError('trial length or identity')
+        if result['refusal']:
+            issues.append(dict(case=case_no, name=q['name'], prefix=n, reason=result['refusal']))
+            if strict:
+                raise ValueError(issues[-1])
+            totals['refused'] += 1
+        if n == 0:
+            continue
+        # Compare the entire executed prefix, including ticks preceding an explicit
+        # refusal. The engine never supplies a per-frame trajectory to the Core.
+        _, expected = observe(exe.parent, path, {**q, 'ticks': n}, own/f'trial-{case_no}')
+        for tick, (a, b) in enumerate(zip(result['rows'], expected, strict=True)):
+            if a != b:
+                diff = {k: [a.get(k), b.get(k)] for k in a.keys() | b.keys() if a.get(k) != b.get(k)}
+                raise AssertionError((index, case_no, q['name'], tick, diff))
+        totals['comparedTicks'] += n
+        if not result['refusal']:
+            totals['matched'] += 1
+            if any(row['state'] in (0, 11) and row['ctrl'] for row in expected):
+                totals['observedNeutral'] += 1
+    report = dict(**summary(bank), trials=len(cases), **totals, issues=issues)
+    (own/'report.json').write_text(json.dumps(report, indent=2))
+    print(f'owner-{index}', {k: v for k, v in report.items() if k not in ('issues', 'archive')}, flush=True)
+    return own/'bank.json'
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('--engine', required=True, type=Path)
+    parser.add_argument('--out', required=True, type=Path)
+    parser.add_argument('--archives', type=Path)
+    parser.add_argument('--selections', type=Path)
+    parser.add_argument('--strict', action='store_true')
+    args = parser.parse_args()
+    out = args.out.resolve()
+    engine = args.engine.resolve()
+    if out.is_relative_to(ROOT) or out.is_relative_to(engine) or out.exists():
+        parser.error('use a fresh private directory outside the repository and engine')
+    if bool(args.archives) != bool(args.selections):
+        parser.error('use --archives together with --selections')
+    out.mkdir(mode=0o700, parents=True)
+    exe = build(engine, out/'native')
+    subprocess.run(['dotnet', 'build', HERE/'ActionCheck', '-c', 'Release'], check=True)
+    core = HERE/'ActionCheck/bin/Release/net8.0/ActionCheck.dll'
+    banks = [compare(exe, out, archive, sample_cases(i == 0), i, engine, core, strict=True)
+             for i, archive in enumerate(owned(out))]
+    subprocess.run(['dotnet', core, '--verify', banks[1], banks[0]], check=True)
+    if args.archives:
+        by_hash = {sha256(a.read_bytes()).hexdigest(): a for a in args.archives.glob('*.zip')}
+        for i, owner in enumerate(json.loads(args.selections.read_bytes()), len(banks)):
+            archive = by_hash[owner['archive']]
+            compare(exe, out, archive, owner['cases'], i, engine, core,
+                    strict=args.strict, definition=owner.get('definition'))
+
+
+if __name__ == '__main__':
+    main()

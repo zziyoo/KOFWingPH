@@ -1,0 +1,249 @@
+package main
+
+import (
+	"encoding/json"
+	"math"
+	"os"
+	"testing"
+)
+
+// A test-only entry into the pinned engine. This file is copied into a private
+// working directory. No engine character, controller or expression is replaced.
+type actionTick struct {
+	TickNo, HitPause, Hit, Guarded, Reversed int32
+	Commands                                 []string
+}
+
+type actionCase struct {
+	State, Previous, Ticks, Seed, Power, MaxPower, Life int32
+	Facing, Gap, Front, Back, Velocity                  float32
+	Animation                                           *int32
+	Control                                             *bool
+	Writes                                              map[int32]int32
+	Tape                                                []actionTick
+	Variables                                           [60]int32
+	Floats                                              [40]float32
+}
+
+func actionRoot(t *testing.T, def string) (*Char, *Char) {
+	t.Helper()
+	cfg, err := loadConfig("q294-headless.ini")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sys.cfg = *cfg
+	sys.setGameSize(320, 240)
+	sys.fightScreen.localcoord = [2]int32{320, 240}
+	sys.fightScreen.sff = newSff()
+	sys.fightScreen.snd = newSnd()
+	sys.fightScreen.animTable = NewAnimationTable()
+	sys.fightScreen.fnt = map[int]*Fnt{}
+	for _, name := range []string{"go", "f"} {
+		sys.ffx[name] = newFightFx()
+		sys.ffx[name].animTable = NewAnimationTable()
+	}
+	sys.cmdFlags = map[string]string{"-nosound": ""}
+	sys.cfg.Common.States = nil
+	sys.cfg.Common.Air = nil
+	sys.cfg.Common.Fx = nil
+	sys.cfg.Common.Shaders = nil
+	sys.sel.gameParams = newGameParams()
+	sys.replayFile = &ReplayFile{}
+	sys.resetRemapInput()
+	sys.fightScreen.round = newFightScreenRound(newSnd())
+	for i := range sys.fightScreen.actions {
+		sys.fightScreen.actions[i] = newFightScreenAction()
+	}
+	sys.fightScreen.round.fadeIn, sys.fightScreen.round.fadeOut = newFade(), newFade()
+	sys.roundNo = 1
+	sys.curRoundTime = -1
+	sys.finishType, sys.winTeam = FT_NotYet, -1
+	sys.xmin, sys.xmax = -600, 600
+	sys.cam.Scale = 1
+	sys.stage = newStage("")
+	sys.stage.autoturn = true
+	sys.stage.scale = [2]float32{1, 1}
+	sys.cam.stageCamera = sys.stage.stageCamera
+	sys.cam.Init()
+	sys.charList.clear()
+	sys.numSimul = [2]int32{1, 1}
+	for i := 0; i < 2; i++ {
+		c := newChar(i, 0)
+		sys.stage.p[i].facing = int32(1 - 2*i)
+		c.teamside = i
+		c.stillLoading = true
+		gi := &sys.cgi[i]
+		if err = c.load(def, gi); err != nil {
+			t.Fatal(err)
+		}
+		gi.states, err = newCharCompiler().Compile(c, def, gi)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.stillLoading = false
+		gi.palno = 1
+		c.resetModifyPlayer()
+		sys.chars[i] = []*Char{c}
+	}
+	sys.initPlayerID()
+	sys.SetupCharRoundStart()
+	for i := 0; i < 2; i++ {
+		c := sys.chars[i][0]
+		sys.charList.add(c)
+		c.posReset()
+		c.clearState()
+		c.prepareNextRound()
+		c.setCtrl(true)
+		c.ss.sb = newStateBytecode(i)
+		c.ss.no, c.ss.physics = 0, ST_S
+		c.changeAnim(0, i, -1, "")
+		for j := range c.cmd {
+			c.cmd[j].BufReset()
+		}
+	}
+	sys.intro = 0
+	return sys.chars[0][0], sys.chars[1][0]
+}
+
+func actionSample(c *Char, q actionCase, tick int32) {
+	// Supply external facts only, never the expected state, variables, AIR or motion.
+	sys.matchTime = tick
+	c.widthPlayer = [2]float32{}
+	c.unsetCSF(CSF_posfreeze)
+	c.unsetASF(ASF_nofacep2 | ASF_noautoturn)
+	var sample actionTick
+	for _, s := range q.Tape {
+		if s.TickNo == tick {
+			sample = s
+		}
+	}
+	c.hitPauseTime = sample.HitPause
+	c.mctype, c.mctime = MC_Hit, sample.Hit
+	if sample.Guarded > 0 {
+		c.mctype, c.mctime = MC_Guarded, sample.Guarded
+	}
+	if sample.Reversed > 0 {
+		c.mctype, c.mctime = MC_Reversed, sample.Reversed
+	}
+	for j := range c.cmd {
+		cl := &c.cmd[j]
+		cl.BufReset()
+		for _, name := range sample.Commands {
+			commands := cl.Get(name)
+			for n := range commands {
+				commands[n].curbuftime = 1
+			}
+		}
+	}
+}
+
+func actionObserve(c *Char) map[string]any {
+	anim := c.anim
+	frame := anim.curFrame()
+	row := map[string]any{
+		"state": c.ss.no, "prev": c.ss.prevno, "time": c.ss.time,
+		"air": c.animNo, "clock": anim.curtime, "animTime": anim.AnimTime(),
+		"elem": anim.curelem + 1, "elemTime": anim.curelemtime,
+		"frame":  []int32{frame.Group, frame.Number, frame.Xoffset, frame.Yoffset, frame.Time, int32(frame.Hscale), int32(frame.Vscale)},
+		"attack": append([][4]float32{}, frame.Clsn1...), "hurt": append([][4]float32{}, frame.Clsn2...),
+		"face": c.facing, "ctrl": c.ctrl(), "physics": c.ss.physics.TriggerValue(),
+		"st": c.ss.stateType.TriggerValue(), "mt": c.ss.moveType.TriggerValue(),
+		"power": c.getPower(), "priority": c.sprPriority, "juggle": c.juggle,
+		"pos":  []uint32{math.Float32bits(c.pos[0]), math.Float32bits(c.pos[1]), math.Float32bits(c.vel[0]), math.Float32bits(c.vel[1])},
+		"seed": sys.randseed, "hit": nil,
+	}
+	var ints [60]int32
+	var floats [40]uint32
+	for i := range ints {
+		ints[i] = c.varGet(int32(i)).ToI()
+	}
+	for i := range floats {
+		floats[i] = math.Float32bits(c.fvarGet(int32(i)).ToF())
+	}
+	row["ivars"], row["fvars"] = ints, floats
+	h := c.hitdef
+	if h.attr != 0 {
+		row["hit"] = []int32{h.hitdamage, h.guarddamage, h.pausetime[0], h.pausetime[1], h.guard_pausetime[0], h.guard_pausetime[1]}
+	}
+	if !c.hitPause() {
+		c.updateCurFrame()
+		anim.Action()
+	}
+	row["nextClock"] = anim.curtime
+	return row
+}
+
+func TestQ294(t *testing.T) {
+	data, err := os.ReadFile(os.Getenv("ACTION_CASE"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var q actionCase
+	if err = json.Unmarshal(data, &q); err != nil {
+		t.Fatal(err)
+	}
+	c, p := actionRoot(t, os.Getenv("ACTION_DEF"))
+	c.facing, p.facing = q.Facing, -q.Facing
+	c.pos, p.pos = [3]float32{}, [3]float32{q.Gap * q.Facing, 0, 0}
+	c.vel = [3]float32{q.Velocity, 0, 0}
+	c.ss.no = q.Previous
+	if q.Previous == 11 {
+		c.ss.stateType, c.ss.physics = ST_C, ST_C
+	}
+	c.changeAnim(q.Previous, 0, -1, "")
+	c.setPower(q.Power)
+	for k, v := range q.Variables {
+		c.cnsvar[int32(k)] = v
+	}
+	for k, v := range q.Floats {
+		c.cnsfvar[int32(k)] = v
+	}
+	for k, v := range q.Writes {
+		c.cnsvar[k] = v
+	}
+	sys.randseed = q.Seed
+	out, err := os.OpenFile(os.Getenv("ACTION_OUT"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer out.Close()
+	enc := json.NewEncoder(out)
+	box := p.sizeToBox()
+	if err = enc.Encode(map[string]any{"life": c.lifeMax, "maxPower": c.powerMax, "front": box[2], "back": -box[0]}); err != nil {
+		t.Fatal(err)
+	}
+	if q.Ticks == 0 {
+		return
+	}
+	for i := int32(0); i < q.Ticks; i++ {
+		actionSample(c, q, i)
+		if i == 0 {
+			// The external command selector already chose this transition.
+			var anim, ctrl int32 = -1, -1
+			if q.Animation != nil {
+				anim = *q.Animation
+			}
+			if q.Control != nil {
+				ctrl = Btoi(*q.Control)
+			}
+			c.minus = -1
+			c.changeState(q.State, anim, ctrl, "")
+		}
+		c.minus = 0
+		c.stateChange2()
+		c.ss.sb.run(c)
+		if !c.hitPause() {
+			c.posUpdate()
+			if c.ss.physics == ST_A && c.vel[1] > 0 && c.pos[1] >= 0 && c.ss.no != 105 {
+				c.changeState(52, -1, -1, "")
+			}
+			c.ss.time++
+		}
+		if c.anim == nil || len(c.anim.frames) == 0 {
+			t.Fatalf("no native AIR at frame %d", i)
+		}
+		if err = enc.Encode(actionObserve(c)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

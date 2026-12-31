@@ -917,14 +917,16 @@ public sealed class SourceControllerProgram
             }
             var y=Eval(a[1]);
             if(op is "=" or "!=")return new((x==y)==(op=="=")?1:0);
-            int l=x.Integer,r=y.Integer;
-            return new(op switch {
-                "+"=>checked(l+r),"-"=>checked(l-r),"*"=>checked(l*r),"**"=>Pow(l,r),"/"=>checked(l/r),"%"=>l%r,
-                "<"=>l<r?1:0,">"=>l>r?1:0,"<="=>l<=r?1:0,">="=>l>=r?1:0,
-                "&&"=>l!=0 && r!=0?1:0,"||"=>l!=0 || r!=0?1:0,"^^"=>(l!=0)!=(r!=0)?1:0,
-                "&"=>l&r,"|"=>l|r,"^"=>l^r,_=>throw new InvalidOperationException("Invalid lowered operator.") });
+            return new(IntegerOperation(op,x.Integer,y.Integer));
         }
     }
+
+    internal static int IntegerOperation(string op,int l,int r) => op switch {
+        "+"=>checked(l+r),"-"=>checked(l-r),"*"=>checked(l*r),"**"=>Pow(l,r),"/"=>checked(l/r),"%"=>l%r,
+        "<"=>l<r?1:0,">"=>l>r?1:0,"<="=>l<=r?1:0,">="=>l>=r?1:0,
+        "&&"=>l!=0 && r!=0?1:0,"||"=>l!=0 || r!=0?1:0,"^^"=>(l!=0)!=(r!=0)?1:0,
+        "&"=>l&r,"|"=>l|r,"^"=>l^r,_=>throw new InvalidOperationException("Invalid lowered operator.") };
+
     // Global controller guards reuse the same checked AST; action-local time, variables,
     // random, and side-effecting assignments cannot be smuggled into this context.
     internal void ValidateGlobalGuard(JsonElement e,bool liveRootHold=false,bool teamPreIntro=false,bool ownedRootRead=false,bool entryIdentity=false,bool nativePalette=false)
@@ -1148,17 +1150,21 @@ public sealed class SourceControllerProgram
             ? advanced with { HitConfirmFrame=-1, BlockConfirmFrame=-1, LastContactMoveTick=null }
             : advanced;
     }
-    private static EvaluatedSourceHitDef Capture(Controller c,ProgramContext ctx,int controller,int tick,int epoch)
+    private static EvaluatedSourceHitDef Capture(Controller c,ProgramContext ctx,int controller,int tick,int epoch) =>
+        Capture(c.Values, value=>ctx.Eval(value).Integer, controller,tick,epoch);
+
+    internal static EvaluatedSourceHitDef Capture<T>(IReadOnlyDictionary<string,T> values,Func<T,int> evaluate,
+        int controller,int tick,int epoch)
     {
         int? damage=null, guardDamage=null, attacker=null, defender=null, guardAttacker=null, guardDefender=null;
         // Fields are evaluated in source declaration order, alongside other controllers.
-        foreach(var field in c.Values) switch(field.Key) {
-            case "damage":damage=CheckBounds(ctx.Eval(field.Value).Integer,0,MaxEvaluatedDamage);break;
-            case "guarddamage":guardDamage=CheckBounds(ctx.Eval(field.Value).Integer,0,MaxEvaluatedDamage);break;
-            case "hitpauseattacker":attacker=CheckBounds(ctx.Eval(field.Value).Integer,0,AttackDefinition.MaxHitstopFrames);break;
-            case "hitpausedefender":defender=CheckBounds(ctx.Eval(field.Value).Integer,0,AttackDefinition.MaxHitstopFrames);break;
-            case "guardpauseattacker":guardAttacker=CheckBounds(ctx.Eval(field.Value).Integer,0,AttackDefinition.MaxHitstopFrames);break;
-            case "guardpausedefender":guardDefender=CheckBounds(ctx.Eval(field.Value).Integer,0,AttackDefinition.MaxHitstopFrames);break;
+        foreach(var field in values) switch(field.Key) {
+            case "damage":damage=CheckBounds(evaluate(field.Value),0,MaxEvaluatedDamage);break;
+            case "guarddamage":guardDamage=CheckBounds(evaluate(field.Value),0,MaxEvaluatedDamage);break;
+            case "hitpauseattacker":attacker=CheckBounds(evaluate(field.Value),0,AttackDefinition.MaxHitstopFrames);break;
+            case "hitpausedefender":defender=CheckBounds(evaluate(field.Value),0,AttackDefinition.MaxHitstopFrames);break;
+            case "guardpauseattacker":guardAttacker=CheckBounds(evaluate(field.Value),0,AttackDefinition.MaxHitstopFrames);break;
+            case "guardpausedefender":guardDefender=CheckBounds(evaluate(field.Value),0,AttackDefinition.MaxHitstopFrames);break;
         }
         return new(controller,tick,epoch,SourceHitDefFault.None,damage,guardDamage,attacker,defender,guardAttacker,guardDefender);
     }
@@ -1171,7 +1177,10 @@ public sealed class SourceControllerProgram
             !c.Values.TryGetValue("keepone",out var keep) || Number(keep)==1);
     }
     private static bool ShouldRun(Controller c,ProgramContext ctx,int fired,bool frozen) =>
-        (!frozen || c.IgnoreHitPause) && (c.Persistent!=0 || fired<0) && ctx.Eval(c.Condition).Truth;
+        Eligible(c,fired,frozen) && ctx.Eval(c.Condition).Truth;
+
+    internal static bool Eligible(Controller c,int fired,bool frozen) =>
+        (!frozen || c.IgnoreHitPause) && (c.Persistent!=0 || fired<0);
 
     internal IEnumerable<string> OwnedRangeSlots=>Controllers.Where(c=>c.Kind=="varrangeset").SelectMany(c=>RangeSlots(c.Values));
     internal static string NormalizedRangeSlot(string key)=>Regex.Replace(key,@"\(0([0-9])\)","($1)",RegexOptions.CultureInvariant);
@@ -1190,8 +1199,11 @@ public sealed class SourceControllerProgram
     private static void WriteVariable(Controller c,ProgramContext ctx)
     {
         var p=c.Values.Single();int value=ExactVariable(p.Key,ctx.Eval(p.Value).Integer);
-        ctx.Vars[p.Key]=ExactVariable(p.Key,c.Kind=="varset"?value:checked(ctx.Vars[p.Key]+value));
+        WriteVariable(ctx.Vars,p.Key,value,c.Kind=="varadd");
     }
+
+    internal static void WriteVariable(Dictionary<string,int> variables,string key,int value,bool add) =>
+        variables[key]=ExactVariable(key,add?checked(variables[key]+value):value);
 
     internal int TotalFrames => _totalFrames;
 

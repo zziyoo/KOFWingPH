@@ -1,0 +1,157 @@
+"""Tests of the source program, never rendered frames or roster admission."""
+from hashlib import sha256
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from zipfile import ZipFile
+
+from mugen_importer.action_bank import (_air, _legacy_distance, compile_bank, compile_site,
+    encode, expression, header, operands, summary)
+from mugen_importer.command_bank import compile_bank as command_bank
+from mugen_importer.source_ir import build_ir
+
+ROOT = Path(__file__).resolve().parents[3]
+SPEC = importlib.util.spec_from_file_location('action_examples', ROOT/'tools/Q294/fixtures.py')
+samples = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(samples)
+ENGINE = os.getenv('Q294_ENGINE') or os.getenv('Q292_ENGINE')
+
+
+def site(text):
+    row, = build_ir({'actor': '[Statedef 10]\n[State 10]\n' + text}, '')['states'][0]['controllers']
+    return compile_site(row)
+
+
+class ActionBankUnitTests(unittest.TestCase):
+    def test_preserve_competing_guards_and_side_effect_order(self):
+        result = site('type = Helper\ntriggerall = statetype=S\ntrigger1 = time=2\n'
+                      'trigger1 = command="a"\ntrigger2 = 0 && random\nstateno=400')
+        self.assertIn('unimplemented controller', result['barrier'])
+        self.assertEqual({}, result['values'])
+        cond = result['condition']
+        self.assertEqual(('group', '&&'), (cond['kind'], cond['value']))
+        left, right = cond['args'][1]['args']
+        self.assertEqual(('group', 'binary'), (left['kind'], right['kind']))
+        self.assertEqual('command', left['args'][1]['kind'])
+        for condition in ('trigger1=numhelper(40)', 'trigger1=0\ntrigger3=1', 'trigger1=enemy,stateno=0',
+                          'trigger1=var(60)', 'trigger1=fvar(40)', 'trigger1=1\ntriggerbad=1'):
+            with self.subTest(condition=condition), self.assertRaises(ValueError):
+                site('type=ChangeState\nvalue=0\n' + condition)
+
+    def test_source_axes_and_typed_parameter_order(self):
+        h = header([('type', 'U'), ('poweradd', 'var(1)'), ('velset', '-2,0'), ('anim', '234')])
+        self.assertEqual(['type', 'movetype', 'physics', 'x', 'y', 'anim', 'poweradd'], list(h))
+        self.assertEqual(['U', 'I', 'N'], [h[k]['value'] for k in ('type', 'movetype', 'physics')])
+        out = operands('hitdef', {'guard.pausetime': '5,6', 'damage': '20,3', 'pausetime': '2,4',
+                                  'getpower': 'random,2', 'attr': 'S, NA', 'hitsound': 'S2,3'})
+        self.assertEqual(['attr', 'getpower', 'getpower.2', 'damage', 'guarddamage', 'hitsound.bank',
+                          'hitsound.group', 'hitsound.number', 'hitpauseattacker', 'hitpausedefender',
+                          'guardpauseattacker', 'guardpausedefender'], list(out))
+        self.assertEqual('S', out['hitsound.bank']['value'])
+        self.assertEqual('var(2)', expression('var(02)')['value'])
+        self.assertEqual('movement.yaccel', expression('const(movement.yaccel)')['value'])
+        for fields in ([('anim', '1'), ('anim', '2')], [('movetype', 'H')], [('movehitpersist', '1')]):
+            with self.assertRaises(ValueError):
+                header(fields)
+        self.assertIn('unimplemented fields', site('type=HitDef\ntrigger1=1\nattr=S,NA\np2stateno=800')['barrier'])
+
+    def test_hold_loop_and_invalid_air_are_separate(self):
+        text = ('[Begin Action 1]\nClsn1Default:1\nClsn1[0]=9,-2,0,-2\n200,1,4,-3,1,HV\n'
+                'LoopStart\n200,1,0,0,-1\n[Begin Action 2]\n200,1,0,0,0\n'
+                '[Begin Action 3]\ninterpolate offset\n200,1,0,0,1\n'
+                '[Begin Action 4]\nClsn2:1\n200,1,0,0,1')
+        ok, bad = _air(build_ir({}, text), text)
+        self.assertEqual([1], [a['id'] for a in ok])
+        self.assertEqual([2, 3, 4], [a['animation'] for a in bad])
+        self.assertEqual(1, ok[0]['loop'])
+        one, two = ok[0]['elements']
+        self.assertEqual((-4, 3), (one['x'], one['y']))
+        self.assertEqual([[0, -2, 9, -2]], two['attack'])
+
+    def test_native_legacy_version(self):
+        for version in ('1.0', '1.1', '1', '01.01'):
+            self.assertFalse(_legacy_distance(version))
+        for version in ('', '04,14,2002', '1.2', '1.x', '1,0'):
+            self.assertTrue(_legacy_distance(version))
+
+
+@unittest.skipUnless(ENGINE, 'select a pinned private engine with Q294_ENGINE')
+class ActionArchiveTests(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.engine = Path(ENGINE)
+
+    def test_multiple_archives_shared_command_source_and_no_false_link(self):
+        files = samples.owned(self.root)
+        first, second, third = banks = [compile_bank(a, self.engine) for a in files]
+        self.assertEqual(3, len({b['archive'] for b in banks}))
+        for archive, bank in zip(files, banks):
+            commands = command_bank(archive, self.engine, True)
+            self.assertEqual((commands['archive'], commands['commandSource']), (bank['archive'], bank['commandSource']))
+            self.assertEqual(encode(bank), encode(compile_bank(archive, self.engine)))
+            self.assertFalse(bank['globalEffectsLinked'] or bank['battleAdmitted'])
+            self.assertIn(-1, [s['state'] for s in bank['negativeStates']])
+            self.assertFalse(any(k in bank for k in ('ticks', 'snapshots', 'trajectory')))
+        self.assertEqual(9, summary(first)['compiled'])
+        self.assertFalse(second['truncateDistance'])
+        self.assertTrue(third['truncateDistance'])
+        self.assertEqual([92], [r['state'] for r in second['rejected']])
+        self.assertIn(-2, [s['state'] for s in second['negativeStates']])
+        self.assertEqual([91], [s['state'] for s in second['states'] if any(c['barrier'] for c in s['controllers'])])
+        self.assertEqual([901, 401, 401], [int(next(s for s in b['states'] if s['state'] == 73)
+                                                      ['header']['anim']['value']) for b in banks])
+
+    def test_native_first_definition_and_duplicate_boundaries(self):
+        second = '[Statedef 73]\ntype=S\nanim=402\n'
+        b = compile_bank(samples.archive(self.root/'cross.zip', additional=second), self.engine)
+        self.assertEqual(['actor.cns', 'extra.cns', 'actor.cmd'], b['order'])
+        self.assertEqual(73, b['precedence']['suppressedDefinitions'][0]['state'])
+        self.assertEqual('actor.cns', next(s['file'] for s in b['states'] if s['state'] == 73))
+        dup = compile_bank(samples.archive(self.root/'same.zip', code=samples.EXTRA+second), self.engine)
+        self.assertNotIn(73, [s['state'] for s in dup['states']])
+        self.assertIn(73, [s['state'] for s in dup['rejected']])
+        b = compile_bank(samples.archive(self.root/'bad-air.zip', air=samples.EXTRA_AIR +
+                         '[Begin Action 401]\n200,0,0,0,9\n'), self.engine)
+        self.assertIn(401, [a['animation'] for a in b['rejectedAnimations']])
+        self.assertIn(73, [s['state'] for s in b['rejected']])
+
+    def test_engine_and_common_ownership_are_mandatory(self):
+        a = samples.archive(self.root/'a.zip')
+        with self.assertRaises(ValueError):
+            compile_bank(a, self.root)
+        with ZipFile(a, 'a') as z:
+            z.writestr('shadow/common1.cns.zss', 'unexpected')
+        with self.assertRaisesRegex(ValueError, 'shadowed'):
+            compile_bank(a, self.engine)
+
+    def test_standalone_and_whole_import_emit_identical_product(self):
+        archive = samples.archive(self.root/'a.zip')
+        private = self.root/'private'
+        cwd = ROOT/'tools/MugenImporter'
+        args = [sys.executable, '-m', 'mugen_importer', str(archive), str(private), '--engine', str(self.engine), '--action-bank']
+        subprocess.run(args, cwd=cwd, check=True, capture_output=True)
+        self.assertNotEqual(0, subprocess.run(args, cwd=cwd, capture_output=True).returncode)
+        ordinary = self.root/'ordinary'
+        args = [sys.executable, '-m', 'mugen_importer.combat', '--archive', str(archive),
+                '--source-domain', str(ROOT/'tests/fixtures/whole-import/domain.json'),
+                '--policy', str(ROOT/'tests/fixtures/generic-import/policy.json'),
+                '--fighter-id', 'Check', '--visual-id', 'check', '--output', str(ordinary),
+                '--command-bank-engine', str(self.engine), '--action-bank-engine', str(self.engine)]
+        subprocess.run(args, cwd=cwd, check=True, capture_output=True)
+        self.assertEqual(private.read_bytes(), (ordinary/'source-action-bank.json').read_bytes())
+        report = json.loads((ordinary/'import-report.json').read_bytes())
+        self.assertTrue(report['gaps'])
+        record = report['sourceActionBank']
+        self.assertEqual(sha256(private.read_bytes()).hexdigest(), record['sha256'])
+        self.assertFalse(record['battleAdmitted'] or record['globalEffectsLinked'] or record['selectionLinked'])
+
+
+if __name__ == '__main__':
+    unittest.main()

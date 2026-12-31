@@ -1,0 +1,429 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Text.Json;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+public sealed partial class SourceActionBank
+{
+    /// <summary>Execute the first positive tick, including any same-tick transfers and one motion update.</summary>
+    public SourceActionStep BeginSelected(SourceActionSelection selection, SourceActionOrigin origin, SourceActionFacts facts)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        ArgumentNullException.ThrowIfNull(origin);
+        return new Transaction(this, origin, facts).Run(selection);
+    }
+
+    /// <summary>Continue a saved positive phase or replace it with the winner of this frame's external selection.</summary>
+    public SourceActionStep Step(SourceActionCursor before, SourceActionFacts facts, SourceActionSelection? selected = null)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ValidateCursor(before);
+        return new Transaction(this, before, facts).Run(selected);
+    }
+
+    private static string Move(int state) => "positive/" + state.ToString(CultureInfo.InvariantCulture);
+    private static string Slot(int index) => "var(" + index.ToString(CultureInfo.InvariantCulture) + ")";
+    private static EvaluatedSourceHitDef ActivePayload(SourceActionEffect receipt, int slot, int epoch)
+    {
+        var h = SourceControllerProgram.Capture(receipt.Values, v => v.AsInt, slot, receipt.Time, epoch);
+        // HitDef.reset starts these scalars at zero. finalizeParams inherits each
+        // omitted guard pause from the corresponding hit pause independently.
+        return h with
+        {
+            Damage = h.Damage ?? 0, GuardDamage = h.GuardDamage ?? 0,
+            HitPauseAttacker = h.HitPauseAttacker ?? 0, HitPauseDefender = h.HitPauseDefender ?? 0,
+            GuardPauseAttacker = h.GuardPauseAttacker ?? h.HitPauseAttacker ?? 0,
+            GuardPauseDefender = h.GuardPauseDefender ?? h.HitPauseDefender ?? 0
+        };
+    }
+    private static void CheckActor(int frame, int state, int facing, float x, float y, float vx, float vy,
+        string type, string move, string physics, int power, int maximum, IReadOnlyDictionary<int, float> floats)
+    {
+        Need(frame >= 0 && state >= 0 && facing is -1 or 1 && type is "S" or "C" or "A" &&
+            move is "A" or "I" && physics is "S" or "C" or "A" or "N" &&
+            float.IsFinite(x) && float.IsFinite(y) && float.IsFinite(vx) && float.IsFinite(vy) &&
+            power >= 0 && power <= maximum && floats is not null &&
+            floats.All(v => v.Key is >= 0 and < 40 && float.IsFinite(v.Value)), "Invalid own-root actor.");
+    }
+
+    public void ValidateCursor(SourceActionCursor cursor)
+    {
+        ArgumentNullException.ThrowIfNull(cursor);
+        ArgumentNullException.ThrowIfNull(cursor.Execution);
+        var e = cursor.Execution;
+        e.Validate();
+        CheckActor(cursor.Frame, cursor.State, cursor.Facing, cursor.X, cursor.Y, cursor.VelocityX, cursor.VelocityY,
+            e.StateType, e.MoveType, cursor.Physics, cursor.Power, cursor.PowerMax, cursor.Floats);
+        Need(cursor.Identity == Identity && _states.ContainsKey(cursor.State) && cursor.PreviousState >= 0 &&
+            _air.ContainsKey(cursor.Animation) && cursor.Time is >= 0 and <= 3601 &&
+            e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
+            !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
+            "Action cursor source or clock mismatch.");
+        _air[cursor.Animation].Check(cursor.AirTime);
+        cursor.Random?.Validate();
+        var body = _states[cursor.State];
+        Need(e.FiredTicks.Count == body.Ordinary && e.MotionFiredTicks.Count == body.Motion &&
+             e.FiredTicks.Concat(e.MotionFiredTicks).All(t => t <= cursor.Time) &&
+             body.Repeats == (e.RepeatCounters != null), "Invalid controller cursor.");
+        foreach (var site in body.Sites)
+        {
+            int slot = site.Slot;
+            int fired = slot < 0 ? e.MotionFiredTicks[~slot] : e.FiredTicks[slot];
+            int count = slot < 0 ? 0 : e.RepeatCounters?[slot] ?? 0;
+            Need((site.Barrier == null || fired == -1) && (count == 0 ||
+                fired >= 0 && site.Code.Persistent > 1 && count <= site.Code.Persistent), "Invalid controller history.");
+        }
+        if (cursor.ActiveHit is { } hit)
+        {
+            Need(hit.Site >= 0 && hit.Site < body.Sites.Length && hit.Kind == "hitdef" && hit.State == cursor.State &&
+                 hit.Values != null && e.EvaluatedHitDef.HasValue, "Unbound active HitDef.");
+            var site = body.Sites[hit.Site];
+            Need(site.Code.Kind == "hitdef" && site.Line == hit.Line && site.Slot == e.ActiveHitDef &&
+                 hit.Values!.Keys.SequenceEqual(site.Code.Values.Keys) &&
+                 hit.Values.All(p => p.Value.Real is null || float.IsFinite(p.Value.Real.Value)) &&
+                 hit.Values["attr"].Text is { Length: > 0 } attr && attr == Text(site.Code.Values["attr"], "value") &&
+                 e.EvaluatedHitDef == ActivePayload(hit, site.Slot, e.EvaluatedHitDef!.Value.Epoch), "Invalid active HitDef binding.");
+        }
+        else Need(e.ActiveHitDef == -1 && e.EvaluatedHitDef == null, "Missing active HitDef.");
+    }
+
+    private sealed partial class Transaction
+    {
+        private readonly SourceActionBank _bank;
+        private readonly SourceActionFacts _facts;
+        private readonly SourceRandomFrame? _random;
+        private readonly Dictionary<string, int> _variables;
+        private readonly Dictionary<int, float> _floats;
+        private readonly List<SourceActionEffect> _effects = [];
+        private readonly int _frame, _powerMax;
+        private int _state, _previous, _started, _time, _facing, _airTime, _animation, _power, _priority, _juggle, _epoch;
+        private int _visits, _line;
+        private string _kind = "selection", _file = "external", _stateType, _moveType, _physics;
+        private float _x, _y, _vx, _vy, _width;
+        private bool _ctrl, _freezePosition, _noFaceP2, _noAutoTurn;
+        private SourceActionContact _contact;
+        private SourceActionEffect? _active;
+        private EvaluatedSourceHitDef? _captured;
+        private int[] _fired = [], _motion = [];
+        private int[]? _repeats;
+        private bool Frozen => _facts.HitPause > 0;
+        private ActionAir Air => _bank._air.TryGetValue(_animation, out var a) ? a :
+            throw new InvalidOperationException("Missing AIR " + _animation + ": " +
+                _bank.RejectedAnimations.GetValueOrDefault(_animation, "unbound animation"));
+
+        public Transaction(SourceActionBank bank, SourceActionOrigin o, SourceActionFacts facts)
+        {
+            ArgumentNullException.ThrowIfNull(facts);
+            CheckActor(o.Frame, o.State, o.Facing, o.X, o.Y, o.VelocityX, o.VelocityY, o.StateType, o.MoveType,
+                o.Physics, o.Power, o.PowerMax, o.Floats);
+            ArgumentNullException.ThrowIfNull(o.Variables);
+            Need(o.Variables.Keys.All(i => i is >= 0 and < 60), "Unbound initial variable.");
+            _bank = bank;
+            _facts = facts;
+            _contact = facts.Contact;
+            Need(_contact.Hit >= 0 && _contact.Guarded >= 0 && _contact.Reversed >= 0 &&
+                new[] { _contact.Hit, _contact.Guarded, _contact.Reversed }.Count(i => i != 0) <= 1 &&
+                facts.HitPause >= 0 && float.IsFinite(facts.CameraX) &&
+                (facts.Front == null || float.IsFinite(facts.Front.Value)), "Invalid positive phase facts.");
+            if (facts.Opponent is { } p)
+                Need(p.Facing is -1 or 1 && float.IsFinite(p.X) && float.IsFinite(p.Y) &&
+                    p.StateType is "S" or "C" or "A" or "L" && p.MoveType is "A" or "I" or "H" &&
+                    (!p.Front.HasValue || float.IsFinite(p.Front.Value)) && (!p.Back.HasValue || float.IsFinite(p.Back.Value)),
+                    "Invalid opposing root.");
+            _frame = o.Frame;
+            _state = o.State;
+            _stateType = o.StateType;
+            _moveType = o.MoveType;
+            _physics = o.Physics;
+            _ctrl = o.Control;
+            _facing = o.Facing;
+            (_x, _y, _vx, _vy) = (o.X, o.Y, o.VelocityX, o.VelocityY);
+            (_power, _powerMax, _priority, _juggle) = (o.Power, o.PowerMax, o.SpritePriority, o.Juggle);
+            _animation = o.Animation ?? -1;
+            _airTime = o.AirTime;
+            if (o.Animation.HasValue) Air.Check(_airTime);
+            else Need(_airTime == 0, "AIR clock without animation.");
+            _variables = o.Variables.ToDictionary(k => Slot(k.Key), k => k.Value, StringComparer.Ordinal);
+            _floats = new(o.Floats);
+            if ((facts.SharedRandom ?? o.Random) is { } rng) _random = new(rng);
+        }
+
+        public Transaction(SourceActionBank bank, SourceActionCursor c, SourceActionFacts facts)
+            : this(bank, new SourceActionOrigin(c.Frame, c.State, c.Execution.StateType, c.Execution.MoveType,
+                c.Physics, c.Control, c.Facing, c.X, c.Y, c.VelocityX, c.VelocityY, c.Power, c.PowerMax,
+                c.Execution.Variables.ToDictionary(v => int.Parse(v.Key.AsSpan(4, v.Key.Length - 5), CultureInfo.InvariantCulture),
+                    v => v.Value), c.Floats, c.Animation, c.AirTime, c.Random, c.SpritePriority, c.Juggle), facts)
+        {
+            _previous = c.PreviousState;
+            _time = c.Time;
+            _started = c.Execution.StartedFrame;
+            _epoch = c.Execution.ContactEpoch;
+            _active = c.ActiveHit;
+            _captured = c.Execution.EvaluatedHitDef;
+            _fired = c.Execution.FiredTicks.ToArray();
+            _motion = c.Execution.MotionFiredTicks.ToArray();
+            _repeats = c.Execution.RepeatCounters?.ToArray();
+        }
+
+        private void Turn()
+        {
+            _facing = -_facing;
+            _vx = -_vx;
+        }
+
+        private void ChangeAnimation(int animation, int element = 1)
+        {
+            _animation = animation;
+            _airTime = Air.Start(element);
+        }
+
+        private void Power(int value, bool add) => _power = Math.Clamp(add ? checked(_power + value) : value, 0, _powerMax);
+
+        private void Enter(int state, int? animation, bool? control)
+        {
+            if (Frozen) throw new InvalidOperationException("Deferred HitPause state initialization requires the host.");
+            if (!_bank._states.TryGetValue(state, out var body))
+                throw new SourceActionRefusedException(_bank.Rejected.FirstOrDefault(r => r.State == state)
+                    ?? new(state, _file, _line, _kind, "Missing positive state destination."));
+            if (_ctrl && _stateType is "S" or "C" && _facts.AutoTurn && !_noAutoTurn && !_noFaceP2 &&
+                (_facts.RoundState ?? throw Missing("roundstate")) <= 2 && Distance(true) < 0)
+            {
+                int turn = _stateType == "S" ? 5 : 6;
+                if (turn != _animation) ChangeAnimation(turn);
+                Turn();
+            }
+            if (animation is int anim && anim != -1) ChangeAnimation(anim);
+            if (control.HasValue) _ctrl = control.Value;
+
+            (_file, _line, _kind) = (body.File, body.Line, "statedef");
+            (_previous, _state, _started, _time, _epoch) = (_state, state, _frame, 0, 0);
+            _fired = Enumerable.Repeat(-1, body.Ordinary).ToArray();
+            _motion = Enumerable.Repeat(-1, body.Motion).ToArray();
+            _repeats = body.Repeats ? new int[body.Ordinary] : null;
+            _contact = default;
+            _active = null;
+            _captured = null;
+            var h = body.Header;
+            string Axis(string key, string inherited) => Text(h[key], "value") is var flag && flag != "U" ? flag : inherited;
+            _stateType = Axis("type", _stateType);
+            _moveType = Axis("movetype", _moveType);
+            _physics = Axis("physics", _physics);
+            if (_moveType != "A") _juggle = 0;
+            if (h.TryGetValue("sprpriority", out var priority)) _priority = Eval(priority).AsInt;
+            if (h.TryGetValue("facep2", out var face) && Eval(face).Truth && !_noFaceP2 && Distance(true) < 0) Turn();
+            if (h.TryGetValue("juggle", out var juggle)) _juggle = Eval(juggle).AsInt;
+            if (h.TryGetValue("x", out var x)) _vx = Eval(x).AsFloat;
+            if (h.TryGetValue("y", out var y)) _vy = Eval(y).AsFloat;
+            if (h.TryGetValue("anim", out var entry))
+            {
+                int id = Eval(entry).AsInt;
+                if (id != -1) ChangeAnimation(id);
+            }
+            if (h.TryGetValue("ctrl", out var ctrl)) _ctrl = Eval(ctrl).Truth;
+            if (h.TryGetValue("poweradd", out var power)) Power(Eval(power).AsInt, true);
+        }
+
+
+        private void Motion(IReadOnlyDictionary<string, JsonElement> values)
+        {
+            // Each write is visible to the following operand of the same instruction.
+            if (values.TryGetValue("x", out var x))
+            {
+                float amount = Eval(x).AsFloat;
+                switch (_kind)
+                {
+                    case "velset": _vx = amount; break;
+                    case "veladd": _vx += amount; break;
+                    case "velmul": _vx *= amount; break;
+                    case "posset": _x = _facts.CameraX + amount; break;
+                    case "posadd": _x += _facing * amount; break;
+                }
+            }
+            if (values.TryGetValue("y", out var y))
+            {
+                float amount = Eval(y).AsFloat;
+                switch (_kind)
+                {
+                    case "velset": _vy = amount; break;
+                    case "veladd": _vy += amount; break;
+                    case "velmul": _vy *= amount; break;
+                    case "posset": _y = amount; break;
+                    case "posadd": _y += amount; break;
+                }
+            }
+            CheckMotion();
+        }
+
+        private void CheckMotion()
+        {
+            if (!float.IsFinite(_x) || !float.IsFinite(_y) || !float.IsFinite(_vx) || !float.IsFinite(_vy))
+                throw new InvalidOperationException("Nonfinite motion.");
+        }
+
+        private void Effect(int index, Site site)
+        {
+            // Materialize parameters once in compiler order, including side effects in
+            // expressions. Reading a HitDef later never draws Random a second time.
+            var values = new Dictionary<string, SourceActionValue>(StringComparer.Ordinal);
+            foreach (var (name, value) in site.Code.Values) values.Add(name, Eval(value));
+            var receipt = new SourceActionEffect(_state, _time, index, site.Line, _kind,
+                new ReadOnlyDictionary<string, SourceActionValue>(values));
+            _effects.Add(receipt);
+            switch (_kind)
+            {
+                case "hitdef":
+                    _active = values["attr"].Text == "" ? null : receipt;
+                    _captured = _active == null ? null : ActivePayload(receipt, site.Slot, _epoch);
+                    break;
+                case "width":
+                    if (values.TryGetValue("value", out var width) || values.TryGetValue("player", out width))
+                        _width = width.AsFloat;
+                    break;
+                case "assertspecial":
+                    foreach (var value in values.Values)
+                    {
+                        if (value.Text == "NOAUTOTURN") _noAutoTurn = true;
+                        if (value.Text == "NOFACEP2") _noFaceP2 = true;
+                    }
+                    break;
+            }
+        }
+
+        private bool Execute(int index, Site site)
+        {
+            var fields = site.Code.Values;
+            if (site.Barrier != null) throw new InvalidOperationException(site.Barrier);
+            SourceActionValue Value() => Eval(fields["value"]);
+            switch (_kind)
+            {
+                case "changestate":
+                case "selfstate":
+                    int state = Value().AsInt;
+                    int ctrl = fields.TryGetValue("ctrl", out var c) ? Eval(c).AsInt : -1;
+                    int? animation = fields.TryGetValue("anim", out var a) ? Eval(a).AsInt : null;
+                    Enter(state, animation, ctrl < 0 ? null : ctrl != 0);
+                    return true;
+                case "changeanim":
+                    int elem = fields.TryGetValue("elem", out var e) ? Eval(e).AsInt : 1;
+                    ChangeAnimation(Value().AsInt, elem);
+                    break;
+                case "statetypeset":
+                    if (fields.TryGetValue("statetype", out var type)) _stateType = Text(type, "value");
+                    if (fields.TryGetValue("movetype", out var move)) _moveType = Text(move, "value");
+                    if (fields.TryGetValue("physics", out var physics)) _physics = Text(physics, "value");
+                    break;
+                case "varset":
+                case "varadd":
+                    var operand = fields.Single();
+                    Write(operand.Key, Eval(operand.Value), _kind == "varadd");
+                    break;
+                case "ctrlset": _ctrl = Value().Truth; break;
+                case "sprpriority": _priority = Value().AsInt; break;
+                case "poweradd": Power(Value().AsInt, true); break;
+                case "powerset": Power(Value().AsInt, false); break;
+                case "posfreeze": _freezePosition = Value().Truth; break;
+                case "movehitreset": _contact = default; _epoch++; break;
+                case "gravity": _vy += _bank._movement["yaccel"]; break;
+                case "turn": Turn(); break;
+                case "veladd": case "velset": case "velmul": case "posset": case "posadd": Motion(fields); break;
+                case "hitdef": case "playsnd": case "width": case "hitby": case "nothitby":
+                case "assertspecial": case "attackdist":
+                    Effect(index, site);
+                    break;
+                case "null": break;
+                default: throw new InvalidOperationException("Unknown positive controller.");
+            }
+            return false;
+        }
+
+        private void Controllers()
+        {
+            // A transfer abandons the old tail. The destination runs immediately with
+            // fresh state time and persistence, still before the one physics update.
+            while (true)
+            {
+                if (++_visits > 64) throw new InvalidOperationException("Same-tick transition budget exceeded.");
+                var body = _bank._states[_state];
+                bool changed = false;
+                for (int index = 0; index < body.Sites.Length; index++)
+                {
+                    var site = body.Sites[index];
+                    var code = site.Code;
+                    (_file, _line, _kind) = (body.File, site.Line, code.Kind);
+                    int slot = site.Slot;
+                    ref int fired = ref (slot < 0 ? ref _motion[~slot] : ref _fired[slot]);
+                    if (!SourceControllerProgram.Eligible(code, fired, Frozen)) continue;
+                    if (code.Persistent > 1 && _repeats![slot] > 0 && --_repeats[slot] > 0) continue;
+                    if (!Eval(code.Condition).Truth) continue;
+                    fired = _time;
+                    if (code.Persistent > 1) _repeats![slot] = code.Persistent;
+                    if (!Execute(index, site)) continue;
+                    changed = true;
+                    break;
+                }
+                if (!changed) break;
+            }
+        }
+
+        private void Integrate()
+        {
+            if (!_freezePosition)
+            {
+                _x += _vx * _facing;
+                _y += _vy;
+            }
+            switch (_physics)
+            {
+                case "S":
+                    _vx *= _bank._movement["stand.friction"];
+                    if (Math.Abs(_vx) < 1) _vx = 0;
+                    break;
+                case "C": _vx *= _bank._movement["crouch.friction"]; break;
+                case "A": _vy += _bank._movement["yaccel"]; break;
+            }
+            CheckMotion();
+            if (_physics == "A" && _vy > 0 && _y >= 0 && _state != 105)
+            {
+                Enter(52, null, null);
+                Controllers();
+            }
+        }
+
+        public SourceActionStep Run(SourceActionSelection? selected)
+        {
+            if (selected != null)
+                Need(selected.Archive == _bank.Archive && selected.CommandSource == _bank.CommandSource,
+                    "Selection belongs to another source.");
+            try
+            {
+                if (selected != null)
+                {
+                    if (selected.VariableWrites != null)
+                        foreach (var (index, value) in selected.VariableWrites) Write(Slot(index), new(value), false);
+                    Enter(selected.State, selected.Animation, selected.Control);
+                }
+                if (_time > 3600) throw new InvalidOperationException("State controller clock budget exceeded.");
+                Controllers();
+                if (!Frozen) Integrate();
+                var pose = Air.Pose(_airTime);
+                var execution = new SourceActionState(Move(_state), _started, _variables, _fired, _captured?.Controller ?? -1,
+                    _moveType, _stateType, _epoch, _motion)
+                {
+                    EvaluatedHitDef = _captured, RepeatCounters = _repeats == null ? null : Array.AsReadOnly(_repeats)
+                };
+                var after = new SourceActionCursor(_bank.Identity, checked(_frame + 1), _state, _previous, Frozen ? _time : _time + 1,
+                    _animation, Frozen ? _airTime : Air.Advance(_airTime), _ctrl, _facing, _physics, _x, _y, _vx, _vy,
+                    _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State, _active);
+                _bank.ValidateCursor(after);
+                return new(after, pose, _effects.AsReadOnly(), _visits);
+            }
+            catch (SourceActionRefusedException) { throw; }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or ArithmeticException or KeyNotFoundException)
+            {
+                throw new SourceActionRefusedException(new(_state, _file, _line, _kind, ex.Message));
+            }
+        }
+    }
+}

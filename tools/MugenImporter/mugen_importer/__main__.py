@@ -158,6 +158,9 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATL
 
 def main():
     import sys
+    if "--action-bank" in sys.argv[1:]:
+        from .action_bank import main as actions
+        return actions()
     if "--command-bank" in sys.argv[1:]:
         from .command_bank import main as commands
         return commands()

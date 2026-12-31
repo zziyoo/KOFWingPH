@@ -1,0 +1,308 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using NewKOF.BattleCore.State;
+using Controller = NewKOF.BattleCore.Combat.SourceControllerProgram.Controller;
+
+namespace NewKOF.BattleCore.Combat;
+
+/// <summary>The result of an already resolved own-state ChangeState. Apply -1 writes before the header.</summary>
+public sealed record SourceActionSelection(string Archive, string CommandSource, int State,
+    int? Animation = null, bool? Control = null, IReadOnlyDictionary<int, int>? VariableWrites = null);
+
+/// <summary>Root immediately before selection. Missing register slots are unknown, never implicitly zero.</summary>
+public sealed record SourceActionOrigin(int Frame, int State, string StateType, string MoveType, string Physics,
+    bool Control, int Facing, float X, float Y, float VelocityX, float VelocityY, int Power, int PowerMax,
+    IReadOnlyDictionary<int, int> Variables, IReadOnlyDictionary<int, float> Floats,
+    int? Animation = null, int AirTime = 0, SourceRandomState? Random = null, int SpritePriority = 0, int Juggle = 0);
+
+public sealed record SourceActionOpponent(float X, float Y, int Facing, int State, string StateType, string MoveType,
+    int Life, float? Front = null, float? Back = null);
+public readonly record struct SourceActionContact(int Hit, int Guarded, int Reversed);
+
+/// <summary>Live observations before this positive phase. The host owns contact, negative states,
+/// stage bounds, push, command clocks, global pauses and inter-actor scheduling.</summary>
+public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact, SourceActionOpponent? Opponent = null,
+    IReadOnlyCollection<string>? Commands = null, int? Life = null, int? LifeMax = null, int? RoundState = null,
+    int? PalNo = null, int? GameTime = null, float? Front = null, bool AutoTurn = true,
+    float CameraX = 0, SourceRandomState? SharedRandom = null, bool? Alive = null);
+
+public readonly record struct SourceActionBox(int Left, int Top, int Right, int Bottom);
+public sealed record SourceActionElement(int Group, int Image, int X, int Y, int Time, string Flip,
+    IReadOnlyList<SourceActionBox> Attack, IReadOnlyList<SourceActionBox> Hurt);
+public sealed record SourceActionPose(int Animation, int AirTime, int AnimTime, int Element, int ElementTime,
+    SourceActionElement Frame);
+
+/// <summary>One parameter value captured when the controller fired. Exactly one of integer, real and text.</summary>
+public readonly record struct SourceActionValue(int Integer, float? Real = null, string? Text = null)
+{
+    [JsonIgnore] public int AsInt => Text is not null ? throw new InvalidOperationException("Expected number.")
+        : Real is float f ? checked((int)f) : Integer;
+    [JsonIgnore] public float AsFloat => Text is null ? Real ?? Integer : throw new InvalidOperationException("Expected number.");
+    [JsonIgnore] internal bool Truth => AsFloat != 0;
+    internal static SourceActionValue Flag(bool value) => new(value ? 1 : 0);
+    internal static SourceActionValue Number(float value) => float.IsFinite(value) ? new(0, value)
+        : throw new InvalidOperationException("Nonfinite source result.");
+    internal static SourceActionValue Literal(string text) => new(0, null, text);
+}
+
+/// <summary>Site is the source ordinal including motion. HitDef, PlaySnd, Width and HitBy receipts
+/// are requests for the host. No damage, target transfer, push, audio or graphics is performed here.</summary>
+public sealed record SourceActionEffect(int State, int Time, int Site, int Line, string Kind,
+    IReadOnlyDictionary<string, SourceActionValue> Values);
+public sealed record SourceActionIssue(int State, string File, int Line, string Kind, string Reason);
+public sealed record SourceActionCursor(string Identity, int Frame, int State, int PreviousState, int Time,
+    int Animation, int AirTime, bool Control, int Facing, string Physics, float X, float Y,
+    float VelocityX, float VelocityY, int Power, int PowerMax, int SpritePriority, int Juggle,
+    SourceActionState Execution, IReadOnlyDictionary<int, float> Floats, SourceRandomState? Random,
+    SourceActionEffect? ActiveHit);
+public sealed record SourceActionStep(SourceActionCursor After, SourceActionPose Display,
+    IReadOnlyList<SourceActionEffect> Effects, int Visits);
+
+public sealed class SourceActionRefusedException(SourceActionIssue issue)
+    : InvalidOperationException($"State {issue.State}, {issue.File}:{issue.Line} ({issue.Kind}): {issue.Reason}")
+{
+    public SourceActionIssue Issue { get; } = issue;
+}
+
+/// <summary>Digest-bound, reusable own-root positive state phase for one DEF. No roster route is installed.</summary>
+public sealed partial class SourceActionBank
+{
+    private const string Engine = "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0";
+    private const string Common = "data/common1.cns.zss";
+    private static readonly Dictionary<string, string> EngineFiles = new(StringComparer.Ordinal)
+    {
+        [Common] = "d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0",
+        ["src/compiler.go"] = "34d82a65dac5e51077781833ef0c76f3a6790216dfd71a7afcb9237dc2adf6fb",
+        ["src/compiler_functions.go"] = "9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96",
+        ["src/char.go"] = "57f7da76316ab4afa926a1ead4236679b7425838e9c8716cda2c24fc13e77fed",
+        ["src/anim.go"] = "6ad177a0286b2b432af76c08f688e7747e1ac53548a0dff70887d959defa7bd2",
+        ["src/bytecode.go"] = "919cedce3dcd2ca81bdf7da261873ecffecfe7bc2727ed5bb7024fb0d78a25b8"
+    };
+    private sealed record Site(int Line, Controller Code, int Slot, string? Barrier);
+    private sealed record Body(int State, string File, int Line, Dictionary<string, JsonElement> Header,
+        Site[] Sites, int Ordinary, int Motion, bool Repeats);
+    private readonly Dictionary<int, Body> _states = [];
+    private readonly Dictionary<int, ActionAir> _air = [];
+    private readonly Dictionary<string, float> _movement = new(StringComparer.Ordinal);
+    private readonly bool _truncateDistance;
+    public string Identity { get; }
+    public string Archive { get; }
+    public string CommandSource { get; }
+    public string DefinitionSource { get; }
+    public bool BattleAdmitted => false;
+    public IReadOnlyCollection<int> States => _states.Keys;
+    public IReadOnlyList<SourceActionIssue> Rejected { get; }
+    public IReadOnlyList<SourceActionIssue> Guarded { get; }
+    public IReadOnlyList<SourceActionIssue> ExternalControllers { get; }
+    public IReadOnlyDictionary<int, string> RejectedAnimations { get; }
+
+    public static SourceActionBank Parse(byte[] wire, string digest)
+    {
+        ArgumentNullException.ThrowIfNull(wire);
+        Need(wire.Length is > 0 and <= 64 * 1024 * 1024 && Hex(digest) &&
+             Convert.ToHexString(SHA256.HashData(wire)).Equals(digest, StringComparison.OrdinalIgnoreCase),
+             "Action bank digest mismatch.");
+        try
+        {
+            using var doc = JsonDocument.Parse(wire, new JsonDocumentOptions { MaxDepth = 96 });
+            return new SourceActionBank(doc.RootElement.Clone(), digest.ToLowerInvariant());
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException
+            or OverflowException or FormatException or NullReferenceException or IndexOutOfRangeException)
+        {
+            throw new ArgumentException("Malformed source action bank.", e);
+        }
+    }
+
+    private static void Need(bool ok, string reason)
+    {
+        if (!ok) throw new ArgumentException(reason);
+    }
+    private static bool Hex(string? text) => text is { Length: 64 } && text.All(Uri.IsHexDigit);
+    private static string Text(JsonElement row, string key) =>
+        row.GetProperty(key).GetString() is { Length: > 0 and <= 4096 } s ? s
+            : throw new ArgumentException("Missing action bank field " + key);
+    private static void Shape(JsonElement row, params string[] keys)
+    {
+        var remaining = new HashSet<string>(keys, StringComparer.Ordinal);
+        foreach (var p in row.EnumerateObject())
+            Need(remaining.Remove(p.Name), "Duplicate or unknown field " + p.Name);
+        Need(remaining.Count == 0, "Incomplete action bank row.");
+    }
+    private static Dictionary<string, JsonElement> Values(JsonElement row)
+    {
+        var values = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        foreach (var p in row.EnumerateObject())
+        {
+            Need(values.Count < 160 && values.TryAdd(p.Name, p.Value), "Duplicate or excessive source operands.");
+            ValidateExpression(p.Value);
+        }
+        return values;
+    }
+
+    private SourceActionBank(JsonElement root, string digest)
+    {
+        Shape(root, "schema", "engine", "engineFiles", "archive", "definition", "definitionSource", "commandSource",
+            "members", "order", "precedence", "equivalentAir", "commonReturns", "truncateDistance", "movement",
+            "states", "animations", "rejected", "rejectedAnimations", "negativeStates", "scope", "globalEffectsLinked", "battleAdmitted");
+        Need(Text(root, "schema") == "source-action-bank-v1" && Text(root, "engine") == Engine &&
+             Text(root, "scope") == "positive-root-only" && !root.GetProperty("globalEffectsLinked").GetBoolean() &&
+             !root.GetProperty("battleAdmitted").GetBoolean(), "Unsupported action bank scope.");
+        var sources = root.GetProperty("engineFiles");
+        Shape(sources, EngineFiles.Keys.ToArray());
+        foreach (var (path, pin) in EngineFiles) Need(Text(sources, path) == pin, "Unverified engine source.");
+        Identity = digest;
+        Archive = Text(root, "archive");
+        DefinitionSource = Text(root, "definitionSource");
+        CommandSource = Text(root, "commandSource");
+        Need(Hex(Archive) && Hex(DefinitionSource) && Hex(CommandSource), "Invalid DEF identity.");
+        var members = root.GetProperty("members").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString());
+        var order = root.GetProperty("order").EnumerateArray().Select(x => x.GetString()!).ToArray();
+        Need(order.Length > 0 && order.Distinct().Count() == order.Length && order.All(n => members.ContainsKey(n)) &&
+             members.Values.All(Hex), "Unproved CNS ownership.");
+        bool common = root.GetProperty("commonReturns").GetBoolean();
+        _truncateDistance = root.GetProperty("truncateDistance").GetBoolean();
+        var movement = root.GetProperty("movement");
+        Shape(movement, "stand.friction", "crouch.friction", "yaccel", "stand.friction.threshold", "crouch.friction.threshold");
+        foreach (var p in movement.EnumerateObject())
+        {
+            float value = BitConverter.UInt32BitsToSingle(p.Value.GetUInt32());
+            Need(value >= 0 && value <= (p.Name.EndsWith(".friction", StringComparison.Ordinal) ? 1 : 256),
+                "Invalid source movement.");
+            _movement.Add(p.Name, value);
+        }
+        var failures = new List<SourceActionIssue>();
+        var guarded = new List<SourceActionIssue>();
+        var external = new List<SourceActionIssue>();
+        foreach (var row in root.GetProperty("negativeStates").EnumerateArray())
+        {
+            int n = row.GetProperty("state").GetInt32();
+            string file = Text(row, "file");
+            Need(n < 0 && order.Contains(file), "Invalid external controller owner.");
+            foreach (var c in row.GetProperty("controllers").EnumerateArray())
+                external.Add(new(n, file, c.GetProperty("line").GetInt32(), c.GetProperty("kind").GetString() ?? "",
+                    n == -1 ? "Selection is external." : "Global controller is not executed by the positive phase."));
+        }
+        foreach (var row in root.GetProperty("rejected").EnumerateArray())
+            failures.Add(new(row.GetProperty("state").GetInt32(), Text(row, "file"), row.GetProperty("line").GetInt32(),
+                row.GetProperty("kind").GetString() ?? "", Text(row, "reason")));
+        var badAir = root.GetProperty("rejectedAnimations").EnumerateArray()
+            .ToDictionary(r => r.GetProperty("animation").GetInt32(), r => Text(r, "reason"));
+        foreach (var row in root.GetProperty("animations").EnumerateArray())
+        {
+            var air = new ActionAir(row);
+            Need(!badAir.ContainsKey(air.Id) && _air.Count < 16384 && _air.TryAdd(air.Id, air), "Ambiguous AIR.");
+        }
+        foreach (var row in root.GetProperty("states").EnumerateArray())
+        {
+            Shape(row, "state", "file", "line", "header", "controllers");
+            int n = row.GetProperty("state").GetInt32(), line = row.GetProperty("line").GetInt32();
+            string file = Text(row, "file");
+            Need(n is >= 0 and <= 9_999_999 && line > 0 &&
+                 (order.Contains(file) || common && file == Common && n is 0 or 10 or 11 or 12 or 52),
+                 "Invalid positive state definition.");
+            var header = Values(row.GetProperty("header"));
+            ValidateFields("statedef", header);
+            List<Site> sites = [];
+            int ordinary = 0, motions = 0, prior = line;
+            foreach (var site in row.GetProperty("controllers").EnumerateArray())
+            {
+                Shape(site, "kind", "line", "condition", "values", "persistent", "ignoreHitPause", "barrier");
+                string kind = Text(site, "kind");
+                int at = site.GetProperty("line").GetInt32(), period = site.GetProperty("persistent").GetInt32();
+                bool motion = kind is "veladd" or "velset" or "velmul" or "posadd" or "posset";
+                Need(at > prior && period is >= 0 and <= 128 && (!motion || period <= 1), "Invalid controller order or persistence.");
+                prior = at;
+                string? barrier = site.GetProperty("barrier").GetString();
+                var condition = site.GetProperty("condition");
+                ValidateExpression(condition);
+                var values = Values(site.GetProperty("values"));
+                if (barrier == null) ValidateFields(kind, values);
+                else
+                {
+                    Need(barrier.Length > 0 && values.Count == 0, "Malformed action barrier.");
+                    guarded.Add(new(n, file, at, kind, barrier));
+                }
+                var code = new Controller(kind, condition, period, site.GetProperty("ignoreHitPause").GetBoolean(), values);
+                sites.Add(new Site(at, code, motion ? ~motions++ : ordinary++, barrier));
+            }
+            Need(ordinary <= 128 && motions <= 16 && _states.Count < 4096, "Controller budget exceeded.");
+            _states.Add(n, new(n, file, line, header, sites.ToArray(), ordinary, motions, sites.Any(s => s.Code.Persistent > 1)));
+        }
+        Need(failures.All(r => r.State >= 0 && !_states.ContainsKey(r.State)), "Rejected body was also installed.");
+        Rejected = failures.AsReadOnly();
+        Guarded = guarded.AsReadOnly();
+        ExternalControllers = external.AsReadOnly();
+        RejectedAnimations = new ReadOnlyDictionary<int, string>(badAir);
+    }
+
+
+    private sealed class ActionAir
+    {
+        public readonly int Id;
+        private readonly SourceActionElement[] _elements;
+        private readonly int[] _starts;
+        private readonly int _loop, _total;
+
+        private static IReadOnlyList<SourceActionBox> Boxes(JsonElement row)
+        {
+            Need(row.GetArrayLength() <= 128, "Excessive AIR boxes.");
+            var boxes = new List<SourceActionBox>();
+            foreach (var box in row.EnumerateArray())
+            {
+                Need(box.GetArrayLength() == 4, "Invalid AIR rectangle.");
+                var b = new SourceActionBox(box[0].GetInt32(), box[1].GetInt32(), box[2].GetInt32(), box[3].GetInt32());
+                Need(b.Left <= b.Right && b.Top <= b.Bottom, "Unordered collision box.");
+                boxes.Add(b);
+            }
+            return boxes.AsReadOnly();
+        }
+
+        public ActionAir(JsonElement row)
+        {
+            Shape(row, "id", "loop", "elements");
+            Id = row.GetProperty("id").GetInt32();
+            _loop = row.GetProperty("loop").GetInt32();
+            var cells = row.GetProperty("elements");
+            int count = cells.GetArrayLength();
+            Need(Id is >= 0 and <= 9_999_999 && count is > 0 and <= 512 && _loop >= 0 && _loop < count,
+                "Invalid action or loop index.");
+            _elements = new SourceActionElement[count];
+            _starts = new int[count];
+            int i = 0;
+            foreach (var cell in cells.EnumerateArray())
+            {
+                Shape(cell, "group", "image", "x", "y", "time", "flip", "attack", "hurt");
+                int duration = cell.GetProperty("time").GetInt32();
+                var flip = cell.GetProperty("flip").GetString();
+                Need((duration is > 0 and <= 3600 || i == count - 1 && duration == -1) &&
+                     flip is "" or "H" or "V" or "HV" or "VH", "Unsupported AIR frame.");
+                _elements[i] = new(cell.GetProperty("group").GetInt32(), cell.GetProperty("image").GetInt32(),
+                    cell.GetProperty("x").GetInt32(), cell.GetProperty("y").GetInt32(), duration, flip!,
+                    Boxes(cell.GetProperty("attack")), Boxes(cell.GetProperty("hurt")));
+                _starts[i++] = _total;
+                _total = duration == -1 ? -1 : checked(_total + duration);
+            }
+        }
+
+        public int Start(int element) => element > 0 && element <= _starts.Length ? _starts[element - 1] : 0;
+        public int ElementTime(int clock, int element) => element > 0 && element <= _starts.Length
+            ? clock - _starts[element - 1] : throw new InvalidOperationException("Undefined AnimElemTime.");
+        public void Check(int clock) => Need(clock >= 0 && (_total < 0 || clock <= _total), "AIR clock out of range.");
+
+        // At exactly the finite boundary AnimTime is zero and AnimElemTime still uses
+        // the unwrapped clock, even though the current frame already points to loopstart.
+        public SourceActionPose Pose(int clock)
+        {
+            int display = clock == _total ? _starts[_loop] : clock;
+            int index = Array.BinarySearch(_starts, display);
+            if (index < 0) index = ~index - 1;
+            return new(Id, clock, checked(clock - _total), index + 1, display - _starts[index], _elements[index]);
+        }
+
+        public int Advance(int clock) => checked((clock == _total ? _starts[_loop] : clock) + 1);
+    }
+}

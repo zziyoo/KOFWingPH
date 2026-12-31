@@ -1,0 +1,190 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.State;
+
+static class Program
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static string Digest(byte[] b) => Convert.ToHexString(SHA256.HashData(b)).ToLowerInvariant();
+    private sealed record Tick(int TickNo, int HitPause = 0, int Hit = 0, int Guarded = 0, int Reversed = 0,
+        string[]? Commands = null);
+    private sealed record Case(string Name, int State, int Ticks, int Facing, float Gap, int Seed, int Previous,
+        int Power, int MaxPower, int Life, float Front, float Back, int? Animation = null, bool? Control = null,
+        Dictionary<int, int>? Writes = null, Tick[]? Tape = null, int[]? Variables = null, float[]? Floats = null,
+        float Velocity = 0);
+
+    private static SourceActionOrigin Origin(Case c) => new(0, c.Previous, c.Previous == 11 ? "C" : "S", "I",
+        c.Previous == 11 ? "C" : "S", true, c.Facing, 0, 0, c.Velocity, 0, c.Power, c.MaxPower,
+        Enumerable.Range(0, 60).ToDictionary(i => i, i => c.Variables?[i] ?? 0),
+        Enumerable.Range(0, 40).ToDictionary(i => i, i => c.Floats?[i] ?? 0f),
+        c.Previous, 0, SourceRandomState.Begin(c.Seed));
+
+    private static SourceActionFacts Facts(Case c, int t)
+    {
+        var tick = c.Tape?.SingleOrDefault(row => row.TickNo == t) ?? new(t);
+        return new(tick.HitPause, new(tick.Hit, tick.Guarded, tick.Reversed),
+            new(c.Gap * c.Facing, 0, -c.Facing, 0, "S", "I", c.Life, c.Front, c.Back),
+            tick.Commands ?? [], c.Life, c.Life, 2, 1, t, c.Front, Alive: true);
+    }
+
+    private static SourceActionSelection Selection(SourceActionBank b, Case c) =>
+        new(b.Archive, b.CommandSource, c.State, c.Animation, c.Control, c.Writes);
+
+    private static object Project(SourceActionStep step)
+    {
+        var p = step.Display;
+        var a = step.After;
+        var f = p.Frame;
+        var x = a.Execution;
+        static uint Bits(float v) => BitConverter.SingleToUInt32Bits(v);
+        static int[] Box(SourceActionBox v) => [v.Left, v.Top, v.Right, v.Bottom];
+        return new
+        {
+            state = a.State, prev = a.PreviousState, time = a.Time, air = p.Animation, clock = p.AirTime,
+            animTime = p.AnimTime, elem = p.Element, elemTime = p.ElementTime, nextClock = a.AirTime,
+            frame = new[] { f.Group, f.Image, f.X, f.Y, f.Time, f.Flip.Contains('H') ? -1 : 1, f.Flip.Contains('V') ? -1 : 1 },
+            attack = f.Attack.Select(Box), hurt = f.Hurt.Select(Box),
+            face = a.Facing, ctrl = a.Control, physics = a.Physics, st = x.StateType, mt = x.MoveType,
+            power = a.Power, priority = a.SpritePriority, juggle = a.Juggle,
+            pos = new[] { Bits(a.X), Bits(a.Y), Bits(a.VelocityX), Bits(a.VelocityY) },
+            ivars = Enumerable.Range(0, 60).Select(i => x.Variables[$"var({i})"]),
+            fvars = Enumerable.Range(0, 40).Select(i => Bits(a.Floats[i])),
+            seed = a.Random!.Value.Seed,
+            hit = x.EvaluatedHitDef is { } h ? new[] { h.Damage, h.GuardDamage, h.HitPauseAttacker,
+                h.HitPauseDefender, h.GuardPauseAttacker, h.GuardPauseDefender } : null
+        };
+    }
+
+    private static object Trace(SourceActionBank b, Case c)
+    {
+        var origin = Origin(c);
+        var selection = Selection(b, c);
+        List<object> rows = [];
+        SourceActionCursor? before = null;
+        SourceActionIssue? refusal = null;
+        if (c.Ticks < 1 || c.Ticks > 3600) throw new ArgumentException("Invalid trial length.");
+        for (int i = 0; i < c.Ticks; i++)
+        {
+            var facts = Facts(c, i);
+            try
+            {
+                var step = before == null ? b.BeginSelected(selection, origin, facts) : b.Step(before, facts);
+                var saved = JsonSerializer.SerializeToUtf8Bytes(step.After, Json);
+                var restored = JsonSerializer.Deserialize<SourceActionCursor>(saved, Json)!;
+                b.ValidateCursor(restored);
+                if (before != null)
+                {
+                    var replay = b.Step(JsonSerializer.Deserialize<SourceActionCursor>(
+                        JsonSerializer.SerializeToUtf8Bytes(before, Json), Json)!, facts);
+                    Check(JsonSerializer.Serialize(step, Json) == JsonSerializer.Serialize(replay, Json), "Replay diverged.");
+                }
+                rows.Add(Project(step));
+                before = step.After;
+            }
+            catch (SourceActionRefusedException ex)
+            {
+                refusal = ex.Issue;
+                break;
+            }
+        }
+        return new { c.Name, rows, refusal };
+    }
+
+    private static void Check(bool test, string reason)
+    {
+        if (!test) throw new InvalidOperationException(reason);
+    }
+
+    private static T Throws<T>(Action action) where T : Exception
+    {
+        try { action(); }
+        catch (T e) { return e; }
+        throw new InvalidOperationException("Expected " + typeof(T).Name);
+    }
+
+    private static void Verify(byte[] bytes, SourceActionBank b, SourceActionBank other)
+    {
+        Check(!b.BattleAdmitted && b.ExternalControllers.Any(r => r.State == -2) &&
+            b.Guarded.Any(r => r.State == 91 && r.Kind == "helper") && b.Rejected.Any(r => r.State == 92),
+            "An incomplete source was advertised as linked.");
+        Throws<ArgumentException>(() => SourceActionBank.Parse(bytes, new string('0', 64)));
+        void Reject(Action<JsonNode> mutate)
+        {
+            JsonNode node = JsonNode.Parse(bytes)!;
+            mutate(node);
+            byte[] wire = JsonSerializer.SerializeToUtf8Bytes(node);
+            Throws<ArgumentException>(() => SourceActionBank.Parse(wire, Digest(wire)));
+        }
+        Reject(n => n["battleAdmitted"] = true);
+        Reject(n => n["globalEffectsLinked"] = true);
+        Reject(n => n["states"]![0]!["state"] = -1);
+        Reject(n => n["states"]![0]!["controllers"]![0]!["kind"] = "helper");
+        Reject(n => n["states"]![0]!["controllers"]![0]!["condition"]!["kind"] = "dropped");
+        Reject(n => n["animations"]![0]!["elements"]![0]!["time"] = 0);
+        Reject(n => n["movement"]!["yaccel"] = uint.MaxValue);
+        Reject(n => n["engineFiles"]!["src/char.go"] = new string('1', 64));
+
+        var c = new Case("test", 73, 20, 1, 40, 9191, 0, 100, 3000, 1000, 17, 13,
+            Writes: new() { [3] = 12 });
+        var facts = Facts(c, 0);
+        var origin = Origin(c);
+        var select = Selection(b, c);
+        SourceActionStep Start(int state) => b.BeginSelected(select with { State = state }, origin, facts);
+        var first = Start(73);
+        Check(first.After.Time == 1 && first.After.Power == 112 && first.Display.Animation == 401 &&
+            first.After.Execution.Variables["var(5)"] == 6, "Missing live header or distance.");
+        Check(other.BeginSelected(Selection(other, c), origin, facts).Display.Animation == 901, "Cross-owner alias.");
+        Throws<ArgumentException>(() => other.BeginSelected(select, origin, facts));
+        Throws<ArgumentException>(() => other.Step(first.After, facts));
+        Throws<ArgumentException>(() => b.Step(first.After with { AirTime = 100 }, facts));
+        Throws<ArgumentException>(() => b.Step(first.After with { Time = 8 }, facts));
+        Throws<ArgumentException>(() => b.Step(first.After with { Execution = first.After.Execution with { MoveId = "other" } }, facts));
+        Throws<SourceActionRefusedException>(() => b.BeginSelected(select, origin with { Variables = new Dictionary<int, int>() }, facts));
+        Throws<SourceActionRefusedException>(() => b.BeginSelected(select, origin, facts with { Opponent = null }));
+        Throws<SourceActionRefusedException>(() => b.BeginSelected(select, origin, facts with { HitPause = 1 }));
+        Throws<SourceActionRefusedException>(() => Start(-1));
+        Throws<SourceActionRefusedException>(() => Start(999999));
+        Throws<SourceActionRefusedException>(() => Start(92));
+        Throws<SourceActionRefusedException>(() => Start(93));
+        Throws<SourceActionRefusedException>(() => b.BeginSelected(select with { State = 90 }, origin with { Random = null }, facts));
+        var chosen = b.Step(first.After, facts, select with { State = 86 });
+        Check(chosen.After is { State: 86, PreviousState: 73, Time: 1 } && chosen.After.Execution.StartedFrame == 1,
+            "External selection did not replace the current positive body.");
+        var pending = Start(91).After;
+        string unchanged = JsonSerializer.Serialize(pending);
+        var rejected = Throws<SourceActionRefusedException>(() => b.Step(pending, facts with { Commands = ["jab"] }));
+        Check(rejected.Issue.Kind == "helper" && rejected.Issue.Line > 0 &&
+            JsonSerializer.Serialize(pending) == unchanged, "Partial tick leaked on refusal.");
+        Throws<SourceActionRefusedException>(() => b.Step(pending, facts with { Commands = null }));
+        var alternate = b.Step(pending, facts);
+        Check(alternate is { Visits: 2, After.State: 11, After.Time: 1, After.Random.Draws: 1 },
+            "Wrong competing route or RNG ownership.");
+        var hit = b.Step(b.Step(first.After, facts).After, facts);
+        Check(hit.After.Execution.EvaluatedHitDef is { Damage: 12 } && hit.Display.Frame.Attack.Count == 1, "Missing HitDef.");
+        Throws<ArgumentException>(() => b.ValidateCursor(hit.After with { ActiveHit = null }));
+        var paused = b.Step(hit.After, facts with { HitPause = 2, Contact = new(1, 0, 0) });
+        var again = b.Step(paused.After, facts with { HitPause = 1, Contact = new(1, 0, 0) });
+        Check(again.After.Time == hit.After.Time && again.After.AirTime == hit.After.AirTime &&
+            again.After.Execution.Variables["var(2)"] == 5, "HitPause or once-only controller.");
+        Console.WriteLine("Binding, mutation, replay, refusal, competing transitions and pause checks passed.");
+    }
+
+    public static void Main(string[] args)
+    {
+        if (args.Length < 3) throw new ArgumentException("Expected --run BANK DIGEST CASES OUT or --verify DIFFERENT COMBINED");
+        byte[] wire = File.ReadAllBytes(args[1]);
+        if (args[0] == "--verify")
+        {
+            byte[] other = File.ReadAllBytes(args[2]);
+            Verify(wire, SourceActionBank.Parse(wire, Digest(wire)), SourceActionBank.Parse(other, Digest(other)));
+            return;
+        }
+        if (args.Length != 5 || args[0] != "--run") throw new ArgumentException("Bad arguments");
+        var bank = SourceActionBank.Parse(wire, args[2]);
+        var cases = JsonSerializer.Deserialize<Case[]>(File.ReadAllBytes(args[3]), Json)!;
+        using var output = File.Open(args[4], FileMode.CreateNew, FileAccess.Write);
+        JsonSerializer.Serialize(output, cases.Select(c => Trace(bank, c)), Json);
+    }
+}
