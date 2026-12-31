@@ -16,6 +16,7 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
 {
     [System.Text.Json.Serialization.JsonIgnore] internal Func<string,int?>? LiveInteger {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal Func<int,bool>? KnownUndefinedLegacyAnimElem {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal SourceRootExplodTransaction? ExplodTransaction {get;init;}
 }
 public sealed record SourceRouteSoundStop(int Phase,int SourceLine,int NativeActorId,int Channel);
 public sealed record SourceRouteDiagnostic(int Phase,int SourceLine,string Kind,string Text,IReadOnlyList<SourceActionValue> Parameters);
@@ -44,7 +45,7 @@ public sealed class SourceOrderedSelection
          "alive","winko","facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper",
          "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted","backedgedist","frontedgedist","backedgebodydist","frontedgebodydist"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
-        {"p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
+        {"gamewidth","gameheight","p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
     private static readonly HashSet<string> StringSymbols=new(StringComparer.Ordinal)
         {"statetype","movetype","p2statetype","p2movetype"};
     private sealed class Gap(string reason):Exception(reason);
@@ -77,6 +78,14 @@ public sealed class SourceOrderedSelection
             foreach(var expr in all.Concat(groups.SelectMany(g=>g.EnumerateArray())))ValidateExpr(expr,0);
             var effect=row.GetProperty("effect");
             Need(effect.GetProperty("kind").ValueKind==JsonValueKind.String,"Invalid effect kind.");
+            if(effect.GetProperty("kind").GetString()=="explod-root")
+            {
+                Need(effect.GetProperty("postype").GetString() is "p1" or "left","Invalid Explod postype.");
+                string[] keys=["anim","id","x","y","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","scalex","scaley","ignorehitpause"];
+                Need(effect.EnumerateObject().Count()==keys.Length+2,"Invalid Explod shape.");
+                foreach(string key in keys)ValidateExpr(effect.GetProperty(key),0);
+            }
+            if(effect.GetProperty("kind").GetString()=="removeexplod-root")ValidateExpr(effect.GetProperty("id"),0);
             if(effect.GetProperty("kind").GetString() is "displaytoclipboard" or "appendtoclipboard")
             {
                 var format=effect.GetProperty("text").GetString();
@@ -200,6 +209,18 @@ public sealed class SourceOrderedSelection
                         defense=SourceRootDefense.FromNative(defenseValue,reciprocal,onHit);
                         if(!defense.Value.Valid)throw new Gap("unproved defense multiplier");
                         continue;
+                    case "removeexplod-root":
+                        (facts.ExplodTransaction??throw new Gap("missing root Explod transaction")).Remove(eval.Read(effect.GetProperty("id")).Diagnostic().AsInt);
+                        continue;
+                    case "explod-root":
+                        var transaction=facts.ExplodTransaction??throw new Gap("missing root Explod transaction");
+                        // Compile semantic fields explicitly; each scalar evaluates once.
+                        bool RandomOperand(JsonElement e)=>(e.GetProperty("kind").GetString()=="symbol"&&e.GetProperty("value").GetString()=="random")||e.GetProperty("args").EnumerateArray().Any(RandomOperand);
+                        var fields=effect.EnumerateObject().Where(p=>p.Name is not ("kind" or "postype")).ToArray();
+                        if(fields.Any(p=>RandomOperand(p.Value)))throw new Gap("unproved native Explod random operand order");
+                        var operands=fields.ToDictionary(p=>p.Name,p=>eval.Read(p.Value).Diagnostic(),StringComparer.Ordinal);
+                        transaction.Create(phase,i,row.GetProperty("line").GetInt32(),effect.GetProperty("postype").GetString()!,operands);
+                        continue;
                     case "stopsnd-local":
                         int actorId=eval.NativeId(),channel=eval.Read(effect.GetProperty("channel")).Integer();
                         if(actorId<0||channel<0)throw new Gap("unproved local sound-stop owner/channel");
@@ -257,7 +278,16 @@ public sealed class SourceOrderedSelection
             return IntegerFact($"var({index})");
         }
         public int NativeId()=>IntegerFact("id");
-        private int IntegerFact(string key)=>facts.Integers.TryGetValue(key,out var value)?value:facts.LiveInteger?.Invoke(key)??throw new Gap("missing live integer: "+key);
+        private int IntegerFact(string key)
+        {
+            if(facts.ExplodTransaction is {} transaction)
+            {
+                if(key=="numexplod")return transaction.Count();
+                if(key.StartsWith("numexplod(",StringComparison.Ordinal)&&key.EndsWith(')')&&
+                   int.TryParse(key.AsSpan(10,key.Length-11),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int id))return transaction.Count(id);
+            }
+            return facts.Integers.TryGetValue(key,out var value)?value:facts.LiveInteger?.Invoke(key)??throw new Gap("missing live integer: "+key);
+        }
         public Value FloatVariable(int index)
         {
             if(index is <0 or >=40)throw new Gap("unproved root float variable index");

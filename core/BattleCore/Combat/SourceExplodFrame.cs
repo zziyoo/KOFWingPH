@@ -18,6 +18,7 @@ public sealed class SourceExplodFrame
         _next = prior?.NextInstanceId ?? 1;
         _enabled = prior is not null;
     }
+    internal IReadOnlyList<int> Ids(SourceExplodOwner owner)=>_live.Where(e=>e.Owner==owner).Select(e=>e.SourceId).ToArray();
     public int Count(SourceExplodOwner owner, int sourceId = -1) =>
         _live.Count(e => e.Owner == owner && (sourceId < 0 || e.SourceId == sourceId));
 
@@ -37,6 +38,24 @@ public sealed class SourceExplodFrame
             pose.X+FixedPoint.FromInt(V("x"))*(facing==Facing.Right?1:-1),pose.Y-FixedPoint.FromInt(V("y")),V("facing")==1?facing:Flip(facing),facing,V("facing"),target,target==0?owner.HelperId:null,
             V("bindtime"),V("x"),V("y"),V("pausemovetime"),V("supermovetime"),V("ignorehitpause")!=0) {TerminalHold=hold,ScreenLeftTop=screen,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
     }
+    // Controllers run before the global effect clock. Root effects preserve a
+    // separate native visual contract and remain candidate-only until match admission.
+    internal void CreateRoot(SourceExplodOwner owner,int state,int site,int frame,int anim,int length,int loop,
+        int id,int remove,int bind,int pause,int super,bool ignore,int facing,SourceObjectSpace pose,Facing rootFacing,SourceRootExplodVisual visual)
+    {
+        if(_live.Count>=SourceExplodsState.Capacity||_next==int.MaxValue)throw new InvalidOperationException("Explod allocation budget exceeded.");
+        if(!visual.Valid||site is <0 or >65535||state<0||frame<0||id<0||anim<0||length is <1 or >3600||loop<0||loop>=length||remove<-2||bind!=-1||
+           pause<-2||super<-2||facing is not (-1 or 1))throw new InvalidOperationException("Unproved root Explod operands.");
+        bool screen=visual.ScreenLeft;
+        Facing anchor=screen?Facing.Right:rootFacing;
+        int x=screen?0:checked((int)visual.X),y=screen?0:checked((int)visual.Y);
+        _enabled=true;
+        _live.Add(new(_next++,owner,id,state,site,null,frame,anim,length,loop,remove,0,
+            screen?FixedPoint.Zero:pose.X+FixedPoint.FromInt(x)*(rootFacing==Facing.Right?1:-1),
+            screen?FixedPoint.Zero:pose.Y-FixedPoint.FromInt(y),facing==1?anchor:Flip(anchor),anchor,facing,
+            screen?4:0,null,bind,x,y,pause,super,ignore){RootVisual=visual});
+    }
+    internal SourceExplodsState Snapshot()=>new(_next,_live,_removed);
     internal static void ValidateOperands(IReadOnlyDictionary<string,int> values)
     {
         int V(string key) => values[key];
@@ -83,7 +102,7 @@ public sealed class SourceExplodFrame
                 (pause&SourceObjectPause.Scripted)!=0 && e.PauseMoveTime>=0 && e.Time>=e.PauseMoveTime;
             bool frozen=(pause&SourceObjectPause.MaxActivation)!=0 || blocked || hitstop && !e.IgnoreHitPause;
             bool birth=e.CreatedFrame==frame;
-            if (e.ScreenLeftTop is null && (birth || !frozen && e.BindTime!=0)) {
+            if (e.ScreenLeftTop is null && e.RootVisual?.ScreenLeft!=true && (birth || !frozen && e.BindTime!=0)) {
                 SourceObjectSpace? basis;
                 Facing direction;
                 if(e.BindTarget==0 && e.BindHelperId.HasValue) {

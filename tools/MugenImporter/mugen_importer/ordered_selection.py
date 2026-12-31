@@ -41,6 +41,7 @@ def controller(sec):
     if len(all_) + sum(map(len, groups.values())) > 128:
         gaps.append('controller trigger budget exceeded')
     kind = attrs.pop('type', '').lower()
+    explicit_pause = 'ignorehitpause' in attrs
     pause = attrs.pop('ignorehitpause', '0')
     if re.fullmatch(r'[+-]?\d{1,10}', pause) is None:
         gaps.append('unproved ignorehitpause')
@@ -79,6 +80,27 @@ def controller(sec):
         # All admitted ordered banks prove the legacy (MUGEN) DEF dialect.
         effect={'kind':'defencemulset','value':expression(attrs['value']),
                 'multype':expression(attrs.get('multype','0')),'onhit':expression(attrs.get('onhit','1'))}
+    elif kind == 'removeexplod' and set(attrs)<={'id'}:
+        effect={'kind':'removeexplod-root','id':expression(attrs.get('id','-1'))}
+    elif kind == 'explod':
+        from .combat_profile import split_values
+        # Legacy CNS's ignored name is not an object identity; native uses ID.
+        if 'name' in attrs and re.fullmatch(r'"[ -~]{0,128}"',attrs['name']):
+            attrs.pop('name')
+        allowed={'anim','id','postype','pos','bindtime','removetime','ownpal','ontop',
+                 'pausemovetime','supermovetime','sprpriority','facing','scale'}
+        pos=split_values(attrs.get('pos','0,0'))
+        scale=split_values(attrs.get('scale','1,1'))
+        if ('anim' in attrs and 'id' in attrs and set(attrs)<=allowed and
+            attrs.get('postype','p1').lower() in ('p1','left') and len(pos)==len(scale)==2):
+            effect={'kind':'explod-root','postype':attrs.get('postype','p1').lower(),
+                    'x':expression(pos[0]),'y':expression(pos[1]),
+                    'scalex':expression(scale[0]),'scaley':expression(scale[1])}
+            for field,default in {'anim':'0','id':'-1','bindtime':'1','removetime':'-2','ownpal':'0','ontop':'0',
+                                  'pausemovetime':'0','supermovetime':'0','sprpriority':'0','facing':'1'}.items():
+                effect[field]=expression(attrs.get(field,default))
+            effect['ignorehitpause']=expression(pause if explicit_pause else '1')
+        else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'stopsnd' and set(attrs)=={'channel'}:
         effect={'kind':'stopsnd-local','channel':expression(attrs['channel'])}
     elif kind == 'assertspecial' and 'flag' in attrs and set(attrs)<={'flag','flag2','flag3'}:

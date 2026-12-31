@@ -32,6 +32,10 @@ public sealed record SourceLiveRouteBody(string StateType,string MoveType,float?
     public float? EdgeFront {get;init;}
     public float? EdgeBack {get;init;}
     public bool? LegacyEdgeBodyOffsets {get;init;}
+    public float? GameWidth {get;init;}
+    public float? GameHeight {get;init;}
+    public float? RootDrawOffsetX {get;init;}
+    public float? RootDrawOffsetY {get;init;}
 }
 // CurrentTime is native AIR curtime rather than state elapsed time.
 public sealed record SourceLiveRouteAir(IReadOnlyList<int>? OwnActions,IReadOnlyList<int> Durations,int CurrentTime,int TotalTime);
@@ -92,6 +96,7 @@ public static class SourceLiveRouteFacts
              Finite(b.PositionY)&&Finite(b.VelocityY)&&Finite(b.CameraX)&&b.PowerMax>=r.Power&&b.LifeMax>0&&d.Damage>=0&&b.Palette>0,"Invalid source live actor boundary.");
         Need(a.NativeActorId is null or >=0,"Invalid live actor ID.");
         Need(a.StageBounds is null||a.StageBounds.Value.Valid,"Invalid native stage bounds.");
+        Need(Finite(b.GameWidth)&&Finite(b.GameHeight)&&b.GameWidth is not <=0&&b.GameHeight is not <=0&&Finite(b.RootDrawOffsetX)&&Finite(b.RootDrawOffsetY),"Invalid native draw boundary.");
         Need(Finite(b.EdgeFront)&&Finite(b.EdgeBack),"Nonfinite native Width edge modifier.");
         Need(b.TeamSide is null or (>=0 and <=2),"Invalid native team side.");
         Need(b.RoundsExisted is null or >=0&&(b.TeamMode is null||Enum.IsDefined(b.TeamMode.Value)),"Invalid live team/round history.");
@@ -128,7 +133,7 @@ public static class SourceLiveRouteFacts
             I("numhelper",a.Helpers?.Count);I("numproj",a.ProjectileSourceIds?.Count);I("numtarget",a.TargetHitIds?.Count);
             I("numexplod",a.Explods?.Count(new SourceExplodOwner(a.Seat,a.Seat)));
             if(a.Labels is {} labels){S("name",labels.Name);S("authorname",labels.AuthorName);}
-            S("statetype",b.StateType);S("movetype",b.MoveType);if(b.P2RootAuthority){if(target.Labels is {} p2labels)S("p2name",p2labels.Name);S("p2statetype",target.Body.StateType);S("p2movetype",target.Body.MoveType);I("p2stateno",target.Root.State);}
+            X("gamewidth",b.GameWidth);X("gameheight",b.GameHeight);S("statetype",b.StateType);S("movetype",b.MoveType);if(b.P2RootAuthority){if(target.Labels is {} p2labels)S("p2name",p2labels.Name);S("p2statetype",target.Body.StateType);S("p2movetype",target.Body.MoveType);I("p2stateno",target.Root.State);}
             if(actor.StageBounds is {} bounds&&enemy.StageBounds==bounds)
             {
                 float x=F(r.PositionX),left=x-bounds.XMin/b.Scale,right=bounds.XMax/b.Scale-x;

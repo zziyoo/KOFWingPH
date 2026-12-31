@@ -8,7 +8,11 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceUnifiedRootCursor(string Identity,SourceActionCursor Action,SourceCommandBankCursor Commands,int FrameOffset,int? NativeActorId=null,SourceRootAssertions Assertions=SourceRootAssertions.None,SourceRootDefense? Defense=null);
 public enum SourceUnifiedRootStatus { Advanced, Refused }
 public sealed record SourceUnifiedRootStep(SourceUnifiedRootStatus Status,SourceUnifiedRootCursor After,
-    string? RefusedPhase=null,string? Reason=null,SourceActionStep? Positive=null,SourceRouteChoice? Selection=null,SourceNegativeChoice? Negative=null,int? RefusedLine=null);
+    string? RefusedPhase=null,string? Reason=null,SourceActionStep? Positive=null,SourceRouteChoice? Selection=null,SourceNegativeChoice? Negative=null,int? RefusedLine=null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceExplodsState? ExplodsAfterControllers {get;init;}
+}
 
 /// <summary>One digest-bound own-root input, negative, selection and positive transaction.
 /// Inter-actor scheduling, effects and contact remain the responsibility of the match host.</summary>
@@ -116,6 +120,9 @@ public sealed class SourceUnifiedRootProgram
             var values=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal){["gametime"]=gameTime};
             route=route with{Integers=values};
         }
+        var transaction=self.Explods==null?null:new SourceRootExplodTransaction(self,Actions);
+        if(facts.Subjects?.ExplodIds is {} ids&&transaction is not null)Need(ids.SequenceEqual(transaction.Ids()),"Contradictory root Explod inventory.");
+        route=route with{ExplodTransaction=transaction};
         var clock=Commands.Step(cursor.Commands,input);
         var negative=_negative.Run(Commands,clock,route,facts.SharedRandom??cursor.Action.Random);
         if(negative.Status==SourceRouteStatus.Refused)return Refuse($"negative/{negative.RefusedPhase}",negative.Reason,negative.RefusedLine);
@@ -136,9 +143,9 @@ public sealed class SourceUnifiedRootProgram
         try
         {
             var result=Actions.Step(cursor.Action,facts with{Commands=Commands.ActiveNames(clock).ToArray(),
-                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray()}},selected);
+                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds}},selected);
             var assertions=negative.Assertions|choice.Assertions;
-            return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,choice.DefenseWrite??negative.DefenseWrite??cursor.Defense),Positive:result,Selection:choice,Negative:negative);
+            return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,choice.DefenseWrite??negative.DefenseWrite??cursor.Defense),Positive:result,Selection:choice,Negative:negative){ExplodsAfterControllers=transaction?.Snapshot()};
         }
         catch(SourceActionRefusedException e){return Refuse("positive",e.Message,e.Issue.Line);}
     }

@@ -29,6 +29,17 @@ class OrderedSelectionTest(unittest.TestCase):
         self.assertTrue(row['ignoreHitPause'])
         row=self.make('[State -1,A]\ntype=Null\ntrigger1=1\nignorehitpause=1\nignorehitpause=0')['controllers'][0]
         self.assertTrue(row['gap'])
+    def test_root_effects_compile_explicit_ownership(self):
+        row=self.make('[State -1,A]\ntype=RemoveExplod\ntrigger1=1\nid=ifelse(teamside=1,4501,4511)')['controllers'][0]
+        self.assertEqual('removeexplod-root',row['effect']['kind'])
+        self.assertEqual('ifelse',row['effect']['id']['value'])
+        row=self.make('[State -1,A]\ntype=Explod\ntrigger1=1\nanim=401\nid=73\npostype=left\nposition=0,0')['controllers'][0]
+        self.assertEqual('unsupported',row['effect']['kind'])
+        row=self.make('[State -1,A]\ntype=Explod\ntrigger1=1\nanim=401\nid=73\npostype=left\npos=10,gameheight-20\nbindtime=-1\nownpal=1\nontop=1')['controllers'][0]
+        self.assertEqual('explod-root',row['effect']['kind'])
+        self.assertEqual('left',row['effect']['postype'])
+        row=self.make('[State -1,A]\ntype=RemoveExplod\ntrigger1=1\nid=73\nredirectid=64')['controllers'][0]
+        self.assertEqual('unsupported',row['effect']['kind'])
     def test_duplicate_global_owner_refused(self):
         with self.assertRaises(ValueError):
             self.make('[State -1,A]\ntype=Null\ntrigger1=1\n',{'x.cns':'[Statedef -1]\n[State -1,B]\ntype=Null\ntrigger1=1\n'})

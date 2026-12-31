@@ -5,7 +5,8 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 static void Check(bool ok,string why){if(!ok)throw new Exception(why);}
-bool redirects=args.Length>1&&args[1]=="redirects";
+bool effects=args.Length>1&&args[1]=="effects";
+bool redirects=effects||args.Length>1&&args[1]=="redirects";
 bool rootfacts=redirects||args.Length>1&&args[1]=="rootfacts";
 if(rootfacts)args[1]="damage";
 string p=args[0];byte[] Files(string name)=>File.ReadAllBytes(Path.Combine(p,name));
@@ -21,7 +22,7 @@ try{entry=b.BeginSelected(proof,Origin(1,0),initialFacts);self=entry.After;peer=
 catch(SourceActionRefusedException e)when(args.Length>1&&args[1]=="actual"){Console.WriteLine($"own state 0 entry refused: {e.Message}");return;}
 if(args.Length>1&&args[1] is "ids" or "damage")Check(entry.Effects.Any(e=>e.Kind=="afterimage"&&e.Values["time"].AsInt==1),"entry emits a real AfterImage reset request");
 var cursor=root.Adopt(self,root.Commands.Begin(),17);
-SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,TeamMode=SourceRouteTeamMode.Single,TeamSide=seat+1,Alive=true,GetHitDamage=0,WinKo=false,EdgeBack=0,EdgeFront=0,LegacyEdgeBodyOffsets=true},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value)),nativeActorId:seat==0?17:64) with{Labels=root.Labels,StageBounds=new(-160,160),TargetHitIds=[],Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
+SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,TeamMode=SourceRouteTeamMode.Single,TeamSide=seat+1,Alive=true,GetHitDamage=0,WinKo=false,EdgeBack=0,EdgeFront=0,LegacyEdgeBodyOffsets=true,GameWidth=320,GameHeight=240,RootDrawOffsetX=0,RootDrawOffsetY=0},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value)),nativeActorId:seat==0?17:64) with{Labels=root.Labels,StageBounds=new(-160,160),TargetHitIds=[],Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
 var lhs=Actor(0,self);var rhs=Actor(1,peer);var rect=b.PlayerBox(peer.Execution.StateType);
 var facts=initialFacts with{NativeActorId=17,Opponent=new(peer.X,peer.Y,peer.Facing,peer.State,peer.Execution.StateType,peer.Execution.MoveType,b.Profile.Life,rect.Right,-rect.Left),GameTime=self.Frame,SharedRandom=self.Random};
 if(args.Length>1&&args[1]=="actual")
@@ -132,8 +133,29 @@ if(redirects)
     var missingWin=root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{Body=lhs.Body with{WinKo=null}},rhs,facts);
     Check(missingWin.Status==SourceUnifiedRootStatus.Refused&&missingWin.After==cursor,"unknown KO win refuses");
 }
+if(effects)
+{
+    Check(idle.ExplodsAfterControllers is {} created&&created.Instances.Count==1&&created.NextInstanceId==2,"real screen creation");
+    var screen=idle.ExplodsAfterControllers!.Instances.Single();
+    Check(screen.SourceId==73&&screen.RootVisual is {ScreenLeft:true,X:10,Y:220,OwnPalette:true,OnTop:true,NativeActorId:17}&&screen.Owner==new SourceExplodOwner(0,0)&&screen.Time==0,"exact screen and source owner, before global clock");
+    Check(idle.After.Action.Execution.Variables["var(55)"]==1,"later negative phase sees staged create");
+    Check(hit.After.Action.Execution.Variables["var(56)"]==1,"positive shares staged inventory");
+    var foreign=screen with{Owner=new SourceExplodOwner(1,1),RootVisual=screen.RootVisual! with{NativeActorId=64}};
+    var shared=new SourceExplodsState(2,new[]{foreign},[]);
+    var isolation=root.Step(cursor,new(SourceCommandKeys.X,1),lhs with{Explods=shared},rhs with{Explods=shared},facts);
+    Check(isolation.Status==SourceUnifiedRootStatus.Advanced&&isolation.ExplodsAfterControllers!.Instances.Any(e=>e==foreign)&&
+        isolation.ExplodsAfterControllers.Removals.Single().InstanceId==2&&isolation.ExplodsAfterControllers.Instances.Count==2,"opponent same ID preserved");
+    try{root.Step(cursor,new(SourceCommandKeys.None,1),lhs,rhs,facts with{Subjects=new(ExplodIds:new[]{73})});throw new Exception("contradictory positive inventory accepted");}catch(ArgumentException){}
+    var world=hit.ExplodsAfterControllers!.Instances.Single();
+    Check(world.SourceId==74&&world.InstanceId==2&&world.RootVisual is {ScreenLeft:false,X:0,Y:-9999}&&world.Y.ToDouble()==9999&&world.RemoveTime==-1,"p1 world effect and monotonic ID");
+    Check(hit.ExplodsAfterControllers.Removals.Single() is {InstanceId:1,Reason:SourceExplodExit.Explicit}&&lhs.Explods!.Instances.Count==0,"same-frame remove only staged instance, initial state unchanged");
+    var missing=root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{Explods=null},rhs,facts);
+    Check(missing.Status==SourceUnifiedRootStatus.Refused&&missing.ExplodsAfterControllers==null,"unknown object inventory refuses");
+    var noDimensions=root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{Body=lhs.Body with{GameHeight=null}},rhs,facts);
+    Check(noDimensions.Status==SourceUnifiedRootStatus.Refused&&noDimensions.After==cursor,"missing screen dimensions not guessed");
+}
 var bad=root.Step(cursor,new(SourceCommandKeys.Y,1),lhs,rhs,facts);
-Check(bad.Status==SourceUnifiedRootStatus.Refused&&bad.After==cursor&&bad.Negative is null,"positive barrier rolls back negative writes, command clock and RNG");
+Check(bad.Status==SourceUnifiedRootStatus.Refused&&bad.After==cursor&&bad.Negative is null&&bad.ExplodsAfterControllers is null,"positive barrier rolls back negative writes, command clock and RNG");
 var restore=JsonSerializer.Deserialize<SourceUnifiedRootCursor>(JsonSerializer.Serialize(cursor))!;
 Check(JsonSerializer.Serialize(root.Step(restore,new(SourceCommandKeys.X,1),lhs,rhs,facts))==JsonSerializer.Serialize(hit),"unified cursor restore");
 try{root.Step(cursor,new(SourceCommandKeys.X,1),lhs with{Root=lhs.Root with{State=74}},rhs,facts);throw new Exception("contradictory root accepted");}catch(ArgumentException){}

@@ -29,6 +29,15 @@ public sealed record SourceScreenLeftTop(int ScaleX1024,int ScaleY1024,int Sourc
     internal bool IsValid()=>Valid(ScaleX1024,ScaleY1024) && SourceWidth==320 && AirLayout is {Length:64} && AirLayout.All(c=>c is >= '0' and <= '9' or >= 'a' and <= 'f');
     public static bool Valid(int x,int y)=>x is >0 and <=Maximum && y is >0 and <=Maximum;
 }
+/// <summary>Root-controller visual provenance, retaining native screen or P1 coordinates without conflating them.</summary>
+public sealed record SourceRootExplodVisual(int NativeActorId,int Phase,int SourceLine,bool ScreenLeft,
+    float X,float Y,float ScaleX,float ScaleY,bool OwnPalette,bool OnTop,int SpritePriority,string Archive,string ActionOwner)
+{
+    internal bool Valid=>NativeActorId>=0&&Phase is -3 or -2 or -1&&SourceLine>0&&
+        float.IsFinite(X)&&float.IsFinite(Y)&&float.IsFinite(ScaleX)&&float.IsFinite(ScaleY)&&ScaleX>0&&ScaleY>0&&
+        Math.Abs(X)<=1000000&&Math.Abs(Y)<=1000000&&Archive is {Length:64}&&Archive.All(Uri.IsHexDigit)&&
+        ActionOwner is {Length:64}&&ActionOwner.All(Uri.IsHexDigit);
+}
 /// <summary>Source AIR length and loop boundary are compiled data, independent of a visual node.</summary>
 public sealed record SourceExplodInstance(int InstanceId, SourceExplodOwner Owner, int SourceId,
     int SourceState, int ControllerSite, string? CreatorDefinition, int CreatedFrame,
@@ -43,6 +52,8 @@ public sealed record SourceExplodInstance(int InstanceId, SourceExplodOwner Owne
     public SourceExplodProgress? HeldProgress {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceScreenLeftTop? ScreenLeftTop {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceRootExplodVisual? RootVisual {get;init;}
     [JsonIgnore] public int AnimationTick => Time == 0 ? 0 : TerminalHold ? Math.Min(Time-1,AnimationLength-1) :
         Time - 1 < AnimationLength ? Time - 1 : LoopStart + (Time - 1 - LoopStart) % (AnimationLength - LoopStart);
 }
@@ -65,11 +76,14 @@ public sealed class SourceExplodsState
         foreach (var e in instances) {
             if (e.InstanceId <= last || e.InstanceId >= nextInstanceId || e.SourceId < 0 ||
                 e.Owner.Seat is not (0 or 1) || e.Owner.RootId < 0 || e.Owner.HelperId is <= 0 ||
-                e.SourceState < 0 || e.ControllerSite is < 0 or > 127 || e.CreatedFrame < 0 ||
+                e.SourceState < 0 || e.ControllerSite<0 || e.ControllerSite>(e.RootVisual is null?127:65535) || e.CreatedFrame < 0 ||
                 e.Animation < 0 || e.AnimationLength is < 1 or > 3600 || e.LoopStart < 0 || e.LoopStart >= e.AnimationLength ||
                 e.TerminalHold && e.LoopStart!=0 || e.TerminalHold!=(e.HeldProgress!=null) ||
                 e.RemoveTime < -2 || e.Time < 0 || (e.RemoveTime>=0 && e.Time>Math.Max(1,e.RemoveTime)) ||
-                (e.RemoveTime==-2 && !e.TerminalHold && e.Time>e.AnimationLength) || e.BindTime < -1 || e.BindTarget is < 0 or > 3 ||
+                (e.RemoveTime==-2 && !e.TerminalHold && e.Time>e.AnimationLength) || e.BindTime < -1 || e.BindTarget is < 0 or > 4 ||
+                (e.BindTarget==4)!=(e.RootVisual?.ScreenLeft==true) ||
+                e.RootVisual is {} rootVisual && (!rootVisual.Valid||e.Owner.HelperId!=null||e.BindTarget!=(rootVisual.ScreenLeft?4:0)||
+                 e.BindTime!=-1||e.BindHelperId!=null||e.ScreenLeftTop!=null||rootVisual.ScreenLeft&&(e.OffsetX!=0||e.OffsetY!=0||e.X!=FixedPoint.Zero||e.Y!=FixedPoint.Zero)) ||
                 (e.BindTarget==3)!=(e.ScreenLeftTop is not null) || e.ScreenLeftTop is {} screen &&
                 (!screen.IsValid() || e.LoopStart!=0 || e.BindTime!=-1 || e.BindHelperId!=null ||
                  e.OffsetX!=0 || e.OffsetY!=0 || e.Facing!=Facing.Right || e.AnchorFacing!=Facing.Right || e.FacingFactor!=1 ||
@@ -96,6 +110,7 @@ public sealed class SourceExplodsState
     internal void ValidateFrame(int frame, IReadOnlyList<FighterState> fighters)
     {
         foreach (var e in Instances) {
+            if (e.RootVisual!=null)throw new ArgumentException("Ordered root Explod requires unified match admission.");
             if (e.CreatedFrame >= frame || e.Time > frame - e.CreatedFrame || fighters[e.Owner.Seat].Id != e.Owner.RootId)
                 throw new ArgumentException("Explod checkpoint exceeds its creator or logical clock.");
             if(e.HeldProgress is {} clock &&
