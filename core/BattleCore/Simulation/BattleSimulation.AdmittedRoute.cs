@@ -30,6 +30,10 @@ public sealed partial class BattleSimulation
         return new BattleSimulation(stage:new StageDefinition(FixedPoint.FromInt(-160),FixedPoint.FromInt(160),FixedPoint.Zero,FixedPoint.Zero),manageSourceTargets:false)
         {_admittedRouteProgram=program,_admittedRouteRoot=root,_admittedRouteSeat=attackerSeat,_admittedRouteCertified=new()};
     }
+    /// <summary>Load an exact, ordered mixed source package through the same battle host.
+    /// Physical seat selection never reverses the semantic owner certificate.</summary>
+    public static BattleSimulation ForAdmittedMixedRoute(string packageDirectory,string issuerArchive,string receiverArchive,int issuerSeat,StageDefinition stage)
+        => ForMixedOwnedBattle(SourceAdmittedMixedRouteProgram.Load(packageDirectory,issuerArchive,receiverArchive),issuerSeat,stage);
     public BattleState CreateAdmittedRouteStart()
     {
         if(_admittedRouteProgram is not {} program||_admittedRouteRoot is not {} root)

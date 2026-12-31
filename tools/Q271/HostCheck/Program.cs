@@ -15,7 +15,10 @@ var attack=File.ReadAllBytes(args[3]);var receiver=File.ReadAllBytes(args[4]);
 var borrowed=File.ReadAllBytes(args[5]);var globals=File.ReadAllBytes(args[6]);
 var bodyPath=Environment.GetEnvironmentVariable("Q274_BODY");
 var body=bodyPath==null?null:File.ReadAllBytes(bodyPath);
-SourceActualNeutralProgram Load()=>body==null?bundle.LoadBorrowed(exchange,attack,receiver,borrowed,globals):
+var admittedPackage=Environment.GetEnvironmentVariable("Q287_PACKAGE");
+const string issuer="1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4";
+const string recipient="f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2";
+SourceActualNeutralProgram Load()=>admittedPackage!=null?SourceAdmittedMixedRouteProgram.Load(admittedPackage,issuer,recipient):body==null?bundle.LoadBorrowed(exchange,attack,receiver,borrowed,globals):
     bundle.LoadGenericBorrowed(exchange,attack,receiver,borrowed,globals,body);
 var prior=Load();
 var stage=new StageDefinition(-160,160,0,0);
@@ -35,6 +38,26 @@ if(body!=null)
     Reject(()=>bundle.LoadGenericBorrowed(exchange,attack,receiver,borrowed,globals,Changed(body)),"tampered generic body");
     var wrong=Environment.GetEnvironmentVariable("Q274_WRONG_BODY");
     if(wrong!=null)Reject(()=>bundle.LoadGenericBorrowed(exchange,attack,receiver,borrowed,globals,File.ReadAllBytes(wrong)),"different proven role body");
+}
+if(admittedPackage!=null)
+{
+    Reject(()=>SourceAdmittedMixedRouteProgram.Load(admittedPackage,recipient,issuer),"reversed semantic owners");
+    Reject(()=>SourceAdmittedMixedRouteProgram.Load(admittedPackage,issuer,issuer),"substituted receiver");
+    var temp=Directory.CreateTempSubdirectory("mixed-admission-");
+    try
+    {
+        foreach(var file in Directory.GetFiles(admittedPackage))File.Copy(file,Path.Combine(temp.FullName,Path.GetFileName(file)));
+        var manifest=Path.Combine(temp.FullName,"manifest.json");
+        var original=File.ReadAllBytes(manifest);
+        File.WriteAllBytes(manifest,Changed(original));
+        Reject(()=>SourceAdmittedMixedRouteProgram.Load(temp.FullName,issuer,recipient),"tampered pair manifest");
+        File.WriteAllBytes(manifest,original);
+        var bodyFile=Path.Combine(temp.FullName,"body.json");
+        File.WriteAllBytes(bodyFile,Changed(File.ReadAllBytes(bodyFile)));
+        Reject(()=>SourceAdmittedMixedRouteProgram.Load(temp.FullName,issuer,recipient),"tampered pair member");
+        Reject(()=>SourceAdmittedRouteProgram.Load(admittedPackage),"old Terry loader accepts pair package");
+    }
+    finally{temp.Delete(true);}
 }
 var protection=typeof(SourceActualNeutralProgram).GetMethod("InspectSweepProtection",BindingFlags.Instance|BindingFlags.NonPublic)!;
 static InputBits Translate(int native)
@@ -113,7 +136,8 @@ foreach(string path in Directory.GetFiles(args[2],"*.gz").Order())
     if(args.Length>7&&!args.Skip(7).Any(label.Contains))continue;
     string[] key=label.Split('-');
     int zeroSeat=Parse(key[1]),gap=Parse(key[2]);
-    var simulation=BattleSimulation.ForMixedOwnedBattle(prior,zeroSeat,stage);
+    var simulation=admittedPackage==null?BattleSimulation.ForMixedOwnedBattle(prior,zeroSeat,stage):
+        BattleSimulation.ForAdmittedMixedRoute(admittedPackage,issuer,recipient,zeroSeat,stage);
     var replay=BattleSimulation.ForMixedOwnedBattle(Load(),zeroSeat,stage);
     var legacy=BattleSimulation.ForMixedOwnedBattle(bundle.LoadSweep(exchange,attack,receiver),zeroSeat,stage);
     var session=new BattleSession(simulation.CreateOwnedBattleStart(-(gap/2),gap-gap/2,1),simulation:simulation);

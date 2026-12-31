@@ -11,6 +11,8 @@ from tempfile import TemporaryDirectory
 import json
 import sys
 
+from . import mixed_route
+
 ROOT=Path(__file__).resolve().parents[3]
 TOOLS=ROOT/'tools'
 PROFILE='power-charge-chain'
@@ -56,6 +58,7 @@ def _power_charge(archive, engine):
     return dict(zip(PRODUCTS,(chain,launch_bytes,pair_bytes,binding,gate_bytes,wake_bytes,body),strict=True))
 
 REGISTRY={PROFILE:(ARCHIVE,_power_charge,PRODUCTS)}
+PAIR_REGISTRY={mixed_route.PROFILE:((mixed_route.ISSUER,mixed_route.RECEIVER),mixed_route.compile_products,mixed_route.PRODUCTS)}
 
 def archive_digest(archive,*,max_bytes=128*1024*1024):
     archive=Path(archive).resolve()
@@ -66,24 +69,30 @@ def archive_digest(archive,*,max_bytes=128*1024*1024):
             digest.update(chunk)
     return digest.hexdigest()
 
-def matching_profiles(digest):
+def matching_profiles(digest,receiver_digest=None):
+    if receiver_digest is not None:
+        return sorted(name for name,(identity,_,_) in PAIR_REGISTRY.items() if identity==(digest,receiver_digest))
     return sorted(name for name,(identity,_,_) in REGISTRY.items() if identity==digest)
 
 
-def compile_route(archive,engine,output,profile):
+def compile_route(archive,engine,output,profile,*,receiver_archive=None):
     archive=Path(archive).resolve();engine=Path(engine).resolve();output=Path(output).resolve()
     _need(not output.is_relative_to(ROOT) and not output.exists(),'private new output directory required')
     digest=archive_digest(archive)
+    receiver=Path(receiver_archive).resolve() if receiver_archive is not None else None
+    receiver_digest=archive_digest(receiver) if receiver is not None else None
     if profile=='auto':
-        matches=matching_profiles(digest)
+        matches=matching_profiles(digest,receiver_digest)
         _need(len(matches)==1,'auto selection requires exactly one certified source route; use the whole-character diagnosis')
         profile=matches[0]
-    _need(profile in REGISTRY,'unsupported admitted route profile')
-    expected,compile_products,pins=REGISTRY[profile]
-    _need(digest==expected,'archive not admitted for this route; use ordinary source inventory')
+    registry=PAIR_REGISTRY if receiver is not None else REGISTRY
+    _need(profile in registry,'unsupported admitted route profile for this source count')
+    expected,compile_products,pins=registry[profile]
+    actual=(digest,receiver_digest) if receiver is not None else digest
+    _need(actual==expected,'archive identities not admitted for this route; use ordinary source inventory')
     previous_path=sys.path[:]
     try:
-        products=compile_products(archive,engine)
+        products=compile_products(archive,receiver,engine) if receiver is not None else compile_products(archive,engine)
     finally:
         sys.path[:]=previous_path
     _need(set(products)==set(pins),'incomplete route products')
@@ -92,6 +101,10 @@ def compile_route(archive,engine,output,profile):
     manifest=dict(schema='source-admitted-route-v1',profile=profile,archive=expected,engine=ENGINE,
         products=pins,wholeRole=False,formalRoster=False,
         scope='human-mode2-versus-quiet-mode0; fixed-stage; normal-vars; neutral-recovery')
+    if receiver is not None:
+        manifest.pop('archive')
+        manifest.update(schema='source-admitted-route-v2',archives=dict(issuer=expected[0],receiver=expected[1]),
+            host='mixed-owned-battle',scope='bounded-zero-krizalid-ground-contact-living-return; fixed-stage; physical-seat-mirror')
     raw=json.dumps(manifest,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode('utf-8')
     output.parent.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(prefix='.route-',dir=output.parent) as temp:
@@ -107,11 +120,12 @@ def main():
     parser=ArgumentParser(description=__doc__)
     parser.add_argument('zip_path',type=Path)
     parser.add_argument('output',type=Path)
-    parser.add_argument('--admitted-route',choices=['auto',*sorted(REGISTRY)],required=True)
+    parser.add_argument('--admitted-route',choices=['auto',*sorted(REGISTRY),*sorted(PAIR_REGISTRY)],required=True)
     parser.add_argument('--engine',type=Path,required=True)
+    parser.add_argument('--receiver-archive',type=Path,help='explicit second semantic owner; physical seat may differ')
     a=parser.parse_args()
     try:
-        digest=compile_route(a.zip_path,a.engine,a.output,a.admitted_route)
+        digest=compile_route(a.zip_path,a.engine,a.output,a.admitted_route,receiver_archive=a.receiver_archive)
     except (ValueError,KeyError,OSError) as error:
         parser.exit(1,'Admitted route refused: '+str(error)+'\n')
     selected=json.loads((a.output/'manifest.json').read_bytes())['profile']

@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .admitted_route import ROOT,PROFILE,archive_digest,matching_profiles,compile_route
+from .mixed_route import PROFILE as MIXED_PROFILE
 
 # Evidence describes the exact proved scope, not arbitrary uses of state IDs.
 PROOF={
@@ -18,9 +19,14 @@ PROOF={
         conditions=['human mode2 attacker','trusted initial root and geometry','normal attack variables',
                     'no active defender','neutral recovery inputs','fixed stage'],
         wholeRoleCertified=False),
+    MIXED_PROFILE:dict(attackerStates=[230],host='BattleSimulation/BattleSession',
+        proofStage='Q274',nativeMirrorCases=40,pairedFrames=15040,
+        receiverScope='Krizalid-owned living 5120 after Zero-owned 231/232; once-only payment',
+        conditions=['original ordered source pair','fixed stage','bounded ground contact, guard or miss','living return'],
+        wholeRoleCertified=False),
 }
 
-def integrate(report,archive,mode,engine,output):
+def integrate(report,archive,mode,engine,output,*,receiver_archive=None):
     """Attach a scoped audit to the ordinary import report.
 
     Returns whether the explicit package request succeeded. Static import
@@ -59,7 +65,16 @@ def integrate(report,archive,mode,engine,output):
         runtime.update(packageStatus='failed',failureReason=str(error))
         return False
     source['archiveSha256']=digest
-    matches=matching_profiles(digest)
+    receiver_digest=None
+    if receiver_archive is not None:
+        try:
+            receiver_digest=archive_digest(receiver_archive,max_bytes=512*1024*1024)
+        except (ValueError,OSError) as error:
+            runtime.update(packageStatus='failed',failureReason=str(error))
+            return False
+        source['receiverArchiveSha256']=receiver_digest
+        static['basis']='issuer source-domain and policy only; receiver identity used for runtime route selection'
+    matches=matching_profiles(digest,receiver_digest)
     for profile in matches:
         if profile not in PROOF:raise ValueError('route profile lacks runtime scope metadata')
         proof=deepcopy(PROOF[profile])
@@ -80,7 +95,7 @@ def integrate(report,archive,mode,engine,output):
         if destination.exists():raise ValueError('route output already exists')
         with TemporaryDirectory(prefix='.admitted-',dir=output) as temp:
             stage=Path(temp)/'admitted-routes';stage.mkdir(mode=0o700)
-            digests={profile:compile_route(archive,engine,stage/profile,profile) for profile in matches}
+            digests={profile:compile_route(archive,engine,stage/profile,profile,receiver_archive=receiver_archive) for profile in matches}
             if destination.exists():raise ValueError('route output already exists')
             stage.rename(destination)
     except (ValueError,KeyError,OSError) as error:

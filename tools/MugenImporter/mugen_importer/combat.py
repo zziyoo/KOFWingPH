@@ -771,7 +771,9 @@ def main():
     p.add_argument('--source-domain', type=Path, help='character-level native terminals and entry poses; use the unified capability registry')
     p.add_argument('--admitted-routes',choices=['diagnose','compile'],help='identify isolated runtime proof profiles; optionally compile their private packages')
     p.add_argument('--route-engine',type=Path,help='pinned runtime engine for admitted route package compilation')
+    p.add_argument('--receiver-archive',type=Path,help='explicit receiver archive for ordered runtime route profile; static coverage remains issuer-local')
     a=p.parse_args()
+    if a.receiver_archive and not (a.archive and a.admitted_routes):p.error('--receiver-archive requires --archive and --admitted-routes')
     if a.admitted_routes:
         from .admitted_route import ROOT as repository_root
         if not a.source_domain:p.error('admitted route diagnosis requires the whole-character source domain')
@@ -825,7 +827,7 @@ def main():
     route_ok=True
     if a.admitted_routes:
         from .route_audit import integrate
-        route_ok=integrate(r,a.archive,a.admitted_routes,a.route_engine,a.output)
+        route_ok=integrate(r,a.archive,a.admitted_routes,a.route_engine,a.output,receiver_archive=a.receiver_archive)
     for name,value in [('fighter.json',f),('binding.json',b),('import-report.json',r)]:
         (a.output/name).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     if 'sourceObjectPlan' in r:

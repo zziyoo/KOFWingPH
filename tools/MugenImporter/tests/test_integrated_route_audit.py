@@ -60,6 +60,19 @@ class IntegratedRouteAuditTests(unittest.TestCase):
             self.assertFalse((out/'admitted-routes').exists())
             self.assertFalse(read(out)['releaseAccepted'])
 
+    def test_explicit_unknown_receiver_keeps_static_coverage_and_has_no_route(self):
+        with TemporaryDirectory() as d:
+            root=Path(d);archive=self.fixture(root);receiver=self.fixture(root,True);out=root/'probe'
+            result=whole(archive,out,'--admitted-routes','diagnose','--receiver-archive',str(receiver))
+            self.assertEqual(0,result.returncode,result.stderr)
+            audit=read(out)['sourceRouteAudit']
+            from mugen_importer.admitted_route import archive_digest
+            self.assertEqual(archive_digest(archive),audit['sourceIdentity']['archiveSha256'])
+            self.assertEqual(archive_digest(receiver),audit['sourceIdentity']['receiverArchiveSha256'])
+            self.assertEqual(4,audit['staticCoverage']['dependencyClosed'])
+            self.assertEqual(0,audit['runtime']['matchedProfileCount'])
+            self.assertFalse(audit['runtime']['wholeRoleCertified'])
+
     def test_source_files_have_no_archive_runtime_identity(self):
         with TemporaryDirectory() as d:
             out=Path(d)/'probe'
