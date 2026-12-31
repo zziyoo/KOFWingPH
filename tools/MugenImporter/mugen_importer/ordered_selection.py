@@ -97,3 +97,57 @@ def compile_selection(sources, air, bank_wire, archive):
     return dict(schema='source-ordered-selection-v1', engine=ENGINE, archive=archive,
                 commandBank=sha256(bank_wire).hexdigest(), source=bank['commandSource'],
                 controllers=rows, scope='authored root state -1 only; caller owns eligibility, live facts and state execution; no roster admission')
+
+
+def compile_negative(sources, air, bank_wire, archive):
+    """Collect unique legacy -3/-2 bodies from the verified DEF compiler domain.
+
+    Cross-file duplicate negative bodies are deliberately not guessed. Reached
+    unsupported controllers remain in place and must cause a runtime refusal.
+    """
+    selection = compile_selection(sources, air, bank_wire, archive)
+    info = sources.source_info
+    members = info.get('stateCompilerMembers')
+    common = getattr(sources, 'native_common', None)
+    common_sha = None
+    if members is None and common is not None:
+        from .common_states import CommonSource, content, PIN, FILE
+        need(isinstance(common, CommonSource) and common is getattr(sources, '_archive_common', None)
+             and common.archive == content(sources) and common.air == sha256(air.encode()).hexdigest()
+             and common.info == tuple(info.items()), 'unproved external state member')
+        # The pinned fallback is ZSS and its inventory is exclusively positive.
+        headers = re.findall(r'(?im)^\s*\[statedef\s+([+-]?\d+)\s*[;\]]', common.text)
+        need(len(headers)==53 and len(set(headers))==53 and all(int(n)>=0 for n in headers),
+             'unproved negative state in external common member')
+        # Native legacy negoverride retains the first negative body when
+        # the same authored ST member is read more than once (Krizalid).
+        members = list(dict.fromkeys(member for _, member in common.order))
+        common_sha = PIN[FILE]
+    need(info.get('definitionMember') and not info.get('coordinateScopeError') and isinstance(members,list)
+         and len(members)==len(set(members)) and info['commandMember'] in members
+         and all(m in sources and not m.lower().endswith('.zss') for m in members),
+         'unproved DEF executable state member inventory')
+    phases = {-3: [], -2: []}
+    for name,source in sources.items():
+        sections = read_sections(source)
+        for i,sec in enumerate(sections):
+            match = re.fullmatch(r'statedef\s+(-\d+)',sec.title)
+            if not match:continue
+            n = int(match[1])
+            need(name in members, 'negative state outside DEF executable state members')
+            need(n in (-3,-2,-1), 'unproved additional negative state')
+            if n == -1:continue
+            need(not sec.entries, 'unproved negative StateDef header')
+            rows=[]
+            for child in sections[i+1:]:
+                if child.title.startswith('statedef '):break
+                if child.title.startswith('state '):rows.append(controller(child))
+            need(len(rows)<=4096, 'negative controller budget exceeded')
+            phases[n].append(dict(state=n,member=name,source=sha256(source.encode()).hexdigest(),line=sec.line,controllers=rows))
+    need(all(len(p)<=1 for p in phases.values()), 'duplicate negative StateDef owner')
+    return dict(schema='source-ordered-negative-v1',engine=ENGINE,archive=archive,
+                commandBank=selection['commandBank'],commandSource=selection['source'],commonSource=common_sha,
+                executableMembers=[dict(member=m,source=sha256(sources[m].encode()).hexdigest()) for m in sorted(members)],
+                phases=[p[0] if p else dict(state=n,member=None,source=None,line=None,controllers=[])
+                        for n,p in phases.items()],
+                scope='authored legacy -3/-2 only; unsupported reached effects refuse; no positive state execution or roster admission')

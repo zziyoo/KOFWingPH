@@ -21,11 +21,18 @@ public sealed record SourceLiveRouteBody(string StateType,string MoveType,float?
 }
 // CurrentTime is native AIR curtime rather than state elapsed time.
 public sealed record SourceLiveRouteAir(IReadOnlyList<int> OwnActions,IReadOnlyList<int> Durations,int CurrentTime,int TotalTime);
+// Native root keeps the latest projectile contact, independent of whether the
+// projectile still exists. A null history means unknown; a known all-null
+// record means no previous contact, not an age of zero.
+public enum SourceProjectileContactKind { Hit, Guarded, Cancelled }
+public sealed record SourceLiveProjectileHistory(int? Id,int? Time,SourceProjectileContactKind? Kind);
 public sealed record SourceLiveRouteActor(int Seat,string Archive,SourceActualNeutralFrame Root,
     SourceOwnedRound Round,SourceLiveRouteBody Body,SourceLiveRouteAir? Air,
     IReadOnlyList<SourceObjectInstance>? Helpers,IReadOnlyList<int>? ProjectileSourceIds)
 {
     public IReadOnlyDictionary<int,uint>? FloatVariables {get;init;}
+    public SourceExplodsState? Explods {get;init;}
+    public SourceLiveProjectileHistory? ProjectileHistory {get;init;}
     public IReadOnlyList<int>? IntegerSlots {get;init;}
     public int BoundaryTick {get;init;}=-1;
     // Read root and round from the authoritative host, not its fixed-point projection.
@@ -51,6 +58,8 @@ public static class SourceLiveRouteFacts
         if(air!=null)Need(air.OwnActions.Distinct().Count()==air.OwnActions.Count&&air.OwnActions.All(x=>x>=0)&&air.Durations.Count>0&&air.Durations.All(t=>t>=-1)&&air.CurrentTime>=0&&air.TotalTime>=-1,"Invalid live AIR cursor.");
         if(a.Helpers!=null)Need(a.Helpers.All(h=>h.OwnerSeat==a.Seat&&h.RootFighterId==a.Seat&&h.SourceId>=0)&&a.Helpers.Select(h=>h.InstanceId).Distinct().Count()==a.Helpers.Count&&a.Helpers.SequenceEqual(a.Helpers.OrderBy(h=>h.InstanceId)),"Invalid helper inventory.");
         if(a.ProjectileSourceIds!=null)Need(a.ProjectileSourceIds.All(i=>i>=0),"Invalid projectile source ID.");
+        if(a.ProjectileHistory is {} history)Need(history is {Id:null,Time:null,Kind:null}||
+             history.Id is >=0&&history.Time is >=0&&history.Kind is {} kind&&Enum.IsDefined(kind),"Invalid last projectile contact.");
         if(a.IntegerSlots!=null)Need(a.IntegerSlots.All(i=>i is >=0 and <60)&&a.IntegerSlots.Distinct().Count()==a.IntegerSlots.Count,"Invalid root integer cells.");
         if(a.FloatVariables!=null)Need(a.FloatVariables.All(p=>p.Key is >=0 and <40&&SourceFloat32.Finite(p.Value)),"Invalid root float cells.");
     }
@@ -75,7 +84,8 @@ public static class SourceLiveRouteFacts
             if(a.FloatVariables!=null)foreach(var p in a.FloatVariables)X($"fvar({p.Key})",F(p.Value));
             if(a.Air is {} air){I("animtime",checked(air.CurrentTime-air.TotalTime));int t=air.CurrentTime;for(int i=1;i<=air.Durations.Count;i++){I($"animelemtime({i})",t);t=checked(t-Math.Max(0,air.Durations[i-1]));}}
             I("numhelper",a.Helpers?.Count);I("numproj",a.ProjectileSourceIds?.Count);
-            S("statetype",b.StateType);S("movetype",b.MoveType);if(b.P2RootAuthority){S("p2statetype",target.Body.StateType);S("p2movetype",target.Body.MoveType);}
+            I("numexplod",a.Explods?.Count(new SourceExplodOwner(a.Seat,a.Seat)));
+            S("statetype",b.StateType);S("movetype",b.MoveType);if(b.P2RootAuthority){S("p2statetype",target.Body.StateType);S("p2movetype",target.Body.MoveType);I("p2stateno",target.Root.State);}
             if(prefix.Length!=0&&b.Scale!=actor.Body.Scale)return;
             X("vel x",F(r.VelocityX));X("vel y",b.VelocityY);if(b.FlatGround)X("pos y",b.PositionY);
             if(b.CameraX is float camera)X("pos x",F(r.PositionX)-camera/b.Scale);
@@ -110,6 +120,19 @@ public static class SourceLiveRouteFacts
             if(Index("numhelper") is int h&&a.Helpers!=null)return a.Helpers.Count(o=>h<=0||o.SourceId==h);
             if(Index("numprojid") is int p&&a.ProjectileSourceIds!=null)return a.ProjectileSourceIds.Count(id=>id==Math.Max(0,p));
             if(Index("selfanimexist") is int z&&a.Air!=null)return a.Air.OwnActions.Contains(z)?1:0;
+            if(Index("numexplod") is int e&&a.Explods!=null)return a.Explods.Count(new SourceExplodOwner(a.Seat,a.Seat),e);
+            if(a.ProjectileHistory is {} history)
+            {
+                foreach(string timer in new[]{"projcontacttime","projhittime","projguardedtime"})
+                    if(Index(timer) is int id)
+                    {
+                        if(history.Id is not int known||id>0&&known!=id)return -1;
+                        bool matches=timer switch{"projcontacttime"=>history.Kind!=SourceProjectileContactKind.Cancelled,
+                            "projhittime"=>history.Kind==SourceProjectileContactKind.Hit,
+                            _=>history.Kind==SourceProjectileContactKind.Guarded};
+                        return matches?history.Time:-1;
+                    }
+            }
             return null;
         }
         return new(new ReadOnlyDictionary<string,int>(ints),new ReadOnlyDictionary<string,float>(floats),new ReadOnlyDictionary<string,string>(strings),actor.Root.ContactFreeze>0,actor.Body.OwnState,actor.Body.KeyControl,globalPaused,actor.Body.HitPauseLastControllerIndex){LiveInteger=Dynamic};

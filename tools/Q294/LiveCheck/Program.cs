@@ -43,4 +43,15 @@ Check(Probe(E("binary","=",E("call","numhelper",E("number","900")),E("number","2
 Check(Probe(E("binary","=",E("call","numprojid",E("number","33")),E("number","2"))).Select(bank,cursor,captured).State==205,"projectile source IDs");
 Check(Probe(E("binary","=",E("call","selfanimexist",E("number","5")),E("number","1"))).Select(bank,cursor,captured).State==205,"self AIR inventory");
 Check(Probe(E("binary","=",E("call","animelemtime",E("number","100")),E("number","0"))).Select(bank,cursor,captured).Status==SourceRouteStatus.Refused,"missing element");
+var rootFx=Probe(E("binary","=",E("call","numexplod",E("number","7345")),E("number","2")));
+SourceExplodInstance Fx(int id,int seat,int? helper)=>new(id,new(seat,seat,helper),7345,200,0,helper.HasValue?"h":null,0,0,1,0,2,0,NewKOF.BattleCore.Numerics.FixedPoint.Zero,NewKOF.BattleCore.Numerics.FixedPoint.Zero,Facing.Right,Facing.Right,1,0,null,0,0,0,0,0,false);
+var fx=new SourceExplodsState(5,new[]{Fx(1,0,null),Fx(2,0,null),Fx(3,0,7),Fx(4,1,null)},[]);
+Check(rootFx.Select(bank,cursor,SourceLiveRouteFacts.Build(bank,self with{Explods=fx},peer,2,false)).State==205,"root effect count excludes helper and peer");
+Check(rootFx.Select(bank,cursor,live).Status==SourceRouteStatus.Refused,"unknown effect inventory stays unknown");
+var contact=Probe(E("binary","=",E("symbol","projcontact33"),E("number","1")));
+var guarded=self with{ProjectileHistory=new SourceLiveProjectileHistory(33,0,SourceProjectileContactKind.Guarded)};
+Check(contact.Select(bank,cursor,SourceLiveRouteFacts.Build(bank,guarded,peer,2,false)).State==205,"legacy projectile contact uses actual last event");
+Check(Probe(E("binary","=",E("symbol","projhit33"),E("number","1"))).Select(bank,cursor,SourceLiveRouteFacts.Build(bank,guarded,peer,2,false)).Status==SourceRouteStatus.None,"guarded projectile is not hit");
+Check(contact.Select(bank,cursor,SourceLiveRouteFacts.Build(bank,self with{ProjectileHistory=new SourceLiveProjectileHistory(null,null,null)},peer,2,false)).Status==SourceRouteStatus.None,"known absent projectile contact");
+Check(contact.Select(bank,cursor,live).Status==SourceRouteStatus.Refused,"unknown projectile history is not clear");
 Console.WriteLine("live root/AIR facts, distance, absent authority, frozen dynamic identities, deterministic restore: PASS");

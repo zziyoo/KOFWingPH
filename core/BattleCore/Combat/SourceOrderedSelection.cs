@@ -30,7 +30,8 @@ public sealed class SourceOrderedSelection
     private static readonly HashSet<string> IntegerSymbols=new(StringComparer.Ordinal)
         {"ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
          "life","lifemax","palno","numproj","numhelper","numenemy","movecontact","movehit","moveguarded","movereversed",
-         "facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper"};
+         "facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper",
+         "p2stateno","roundno","gametime","teamside","numexplod"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
         {"p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
     private static readonly HashSet<string> StringSymbols=new(StringComparer.Ordinal)
@@ -46,9 +47,14 @@ public sealed class SourceOrderedSelection
             string.Equals(root.GetProperty("source").GetString(),bank.CommandSource,StringComparison.OrdinalIgnoreCase)&&_archive==bank.Archive&&
             string.Equals(_bank,bank.Identity,StringComparison.OrdinalIgnoreCase),"Invalid selection identity.");
         _rows=root.GetProperty("controllers").EnumerateArray().Select(x=>x.Clone()).ToArray();
-        Need(_rows.Length is >0 and <=4096,"Invalid selection controller count.");
+        Need(_rows.Length > 0,"Invalid selection controller count.");
+        ValidateRows(_rows);
+    }
+    internal static void ValidateRows(JsonElement[] rows)
+    {
+        Need(rows.Length<=4096,"Invalid selection controller count.");
         int prior=0;
-        foreach(var row in _rows)
+        foreach(var row in rows)
         {
             int line=row.GetProperty("line").GetInt32();
             Need(line>prior,"Selection rows must preserve source order.");prior=line;
@@ -84,21 +90,26 @@ public sealed class SourceOrderedSelection
     public SourceRouteChoice Select(SourceCommandBank bank,SourceCommandBankCursor cursor,SourceRouteFacts facts)
     {
         Need(_archive==bank.Archive&&string.Equals(_bank,bank.Identity,StringComparison.OrdinalIgnoreCase),"Wrong command bank for selection.");
-        var active=bank.ActiveNames(cursor).ToHashSet(StringComparer.Ordinal);
+        return EvaluateRows(_rows,bank.ActiveNames(cursor).ToHashSet(StringComparer.Ordinal),facts,
+            !facts.OwnState||!facts.KeyControl||facts.GlobalPaused,phase:-1);
+    }
+    internal static SourceRouteChoice EvaluateRows(JsonElement[] rows,HashSet<string> active,SourceRouteFacts facts,bool suppressed,int phase,Func<int>? random=null)
+    {
         var writes=new Dictionary<int,int>();
         SourceRouteChoice Result(SourceRouteStatus status,int? state,int? anim,bool? ctrl,int? row,string? reason)
-            =>new(status,state,anim,ctrl,row,row is int r?_rows[r].GetProperty("line").GetInt32():null,
+            =>new(status,state,anim,ctrl,row,row is int r?rows[r].GetProperty("line").GetInt32():null,
                 reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes));
-        if(!facts.OwnState||!facts.KeyControl||facts.GlobalPaused)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
-        var eval=new Evaluation(facts,active,writes);
-        for(int i=0;i<_rows.Length;i++)
+        if(suppressed)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
+        var eval=new Evaluation(facts,active,writes,random);
+        for(int i=0;i<rows.Length;i++)
         {
-            var row=_rows[i];
+            var row=rows[i];
             try
             {
                 if(facts.HitPause)
                 {
                     if(!row.GetProperty("ignoreHitPause").GetBoolean())continue;
+                    if(phase != -1)throw new Gap("unproved negative-phase hitpause controller history");
                     if(facts.HitPauseLastControllerIndex is not int previous)throw new Gap("missing live hitpause controller index");
                     if(previous==i)continue;
                 }
@@ -118,6 +129,7 @@ public sealed class SourceOrderedSelection
                         writes[index]=kind=="varadd"?checked(eval.Variable(index)+val):val;
                         continue;
                     case "changestate":
+                        if(phase != -1)throw new Gap("reached negative state transition requires a live state-transfer host");
                         int destination=eval.Read(effect.GetProperty("destination")).Integer();
                         if(destination<0)throw new Gap("unproved negative ChangeState destination");
                         int? anim=effect.TryGetProperty("anim",out var a)?eval.Read(a).Integer():null;
@@ -147,7 +159,7 @@ public sealed class SourceOrderedSelection
         public float Numeric()=>Kind==0?I:Kind==1?F:throw new Gap("numeric operand required");
         public bool Truth()=>Kind==2?throw new Gap("numeric condition required"):Kind==0?I!=0:F!=0;
     }
-    private sealed class Evaluation(SourceRouteFacts facts,HashSet<string> active,Dictionary<int,int> writes)
+    private sealed class Evaluation(SourceRouteFacts facts,HashSet<string> active,Dictionary<int,int> writes,Func<int>? random)
     {
         public int Variable(int index)
         {
@@ -183,6 +195,7 @@ public sealed class SourceOrderedSelection
                     return op.Contains('.')?Value.Float(float.Parse(op,CultureInfo.InvariantCulture)):Value.Int(int.Parse(op,CultureInfo.InvariantCulture));
                 case "string" when args.Length==0:return Value.String(op);
                 case "symbol" when args.Length==0:
+                    if(op=="random" && random is not null)return Value.Int(random());
                     if(IntegerSymbols.Contains(op))return Value.Int(IntegerFact(op));
                     if(FloatSymbols.Contains(op))return FloatFact(op);
                     if(StringSymbols.Contains(op))
@@ -207,7 +220,7 @@ public sealed class SourceOrderedSelection
                         var a=Read(args[0]);
                         if(op=="var")return Value.Int(Variable(a.Integer()));
                         if(op=="fvar"&&a.Integer() is >=0 and <40)return FloatFact($"fvar({a.Integer()})");
-                        if(op is "animelemtime" or "numprojid" or "numhelper" or "selfanimexist")return Value.Int(IntegerFact($"{op}({a.Integer()})"));
+                        if(op is "animelemtime" or "numprojid" or "numhelper" or "selfanimexist" or "numexplod" or "projcontacttime" or "projhittime" or "projguardedtime")return Value.Int(IntegerFact($"{op}({a.Integer()})"));
                         if(op=="abs")return a.Kind==0?Value.Int(Math.Abs(a.I)):Value.Float(MathF.Abs(a.Numeric()));
                         if(op is "floor" or "ceil")
                         {
@@ -265,6 +278,24 @@ public sealed class SourceOrderedSelection
                         var name=Read(args[1]);
                         if(name.Kind!=2||op is not ("=" or "!="))throw new Gap("unproved CMD predicate");
                         return Boolean(active.Contains(name.S!)==(op=="="));
+                    }
+                    // Native legacy ProjContactID = 1 is ProjContactTime(ID)==0,
+                    // not an integer comparison against a status or the timer's age.
+                    // =0 negates this default comparison; comma variants stay out of scope.
+                    if(args[0].GetProperty("kind").GetString()=="symbol")
+                    {
+                        string key=args[0].GetProperty("value").GetString()!;
+                        foreach(string projectilePrefix in new[]{"projcontact","projguarded","projhit"})
+                        {
+                            if(!key.StartsWith(projectilePrefix,StringComparison.Ordinal))continue;
+                            var suffix=key.AsSpan(projectilePrefix.Length);
+                            int id=0;
+                            if(suffix.Length!=0&&!int.TryParse(suffix,NumberStyles.None,CultureInfo.InvariantCulture,out id))break;
+                            if(op!="="||args[1].GetProperty("kind").GetString()!="number"||args[1].GetProperty("value").GetString() is not ("0" or "1"))
+                                throw new Gap("unproved legacy projectile comparison");
+                            bool contact=IntegerFact($"{projectilePrefix}time({id})")==0;
+                            return Boolean(contact==(args[1].GetProperty("value").GetString()=="1"));
+                        }
                     }
                     // Inside a CNS controller expression &&/|| are eager in the pinned
                     // compiler. Only triggerall/numbered trigger lines short-circuit.

@@ -1,0 +1,48 @@
+using System.Security.Cryptography;
+using System.Text.Json.Nodes;
+using System.Text;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+static void Check(bool v,string m){if(!v)throw new Exception(m);}
+static string Hash(byte[] b)=>Convert.ToHexString(SHA256.HashData(b)).ToLowerInvariant();
+var bankBytes=File.ReadAllBytes(args[0]);var bank=SourceCommandBank.Parse(bankBytes,Hash(bankBytes));
+var wire=File.ReadAllBytes(args[1]);var plan=SourceOrderedNegative.Parse(wire,Hash(wire),bank);
+var cursor=bank.Step(bank.Begin(),new(SourceCommandKeys.A,1));
+var facts=new SourceRouteFacts(new Dictionary<string,int>{{"var(0)",10},{"var(1)",20}},new Dictionary<string,float>(),new Dictionary<string,string>(),false,true,true,false);
+var both=plan.Run(bank,cursor,facts);
+Check(both.Status==SourceRouteStatus.None&&both.CompletedPhases.SequenceEqual(new[]{-3,-2})&&both.VariableWrites[0]==3&&both.VariableWrites[1]==23,"-3 then -2 uses newly written bank");
+Check(facts.Integers["var(0)"]==10&&facts.Integers["var(1)"]==20,"no mutation before commit");
+var foreign=plan.Run(bank,cursor,facts with{OwnState=false,KeyControl=false});
+Check(foreign.Status==SourceRouteStatus.None&&foreign.CompletedPhases.SequenceEqual(new[]{-2})&&!foreign.VariableWrites.ContainsKey(0)&&foreign.VariableWrites[1]==30,"foreign root still runs -2; keyctrl not root gate");
+var noKey=plan.Run(bank,cursor,facts with{KeyControl=false});Check(noKey.VariableWrites[1]==23,"owned root executes -3/-2 without keyctrl");
+Check(plan.Run(bank,cursor,facts with{GlobalPaused=true}).Status==SourceRouteStatus.Suppressed,"global pause");
+var hit=plan.Run(bank,cursor,facts with{HitPause=true});Check(hit.Status==SourceRouteStatus.None&&hit.VariableWrites.Count==0,"hitpause skips ordinary rows");
+var missing=plan.Run(bank,cursor,facts with{Integers=new Dictionary<string,int>{{"var(0)",10}}});Check(missing.Status==SourceRouteStatus.Refused&&missing.RefusedPhase==-2&&missing.VariableWrites.Count==0,"refusal is atomic across both phases");
+var broken=JsonNode.Parse(wire)!;broken["commandSource"]=new string('f',64);var bad=Encoding.UTF8.GetBytes(broken.ToJsonString());
+try{SourceOrderedNegative.Parse(bad,Hash(bad),bank);throw new Exception("wrong source accepted");}catch(ArgumentException){}
+var row=JsonNode.Parse(wire)!;row["phases"]![1]!["controllers"]![0]!["effect"]!["kind"]="unsupported";var unsupported=Encoding.UTF8.GetBytes(row.ToJsonString());
+Check(SourceOrderedNegative.Parse(unsupported,Hash(unsupported),bank).Run(bank,cursor,facts).VariableWrites.Count==0,"unsupported effect prevents all partial writes");
+var randomPlan=JsonNode.Parse(wire)!;
+randomPlan["phases"]![1]!["controllers"]![0]!["effect"]!["value"]=JsonNode.Parse("{\"kind\":\"symbol\",\"value\":\"random\",\"args\":[]}");
+var randomWire=Encoding.UTF8.GetBytes(randomPlan.ToJsonString());
+var random=SourceOrderedNegative.Parse(randomWire,Hash(randomWire),bank);
+var origin=NewKOF.BattleCore.State.SourceRandomState.Begin(1);
+var draw=new NewKOF.BattleCore.State.SourceRandomFrame(origin);var value=draw.Next();
+Check(random.Run(bank,cursor,facts).Status==SourceRouteStatus.Refused,"missing shared random refuses");
+var sampled=random.Run(bank,cursor,facts,origin);
+Check(sampled.Status==SourceRouteStatus.None&&sampled.VariableWrites[1]==20+value&&sampled.Random==draw.State,"shared RNG draw committed with writes");
+bool owned=true;var schedule=new List<int>();
+foreach(int phase in SourceRootNegativeSchedule.Phases(()=>owned,()=>true,false,true)){schedule.Add(phase);if(phase==-3)owned=false;}
+Check(schedule.SequenceEqual(new[]{-3,-2}),"re-read state ownership after an earlier phase transfer");
+Check(SourceRootNegativeSchedule.Phases(()=>true,()=>false,false,true).SequenceEqual(new[]{-3,-2}),"root globals independent of player key control");
+Check(!SourceRootNegativeSchedule.Phases(()=>true,()=>true,true,true).Any(),"global pause suppresses -3/-2/-1");
+var legacy=JsonNode.Parse(wire)!;
+legacy["phases"]![0]!["controllers"]![0]!["groups"]=JsonNode.Parse("[[{\"kind\":\"binary\",\"value\":\"=\",\"args\":[{\"kind\":\"symbol\",\"value\":\"projcontact7350\",\"args\":[]},{\"kind\":\"number\",\"value\":\"1\",\"args\":[]}]}]]");
+var legacyWire=Encoding.UTF8.GetBytes(legacy.ToJsonString());
+var legacyPlan=SourceOrderedNegative.Parse(legacyWire,Hash(legacyWire),bank);
+SourceRouteFacts Timer(int t)=>facts with{Integers=new Dictionary<string,int>(facts.Integers){{"projcontacttime(7350)",t}}};
+Check(legacyPlan.Run(bank,cursor,facts).Status==SourceRouteStatus.Refused,"unknown projectile history refuses");
+Check(legacyPlan.Run(bank,cursor,Timer(-1)).VariableWrites[1]==30,"no contact does not trigger");
+Check(legacyPlan.Run(bank,cursor,Timer(0)).VariableWrites[1]==23,"legacy first comparison 1 means contact time zero");
+Check(legacyPlan.Run(bank,cursor,Timer(1)).VariableWrites[1]==30,"later frame does not become true merely because age equals one");
+Console.WriteLine("Q295 negative ordered root, authority, atomicity, pause: PASS");

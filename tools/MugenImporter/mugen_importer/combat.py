@@ -774,9 +774,11 @@ def main():
     p.add_argument('--receiver-archive',type=Path,help='explicit receiver archive for ordered runtime route profile; static coverage remains issuer-local')
     p.add_argument('--command-bank-engine',type=Path,help='emit the source-native command bank from a pinned engine and authorized DEF; does not admit routes')
     p.add_argument('--ordered-selection',action='store_true',help='emit the authored root state -1 selector; requires --command-bank-engine; does not admit battle')
+    p.add_argument('--ordered-negative',action='store_true',help='emit author-owned legacy -3/-2 phases; requires --command-bank-engine; no battle admission')
     p.add_argument('--command-bank-common',action='store_true',help='also append the pinned default engine common.cmd')
     a=p.parse_args()
     if a.ordered_selection and not a.command_bank_engine:p.error('--ordered-selection requires --command-bank-engine')
+    if a.ordered_negative and not a.command_bank_engine:p.error('--ordered-negative requires --command-bank-engine')
     if a.command_bank_common and not a.command_bank_engine:p.error('--command-bank-common requires --command-bank-engine')
     if a.command_bank_engine:
         from .admitted_route import ROOT as repository_root
@@ -823,6 +825,7 @@ def main():
     from .source_ir import build_ir, summarize_gaps
     command_bank_wire=None
     selection_wire=None
+    negative_wire=None
     if a.command_bank_engine:
         from .command_bank import compile_bank
         try:bank=compile_bank(a.archive,a.command_bank_engine,a.command_bank_common,a.def_file)
@@ -839,7 +842,24 @@ def main():
         selection_wire=json.dumps(selection,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode()
         r['sourceOrderedSelection']=dict(product='source-ordered-selection.json',sha256=hashlib.sha256(selection_wire).hexdigest(),
             rows=len(selection['controllers']),runtime='SourceOrderedSelection',stateExecutionLinked=False,battleAdmitted=False)
+    if a.ordered_negative:
+        from .ordered_selection import compile_negative
+        try:
+            negative_sources,negative_air=sources,air
+            # For a legacy DEF missing only common1.cns, the same explicitly
+            # selected engine proves the fallback's negative-state absence.
+            # Do not implicitly enable the separate native common runtime.
+            if sources.source_info.get('stateCompilerMembers') is None and not getattr(sources,'native_common',None):
+                negative_sources,negative_air,negative_gaps,negative_prov=archive_inputs(a.archive,a.def_file,ikemen_root=a.command_bank_engine)
+                if negative_gaps or negative_prov['zipSha256']!=provenance['zipSha256']:
+                    raise ValueError('negative phase source changed or unresolved')
+            negative=compile_negative(negative_sources,negative_air,command_bank_wire,provenance['zipSha256'])
+        except (ValueError,KeyError,OSError) as error:p.error(str(error))
+        negative_wire=json.dumps(negative,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode()
+        r['sourceOrderedNegative']=dict(product='source-ordered-negative.json',sha256=hashlib.sha256(negative_wire).hexdigest(),
+            rows=sum(len(p['controllers']) for p in negative['phases']),runtime='SourceOrderedNegative',stateExecutionLinked=False,battleAdmitted=False)
     a.output.mkdir(parents=True)
+    if negative_wire is not None:(a.output/'source-ordered-negative.json').write_bytes(negative_wire)
     if selection_wire is not None:(a.output/'source-ordered-selection.json').write_bytes(selection_wire)
     if command_bank_wire is not None:(a.output/'source-command-bank.json').write_bytes(command_bank_wire)
     rejected_pair=r.get('targetStatePairing')=='rejected-source-domain'

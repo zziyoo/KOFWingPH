@@ -1,0 +1,85 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.State;
+namespace NewKOF.BattleCore.Combat;
+
+public sealed record SourceNegativeChoice(SourceRouteStatus Status,IReadOnlyDictionary<int,int> VariableWrites,
+    IReadOnlyList<int> CompletedPhases,int? RefusedPhase,int? RefusedLine,string? Reason,SourceRandomState? Random,
+    IReadOnlyDictionary<int,IReadOnlyDictionary<int,int>> PhaseWrites);
+
+// Authored legacy root negative phases. This transaction is limited to pure
+// integer writes and deliberately rejects reached nonlocal effects or state
+// transitions. The caller remains responsible for binding live root facts and
+// committing before the distinct -1 phase; foreign state ownership is allowed
+// for -2, while native root -3 is restricted to the current owner's library.
+public sealed class SourceOrderedNegative
+{
+    private readonly string _archive,_bank;
+    private readonly JsonElement[][] _rows;
+    private static bool Hex(string? s)=>s is {Length:64}&&s.All(Uri.IsHexDigit);
+    private static void Need(bool ok,string why){if(!ok)throw new ArgumentException(why);}
+    private SourceOrderedNegative(JsonElement root,SourceCommandBank bank)
+    {
+        _archive=root.GetProperty("archive").GetString()!;_bank=root.GetProperty("commandBank").GetString()!;
+        Need(root.GetProperty("schema").GetString()=="source-ordered-negative-v1"&&
+             root.GetProperty("engine").GetString()=="5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0"&&
+             _archive==bank.Archive&&string.Equals(_bank,bank.Identity,StringComparison.OrdinalIgnoreCase)&&
+             string.Equals(root.GetProperty("commandSource").GetString(),bank.CommandSource,StringComparison.OrdinalIgnoreCase),"Wrong negative source bank.");
+        var common=root.GetProperty("commonSource");
+        Need(common.ValueKind==JsonValueKind.Null||common.GetString()=="d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0","Unproved external common source.");
+        var members=new Dictionary<string,string>();
+        foreach(var m in root.GetProperty("executableMembers").EnumerateArray())
+        {
+            string name=m.GetProperty("member").GetString()!,sha=m.GetProperty("source").GetString()!;
+            Need(!string.IsNullOrWhiteSpace(name)&&!name.EndsWith(".zss",StringComparison.OrdinalIgnoreCase)&&Hex(sha)&&members.TryAdd(name,sha),"Invalid negative source inventory.");
+        }
+        Need(members.Count is >0 and <=256,"Invalid negative member count.");
+        var phases=root.GetProperty("phases").EnumerateArray().ToArray();
+        Need(phases.Length==2&&phases[0].GetProperty("state").GetInt32()==-3&&phases[1].GetProperty("state").GetInt32()==-2,"Wrong negative execution order.");
+        _rows=new JsonElement[2][];
+        for(int i=0;i<2;i++)
+        {
+            var p=phases[i];var member=p.GetProperty("member").GetString();var source=p.GetProperty("source").GetString();
+            var rows=_rows[i]=p.GetProperty("controllers").EnumerateArray().Select(r=>r.Clone()).ToArray();
+            if(member is null)Need(source is null&&p.GetProperty("line").ValueKind==JsonValueKind.Null&&rows.Length==0,"Unproved absent negative phase.");
+            else
+            {
+                int line=p.GetProperty("line").GetInt32();
+                Need(members.TryGetValue(member,out var expected)&&string.Equals(source,expected,StringComparison.OrdinalIgnoreCase)&&line>0&&
+                     rows.All(r=>r.GetProperty("line").GetInt32()>line),"Unproved negative phase owner.");
+            }
+            SourceOrderedSelection.ValidateRows(rows);
+        }
+    }
+    public static SourceOrderedNegative Parse(byte[] wire,string digest,SourceCommandBank bank)
+    {
+        Need(Hex(digest)&&wire.Length is >0 and <=32*1024*1024&&Convert.ToHexString(SHA256.HashData(wire)).Equals(digest,StringComparison.OrdinalIgnoreCase),"Negative source digest mismatch.");
+        try{using var doc=JsonDocument.Parse(wire,new JsonDocumentOptions{MaxDepth=128});return new(doc.RootElement,bank);}
+        catch(Exception e)when(e is JsonException or InvalidOperationException or KeyNotFoundException or NullReferenceException or FormatException or OverflowException)
+        {throw new ArgumentException("Invalid negative source bank.",e);}
+    }
+    public SourceNegativeChoice Run(SourceCommandBank bank,SourceCommandBankCursor cursor,SourceRouteFacts facts,SourceRandomState? random=null)
+    {
+        Need(_archive==bank.Archive&&string.Equals(_bank,bank.Identity,StringComparison.OrdinalIgnoreCase),"Wrong command bank for negative source.");
+        var active=bank.ActiveNames(cursor).ToHashSet(StringComparer.Ordinal);
+        var draws=random is {} start?new SourceRandomFrame(start):null;
+        var complete=new List<int>();var writes=new Dictionary<int,int>();
+        var byPhase=new Dictionary<int,IReadOnlyDictionary<int,int>>();
+        SourceNegativeChoice Result(SourceRouteStatus status,int? phase=null,int? line=null,string? reason=null)=>
+            new(status,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes),complete.ToArray(),phase,line,reason,status==SourceRouteStatus.Refused?random:draws?.State,
+                status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,int>>():new Dictionary<int,IReadOnlyDictionary<int,int>>(byPhase));
+        if(facts.GlobalPaused)return Result(SourceRouteStatus.Suppressed);
+        var ints=new Dictionary<string,int>(facts.Integers,StringComparer.Ordinal);
+        foreach(int phase in SourceRootNegativeSchedule.Phases(()=>facts.OwnState,()=>facts.KeyControl,facts.GlobalPaused,false))
+        {
+            var r=SourceOrderedSelection.EvaluateRows(_rows[phase+3],active,facts with{Integers=ints},false,phase,draws is null?null:draws.Next);
+            if(r.Status==SourceRouteStatus.Refused)return Result(r.Status,phase,r.SourceLine,r.Reason);
+            Need(r.Status==SourceRouteStatus.None,"Unsupported negative transition result.");
+            foreach(var v in r.VariableWrites){writes[v.Key]=v.Value;ints[$"var({v.Key})"]=v.Value;}
+            byPhase[phase]=r.VariableWrites;
+            complete.Add(phase);
+        }
+        return Result(SourceRouteStatus.None);
+    }
+}

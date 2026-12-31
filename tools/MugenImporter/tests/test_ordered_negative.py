@@ -1,0 +1,37 @@
+import hashlib,json,unittest
+from mugen_importer.combat import SourceInputs
+from mugen_importer.command_bank import ENGINE,COMPILER_PIN,INPUT_PIN,compile_steps
+from mugen_importer import ordered_selection
+
+class OrderedNegativeTest(unittest.TestCase):
+    def build(self,negative,extra=None,members=None):
+        cmd='[Statedef -1]\n[State -1, move]\ntype=ChangeState\ntrigger1=command="a"\nvalue=200\n'
+        sources={'x.cmd':cmd,'x.cns':negative,**(extra or {})}
+        info={'definitionMember':'x.def','commandMember':'x.cmd','stateCompilerMembers':members or list(sources)}
+        source=SourceInputs(sources,info=info)
+        steps,order=compile_steps('a',{})
+        bank=dict(schema='source-command-bank-v1',engine=ENGINE,inputSource=INPUT_PIN,compilerSource=COMPILER_PIN,archive='0'*64,commandSource=hashlib.sha256(cmd.encode()).hexdigest(),legacy=True,remap={},commands=[dict(name='a',line=1,origin='character',raw='a',time=15,stepTime=15,autoGreater=True,rawBuffer=1,buffer=1,hitpause=True,pauseEnd=True,shared=True,steps=steps,order=order)],commonSource=None)
+        wire=json.dumps(bank,sort_keys=True).encode()
+        return ordered_selection.compile_negative(source,'',wire,bank['archive'])
+
+    def test_negative_header_order_and_effects(self):
+        out=self.build('[Statedef -2]\n[State -2,b]\ntype=VarAdd\ntrigger1=1\nv=1\nvalue=var(0)\n[Statedef -3]\n[State -3,a]\ntype=VarSet\ntrigger1=1\npersistent=0\nv=0\nvalue=3\n')
+        self.assertEqual([-3,-2],[p['state'] for p in out['phases']])
+        self.assertEqual(['varset','varadd'],[p['controllers'][0]['effect']['kind'] for p in out['phases']])
+        self.assertEqual('x.cns',out['phases'][0]['member'])
+        self.assertEqual(64,len(out['phases'][0]['source']))
+
+    def test_missing_def_member_refuses_instead_of_fake_empty_phase(self):
+        with self.assertRaisesRegex(ValueError,'member'):
+            self.build('[Statedef -3]\n',members=['x.cmd','missing.cns'])
+
+    def test_duplicate_phase_and_negative_four_refuse(self):
+        for extra in ({'y.cns':'[Statedef -3]\n'}, {'y.cns':'[Statedef -4]\n'}):
+            with self.subTest(extra=extra),self.assertRaises(ValueError):
+                self.build('[Statedef -3]\n',extra)
+
+    def test_authoritative_absence_and_reached_unknown_kept(self):
+        out=self.build('[Statedef -2]\n[State -2,effect]\ntype=Helper\ntrigger1=0\nstateno=900\n')
+        self.assertIsNone(out['phases'][0]['member'])
+        self.assertEqual([],out['phases'][0]['controllers'])
+        self.assertEqual('unsupported',out['phases'][1]['controllers'][0]['effect']['kind'])

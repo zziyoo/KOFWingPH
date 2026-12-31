@@ -703,9 +703,9 @@ public sealed partial class SourceActualNeutralProgram
         }
         // A normal keyctrl=0 helper has its own action slot without root globals.
         if(cast?.Parent!=null){cast.Execute(this,ref f,seat,Eval,All);return f;}
-        if((battle??prelude?.Round)?.Borrowed!=true&&(battle??prelude?.Round)?.Data.BorrowedNormal is not {Cursor.StateOwned:false})Run(-3);
-        Run(-2);
-        if((battle??prelude?.Round)?.Borrowed!=true&&(battle??prelude?.Round)?.Data.BorrowedNormal is not {Cursor.StateOwned:false})Run(-1);
+        bool OwnState()=>(battle??prelude?.Round)?.Borrowed!=true&&
+            (battle??prelude?.Round)?.Data.BorrowedNormal is not {Cursor.StateOwned:false};
+        foreach(int phase in SourceRootNegativeSchedule.Phases(OwnState,()=>true,false,true))Run(phase);
         if(wallSlot && f.State is 10 or 12 &&
            RunPosture(ref f,Eval,_launch!.Low!.Posture,true,trace))return f;
         if(sprint!=null && sprint.Execute(ref f))return f;
