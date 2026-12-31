@@ -16,7 +16,8 @@ public sealed record SourceActionSelection(string Archive, string CommandSource,
 public sealed record SourceActionOrigin(int Frame, int State, string StateType, string MoveType, string Physics,
     bool Control, int Facing, float X, float Y, float VelocityX, float VelocityY, int Power, int PowerMax,
     IReadOnlyDictionary<int, int> Variables, IReadOnlyDictionary<int, float> Floats,
-    int? Animation = null, int AirTime = 0, SourceRandomState? Random = null, int SpritePriority = 0, int Juggle = 0);
+    int? Animation = null, int AirTime = 0, SourceRandomState? Random = null, int SpritePriority = 0, int Juggle = 0,
+    int? AirElement = null);
 
 public sealed record SourceActionOpponent(float X, float Y, int Facing, int State, string StateType, string MoveType,
     int Life, float? Front = null, float? Back = null);
@@ -75,7 +76,7 @@ public sealed record SourceActionEffect(int State, int Time, int Site, int Line,
     IReadOnlyDictionary<string, SourceActionValue> Values);
 public sealed record SourceActionIssue(int State, string File, int Line, string Kind, string Reason);
 public sealed record SourceActionCursor(string Identity, int Frame, int State, int PreviousState, int Time,
-    int Animation, int AirTime, bool Control, int Facing, string Physics, float X, float Y,
+    int Animation, int AirTime, int AirElement, bool Control, int Facing, string Physics, float X, float Y,
     float VelocityX, float VelocityY, int Power, int PowerMax, int SpritePriority, int Juggle,
     SourceActionState Execution, IReadOnlyDictionary<int, float> Floats, SourceRandomState? Random,
     SourceActionEffect? ActiveHit, SourceActionWidth Width = default, SourceActionSize AttackDistance = default,
@@ -360,8 +361,7 @@ public sealed partial class SourceActionBank
                 Shape(cell, "group", "image", "x", "y", "time", "flip", "attack", "hurt", "appearance");
                 int duration = cell.GetProperty("time").GetInt32();
                 var flip = cell.GetProperty("flip").GetString();
-                Need((duration is > 0 and <= 3600 || i == count - 1 && duration == -1 ||
-                     duration == 0 && i > 0 && i < count - 1 && i != _loop && cells[count - 1].GetProperty("time").GetInt32() > 0) &&
+                Need((duration is >= 0 and <= 3600 || i == count - 1 && duration == -1) &&
                      flip is "" or "H" or "V" or "HV" or "VH", "Unsupported AIR frame.");
                 _elements[i] = new(cell.GetProperty("group").GetInt32(), cell.GetProperty("image").GetInt32(),
                     cell.GetProperty("x").GetInt32(), cell.GetProperty("y").GetInt32(), duration, flip!,
@@ -369,6 +369,7 @@ public sealed partial class SourceActionBank
                 _starts[i++] = _total;
                 _total = duration == -1 ? -1 : checked(_total + duration);
             }
+            Need(_total < 0 || _total > _starts[_loop], "AIR loop does not advance.");
         }
 
         private static SourceActionAppearance Appearance(JsonElement a)
@@ -383,42 +384,71 @@ public sealed partial class SourceActionBank
             return new((SourceActionBlend)a[0].GetInt32(), a[1].GetByte(), a[2].GetByte(), Scalar(3), Scalar(4), Scalar(5));
         }
 
-        public int Start(int element, int elapsed)
+        // A zero-time source cell can be visible before the first Action(),
+        // at loop rollover, or after a direct SetAnimElem on a held animation.
+        // Several such cells may share one clock, so save the actual element.
+        public (int Clock, int Element) Start(int? element, int elapsed)
         {
-            if (element <= 0 || element > _starts.Length) return 0;
-            int duration = _elements[element - 1].Time;
+            if (element is not int selected) return (0, 1);
+            if (selected <= 0 || selected > _starts.Length) (selected, elapsed) = (1, 0);
+            int i = selected - 1, duration = _elements[i].Time;
             if (elapsed < 0 || duration >= 0 && elapsed >= duration) elapsed = 0;
-            return checked(_starts[element - 1] + elapsed);
+            // SetAnimElem invokes UpdateSprite before recomputing the clock.
+            if (_total > 0)
+                while (i + 1 < _elements.Length && _elements[i].Time == 0) i++;
+            return (checked(_starts[i] + elapsed), i + 1);
         }
+
+        private int TimedIndex(int clock)
+        {
+            int index = Array.BinarySearch(_starts, clock);
+            if (index < 0) index = ~index - 1;
+            while (_elements[index].Time == 0) index++;
+            return index;
+        }
+
+        public int ElementAt(int clock)
+        {
+            Need(clock >= 0 && (_total < 0 || clock <= _total), "AIR clock out of range.");
+            return clock == 0 ? 1 : clock == _total ? _loop + 1 : TimedIndex(clock) + 1;
+        }
+
+        public void Check(int clock, int element)
+        {
+            Need(element > 0 && element <= _elements.Length, "AIR element out of range.");
+            int i = element - 1;
+            Need(element == ElementAt(clock) || _starts[i] == clock &&
+                 (_total < 0 || clock == 0 && _elements[i].Time > 0 ||
+                  clock == _total && i == _elements.Length - 1 && _elements[i].Time == 0),
+                 "AIR element does not belong to this clock.");
+        }
+
         public int ElementTime(int clock, int element) => element > 0 && element <= _starts.Length
             ? clock - _starts[element - 1] : throw new InvalidOperationException("Undefined AnimElemTime.");
-        public int ElementNo(int clock, int offset)
+        public int ElementNo(int clock, int element, int offset)
         {
             if (offset < -clock) throw new InvalidOperationException("Undefined AnimElemNo.");
-            int start = _starts[_loop], current = clock == _total ? start : clock;
+            if (offset == 0) return element;
+            int start = _starts[_loop], current = clock == _total && element == _loop + 1 ? start : clock;
             int target = checked(current + offset);
             // Read relative to the displayed element. Native AnimElemNo stops at
             // the last element for an exact forward step onto the first boundary.
             if (_total >= 0 && target == _total) return _elements.Length;
             if (_total >= 0 && target > _total) target = start + (target - _total) % (_total - start);
-            if (current >= start && target < start)
+            if (element > _loop && target < start)
             {
                 if (_total < 0) return _elements.Length;
                 target = _total - 1 - (start - 1 - target) % (_total - start);
             }
-            return Pose(target).Element;
+            return TimedIndex(target) + 1;
         }
-        public void Check(int clock) => Need(clock >= 0 && (_total < 0 || clock <= _total), "AIR clock out of range.");
 
         // At exactly the finite boundary AnimTime is zero and AnimElemTime still uses
         // the unwrapped clock, even though the current frame already points to loopstart.
-        public SourceActionPose Pose(int clock)
+        public SourceActionPose Pose(int clock, int element)
         {
-            int display = clock == _total ? _starts[_loop] : clock;
-            int index = Array.BinarySearch(_starts, display);
-            if (index < 0) index = ~index - 1;
-            while (_elements[index].Time == 0) index++;
-            return new(Id, clock, checked(clock - _total), index + 1, display - _starts[index], _elements[index]);
+            int time = clock == _total && element == _loop + 1 ? 0 : clock - _starts[element - 1];
+            return new(Id, clock, checked(clock - _total), element, time, _elements[element - 1]);
         }
 
         public int Advance(int clock) => checked((clock == _total ? _starts[_loop] : clock) + 1);

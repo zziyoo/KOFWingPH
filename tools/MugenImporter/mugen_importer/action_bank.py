@@ -571,11 +571,11 @@ def _air(ir, raw):
             frames = action['frames']
             loop = action['loop_start'] or 0
             need(0 <= loop < len(frames) <= 512, 'missing AIR or invalid loop')
-            # Native skips internal zero-time elements. Keep their source
-            # indices for AnimElemTime, including consecutive skipped cells.
-            need(all(0 < f['time'] <= 3600 or i == len(frames)-1 and f['time'] == -1
-                     or f['time'] == 0 and 0 < i < len(frames)-1 and i != loop and frames[-1]['time'] > 0
+            # Retain zero-time indices. The visible element at a given clock
+            # depends on whether it was reached by reset, loop or explicit seek.
+            need(all(0 <= f['time'] <= 3600 or i == len(frames)-1 and f['time'] == -1
                      for i, f in enumerate(frames)), 'unsupported AIR duration')
+            need(any(f['time'] != 0 for f in frames[loop:]), 'AIR loop does not advance')
             attack, hurt = (collision_boxes(action, i, normalize_edges=True, allow_degenerate=True)
                             for i in (1, 2))
             need(all(len(row) <= 128 for row in attack + hurt), 'collision budget')

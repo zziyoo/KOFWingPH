@@ -87,6 +87,23 @@ Clsn1[0] = 7,-25,39,-11
 200,0,5,0,0
 200,0,6,0,1
 200,0,9,0,2
+[Begin Action 406]
+200,0,0,0,0
+200,1,0,0,2
+200,2,0,0,1
+[Begin Action 407]
+200,0,0,0,1
+LoopStart
+200,1,0,0,0
+200,2,0,0,2
+[Begin Action 408]
+200,0,0,0,1
+200,1,0,0,2
+200,2,0,0,0
+[Begin Action 409]
+200,0,0,0,1
+200,1,0,0,0
+200,2,0,0,-1
 '''
 EXTRA = '''
 [Statedef -2]
@@ -534,6 +551,34 @@ ctrl = 1
 [State 99, fallback]
 type = ChangeState
 trigger1 = time >= 1
+value = 0
+ctrl = 1
+
+[Statedef 101]
+type = S
+physics = N
+ctrl = 0
+anim = 406 + var(6)
+[State 101, optional direct seek]
+type = ChangeAnim
+trigger1 = time = 1 && var(7) > 0
+value = anim
+elem = var(7)
+[State 101, live element]
+type = VarSet
+trigger1 = 1
+var(31) = AnimElemNo(0)
+[State 101, forwards]
+type = VarSet
+trigger1 = 1
+var(32) = AnimElemNo(2)
+[State 101, backwards]
+type = VarSet
+trigger1 = AnimElemTime(1) >= 1
+var(33) = AnimElemNo(-1)
+[State 101, end]
+type = ChangeState
+trigger1 = time = 9
 value = 0
 ctrl = 1
 '''

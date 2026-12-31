@@ -241,7 +241,7 @@ public sealed partial class SourceActionBank
             if (op.StartsWith("velocity.", StringComparison.Ordinal)) return SourceActionValue.Number(_bank._movement[op]);
             return op switch
             {
-                "time" => new(_time), "animtime" => new(Air.Pose(_airTime).AnimTime),
+                "time" => new(_time), "animtime" => new(Air.Pose(_airTime, _airElement).AnimTime),
                 "anim" => new(_animation), "stateno" => new(_state), "prevstateno" => new(_previous),
                 "statetype" => SourceActionValue.Literal(_stateType), "movetype" => SourceActionValue.Literal(_moveType),
                 "ctrl" => SourceActionValue.Flag(_ctrl), "facing" => new(_facing),
@@ -377,7 +377,7 @@ public sealed partial class SourceActionBank
                             var no = Eval(args[2]);
                             return x.Truth ? yes : no;
                         case "animelemtime": return new(Air.ElementTime(_airTime, x.AsInt));
-                        case "animelemno": return new(Air.ElementNo(_airTime, x.AsInt));
+                        case "animelemno": return new(Air.ElementNo(_airTime, _airElement, x.AsInt));
                         case "animexist":
                         case "selfanimexist":
                             if (x.AsInt < 0 || _bank.RejectedAnimations.ContainsKey(x.AsInt))

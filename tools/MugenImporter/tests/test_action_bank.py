@@ -116,10 +116,13 @@ class ActionBankUnitTests(unittest.TestCase):
     def test_zero_time_cells_keep_source_indices(self):
         raw = ('[Begin Action 1]\n0,0,0,0,1\n0,1,0,0,0\n0,2,0,0,1\n'
                '[Begin Action 2]\n0,0,0,0,0\n0,1,0,0,1\n'
-               '[Begin Action 3]\n0,0,0,0,2\nLoopStart\n0,1,0,0,0\n0,2,0,0,1\n')
+               '[Begin Action 3]\n0,0,0,0,2\nLoopStart\n0,1,0,0,0\n0,2,0,0,1\n'
+               '[Begin Action 4]\n0,0,0,0,1\nLoopStart\n0,1,0,0,0\n'
+               '[Begin Action 5]\n0,0,0,0,0\n0,1,0,0,-1\n')
         ok, refused = _air(build_ir({}, raw), raw)
         self.assertEqual([1, 0, 1], [f['time'] for f in ok[0]['elements']])
-        self.assertEqual([2, 3], [r['animation'] for r in refused])
+        self.assertEqual([1, 2, 3, 5], [r['id'] for r in ok])
+        self.assertEqual([4], [r['animation'] for r in refused])
 
     def test_compiler_sections_keep_source_lines_and_isolate_post_state(self):
         text = '[Statedef 1]\r\n[State 1]\r\n[Statedef +1]\r\n[State +1]'

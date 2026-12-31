@@ -162,6 +162,8 @@ static class Program
         Throws<ArgumentException>(() => other.BeginSelected(select, origin, facts));
         Throws<ArgumentException>(() => other.Step(first.After, facts));
         Throws<ArgumentException>(() => b.Step(first.After with { AirTime = 100 }, facts));
+        Throws<ArgumentException>(() => b.Step(first.After with { AirElement = 2 }, facts));
+        Throws<ArgumentException>(() => b.Step(first.After with { AirElement = 0 }, facts));
         Throws<ArgumentException>(() => b.ValidateCursor(first.After with { Width = new(float.NaN, 0, 0, 0) }));
         Throws<ArgumentException>(() => b.Step(first.After with { Time = 8 }, facts));
         Throws<ArgumentException>(() => b.Step(first.After with { Time = 0 }, facts));

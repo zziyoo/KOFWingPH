@@ -60,7 +60,7 @@ public sealed partial class SourceActionBank
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
-        _air[cursor.Animation].Check(cursor.AirTime);
+        _air[cursor.Animation].Check(cursor.AirTime, cursor.AirElement);
         Need(float.IsFinite(cursor.Width.PlayerFront) && float.IsFinite(cursor.Width.PlayerBack) &&
              float.IsFinite(cursor.Width.EdgeFront) && float.IsFinite(cursor.Width.EdgeBack), "Invalid Width modifier.");
         Need(float.IsFinite(cursor.AttackDistance.Front) && float.IsFinite(cursor.AttackDistance.Back), "Invalid AttackDist.");
@@ -111,7 +111,7 @@ public sealed partial class SourceActionBank
         private readonly List<SourceActionEffect> _effects = [];
         private readonly int _frame, _powerMax;
         private int _state, _previous, _started, _time, _facing, _airTime, _animation, _power, _priority, _juggle, _epoch;
-        private int _visits, _line;
+        private int _visits, _line, _airElement;
         private string _kind = "selection", _file = "external", _stateType, _moveType, _physics;
         private float _x, _y, _vx, _vy;
         private SourceActionWidth _width;
@@ -176,9 +176,10 @@ public sealed partial class SourceActionBank
             {
                 if (!_bank._air.TryGetValue(_animation, out var air))
                     throw new SourceActionRefusedException(new(_state, _file, _line, _kind, "Unbound initial AIR " + _animation));
-                air.Check(_airTime);
+                _airElement = o.AirElement ?? air.ElementAt(_airTime);
+                air.Check(_airTime, _airElement);
             }
-            else Need(_airTime == 0, "AIR clock without animation.");
+            else Need(o.AirTime == 0 && o.AirElement == null, "An inherited AIR clock needs an animation.");
             _variables = o.Variables.ToDictionary(k => Slot(k.Key), k => k.Value, StringComparer.Ordinal);
             _floats = new(o.Floats);
         }
@@ -192,6 +193,7 @@ public sealed partial class SourceActionBank
             (_x, _y, _vx, _vy) = (c.X, c.Y, c.VelocityX, c.VelocityY);
             (_power, _powerMax, _priority, _juggle) = (c.Power, c.PowerMax, c.SpritePriority, c.Juggle);
             (_animation, _airTime) = (c.Animation, c.AirTime);
+            _airElement = c.AirElement;
             _variables = new(c.Execution.Variables, StringComparer.Ordinal);
             _floats = new(c.Floats);
             _previous = c.PreviousState;
@@ -214,10 +216,10 @@ public sealed partial class SourceActionBank
             _vx = -_vx;
         }
 
-        private void ChangeAnimation(int animation, int element = 1, int elapsed = 0)
+        private void ChangeAnimation(int animation, int? element = null, int elapsed = 0)
         {
             _animation = animation;
-            _airTime = Air.Start(element, elapsed);
+            (_airTime, _airElement) = Air.Start(element, elapsed);
         }
 
         private void Power(int value, bool add) => _power = Math.Clamp(add ? checked(_power + value) : value, 0, _powerMax);
@@ -371,7 +373,8 @@ public sealed partial class SourceActionBank
                     Enter(state, animation, ctrl < 0 ? null : ctrl != 0);
                     return true;
                 case "changeanim":
-                    int elem = fields.TryGetValue("elem", out var e) ? Eval(e).AsInt : 0;
+                    int? elem = fields.TryGetValue("elem", out var e) ? Eval(e).AsInt :
+                        fields.ContainsKey("elemtime") ? 0 : null;
                     int elapsed = fields.TryGetValue("elemtime", out var t) ? Eval(t).AsInt : 0;
                     ChangeAnimation(Value().AsInt, elem, elapsed);
                     break;
@@ -503,14 +506,16 @@ public sealed partial class SourceActionBank
                 }
                 Controllers();
                 if (!Frozen) Integrate();
-                var pose = Air.Pose(_airTime);
+                var pose = Air.Pose(_airTime, _airElement);
+                int nextClock = Frozen ? _airTime : Air.Advance(_airTime);
                 var execution = new SourceActionState(Move(_state), _started, _variables, _fired, _captured?.Controller ?? -1,
                     _moveType, _stateType, _epoch, _motion)
                 {
                     EvaluatedHitDef = _captured, RepeatCounters = _repeats == null ? null : Array.AsReadOnly(_repeats)
                 };
                 var after = new SourceActionCursor(_bank.Identity, checked(_frame + 1), _state, _previous, Frozen ? _time : checked(_time + 1),
-                    _animation, Frozen ? _airTime : Air.Advance(_airTime), _ctrl, _facing, _physics, _x, _y, _vx, _vy,
+                    _animation, nextClock, Frozen ? _airElement : Air.ElementAt(nextClock),
+                    _ctrl, _facing, _physics, _x, _y, _vx, _vy,
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
                     _active, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats));
                 _bank.ValidateCursor(after);
