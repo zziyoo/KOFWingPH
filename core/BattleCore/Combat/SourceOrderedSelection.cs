@@ -24,6 +24,7 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyDictionary<string,string>? HitAttributes {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal int? HelperScriptId {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootWidthTransaction? WidthTransaction {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal SourceRootVelocityTransaction? VelocityTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootGuardMask {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootReactionVisual {get;init;}
 }
@@ -115,6 +116,13 @@ public sealed class SourceOrderedSelection
                 if(keyControl){ValidateExpr(keyctrl,0);Need(keyctrl.GetProperty("kind").GetString()=="number"&&keyctrl.GetProperty("value").GetString()=="1","Invalid helper keyctrl.");}
                 foreach(string key in keys)ValidateExpr(effect.GetProperty(key),0);
             }
+            if(effect.GetProperty("kind").GetString() is "velset-root" or "veladd-root" or "velmul-root")
+            {
+                var axes=effect.EnumerateObject().Where(p=>p.Name!="kind").ToArray();
+                Need(axes.Length is 1 or 2&&axes.All(a=>a.Name is "x" or "y"),"Invalid root velocity shape.");
+                foreach(var axis in axes)ValidateExpr(axis.Value,0);
+                continue;
+            }
             if(effect.GetProperty("kind").GetString()=="width-root")
             {
                 var vectors=effect.EnumerateObject().Where(p=>p.Name!="kind").ToArray();
@@ -161,10 +169,10 @@ public sealed class SourceOrderedSelection
             }
             if(effect.GetProperty("kind").GetString()=="reaction-afterimage")
                 Need(effect.EnumerateObject().Count()==2&&effect.GetProperty("time").GetInt32()==1&&!row.GetProperty("ignoreHitPause").GetBoolean(),"Invalid reaction AfterImage.");
-            if(effect.GetProperty("kind").GetString()=="guard-throw-mask")
+            if(effect.GetProperty("kind").GetString() is "guard-throw-mask" or "root-exclusion-mask")
             {
                 Need(effect.EnumerateObject().Count()==4&&effect.GetProperty("slot").GetInt32() is 0 or 1&&
-                    effect.GetProperty("mask").GetString()==",AT","Invalid native guard throw mask.");
+                    effect.GetProperty("mask").GetString()==(effect.GetProperty("kind").GetString()=="guard-throw-mask"?",AT":"SCA"),"Invalid native root exclusion mask.");
                 ValidateExpr(effect.GetProperty("time"),0);
             }
             if(effect.GetProperty("kind").GetString()=="varrandom")
@@ -253,12 +261,12 @@ public sealed class SourceOrderedSelection
                         if(!facts.AcceptRootReactionVisual||phase==-1)throw new Gap("Unlinked root reaction AfterImage host.");
                         visuals.Add(new(phase,0,i,row.GetProperty("line").GetInt32(),"afterimage",new Dictionary<string,SourceActionValue>{{"time",new(1)}}));
                         continue;
-                    case "guard-throw-mask":
+                    case "guard-throw-mask": case "root-exclusion-mask":
                         if(!facts.AcceptRootGuardMask||phase==-1)throw new Gap("Unlinked root guard throw mask host.");
                         int slot=effect.GetProperty("slot").GetInt32(),duration=eval.Read(effect.GetProperty("time")).Integer();
                         if(duration is < -1 or >3600)throw new Gap("Unproved guard mask duration.");
                         hitBy.Add(new(phase,0,i,row.GetProperty("line").GetInt32(),"nothitby",
-                            new Dictionary<string,SourceActionValue>{{slot==0?"value":"value2",SourceActionValue.Literal(",AT")},{"time",new(duration)}}));
+                            new Dictionary<string,SourceActionValue>{{slot==0?"value":"value2",SourceActionValue.Literal(effect.GetProperty("mask").GetString()!)},{"time",new(duration)}}));
                         continue;
                     case "null":continue;
                     case "varset":
@@ -301,6 +309,11 @@ public sealed class SourceOrderedSelection
                         if(helperFields.Any(p=>HasRandom(p.Value)))throw new Gap("unproved helper operand RNG order");
                         var helperValues=helperFields.ToDictionary(p=>p.Name,p=>eval.Read(p.Value).Diagnostic(),StringComparer.Ordinal);
                         helpers.Create(facts.HelperSeat,phase,row.GetProperty("line").GetInt32(),effect.GetProperty("name").GetString()!,helperValues,effect.TryGetProperty("postype",out var anchor)?anchor.GetString()!:"p1",facts.HelperCreatorInstance);
+                        continue;
+                    case "velset-root": case "veladd-root": case "velmul-root":
+                        var velocityTx=facts.VelocityTransaction??throw new Gap("missing native root velocity transaction");
+                        foreach(var axis in new[]{"x","y"})
+                            if(effect.TryGetProperty(axis,out var operand))velocityTx.Write(kind,axis,eval.Read(operand).Numeric());
                         continue;
                     case "width-root":
                         var widthTx=facts.WidthTransaction??throw new Gap("missing live root Width transaction");
@@ -477,6 +490,7 @@ public sealed class SourceOrderedSelection
                     throw new Gap("missing helper float read: "+field);
                 }
             }
+            if(facts.VelocityTransaction?.Read(key) is float velocityFact)return Value.Float(velocityFact);
             if(facts.WidthTransaction?.Float(key) is float widthFact)return Value.Float(widthFact);
             return facts.Floats.TryGetValue(key,out var value)?Value.Float(value):throw new Gap("missing live float: "+key);
         }

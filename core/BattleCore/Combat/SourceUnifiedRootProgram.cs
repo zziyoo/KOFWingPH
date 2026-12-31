@@ -124,12 +124,11 @@ public sealed class SourceUnifiedRootProgram
         =>_selection.SelectTransaction(Commands,clock,facts,random);
     public SourceUnifiedRootStep Step(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
         =>StepOrdered(cursor,input,self,peer,facts,false);
-    internal SourceUnifiedRootStep StepOrdered(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,bool preserveExplodRemovals,SourceRootHelperTransaction? helperTransaction=null,SourceActionBank? peerBank=null,SourceActionCursor? peerAction=null,IReadOnlyCollection<string>? peerCommands=null,SourceActionWidth? peerCurrentWidth=null)
+    internal SourceUnifiedRootStep StepOrdered(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,bool preserveExplodRemovals,SourceRootHelperTransaction? helperTransaction=null,SourceActionBank? peerBank=null,SourceActionCursor? peerAction=null,IReadOnlyCollection<string>? peerCommands=null,SourceActionWidth? peerCurrentWidth=null,(float X,float Y)? peerCurrentVelocity=null)
     {
         Validate(cursor,input,self,peer,facts);
         SourceUnifiedRootStep Refuse(string phase,string? reason,int? line=null)=>new(SourceUnifiedRootStatus.Refused,cursor,phase,reason,RefusedLine:line);
         if(facts.GlobalPaused||!facts.OwnState)return Refuse("host","Global pause or foreign state requires match scheduling.");
-        if(facts.HitPause>0&&cursor.Assertions!=SourceRootAssertions.None)return Refuse("host","Unproved native assertion lifetime during hitpause.");
         if(self.Body.Scale!=peer.Body.Scale)return Refuse("host","Mixed source coordinate scales require match projection.");
         var route=SourceLiveRouteFacts.Build(Commands,self with{Body=self.Body with{Alive=self.Body.Alive??facts.Alive}},peer,facts.RoundState!.Value,false);
         if(facts.GameTime is int gameTime)
@@ -168,7 +167,8 @@ public sealed class SourceUnifiedRootProgram
         SourceRootWidthTransaction? width=null;
         if(peerAction!=null&&self.Body.Scale==1&&peer.Body.Scale==1&&self.Body.Front!=null&&self.Body.Back!=null&&self.Body.EdgeFront!=null&&self.Body.EdgeBack!=null&&peer.Body.Front!=null&&peer.Body.Back!=null&&peer.Body.EdgeFront!=null&&peer.Body.EdgeBack!=null)
             width=new(Commands,self,peer,cursor.Action.Width,peerAction.Width,peerCurrentWidth,facts.RoundState!.Value);
-        route=route with{WidthTransaction=width,ExplodTransaction=transaction,HelperTransaction=helperTransaction,HelperSeat=self.Seat,AcceptRootGuardMask=facts.GroundGuard!=null,AcceptRootReactionVisual=facts.Reaction!=null&&cursor.Action.Execution.MoveType=="H"};
+        var velocity=new SourceRootVelocityTransaction(cursor.Action.VelocityX,cursor.Action.VelocityY,peerCurrentVelocity??(peerAction is {} priorPeer?(priorPeer.VelocityX,priorPeer.VelocityY):null));
+        route=route with{VelocityTransaction=velocity,WidthTransaction=width,ExplodTransaction=transaction,HelperTransaction=helperTransaction,HelperSeat=self.Seat,AcceptRootGuardMask=facts.GroundGuard!=null,AcceptRootReactionVisual=facts.Reaction!=null&&cursor.Action.Execution.MoveType=="H"};
         var clock=Commands.Step(cursor.Commands,input);
         var negative=_negative.Run(Commands,clock,route,facts.SharedRandom??cursor.Action.Random);
         if(negative.Status==SourceRouteStatus.Refused)return Refuse($"negative/{negative.RefusedPhase}",negative.Reason,negative.RefusedLine);
@@ -189,8 +189,8 @@ public sealed class SourceUnifiedRootProgram
         try
         {
             var result=Actions.Step(cursor.Action,facts with{Commands=Commands.ActiveNames(clock).ToArray(),
-                PreparedWidth=width?.Current,Opponent=width is {} w&&facts.Opponent is {} opponent?opponent with{Front=w.PeerBody.Front,Back=-w.PeerBody.Back}:facts.Opponent,PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,TeamSide=self.Body.TeamSide,TeamMode=self.Body.TeamMode,DrawGame=facts.RoundState is >=0 and <3?false:self.Body.DrawGame,NumEnemy=self.Body.P2RootAuthority&&peer.Body.P2RootAuthority&&self.Body.TeamMode==SourceRouteTeamMode.Single&&peer.Body.TeamMode==SourceRouteTeamMode.Single?1:facts.NumEnemy,NumPartner=self.Body.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns?0:null,HitOver=self.Body.HitOver,Win=self.Body.Win,WinKo=self.Body.WinKo,Lose=self.Body.Lose,MatchOver=self.Body.MatchOver,ExplodContext=transaction,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds,Helpers=helperTransaction?.Subjects(self.Seat)??facts.Subjects?.Helpers}},selected);
-            var assertions=negative.Assertions|choice.Assertions;
+                PreparedVelocity=velocity.Current,PreparedWidth=width?.Current,Opponent=width is {} w&&facts.Opponent is {} opponent?opponent with{Front=w.PeerBody.Front,Back=-w.PeerBody.Back}:facts.Opponent,PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,TeamSide=self.Body.TeamSide,TeamMode=self.Body.TeamMode,DrawGame=facts.RoundState is >=0 and <3?false:self.Body.DrawGame,NumEnemy=self.Body.P2RootAuthority&&peer.Body.P2RootAuthority&&self.Body.TeamMode==SourceRouteTeamMode.Single&&peer.Body.TeamMode==SourceRouteTeamMode.Single?1:facts.NumEnemy,NumPartner=self.Body.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns?0:null,HitOver=self.Body.HitOver,Win=self.Body.Win,WinKo=self.Body.WinKo,Lose=self.Body.Lose,MatchOver=self.Body.MatchOver,ExplodContext=transaction,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds,Helpers=helperTransaction?.Subjects(self.Seat)??facts.Subjects?.Helpers}},selected);
+            var assertions=(facts.HitPause>0&&!Actions.UsesMugen1HitPause?cursor.Assertions:SourceRootAssertions.None)|negative.Assertions|choice.Assertions;
             var defense=result.Effects.Any(e=>e.Kind=="defencemulset")?new SourceRootDefense(1f,true):choice.DefenseWrite??negative.DefenseWrite??cursor.Defense;
             return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,defense){Attack=choice.AttackWrite??negative.AttackWrite??cursor.Attack},Positive:result,Selection:choice,Negative:negative){ExplodsAfterControllers=transaction?.Snapshot()};
         }

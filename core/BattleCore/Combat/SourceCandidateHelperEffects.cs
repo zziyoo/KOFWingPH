@@ -34,9 +34,9 @@ public sealed record SourceCandidateHitBySlot(int Slot,int Time,int Postures,int
         // Native checkHitBySlot uses OR for any negative match, AND for positive.
         return Exclusion?!(sca||category):sca&&category;
     }
-    internal static IReadOnlyList<SourceCandidateHitBySlot>? Advance(IReadOnlyList<SourceCandidateHitBySlot>? old,IEnumerable<SourceActionEffect> effects)
+    internal static IReadOnlyList<SourceCandidateHitBySlot>? Advance(IReadOnlyList<SourceCandidateHitBySlot>? old,IEnumerable<SourceActionEffect> effects,bool frozen=false)
     {
-        var slots=(old??[]).Where(s=>s.Time!=1).ToDictionary(s=>s.Slot,s=>s with{Time=s.Time<0?s.Time:s.Time-1});
+        var slots=(old??[]).Where(s=>frozen||s.Time!=1).ToDictionary(s=>s.Slot,s=>s with{Time=frozen||s.Time<0?s.Time:s.Time-1});
         foreach(var receipt in effects.Where(e=>e.Kind is "hitby" or "nothitby"))
         {
             int slot=receipt.Values.ContainsKey("value")?0:1;

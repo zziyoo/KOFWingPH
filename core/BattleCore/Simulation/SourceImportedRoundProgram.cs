@@ -564,8 +564,8 @@ public sealed class SourceImportedRoundProgram
         IReadOnlyList<SourceCandidateHitBySlot>?[] masks;
         static IEnumerable<SourceActionEffect> MaskEffects(SourceUnifiedRootStep step)=>
             (step.Negative?.HitByWrites??[]).Concat(step.Selection?.HitByWrites??[]).Concat(step.Positive!.Effects);
-        try{masks=[SourceCandidateHitBySlot.Advance(before.LeftHitBy,MaskEffects(result.Left!)),
-                   SourceCandidateHitBySlot.Advance(before.RightHitBy,MaskEffects(result.Right!))];}
+        try{masks=[SourceCandidateHitBySlot.Advance(before.LeftHitBy,MaskEffects(result.Left!),Freeze(0,scan.Ground)>0),
+                   SourceCandidateHitBySlot.Advance(before.RightHitBy,MaskEffects(result.Right!),Freeze(1,scan.Ground)>0)];}
         catch(InvalidOperationException e){return Stop(SourceImportedRoundStatus.SourceRefused,e.Message);}
         bool Transformed(SourceActionStep pose)=>pose.Display.Frame.Appearance.Angle!=0f||
             pose.Display.Frame.Appearance.ScaleX!=1f||pose.Display.Frame.Appearance.ScaleY!=1f;
@@ -617,8 +617,6 @@ public sealed class SourceImportedRoundProgram
             {
                 try
                 {
-                    if(next.Helpers?.Instances.Any(h=>h.Birth.Seat==c.AttackerSeat)==true&&receipt.AttackerFreeze>0)
-                        throw new InvalidOperationException("Unlinked existing helper of frozen attacker.");
                     var receiver=roots[c.ReceiverSeat];
                     var action=_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued);
                     var attacker=roots[c.AttackerSeat];

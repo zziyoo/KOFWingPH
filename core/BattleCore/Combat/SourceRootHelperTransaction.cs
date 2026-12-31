@@ -67,6 +67,7 @@ internal sealed class SourceRootHelperTransaction
     private readonly SourceUnifiedRootProgram[] _programs;
     private readonly int _capacity;
     private readonly bool _reactionBoundary;
+    private readonly bool _admitGroundReaction;
     private readonly int[] _retiredSlots=new int[2];
     private int _next,_native;
     private readonly HashSet<int> _processed=new();
@@ -76,7 +77,7 @@ internal sealed class SourceRootHelperTransaction
     internal SourceRootHelperTransaction(SourceRootHelpersState before,SourceLiveRouteActor l,SourceLiveRouteActor r,
         SourceUnifiedRootProgram left,SourceUnifiedRootProgram right,SourceCommandSample li,SourceCommandSample ri,bool admitGroundReaction=false)
     {
-        _actors=[l,r];_programs=[left,right];_capacity=before.MaxPerSeat;_next=before.NextInstanceId;_native=before.NextNativeId;
+        _actors=[l,r];_programs=[left,right];_admitGroundReaction=admitGroundReaction;_capacity=before.MaxPerSeat;_next=before.NextInstanceId;_native=before.NextNativeId;
         var inputs=new[]{li,ri};
         _live=before.Instances.Select(h=>new Pending(h.Birth,h.Cursor,h.Commands,h.HitBy,h.Presentation)).ToList();
         _reactionBoundary=l.Root.ContactFreeze!=0||r.Root.ContactFreeze!=0||l.Body.MoveType=="H"||r.Body.MoveType=="H";
@@ -88,7 +89,7 @@ internal sealed class SourceRootHelperTransaction
         foreach(var h in before.Instances)
         {
             var b=h.Birth;var actor=_actors[b.Seat];var bank=_programs[b.Seat].Actions;
-            if(actor.Root.ContactFreeze!=0||b.RootNativeId!=actor.NativeActorId||b.NativeId==lid||b.NativeId==rid||
+            if(actor.Root.ContactFreeze!=0&&!admitGroundReaction||b.RootNativeId!=actor.NativeActorId||b.NativeId==lid||b.NativeId==rid||
                b.Archive!=bank.Archive||b.ActionOwner!=bank.Identity||h.Cursor.Frame!=actor.BoundaryTick||
                h.Cursor.Execution.MoveType is not ("I" or "A")||h.Cursor.CurrentHit!=null||h.Cursor.Control||h.Cursor.PowerMax!=b.PowerMax)
                 throw new InvalidOperationException("Unproved saved native helper owner, clock, or attack-priority scheduling.");
@@ -96,8 +97,11 @@ internal sealed class SourceRootHelperTransaction
             if(h.Commands is {} clock)
             {
                 var input=inputs[b.Seat];
-                if(input.HitPauseBuffer||input.PauseEndBuffer||input.ExtraTime!=0)
+                if(input.PauseEndBuffer||(!admitGroundReaction&&(input.HitPauseBuffer||input.ExtraTime!=0)))
                     throw new InvalidOperationException("Unproved helper command pause/buffer input.");
+                // keyctrl helpers own their command lists (native Char.update); root hitpause
+                // buffering is not the helper's own hitpause. No helper contact is admitted here.
+                input=input with{HitPauseBuffer=false,PauseEndBuffer=false,ExtraTime=0};
                 var commands=_programs[b.Seat].Commands;
                 _=commands.ActiveNames(clock);
                 int index=_live.FindIndex(x=>x.Birth.InstanceId==b.InstanceId);
@@ -126,7 +130,7 @@ internal sealed class SourceRootHelperTransaction
     internal IReadOnlyList<SourceActionSubject> Subjects(int seat)=>_live.Where(p=>p.Birth.Seat==seat).Select(Subject).ToArray();
     internal void Create(int seat,int phase,int line,string name,IReadOnlyDictionary<string,SourceActionValue> v,string postype="p1",int? creatorInstance=null)
     {
-        if(_reactionBoundary)throw new InvalidOperationException("Unlinked helper creation during ground reaction.");
+        if(_reactionBoundary&&!_admitGroundReaction)throw new InvalidOperationException("Unlinked helper creation during ground reaction.");
         var actor=_actors[seat];var bank=_programs[seat].Actions;
         var creator=creatorInstance is int instance?_live.Single(p=>p.Birth.InstanceId==instance&&p.Birth.Seat==seat):null;
         if(!HasCapacity(seat))throw new InvalidOperationException("Helper capacity changed during allocation.");
@@ -305,7 +309,7 @@ internal sealed class SourceRootHelperTransaction
             var context=new SourceActionHelperContext(Parent,Root,ParentWrite,()=>roots[seat].Action.Power);
             // Helpers have independent life and register banks. Power reads redirect to the
             // owning root in the supported single-player team domain.
-            if(actor.Body.TeamMode!=SourceRouteTeamMode.Single||host.GlobalPaused||host.HitPause!=0||roots[seat].Action.PowerMax!=b.PowerMax)
+            if(actor.Body.TeamMode!=SourceRouteTeamMode.Single||host.GlobalPaused||host.HitPause!=0&&!_admitGroundReaction||roots[seat].Action.PowerMax!=b.PowerMax)
                 throw new InvalidOperationException("Unproved helper team/pause context.");
             var commandNames=h.Commands is {} clock?_programs[seat].Commands.ActiveNames(clock).ToArray():[];
             // Both roots have already run; in this bounded single-team world,

@@ -74,8 +74,9 @@ def controller(sec, guard_masks=False):
         effect={'kind':'reaction-afterimage','time':1}
     elif guard_masks and kind == 'nothitby' and set(attrs) <= {'value','value2','time'}:
         slots=[k for k in ('value','value2') if k in attrs]
-        if len(slots)==1 and re.sub(r'\s+','',attrs[slots[0]]).upper()==',AT':
-            effect={'kind':'guard-throw-mask','slot':0 if slots[0]=='value' else 1,'mask':',AT','time':expression(attrs.get('time','1'))}
+        mask=re.sub(r'\s+','',attrs[slots[0]]).upper() if len(slots)==1 else ''
+        if mask in (',AT','SCA'):
+            effect={'kind':'guard-throw-mask' if mask==',AT' else 'root-exclusion-mask','slot':0 if slots[0]=='value' else 1,'mask':mask,'time':expression(attrs.get('time','1'))}
         else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'varrandom' and 'v' in attrs and set(attrs)<={'v','range'}:
         from .combat_profile import split_values
@@ -152,6 +153,8 @@ def controller(sec, guard_masks=False):
         else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'stopsnd' and set(attrs)=={'channel'}:
         effect={'kind':'stopsnd-local','channel':expression(attrs['channel'])}
+    elif kind in ('velset','veladd','velmul') and attrs and set(attrs)<={'x','y'}:
+        effect={'kind':kind+'-root',**{k:expression(attrs[k]) for k in ('x','y') if k in attrs}}
     elif kind == 'width' and attrs and set(attrs)<={'edge','player','value'}:
         from .combat_profile import split_values
         keys=[k for k in ('edge','player') if k in attrs] or ['value']
