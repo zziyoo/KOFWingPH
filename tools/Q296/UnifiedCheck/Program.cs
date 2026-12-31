@@ -5,7 +5,8 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 static void Check(bool ok,string why){if(!ok)throw new Exception(why);}
-bool rootfacts=args.Length>1&&args[1]=="rootfacts";
+bool redirects=args.Length>1&&args[1]=="redirects";
+bool rootfacts=redirects||args.Length>1&&args[1]=="rootfacts";
 if(rootfacts)args[1]="damage";
 string p=args[0];byte[] Files(string name)=>File.ReadAllBytes(Path.Combine(p,name));
 var manifest=Files("source-unified-root.json");var cmd=Files("source-command-bank.json");var sel=Files("source-ordered-selection.json");var neg=Files("source-ordered-negative.json");var act=Files("source-action-bank.json");
@@ -20,7 +21,7 @@ try{entry=b.BeginSelected(proof,Origin(1,0),initialFacts);self=entry.After;peer=
 catch(SourceActionRefusedException e)when(args.Length>1&&args[1]=="actual"){Console.WriteLine($"own state 0 entry refused: {e.Message}");return;}
 if(args.Length>1&&args[1] is "ids" or "damage")Check(entry.Effects.Any(e=>e.Kind=="afterimage"&&e.Values["time"].AsInt==1),"entry emits a real AfterImage reset request");
 var cursor=root.Adopt(self,root.Commands.Begin(),17);
-SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,TeamMode=SourceRouteTeamMode.Single,TeamSide=seat+1,Alive=true,GetHitDamage=0},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value)),nativeActorId:seat==0?17:64) with{Labels=root.Labels,StageBounds=new(-160,160),TargetHitIds=[],Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
+SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0,RoundsExisted=0,TeamMode=SourceRouteTeamMode.Single,TeamSide=seat+1,Alive=true,GetHitDamage=0,WinKo=false,EdgeBack=0,EdgeFront=0,LegacyEdgeBodyOffsets=true},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value)),nativeActorId:seat==0?17:64) with{Labels=root.Labels,StageBounds=new(-160,160),TargetHitIds=[],Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
 var lhs=Actor(0,self);var rhs=Actor(1,peer);var rect=b.PlayerBox(peer.Execution.StateType);
 var facts=initialFacts with{NativeActorId=17,Opponent=new(peer.X,peer.Y,peer.Facing,peer.State,peer.Execution.StateType,peer.Execution.MoveType,b.Profile.Life,rect.Right,-rect.Left),GameTime=self.Frame,SharedRandom=self.Random};
 if(args.Length>1&&args[1]=="actual")
@@ -116,6 +117,20 @@ if(rootfacts)
     var ko=root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{Body=lhs.Body with{Alive=false,GetHitDamage=23}},rhs,facts with{Alive=false});
     Check(ko.Status==SourceUnifiedRootStatus.Advanced&&ko.After.Action.Execution.Variables["var(53)"]==0,"KO flag independent of life");
     try{root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{Body=lhs.Body with{Alive=false}},rhs,facts);throw new Exception("contradictory alive flag accepted");}catch(ArgumentException){}
+}
+if(redirects)
+{
+    Check(idle.After.Action.Execution.Variables["var(54)"]==90,"native edge-body distance and zero peer Explods");
+    var narrower=root.Step(cursor,new(SourceCommandKeys.None,1),lhs,rhs with{Body=rhs.Body with{EdgeBack=11.75f}},facts);
+    Check(narrower.Status==SourceUnifiedRootStatus.Advanced&&narrower.After.Action.Execution.Variables["var(54)"]==78,"uses native widthEdge not player collision box; subtract before truncation");
+    var absent=root.Step(cursor,new(SourceCommandKeys.None,1),lhs,rhs with{Body=rhs.Body with{EdgeBack=null}},facts);
+    Check(absent.Status==SourceUnifiedRootStatus.Refused&&absent.After==cursor,"unobserved Width edge is not zero");
+    var absentExplods=root.Step(cursor,new(SourceCommandKeys.None,1),lhs,rhs with{Explods=null},facts);
+    Check(absentExplods.Status==SourceUnifiedRootStatus.Refused&&absentExplods.After==cursor,"unobserved enemy Explod inventory not zero");
+    var koWin=root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{Body=lhs.Body with{WinKo=true}},rhs,facts);
+    Check(koWin.Status==SourceUnifiedRootStatus.Advanced&&koWin.After.Action.Execution.Variables["var(54)"]==0,"KO win is host result");
+    var missingWin=root.Step(cursor,new(SourceCommandKeys.None,1),lhs with{Body=lhs.Body with{WinKo=null}},rhs,facts);
+    Check(missingWin.Status==SourceUnifiedRootStatus.Refused&&missingWin.After==cursor,"unknown KO win refuses");
 }
 var bad=root.Step(cursor,new(SourceCommandKeys.Y,1),lhs,rhs,facts);
 Check(bad.Status==SourceUnifiedRootStatus.Refused&&bad.After==cursor&&bad.Negative is null,"positive barrier rolls back negative writes, command clock and RNG");

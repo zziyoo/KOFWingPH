@@ -41,8 +41,8 @@ public sealed class SourceOrderedSelection
     private static readonly HashSet<string> IntegerSymbols=new(StringComparer.Ordinal)
         {"id","ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
          "life","lifemax","palno","numproj","numhelper","numenemy","numpartner","numtarget","movecontact","movehit","moveguarded","movereversed",
-         "alive","facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper",
-         "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted","backedgedist","frontedgedist"};
+         "alive","winko","facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper",
+         "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted","backedgedist","frontedgedist","backedgebodydist","frontedgebodydist"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
         {"p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
     private static readonly HashSet<string> StringSymbols=new(StringComparer.Ordinal)
@@ -368,7 +368,7 @@ public sealed class SourceOrderedSelection
                         int n=Read(parameters[0]).Integer();
                         if(field=="var"&&n is >=0 and <60)return Value.Int(IntegerFact(prefix+$"var({n})"));
                         if(field=="fvar"&&n is >=0 and <40)return FloatFact(prefix+$"fvar({n})");
-                        if(field is "animelemtime" or "numprojid" or "numhelper" or "numtarget" or "selfanimexist")return Value.Int(IntegerFact(prefix+$"{field}({n})"));
+                        if(field is "animelemtime" or "numprojid" or "numhelper" or "numtarget" or "selfanimexist" or "numexplod" or "projcontacttime" or "projhittime" or "projguardedtime")return Value.Int(IntegerFact(prefix+$"{field}({n})"));
                     }
                     throw new Gap("unsupported source redirect member");
                 case "unary" when args.Length==1:

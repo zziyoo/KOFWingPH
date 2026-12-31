@@ -23,6 +23,12 @@ class OrderedSelectionTest(unittest.TestCase):
         self.assertEqual(a['groups'][0][0]['kind'],'unsupported')
         self.assertEqual([x['kind'] for x in b['groups'][0]],['binary','symbol'])
         self.assertEqual(b['effect']['destination']['value'],'200')
+    def test_identical_legacy_ignorehitpause_duplicate_retains_native_first_occurrence(self):
+        row=self.make('[State -1,A]\ntype=Null\ntrigger1=1\nignorehitpause=1\nignorehitpause=1')['controllers'][0]
+        self.assertEqual('',row['gap'])
+        self.assertTrue(row['ignoreHitPause'])
+        row=self.make('[State -1,A]\ntype=Null\ntrigger1=1\nignorehitpause=1\nignorehitpause=0')['controllers'][0]
+        self.assertTrue(row['gap'])
     def test_duplicate_global_owner_refused(self):
         with self.assertRaises(ValueError):
             self.make('[State -1,A]\ntype=Null\ntrigger1=1\n',{'x.cns':'[Statedef -1]\n[State -1,B]\ntype=Null\ntrigger1=1\n'})

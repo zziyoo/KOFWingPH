@@ -29,6 +29,10 @@ def controller(sec):
         elif key.startswith('trigger'):
             gaps.append('unknown trigger field')
         elif key in attrs:
+            # Pinned CNS defaults to ignoreMostErrors and keeps the first
+            # duplicate; only identical literal pause flags are admitted here.
+            if key=='ignorehitpause' and attrs[key]==value and re.fullmatch(r'[+-]?\d{1,10}', value):
+                continue
             (gaps if key in ('type','ignorehitpause','persistent') else effect_gaps).append('ambiguous repeated controller field')
         else:
             attrs[key] = value

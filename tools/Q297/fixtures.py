@@ -27,6 +27,7 @@ fv = 4
 value = 0.125
 [Statedef 74]''')
 out,engine=map(Path,sys.argv[1:3]);out.mkdir(parents=True,exist_ok=True)
+if '--redirects' in sys.argv: sys.argv.append('--rootfacts')
 if '--rootfacts' in sys.argv: sys.argv.append('--damage')
 labels='--labels' in sys.argv or '--ids' in sys.argv or '--damage' in sys.argv
 if labels:
@@ -98,6 +99,18 @@ triggerall = enemy(0),gethitvar(damage) = 0
 trigger1 = gethitvar(damage) >= 0
 v = 53
 value = gethitvar(damage)
+[Statedef -2]''')
+if '--redirects' in sys.argv:
+    code=code.replace('[Statedef -2]', '''[State -3, native redirected root facts]
+type = VarSet
+triggerall = !winko
+triggerall = enemynear(0),numexplod(73) = 0
+triggerall = enemy(0),backedgebodydist >= 0
+trigger1 = 1
+ignorehitpause = 1
+ignorehitpause = 1
+v = 54
+value = enemy(0),backedgebodydist
 [Statedef -2]''')
 archive=q['samples']['archive'](out/'float-unified.zip',cmd=cmd,code=code,author='Local test author' if labels else None)
 subprocess.run([sys.executable,'-m','mugen_importer.combat','--archive',str(archive.resolve()),'--policy',str(ROOT/'tests/fixtures/generic-import/policy.json'),'--source-domain',str(ROOT/'tests/fixtures/whole-import/domain.json'),'--fighter-id','Proof','--visual-id','proof','--output',str((out/'products').resolve()),'--command-bank-engine',str(engine),'--command-bank-common','--ordered-selection','--ordered-negative','--action-bank-engine',str(engine)],cwd=ROOT/'tools/MugenImporter',check=True)
