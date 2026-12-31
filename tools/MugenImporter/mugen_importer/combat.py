@@ -877,7 +877,7 @@ def main():
     unified_wire=None
     if all(w is not None for w in (command_bank_wire,selection_wire,negative_wire,action_bank_wire)):
         from .unified_root import compile_manifest
-        try:unified=compile_manifest(command_bank_wire,selection_wire,negative_wire,action_bank_wire,provenance)
+        try:unified=compile_manifest(command_bank_wire,selection_wire,negative_wire,action_bank_wire,provenance,root_identity=sources.root_identity)
         except (ValueError,KeyError,OSError) as error:p.error(str(error))
         unified_wire=json.dumps(unified,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode()
         r['sourceUnifiedRoot']=dict(product='source-unified-root.json',sha256=hashlib.sha256(unified_wire).hexdigest(),

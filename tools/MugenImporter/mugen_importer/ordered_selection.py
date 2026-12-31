@@ -65,6 +65,26 @@ def controller(sec):
             effect.update(index=expression(match[1]), value=expression(next(iter(attrs.values()))))
         else:
             effect = {'kind': 'unsupported', 'sourceKind': kind}
+    elif kind in ('displaytoclipboard','appendtoclipboard') and 'text' in attrs and set(attrs)<={'text','params'}:
+        # The native compiler evaluates params before formatting the debug text.
+        # A top-level legacy subject comma belongs to its expression, not the list.
+        from .combat_profile import split_values
+        raw=attrs.get('params','')
+        quoted=attrs['text']
+        if re.fullmatch(r'"[ -~]{0,512}"',quoted) and '"' not in quoted[1:-1] and '\\' not in quoted and '"' not in raw and '\\' not in raw:
+            pieces=split_values(raw) if raw else []
+            values=[];i=0;valid=True
+            while i<len(pieces):
+                part=pieces[i];i+=1
+                if re.fullmatch(r'(?:enemy|enemynear|helper|root|parent|target|partner|playerid)(?:\(\d+\))?',part,re.I):
+                    if i>=len(pieces):valid=False;break
+                    part+=','+pieces[i];i+=1
+                if not part:valid=False;break
+                values.append(expression(part))
+            if valid and len(values)<=100:
+                effect.update(text=quoted[1:-1],params=values)
+            else:effect={'kind':'unsupported','sourceKind':kind}
+        else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind != 'null' or attrs:
         effect = {'kind': 'unsupported', 'sourceKind': kind}
     if effect_gaps:

@@ -27,5 +27,14 @@ fv = 4
 value = 0.125
 [Statedef 74]''')
 out,engine=map(Path,sys.argv[1:3]);out.mkdir(parents=True,exist_ok=True)
-archive=q['samples']['archive'](out/'float-unified.zip',cmd=cmd,code=code)
+labels='--labels' in sys.argv
+if labels:
+    code=code.replace('[State -2, adds second]',"""[State -2, debug receipt]
+type = DisplayToClipboard
+trigger1 = 1
+text = "float=%f, vx=%f, rand=%d"
+params = fvar(4),enemynear,vel X*20,random
+[State -2, adds second]""")
+    code=code.replace('trigger1 = teammode = single','triggerall = enemy(0),name = "local action sample"\ntriggerall = enemy(0),authorname = "LOCAL TEST AUTHOR"\ntriggerall = p2name = "local action sample"\ntriggerall = numpartner = 0\ntrigger1 = teammode = single')
+archive=q['samples']['archive'](out/'float-unified.zip',cmd=cmd,code=code,author='Local test author' if labels else None)
 subprocess.run([sys.executable,'-m','mugen_importer.combat','--archive',str(archive.resolve()),'--policy',str(ROOT/'tests/fixtures/generic-import/policy.json'),'--source-domain',str(ROOT/'tests/fixtures/whole-import/domain.json'),'--fighter-id','Proof','--visual-id','proof','--output',str((out/'products').resolve()),'--command-bank-engine',str(engine),'--command-bank-common','--ordered-selection','--ordered-negative','--action-bank-engine',str(engine)],cwd=ROOT/'tools/MugenImporter',check=True)

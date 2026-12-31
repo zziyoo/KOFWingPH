@@ -19,8 +19,9 @@ public sealed class SourceUnifiedRootProgram
     private readonly SourceOrderedNegative _negative;
     public SourceActionBank Actions {get;}
     public SourceCommandBank Commands {get;}
-    private SourceUnifiedRootProgram(string identity,SourceCommandBank commands,SourceOrderedSelection selection,SourceOrderedNegative negative,SourceActionBank actions)
-        =>(_identity,Commands,_selection,_negative,Actions)=(identity,commands,selection,negative,actions);
+    public SourceLiveRootLabels? Labels {get;}
+    private SourceUnifiedRootProgram(string identity,SourceCommandBank commands,SourceOrderedSelection selection,SourceOrderedNegative negative,SourceActionBank actions,SourceLiveRootLabels? labels)
+        =>(_identity,Commands,_selection,_negative,Actions,Labels)=(identity,commands,selection,negative,actions,labels);
     private static void Need(bool ok,string why){if(!ok)throw new ArgumentException(why);}
     private static string Digest(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
     public static SourceUnifiedRootProgram Parse(byte[] manifest,string expectedDigest,byte[] cmd,byte[] sel,byte[] neg,byte[] act)
@@ -45,7 +46,13 @@ public sealed class SourceUnifiedRootProgram
             var actions=SourceActionBank.Parse(act,hashes[3]);
             Need(commands.Archive==Get("archive")&&actions.Archive==commands.Archive&&commands.CommandSource==Get("commandSource")&&
                  actions.CommandSource==commands.CommandSource&&actions.Definition==Get("definition")&&actions.DefinitionSource==Get("definitionSource"),"Unified source owner mismatch.");
-            return new(identity,commands,selection,negative,actions);
+            SourceLiveRootLabels? labels=null;
+            if(r.TryGetProperty("rootIdentity",out var info))
+            {
+                Need(info.EnumerateObject().Count()==2,"Unproved source label inventory.");
+                labels=new(actions.Archive,actions.Identity,info.GetProperty("name").GetString()!,info.GetProperty("authorName").GetString()!);
+            }
+            return new(identity,commands,selection,negative,actions,labels);
         }
         catch(Exception e)when(e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or OverflowException)
         {throw new ArgumentException("Invalid unified manifest.",e);}
@@ -67,6 +74,7 @@ public sealed class SourceUnifiedRootProgram
             r.Facing==a.Facing&&input.Facing==a.Facing&&r.PositionX==Bits(a.X)&&r.VelocityX==Bits(a.VelocityX)&&r.Power==a.Power&&
             self.Round.Control==a.Control&&b.StateType==a.Execution.StateType&&b.MoveType==a.Execution.MoveType&&Same(b.PositionY,a.Y)&&Same(b.VelocityY,a.VelocityY)&&
             b.PowerMax==a.PowerMax&&r.ContactFreeze==facts.HitPause&&b.OwnState==facts.OwnState,"Contradictory root boundary.");
+        Need(self.Labels==Labels,"Contradictory own DEF labels.");
         Need(r.Variables.Count==60&&self.IntegerSlots is {} slots&&slots.All(i=>i is >=0 and <60)&&
             slots.Count==a.Execution.Variables.Count&&slots.Distinct().Count()==slots.Count&&
             slots.All(i=>a.Execution.Variables.TryGetValue($"var({i})",out int v)&&v==r.Variables[i]),"Mixed integer cells.");

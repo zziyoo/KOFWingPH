@@ -6,7 +6,7 @@ from .command_bank import ENGINE,need
 NAMES=('source-command-bank.json','source-ordered-selection.json','source-ordered-negative.json','source-action-bank.json')
 SCHEMAS=('source-command-bank-v1','source-ordered-selection-v1','source-ordered-negative-v1','source-action-bank-v1')
 
-def compile_manifest(command,selection,negative,action,provenance):
+def compile_manifest(command,selection,negative,action,provenance,*,root_identity=None):
     wires=(command,selection,negative,action)
     docs=[json.loads(w) for w in wires]
     hashes={name:sha256(w).hexdigest() for name,w in zip(NAMES,wires)}
@@ -16,4 +16,9 @@ def compile_manifest(command,selection,negative,action,provenance):
     s,n,a=docs[1:]
     need(s['source']==cmd and n['commandSource']==cmd and a['commandSource']==cmd and s['commandBank']==hashes[NAMES[0]] and n['commandBank']==hashes[NAMES[0]], 'unbound root command products')
     need(a['definition']==definition and a['definitionSource']==defsha, 'different selected DEF owner')
-    return dict(schema='source-unified-root-v1',engine=ENGINE,archive=archive,definition=definition,definitionSource=defsha,commandSource=cmd,products=hashes,scope='ordered-root-only',battleAdmitted=False)
+    manifest=dict(schema='source-unified-root-v1',engine=ENGINE,archive=archive,definition=definition,definitionSource=defsha,commandSource=cmd,products=hashes,scope='ordered-root-only',battleAdmitted=False)
+    if root_identity is not None:
+        from .source_root_identity import valid_text
+        need(isinstance(root_identity,dict) and set(root_identity)=={'name','authorName'} and all(valid_text(x) for x in root_identity.values()),'unproved unified DEF root labels')
+        manifest['rootIdentity']=dict(root_identity)
+    return manifest

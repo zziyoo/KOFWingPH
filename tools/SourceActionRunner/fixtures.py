@@ -761,7 +761,7 @@ ctrl = 1
 '''
 
 
-def archive(path, cmd=COMMANDS, code=EXTRA, air=EXTRA_AIR, *, version='1.0', common=True, additional=None, base=BASE):
+def archive(path, cmd=COMMANDS, code=EXTRA, air=EXTRA_AIR, *, version='1.0', common=True, additional=None, base=BASE, author=None):
     definition = f'''[Info]
 name = "Local action sample"
 displayname = "Local action sample"
@@ -773,6 +773,8 @@ st = actor.cns
 anim = actor.air
 sprite = actor.sff
 '''
+    if author is not None:
+        definition=definition.replace('[Files]',f'author = "{author}"\n[Files]')
     if common:
         definition += 'stcommon = common1.cns\n'
     if additional:

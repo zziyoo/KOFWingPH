@@ -21,3 +21,8 @@ class UnifiedRootManifestTest(unittest.TestCase):
     def test_wrong_command_bank_even_same_archive_refused(self):
         files,prov=self.products();cmd=json.loads(files[0]);cmd['extra']=1
         with self.assertRaises(ValueError):unified_root.compile_manifest(json.dumps(cmd).encode(),*files[1:],prov)
+
+    def test_bound_authored_identity_not_display_alias(self):
+        files,prov=self.products();m=unified_root.compile_manifest(*files,prov,root_identity={'name':'Root','authorName':'Author'})
+        self.assertEqual({'name':'Root','authorName':'Author'},m['rootIdentity'])
+        with self.assertRaises(ValueError):unified_root.compile_manifest(*files,prov,root_identity={'name':'bad\\alias','authorName':'Author'})

@@ -29,10 +29,23 @@ public sealed record SourceLiveRouteAir(IReadOnlyList<int>? OwnActions,IReadOnly
 // record means no previous contact, not an age of zero.
 public enum SourceProjectileContactKind { Hit, Guarded, Cancelled }
 public sealed record SourceLiveProjectileHistory(int? Id,int? Time,SourceProjectileContactKind? Kind);
+public sealed record SourceLiveRootLabels
+{
+    public string Archive {get;}
+    public string ActionOwner {get;}
+    public string Name {get;}
+    public string AuthorName {get;}
+    internal SourceLiveRootLabels(string archive,string actionOwner,string name,string authorName)
+    {
+        if(!SourceRootIdentity.ValidText(name)||!SourceRootIdentity.ValidText(authorName))throw new ArgumentException("Unproved source labels.");
+        (Archive,ActionOwner,Name,AuthorName)=(archive,actionOwner,name,authorName);
+    }
+}
 public sealed record SourceLiveRouteActor(int Seat,string Archive,SourceActualNeutralFrame Root,
     SourceOwnedRound Round,SourceLiveRouteBody Body,SourceLiveRouteAir? Air,
     IReadOnlyList<SourceObjectInstance>? Helpers,IReadOnlyList<int>? ProjectileSourceIds)
 {
+    public SourceLiveRootLabels? Labels {get;init;}
     public IReadOnlyDictionary<int,uint>? FloatVariables {get;init;}
     public SourceExplodsState? Explods {get;init;}
     public SourceLiveProjectileHistory? ProjectileHistory {get;init;}
@@ -60,6 +73,7 @@ public static class SourceLiveRouteFacts
              Finite(b.PositionY)&&Finite(b.VelocityY)&&Finite(b.CameraX)&&b.PowerMax>=r.Power&&b.LifeMax>0&&d.Damage>=0&&b.Palette>0,"Invalid source live actor boundary.");
         Need(b.RoundsExisted is null or >=0&&(b.TeamMode is null||Enum.IsDefined(b.TeamMode.Value)),"Invalid live team/round history.");
         if(air!=null)Need((air.OwnActions is null||air.OwnActions.Distinct().Count()==air.OwnActions.Count&&air.OwnActions.All(x=>x>=0))&&air.Durations.Count>0&&air.Durations.All(t=>t>=-1)&&air.CurrentTime>=0&&air.TotalTime>=-1,"Invalid live AIR cursor.");
+        if(a.Labels is {} labels)Need(labels.Archive==a.Archive&&labels.ActionOwner==r.Owner,"Wrong DEF label owner.");
         if(a.Helpers!=null)Need(a.Helpers.All(h=>h.OwnerSeat==a.Seat&&h.RootFighterId==a.Seat&&h.SourceId>=0)&&a.Helpers.Select(h=>h.InstanceId).Distinct().Count()==a.Helpers.Count&&a.Helpers.SequenceEqual(a.Helpers.OrderBy(h=>h.InstanceId)),"Invalid helper inventory.");
         if(a.ProjectileSourceIds!=null)Need(a.ProjectileSourceIds.All(i=>i>=0),"Invalid projectile source ID.");
         if(a.ProjectileHistory is {} history)Need(history is {Id:null,Time:null,Kind:null}||
@@ -80,7 +94,7 @@ public static class SourceLiveRouteFacts
             void I(string key,int? x){if(x.HasValue)ints.Add(prefix+key,x.Value);}
             void X(string key,float? x){if(x.HasValue&&float.IsFinite(x.Value))floats.Add(prefix+key,x.Value);}
             void S(string key,string x)=>strings.Add(prefix+key,x);
-            I("ctrl",d.Control?1:0);I("roundstate",roundState);I("roundsexisted",b.RoundsExisted);if(b.TeamMode is {} mode)S("teammode",mode.ToString().ToLowerInvariant());I("stateno",r.State);I("prevstateno",r.PreviousState);I("anim",r.Animation);I("time",r.Time);
+            I("ctrl",d.Control?1:0);I("roundstate",roundState);I("roundsexisted",b.RoundsExisted);if(b.TeamMode is {} mode){S("teammode",mode.ToString().ToLowerInvariant());if(mode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns)I("numpartner",0);}I("stateno",r.State);I("prevstateno",r.PreviousState);I("anim",r.Animation);I("time",r.Time);
             I("power",r.Power);I("powermax",b.PowerMax);I("life",Math.Max(0,b.LifeMax-d.Damage));I("lifemax",b.LifeMax);I("palno",b.Palette);
             I("facing",r.Facing);I("hitpausetime",r.ContactFreeze);I("hitshakeover",b.HitShakeOver);I("canrecover",b.CanRecover);I("inguarddist",d.InGuardDistance?1:0);I("ishelper",0);I("numenemy",1);
             I("movecontact",d.MoveContact);I("movehit",d.Guarded?0:d.MoveContact);I("moveguarded",d.Guarded?d.MoveContact:0);I("movereversed",b.MoveReversed);
@@ -89,7 +103,8 @@ public static class SourceLiveRouteFacts
             if(a.Air is {} air){I("animtime",checked(air.CurrentTime-air.TotalTime));int t=air.CurrentTime;for(int i=1;i<=air.Durations.Count;i++){I($"animelemtime({i})",t);t=checked(t-Math.Max(0,air.Durations[i-1]));}}
             I("numhelper",a.Helpers?.Count);I("numproj",a.ProjectileSourceIds?.Count);
             I("numexplod",a.Explods?.Count(new SourceExplodOwner(a.Seat,a.Seat)));
-            S("statetype",b.StateType);S("movetype",b.MoveType);if(b.P2RootAuthority){S("p2statetype",target.Body.StateType);S("p2movetype",target.Body.MoveType);I("p2stateno",target.Root.State);}
+            if(a.Labels is {} labels){S("name",labels.Name);S("authorname",labels.AuthorName);}
+            S("statetype",b.StateType);S("movetype",b.MoveType);if(b.P2RootAuthority){if(target.Labels is {} p2labels)S("p2name",p2labels.Name);S("p2statetype",target.Body.StateType);S("p2movetype",target.Body.MoveType);I("p2stateno",target.Root.State);}
             if(prefix.Length!=0&&b.Scale!=actor.Body.Scale)return;
             X("vel x",F(r.VelocityX));X("vel y",b.VelocityY);if(b.FlatGround)X("pos y",b.PositionY);
             if(b.CameraX is float camera)X("pos x",F(r.PositionX)-camera/b.Scale);

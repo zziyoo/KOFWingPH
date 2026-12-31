@@ -16,10 +16,12 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
 {
     [System.Text.Json.Serialization.JsonIgnore] internal Func<string,int?>? LiveInteger {get;init;}
 }
+public sealed record SourceRouteDiagnostic(int Phase,int SourceLine,string Kind,string Text,IReadOnlyList<SourceActionValue> Parameters);
 public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? Animation,bool? Control,
     int? ControllerIndex,int? SourceLine,string? Reason,IReadOnlyDictionary<int,int> VariableWrites)
 {
     public IReadOnlyDictionary<int,float> FloatWrites {get;init;}=new Dictionary<int,float>();
+    public IReadOnlyList<SourceRouteDiagnostic> Diagnostics {get;init;}=Array.Empty<SourceRouteDiagnostic>();
 }
 
 /// <summary>Ordered legacy authored -1 dispatch, driven by the real source CMD cursor.
@@ -33,7 +35,7 @@ public sealed class SourceOrderedSelection
     private readonly string _archive;
     private static readonly HashSet<string> IntegerSymbols=new(StringComparer.Ordinal)
         {"ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
-         "life","lifemax","palno","numproj","numhelper","numenemy","movecontact","movehit","moveguarded","movereversed",
+         "life","lifemax","palno","numproj","numhelper","numenemy","numpartner","movecontact","movehit","moveguarded","movereversed",
          "facing","hitpausetime","hitshakeover","canrecover","inguarddist","ishelper",
          "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
@@ -70,6 +72,13 @@ public sealed class SourceOrderedSelection
             foreach(var expr in all.Concat(groups.SelectMany(g=>g.EnumerateArray())))ValidateExpr(expr,0);
             var effect=row.GetProperty("effect");
             Need(effect.GetProperty("kind").ValueKind==JsonValueKind.String,"Invalid effect kind.");
+            if(effect.GetProperty("kind").GetString() is "displaytoclipboard" or "appendtoclipboard")
+            {
+                var format=effect.GetProperty("text").GetString();
+                var parameters=effect.GetProperty("params");
+                Need(format is not null&&format.Length<=512&&format.All(c=>c is >= ' ' and <= '~'&&c is not ('"' or '\\'))&&parameters.GetArrayLength()<=100,"Invalid diagnostic controller.");
+                foreach(var expr in parameters.EnumerateArray())ValidateExpr(expr,0);
+            }
             foreach(var p in effect.EnumerateObject())
                 if(p.Name is "destination" or "anim" or "ctrl" or "index" or "value")ValidateExpr(p.Value,0);
         }
@@ -109,9 +118,10 @@ public sealed class SourceOrderedSelection
     {
         var writes=new Dictionary<int,int>();
         var floatWrites=new Dictionary<int,float>();
+        var diagnostics=new List<SourceRouteDiagnostic>();
         SourceRouteChoice Result(SourceRouteStatus status,int? state,int? anim,bool? ctrl,int? row,string? reason)
             =>new(status,state,anim,ctrl,row,row is int r?rows[r].GetProperty("line").GetInt32():null,
-                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites)};
+                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray()};
         if(suppressed)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
         var eval=new Evaluation(facts,active,writes,floatWrites,random);
         for(int i=0;i<rows.Length;i++)
@@ -150,6 +160,11 @@ public sealed class SourceOrderedSelection
                         if(!float.IsFinite(value))throw new Gap("nonfinite root float write");
                         floatWrites[fi]=value;
                         continue;
+                    case "displaytoclipboard":
+                    case "appendtoclipboard":
+                        var parameters=effect.GetProperty("params").EnumerateArray().Select(p=>eval.Read(p).Diagnostic()).ToArray();
+                        diagnostics.Add(new(phase,row.GetProperty("line").GetInt32(),kind,effect.GetProperty("text").GetString()!,parameters));
+                        continue;
                     case "changestate":
                         if(phase != -1)throw new Gap("reached negative state transition requires a live state-transfer host");
                         int destination=eval.Read(effect.GetProperty("destination")).Integer();
@@ -177,9 +192,11 @@ public sealed class SourceOrderedSelection
         public static Value Int(int v)=>new(0,v,0,null);
         public static Value Float(float v)=>float.IsFinite(v)?new(1,0,v,null):throw new Gap("nonfinite source float");
         public static Value String(string v)=>new(2,0,0,v);
+        public static Value Label(string v)=>new(3,0,0,v);
         public int Integer()=>Kind==0?I:throw new Gap("unproved integer conversion");
         public float Numeric()=>Kind==0?I:Kind==1?F:throw new Gap("numeric operand required");
-        public bool Truth()=>Kind==2?throw new Gap("numeric condition required"):Kind==0?I!=0:F!=0;
+        public SourceActionValue Diagnostic()=>Kind switch{0=>new(I),1=>new(0,F),_=>new(0,null,S)};
+        public bool Truth()=>Kind>=2?throw new Gap("numeric condition required"):Kind==0?I!=0:F!=0;
     }
     private sealed class Evaluation(SourceRouteFacts facts,HashSet<string> active,Dictionary<int,int> writes,Dictionary<int,float> floatWrites,Func<int>? random)
     {
@@ -195,20 +212,25 @@ public sealed class SourceOrderedSelection
             if(index is <0 or >=40)throw new Gap("unproved root float variable index");
             return floatWrites.TryGetValue(index,out float value)?Value.Float(value):FloatFact($"fvar({index})");
         }
+        private Value Label(string key)
+            =>facts.Strings.TryGetValue(key,out string? value)&&SourceRootIdentity.ValidText(value)?Value.Label(value):throw new Gap("missing live source label: "+key);
         private Value FloatFact(string key)=>facts.Floats.TryGetValue(key,out var value)?Value.Float(value):throw new Gap("missing live float: "+key);
         private static Value Boolean(bool b)=>Value.Int(b?1:0);
         private static int Compare(Value a,Value b)
         {
-            if(a.Kind==2||b.Kind==2)
+            if(a.Kind>=2||b.Kind>=2)
             {
-                if(a.Kind!=2||b.Kind!=2)throw new Gap("mixed source string comparison");
+                if(a.Kind<2||b.Kind<2)throw new Gap("mixed source string comparison");
+                if((a.Kind==3||b.Kind==3)&&(!SourceRootIdentity.ValidText(a.S)||!SourceRootIdentity.ValidText(b.S)||
+                    a.Kind==2&&a.S is {Length:1} ax&&"SCALIHN".Contains(ax,StringComparison.Ordinal)||
+                    b.Kind==2&&b.S is {Length:1} bx&&"SCALIHN".Contains(bx,StringComparison.Ordinal)))throw new Gap("unproved DEF identity literal");
                 return StringComparer.OrdinalIgnoreCase.Compare(a.S,b.S);
             }
             return a.Kind==0&&b.Kind==0?a.I.CompareTo(b.I):a.Numeric().CompareTo(b.Numeric());
         }
         private static Value Relation(string op,Value a,Value b)
         {
-            if((a.Kind==2||b.Kind==2)&&op is not ("=" or "!="))throw new Gap("unproved string ordering");
+            if((a.Kind>=2||b.Kind>=2)&&op is not ("=" or "!="))throw new Gap("unproved string ordering");
             int c=Compare(a,b);
             return Boolean(op switch{"="=>c==0,"!="=>c!=0,"<"=>c<0,"<="=>c<=0,">"=>c>0,">="=>c>=0,_=>throw new Gap("unknown comparison")});
         }
@@ -223,6 +245,7 @@ public sealed class SourceOrderedSelection
                 case "string" when args.Length==0:return Value.String(op);
                 case "symbol" when args.Length==0:
                     if(op=="random" && random is not null)return Value.Int(random());
+                    if(op is "name" or "authorname" or "p2name")return Label(op);
                     if(IntegerSymbols.Contains(op))return Value.Int(IntegerFact(op));
                     if(FloatSymbols.Contains(op))return FloatFact(op);
                     if(StringSymbols.Contains(op))
@@ -275,6 +298,7 @@ public sealed class SourceOrderedSelection
                     var parameters=member.GetProperty("args").EnumerateArray().ToArray();
                     if(member.GetProperty("kind").GetString()=="symbol"&&parameters.Length==0)
                     {
+                        if(field is "name" or "authorname" or "p2name")return Label(prefix+field);
                         if(IntegerSymbols.Contains(field))return Value.Int(IntegerFact(prefix+field));
                         if(FloatSymbols.Contains(field))return FloatFact(prefix+field);
                         if(StringSymbols.Contains(field)&&facts.Strings.TryGetValue(prefix+field,out var axis)&&axis is {Length:1}&&
@@ -291,11 +315,11 @@ public sealed class SourceOrderedSelection
                 case "unary" when args.Length==1:
                     if(op=="-"&&args[0].GetProperty("kind").GetString()=="number"&&args[0].GetProperty("value").GetString()=="2147483648")return Value.Int(int.MinValue);
                     var u=Read(args[0]);
-                    return op switch{"!"=>Boolean(!u.Truth()),"~"=>Value.Int(~u.Integer()),"+"=>u.Kind==2?throw new Gap("numeric unary operand"):u,
+                    return op switch{"!"=>Boolean(!u.Truth()),"~"=>Value.Int(~u.Integer()),"+"=>u.Kind>=2?throw new Gap("numeric unary operand"):u,
                         "-"=>u.Kind==0?Value.Int(checked(-u.I)):Value.Float(-u.Numeric()),_=>throw new Gap("unsupported unary")};
                 case "interval" when args.Length==3:
                     var x=Read(args[0]);var lo=Read(args[1]);var hi=Read(args[2]);
-                    if(op.Length<3||x.Kind==2||lo.Kind==2||hi.Kind==2)throw new Gap("unproved interval");
+                    if(op.Length<3||x.Kind>=2||lo.Kind>=2||hi.Kind>=2)throw new Gap("unproved interval");
                     bool inside=(op[^2]=='['?Compare(x,lo)>=0:Compare(x,lo)>0)&&(op[^1]==']'?Compare(x,hi)<=0:Compare(x,hi)<0);
                     return Boolean(op.StartsWith('=')?inside:!inside);
                 case "binary" when args.Length==2:
