@@ -32,12 +32,12 @@ public sealed partial class SourceActionBank
     internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target,bool continued=false)
     {
         ValidateCursor(before);
-        Need(GroundReactionState(target)&&target is 150 or 152 or 5000 or 5010&&
-            (before.Execution.MoveType=="I"||continued&&before.Execution.MoveType=="H"&&!before.ReactionEntryPending)&&before.Y==0&&_states.TryGetValue(target,out _),"Unproved ground receiver entry.");
+        Need(GroundReactionState(target)&&target is 150 or 152 or 5000 or 5010 or 5020&&
+            (before.Execution.MoveType=="I"||continued&&before.Execution.MoveType=="H"&&!before.ReactionEntryPending)&&(target==5020?before.Execution.StateType=="A"&&before.Y<=0:before.Y==0)&&_states.TryGetValue(target,out _),"Unproved ground receiver entry.");
         var body=_states[target];
         Need(Text(body.Header["movetype"],"value")=="H","Ground receiver state is not a reaction.");
         var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
-            Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"H",target is 150 or 5000?"S":"C",0,Enumerable.Repeat(-1,body.Motion).ToArray())
+            Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"H",target==5020?"A":target is 150 or 5000?"S":"C",0,Enumerable.Repeat(-1,body.Motion).ToArray())
             {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
         var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,ActiveHit=null,
             InheritedHit=null,MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,HitCounts=new(0,0,0),
@@ -750,7 +750,7 @@ public sealed partial class SourceActionBank
                     if(!Frozen&&NativeGuardState(_state))guarding=true;
                     }
                 }
-                if(_moveType=="H"&&(_stateType=="A"||_facts.Reaction?.Fall==true))throw new InvalidOperationException("Unlinked airborne reaction motion.");
+                if(_moveType=="H"&&(_stateType=="A"&&(!_facts.AirAwareGroundGuard||_state is not (5020 or 5030 or 5035 or 5040))||_facts.Reaction?.Fall==true))throw new InvalidOperationException("Unlinked airborne reaction motion.");
                 if (!Frozen&&!_destroyed) Integrate();
                 var pose = Air.Pose(_airTime, _airElement);
                 int nextClock = Frozen ? _airTime : Air.Advance(_airTime);

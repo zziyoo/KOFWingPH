@@ -18,8 +18,8 @@ public sealed partial class SourceActionBank
             index >= 0 && index < (real ? 40 : system?16:60);
     }
 
-    private static bool GroundReactionState(int state)=>state is >=150 and <=153 or 5000 or 5001 or 5010 or 5011;
-    private static bool ReactionSymbol(string key)=>key is "ghv.animtype" or "ghv.groundtype" or "ghv.damage" or "ghv.hitshaketime" or "ghv.hittime" or
+    private static bool GroundReactionState(int state)=>state is >=150 and <=153 or 5000 or 5001 or 5010 or 5011 or 5020 or 5030 or 5035 or 5040;
+    private static bool ReactionSymbol(string key)=>key is "ghv.animtype" or "ghv.groundtype" or "ghv.airtype" or "ghv.damage" or "ghv.hitshaketime" or "ghv.hittime" or
         "ghv.slidetime" or "ghv.ctrltime" or "ghv.xvel" or "ghv.yvel" or "ghv.xaccel" or "ghv.yaccel" or "ghv.guarded" or "ghv.fall";
     private static bool SymbolKnown(string key) => key is "id" or "time" or "animtime" or "anim" or "stateno" or
         "prevstateno" or "statetype" or "movetype" or "ctrl" or "facing" or "movecontact" or "movehit" or
@@ -29,7 +29,7 @@ public sealed partial class SourceActionBank
         "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "hitshakeover" or "hitfall" or "inguarddist" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
-        "movement.crouch.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
+        "movement.crouch.friction.threshold" or "movement.air.gethit.groundlevel" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
         "velocity.run.fwd.x" or "velocity.run.fwd.y" or "velocity.run.back.x" or "velocity.run.back.y" or
         "velocity.jump.neu.x" or "velocity.jump.y" or "velocity.jump.fwd.x" or "velocity.jump.back.x" or "velocity.runjump.fwd.x" or "velocity.runjump.back.x" or "velocity.runjump.y" ||
         key is "data.life" or "data.power" or "data.attack" or "data.defence" or "size.xscale" or "size.yscale" or "size.height" or "size.ground.front" or
@@ -322,7 +322,7 @@ public sealed partial class SourceActionBank
                 "hitshakeover" => SourceActionValue.Flag(Reaction().ShakeTime<=0),
                 "inguarddist" => SourceActionValue.Flag(_facts.GroundGuard?.InGuardDistance??throw Missing(op)),
                 "hitfall" => SourceActionValue.Flag(Reaction().Fall),
-                "ghv.animtype"=>new(Reaction().AnimType), "ghv.groundtype"=>new(Reaction().GroundType),
+                "ghv.animtype"=>new(Reaction().AnimType), "ghv.groundtype"=>new(Reaction().GroundType), "ghv.airtype"=>new(Reaction().AirType),
                 "ghv.damage"=>new(Reaction().Damage), "ghv.hitshaketime"=>new(Reaction().ShakeTime),
                 "ghv.hittime"=>new(Reaction().HitTime), "ghv.slidetime"=>new(Reaction().SlideTime),
                 "ghv.ctrltime"=>new(Reaction().ControlTime), "ghv.xvel"=>SourceActionValue.Number(Reaction().XVelocity),

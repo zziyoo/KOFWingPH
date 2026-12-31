@@ -76,7 +76,8 @@ public sealed record SourceActionRegisterWrites(IReadOnlyDictionary<int, int>? V
 public sealed record SourceActionReactionFacts(int ShakeTime,int HitTime,int SlideTime,int ControlTime,int Damage,
     int AnimType,int GroundType,float XVelocity,float YVelocity,float XAcceleration,float YAcceleration,bool Guarded,bool Fall)
 {
-    public bool Valid => ShakeTime>=0&&HitTime>=-1&&SlideTime>=0&&ControlTime>=0&&Damage>=0&&
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
+    public bool Valid => AirType is >=0 and <=4&&ShakeTime>=0&&HitTime>=-1&&SlideTime>=0&&ControlTime>=0&&Damage>=0&&
         AnimType is >=0 and <=5&&GroundType is >=0 and <=4&&
         float.IsFinite(XVelocity)&&float.IsFinite(YVelocity)&&float.IsFinite(XAcceleration)&&float.IsFinite(YAcceleration);
 }
@@ -233,6 +234,7 @@ public sealed partial class SourceActionBank
     public string DefinitionSource { get; }
     public bool MultipleDefinitions { get; }
     public SourceActionProfile Profile { get; }
+    internal float AirGetHitGroundLevel=>_movement["air.gethit.groundlevel"];
     internal float Gravity=>_movement["yaccel"];
     internal float GroundFriction(string posture)=>_movement[posture=="C"?"crouch.friction":"stand.friction"];
     internal bool UsesMugen1HitPause=>!_truncateDistance;
@@ -256,6 +258,8 @@ public sealed partial class SourceActionBank
     public IReadOnlyDictionary<int, string> RejectedAnimations { get; }
     /// <summary>Own AIR inventory for the host. Null if a partial list could yield a false SelfAnimExist.</summary>
     public IReadOnlyList<int>? OwnActions { get; }
+
+    internal bool HasKnownAction(int animation) => _air.ContainsKey(animation);
 
     public SourceActionAirView ReadAir(int animation, int clock, int? element = null)
     {
@@ -437,7 +441,8 @@ public sealed partial class SourceActionBank
         _truncateDistance = root.GetProperty("truncateDistance").GetBoolean();
         Profile = ReadProfile(root.GetProperty("profile"));
         var movement = root.GetProperty("movement");
-        Shape(movement, "stand.friction", "crouch.friction", "yaccel", "stand.friction.threshold", "crouch.friction.threshold");
+        string[] movementFields=["stand.friction", "crouch.friction", "yaccel", "stand.friction.threshold", "crouch.friction.threshold"];
+        Shape(movement,movement.TryGetProperty("air.gethit.groundlevel",out _)?movementFields.Append("air.gethit.groundlevel").ToArray():movementFields);
         foreach (var p in movement.EnumerateObject())
         {
             float value = BitConverter.UInt32BitsToSingle(p.Value.GetUInt32());

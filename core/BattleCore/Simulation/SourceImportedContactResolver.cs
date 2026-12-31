@@ -16,7 +16,10 @@ public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int
     int AttackerPowerBefore,int AttackerPowerAfter,int ReceiverPowerBefore,int ReceiverPowerAfter,
     int AttackerFreeze,int ReceiverShake,int HitTime,int SlideTime,int ControlTime,
     float XVelocity,float YVelocity,float XAcceleration,float YAcceleration,
-    bool Fall,int AnimType,int GroundType);
+    bool Fall,int AnimType,int GroundType)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
+}
 
 internal static class SourceImportedContactResolver
 {
@@ -47,8 +50,10 @@ internal static class SourceImportedContactResolver
            contact.ReceiverOwner!=d.Identity||a.ActiveHit!=contact.Activation||a.CurrentHit is not {Fault:SourceHitDefFault.None})
             return Unlinked("Unbound captured HitDef.");
         if(a.Execution.MoveType!="A"||(d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H"))||!(a.Execution.StateType is "S" or "C"&&a.Y==0||airToGround&&a.Execution.StateType=="A"&&a.Y<0)||
-            d.Execution.StateType is not ("S" or "C")||d.Y!=0||a.Facing!=-d.Facing)
+            !(d.Execution.StateType is "S" or "C"&&d.Y==0||airToGround&&d.Execution.StateType=="A"&&d.Y<=0)||a.Facing!=-d.Facing)
             return Unlinked("First grounded uncontested root contact only.");
+        bool aerialReceiver=d.Execution.StateType=="A";
+        if(aerialReceiver&&activeReaction)return Unlinked("Unlinked repeated airborne reception.");
         var v=contact.Activation.Values;
         string Text(string key,string fallback)=>v.TryGetValue(key,out var x)?x.Text??throw new InvalidOperationException("Expected native flag "+key):fallback;
         int Int(string key,int fallback)=>v.TryGetValue(key,out var x)?x.AsInt:fallback;
@@ -96,6 +101,7 @@ internal static class SourceImportedContactResolver
             // is trying to block and that hardcoded state has not been linked.
             if(airToGround&&a.Execution.StateType=="A"&&(heldBack||nativeGuardFlag==true||GuardState(d.State)))
                 return Unlinked("Unlinked air-to-ground guard geometry.");
+            if(aerialReceiver&&(heldBack||nativeGuardFlag==true))return Unlinked("Unlinked airborne guard reception.");
             if(nativeGuardFlag==null&&heldBack&&d.Control&&!GuardState(d.State))
                 return Unlinked("Guard input requires the native guard-entry pose.");
             bool guarded=!attackRoot.Assertions.HasFlag(SourceRootAssertions.Unguardable)&&(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
@@ -124,14 +130,22 @@ internal static class SourceImportedContactResolver
                 slide=Int("guard.slidetime",groundTime);ctrl=Int("guard.ctrltime",slide);
                 x=Real("guard.velocity",x);y=Real("guard.velocity.2",0);fall=false;
             }
+            else if(aerialReceiver)
+            {
+                fall=Int("air.fall",fall?1:0)!=0;
+                x=Real("air.velocity",0);y=Real("air.velocity.2",0);ctrl=Int("air.hittime",20);
+            }
             else if(fall&&y==0)y=-.001f;
-            int time=Math.Max(0,guarded?groundTime:y!=0?Int("air.hittime",20):groundTime);
+            int time=Math.Max(0,guarded?groundTime:aerialReceiver||y!=0?Int("air.hittime",20):groundTime);
             if(!guarded&&time>0)time=checked(time+1); // legacy CNS/Mugen 1.x compensating frame
             int ground=Text("ground.type","HIGH") switch{"HIGH"=>1,"LOW"=>2,"TRIP"=>3,_=>0};
-            if(ground==0)return Unlinked("Unlinked hit type None.");
+            int airType=Text("air.type",Text("ground.type","HIGH")) switch{"HIGH"=>1,"LOW"=>2,"TRIP"=>3,_=>0};
+            if(aerialReceiver&&airType==0)return Miss("Native hit type None.");
+            if(!aerialReceiver&&ground==0)return Unlinked("Unlinked hit type None.");
+            if(aerialReceiver&&(airType is not (1 or 2)||fall))return Unlinked("Unlinked airborne fall or trip.");
             int groundAnim=Reaction(Text("animtype","LIGHT")),airAnim=Reaction(Text("air.animtype",Text("animtype","LIGHT")));
             int animation=fall?Reaction(Text("fall.animtype",airAnim>=4?Text("air.animtype",Text("animtype","LIGHT")):"BACK")):
-                groundAnim>=3&&y==0?2:groundAnim;
+                aerialReceiver?airAnim:groundAnim>=3&&y==0?2:groundAnim;
             int stateType=d.Execution.StateType=="S"?1:2;
             if(!guarded)
             {
@@ -139,7 +153,7 @@ internal static class SourceImportedContactResolver
                 if(forceStand!=0&&stateType==2)stateType=1;
                 else if(Enabled("forcecrouch")&&stateType==1)stateType=2;
             }
-            int state=guarded?(stateType==1?150:152):ground==3?5070:stateType==1?5000:5010;
+            int state=aerialReceiver?5020:guarded?(stateType==1?150:152):ground==3?5070:stateType==1?5000:5010;
             bool useAttacker=!guarded&&Enabled("p2getp1state");
             if(!guarded&&contact.Proposal is {} proposal)
             {
@@ -151,7 +165,7 @@ internal static class SourceImportedContactResolver
                 contact.Frame,contact.AttackerSeat,contact.ReceiverSeat,a.Identity,d.Identity,attackerBank.Archive,receiverBank.Archive,contact.AttackerState,a.Time,
                 Int("id",0),Int("priority",4),state,useAttacker?contact.AttackerSeat:contact.ReceiverSeat,useAttacker?a.Identity:d.Identity,contact.ReceiverSeat,d.Identity,d.Animation,facing,d.X,d.Y,guarded,
                 damage,life,life-damage,a.Power,AddPower(a.Power,get,a.PowerMax),d.Power,AddPower(d.Power,give,d.PowerMax),
-                freeze,Math.Max(0,shake),time,slide,ctrl,x*-a.Facing,y,Real("xaccel",0)*-a.Facing,Real("yaccel",.35f),fall,animation,ground));
+                freeze,Math.Max(0,shake),time,slide,ctrl,x*-a.Facing,y,Real("xaccel",0)*-a.Facing,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0});
         }
         catch(Exception e)when(e is ArgumentException or ArithmeticException or InvalidOperationException)
         {return Unlinked(e.Message);}

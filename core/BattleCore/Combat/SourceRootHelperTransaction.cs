@@ -233,9 +233,10 @@ internal sealed class SourceRootHelperTransaction
         foreach(var xvar in c is null?ZeroInts():Ints(c))I($"var({xvar.Key})",xvar.Value);
         foreach(var xvar in c is null?ZeroFloats():c.Floats)F($"fvar({xvar.Key})",xvar.Value);
         int anim=c?.Animation??0,airTime=c?.AirTime??0;int? elementCount=null;
-        if(c!=null||bank.OwnActions?.Contains(anim)==true)
+        if(c!=null||bank.HasKnownAction(anim))
         {
             var air=bank.ReadAir(anim,airTime,c?.AirElement);
+            elementCount=air.Durations.Count;
             I("animtime",checked(airTime-air.TotalTime));
             int t=airTime;
             for(int i=0;i<air.Durations.Count;i++){I($"animelemtime({i+1})",t);t=checked(t-Math.Max(0,air.Durations[i]));}

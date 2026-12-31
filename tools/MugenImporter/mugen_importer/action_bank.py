@@ -33,12 +33,12 @@ _POWER_LEGACY = ContextVar('source_positive_power_legacy', default=None)
 _REACTION = ContextVar('source_ground_reaction', default=False)
 MOTION = {'posadd', 'posset', 'velset', 'veladd', 'velmul'}
 AXES = {'type': 'SCAU', 'movetype': 'IAU', 'physics': 'SCANU'}
-GROUND_REACTION_STATES = {150, 151, 152, 153, 5000, 5001, 5010, 5011}
+GROUND_REACTION_STATES = {150, 151, 152, 153, 5000, 5001, 5010, 5011, 5020, 5030, 5035, 5040}
 GROUND_GUARD_STATES = {120, 130, 131, 140}
-GETHIT_FIELDS = {'animtype','groundtype','damage','hitshaketime','hittime','slidetime','ctrltime','xvel','yvel','xaccel','yaccel','guarded','fall'}
+GETHIT_FIELDS = {'animtype','groundtype','airtype','damage','hitshaketime','hittime','slidetime','ctrltime','xvel','yvel','xaccel','yaccel','guarded','fall'}
 DEFAULTS = {'type': 'S', 'movetype': 'I', 'physics': 'N'}
 MOVEMENT = {'stand.friction': '.85', 'crouch.friction': '.82', 'yaccel': '.44',
-            'stand.friction.threshold': '2', 'crouch.friction.threshold': '0'}
+            'stand.friction.threshold': '2', 'crouch.friction.threshold': '0', 'air.gethit.groundlevel': '25'}
 VELOCITY = {'walk.fwd': 'x', 'walk.back': 'x', 'run.fwd': 'xy', 'run.back': 'xy'}
 JUMP_FIELDS={'velocity.jump.neu.x','velocity.jump.y','velocity.jump.back.x','velocity.jump.fwd.x','velocity.runjump.back.x','velocity.runjump.fwd.x','velocity.runjump.y'}
 VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}|JUMP_FIELDS
