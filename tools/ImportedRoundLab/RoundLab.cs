@@ -41,6 +41,8 @@ public partial class RoundLab : Node2D
     private SourceImportedRoundCursor? _round;
     private string _status="Loading";
     private bool _koSmoke,_metered,_meterSmoke,_meterGuard,_meterSeen,_reversalSmoke,_antiwaveSmoke;
+    private bool _helperWaveSmoke,_helperWaveWhiff,_helperWaveStrong,_helperWaveBorn,_helperWaveArmed;
+    private int _helperWaveNativeId;
     private int _meterLocked;
     private int _koPhase=-1;
     private bool _blocked,_debug,_smoke,_startupSmoke,_movementSmoke,_guardSmoke,_lowGuard,_basicSmoke,_jumpSmoke,_forwardJump,_jumpAttack,_jumpHit,_jumpAttackSent,_jumpAttackReleased,_airReceiver;
@@ -74,6 +76,7 @@ public partial class RoundLab : Node2D
             string Arg(string key,string fallback){int i=Array.IndexOf(args,key);return i>=0&&i+1<args.Length?args[i+1]:fallback;}
             string root=Arg("--data",Path.Combine(ProjectSettings.GlobalizePath("res://"),"private-data"));
             string[] roles=[Arg("--left","3"),Arg("--right","0")];
+            _helperWaveSmoke=args.Contains("--helper-wave-smoke");_helperWaveWhiff=args.Contains("--helper-wave-whiff");_helperWaveStrong=args.Contains("--helper-wave-strong");
             _startupSmoke=args.Contains("--startup-smoke");
             _movementSmoke=args.Contains("--movement-smoke");
             _guardSmoke=args.Contains("--guard-smoke");_lowGuard=args.Contains("--low");
@@ -82,9 +85,9 @@ public partial class RoundLab : Node2D
             _airTrigger=float.Parse(Arg("--air-trigger","-55"),System.Globalization.CultureInfo.InvariantCulture);_attackAt=int.Parse(Arg("--attack-frame","-1"));
             _borrowedSmoke=args.Contains("--borrowed-smoke");_airGroundGuard=args.Contains("--air-ground-guard");_airBackSmoke=args.Contains("--air-back-smoke");_pushSmoke=args.Contains("--push-smoke");_groundLaunch=args.Contains("--ground-launch");_denyUkemi=args.Contains("--deny-ukemi");_ukemiSmoke=args.Contains("--ukemi-air")||args.Contains("--ukemi-ground")||_denyUkemi;_ukemiGround=args.Contains("--ukemi-ground");_fallSmoke=args.Contains("--fall-smoke")||_ukemiSmoke;_anonymousSmoke=args.Contains("--anonymous-smoke");_airReceiver=args.Contains("--air-receiver");_jumpSmoke=_airPushSmoke||_crossSmoke||args.Contains("--jump-smoke")||_jumpAttack||_jumpHit||_airReceiver;_forwardJump=_crossSmoke||args.Contains("--forward");
             _basicKey=Arg("--button","a") switch{"x"=>Key.U,"y"=>Key.I,"b"=>Key.K,"c"=>Key.L,"z"=>Key.O,_=>Key.J};
-            _smoke=_projectileSmoke||_specialSmoke||args.Contains("--smoke")||_startupSmoke||_movementSmoke||_guardSmoke||_basicSmoke||_jumpSmoke;
+            _smoke=_helperWaveSmoke||_projectileSmoke||_specialSmoke||args.Contains("--smoke")||_startupSmoke||_movementSmoke||_guardSmoke||_basicSmoke||_jumpSmoke;
             _metered=_meterSmoke||!_smoke&&!args.Contains("--no-meters");
-            if(_reversalSmoke){_x0=-30;_x1=30;}else if(_projectileSmoke){float spacing=float.Parse(Arg("--spacing","90"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <50 or >130)throw new ArgumentException("Invalid projectile spacing.");_x0=-spacing;_x1=spacing;}else if(_specialSmoke||_airPushSmoke||_crossSmoke||_jumpHit||_airReceiver){float spacing=float.Parse(Arg("--spacing","34"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <20 or >100||!float.IsFinite(spacing))throw new ArgumentException("Invalid jump test spacing.");_x0=-spacing;_x1=spacing;
+            if(_helperWaveSmoke){if(roles[0]!="4"||roles[1]!="0")throw new ArgumentException("Helper smoke requires Terry/Krizalid.");float hspace=_helperWaveWhiff?100:_helperWaveStrong?50:35;_x0=-hspace;_x1=hspace;}else if(_reversalSmoke){_x0=-30;_x1=30;}else if(_projectileSmoke){float spacing=float.Parse(Arg("--spacing","90"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <50 or >130)throw new ArgumentException("Invalid projectile spacing.");_x0=-spacing;_x1=spacing;}else if(_specialSmoke||_airPushSmoke||_crossSmoke||_jumpHit||_airReceiver){float spacing=float.Parse(Arg("--spacing","34"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <20 or >100||!float.IsFinite(spacing))throw new ArgumentException("Invalid jump test spacing.");_x0=-spacing;_x1=spacing;
                 _basicKey=Arg("--button","x") switch{"a"=>Key.J,"b"=>Key.K,"y"=>Key.I,"c"=>Key.L,"z"=>Key.O,_=>Key.U};}else if(_jumpSmoke){_x0=-115;_x1=115;}else if(_guardSmoke||_basicSmoke){_x0=-35;_x1=35;}else if(_smoke&&!_startupSmoke&&!_movementSmoke){_x0=55;_x1=120;}
             for(int i=0;i<2;i++)
             {
@@ -132,6 +135,16 @@ public partial class RoundLab : Node2D
     private void SmokeInput()
     {
         // Same Godot keyboard event path as a real player; no direct source input injection.
+        if(_helperWaveSmoke)
+        {
+            Key punch=_helperWaveStrong?Key.I:Key.U;
+            if(_smokeTick==15)Press(Key.S,true);
+            if(_smokeTick==16)Press(Key.D,true);
+            if(_smokeTick==17)Press(Key.S,false);
+            if(_smokeTick==18)Press(punch,true);
+            if(_smokeTick==19){Press(punch,false);Press(Key.D,false);}
+            return;
+        }
         if(_reversalSmoke||_antiwaveSmoke)
         {
             if(_smokeTick==0){Press(Key.S,true);if(_reversalSmoke)Press(Key.Kp4,true);}
@@ -279,11 +292,23 @@ public partial class RoundLab : Node2D
         if(step.Status!=SourceImportedRoundStatus.Advanced)
         {
             _blocked=true;_status=$"{step.Status}: {step.Reason}";GD.Print($"LAB REFUSAL frame={input.Frame} {_status}");
+            if(_helperWaveSmoke)
+            {
+                var hit=step.Contacts.FirstOrDefault(c=>c.Helper!=null);
+                var replay=_program.StepAirCombat(SourceImportedRoundCheckpoint.Restore(SourceImportedRoundCheckpoint.Capture(before)),input);
+                bool pass=!_helperWaveWhiff&&_helperWaveBorn&&hit?.Helper?.NativeId==_helperWaveNativeId&&hit.Activation.Kind=="hitdef"&&
+                    step.Status==SourceImportedRoundStatus.ContactPending&&step.Reason=="Unlinked independent helper-hit settlement."&&
+                    before.Continuity?.Paid.Count==0&&_rollbackSteps==_smokeTick&&
+                    replay.Status==step.Status&&System.Text.Json.JsonSerializer.Serialize(replay.Contacts)==System.Text.Json.JsonSerializer.Serialize(step.Contacts)&&
+                    SourceImportedRoundCheckpoint.Capture(before).SequenceEqual(SourceImportedRoundCheckpoint.Capture(replay.After));
+                GD.Print($"LAB HELPER CONTACT BOUNDARY {(pass?"PASS":"FAIL")} tick={_smokeTick} native={_helperWaveNativeId} line={hit?.Activation.Line} paid={before.Continuity?.Paid.Count}");
+                GetTree().Quit(pass?0:3);return;
+            }
             if(_smoke)GetTree().Quit(3);
         }
         else
         {
-            if(_projectileSmoke||_specialSmoke||_crossSmoke||_airPushSmoke||_airReceiver)
+            if(_helperWaveSmoke||_projectileSmoke||_specialSmoke||_crossSmoke||_airPushSmoke||_airReceiver)
             {
                 var restored=SourceImportedRoundCheckpoint.Restore(SourceImportedRoundCheckpoint.Capture(before));
                 var replayStep=_metered?_program.StepMeteredCombat(restored,input):_program.StepAirCombat(restored,input);
@@ -403,6 +428,19 @@ public partial class RoundLab : Node2D
                 _smokePaid=_round.Continuity?.Paid.Count??0;
                 _smokeRecovered|=_smokePaid>0&&_round.Ground?.Recovered==true;
                 _smokeTick++;
+                if(_helperWaveSmoke)
+                {
+                    int id=_helperWaveStrong?1010:1000;
+                    var h=_round.Pair.Helpers?.Instances.SingleOrDefault(h=>h.Birth.SourceId==id&&h.Birth.Seat==0&&h.Birth.Phase==0);
+                    if(h!=null&&!_helperWaveBorn){_helperWaveBorn=true;_helperWaveNativeId=h.Birth.NativeId;GD.Print($"LAB HELPER BIRTH native={h.Birth.NativeId} id={id} state={h.Cursor.State} vx={h.Cursor.VelocityX:R}");}
+                    if(h?.Cursor.ActiveHit is {} active&&!_helperWaveArmed){_helperWaveArmed=true;GD.Print($"LAB HELPER ARMED line={active.Line}");}
+                    if(_helperWaveWhiff&&_helperWaveBorn&&_helperWaveArmed&&h==null&&l.State==0&&r.State==0||_smokeTick>=150)
+                    {
+                        bool pass=_helperWaveWhiff&&_helperWaveBorn&&_helperWaveArmed&&h==null&&l.State==0&&r.State==0&&_smokePaid==0&&_rollbackSteps==_smokeTick;
+                        GD.Print($"LAB HELPER WHIFF {(pass?"PASS":"FAIL")} ticks={_smokeTick} rollback={_rollbackSteps}");GetTree().Quit(pass?0:12);return;
+                    }
+                    QueueRedraw();return;
+                }
                 if(_reversalSmoke||_antiwaveSmoke)
                 {
                     int reversals=_round.Continuity?.Reversals?.Count??0,cancels=_round.Projectiles?.RootCancels?.Count??0;

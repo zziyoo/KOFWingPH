@@ -31,6 +31,15 @@ def site(text):
 
 
 class ActionBankUnitTests(unittest.TestCase):
+    def test_positive_normal_helper_native_operand_order(self):
+        row=site('type=Helper\ntrigger1=Time=2\nname="Proj"\nstateno=1020\nid=1000\npos=1,2\npostype=P1\nhelpertype=normal\nkeyctrl=0\nownpal=1\npersistent=0\nignorehitpause=1')
+        self.assertIsNone(row['barrier'])
+        self.assertEqual(['name','postype','ownpal','stateno','keyctrl','id','x','y','facing','pausemovetime','supermovetime'],list(row['values']))
+        self.assertEqual('Proj',row['values']['name']['value'])
+        init=site('type=Null\ntriggerall=time=0\ntrigger1=IsHelper(1000)\ntrigger1=var(1):=1')
+        self.assertNotIn('unresolved',json.dumps(init))
+        self.assertIsNotNone(site('type=Helper\ntrigger1=1\nstateno=1020\nid=1000\nhelpertype=player')['barrier'])
+
     def test_legacy_ground_impact_retains_fightfx_operands(self):
         raw='type=GameMakeAnim\ntrigger1=time=1\nvalue=60+(sysvar(1)>5)+(sysvar(1)>14)\npos=0,0\nunder=sysvar(1)<=14'
         controller,=build_ir({'actor':'[Statedef 5100]\n[State 5100, impact]\n'+raw},'')['states'][0]['controllers']
@@ -68,7 +77,7 @@ class ActionBankUnitTests(unittest.TestCase):
     def test_preserve_competing_guards_and_side_effect_order(self):
         result = site('type = Helper\ntriggerall = statetype=S\ntrigger1 = time=2\n'
                       'trigger1 = command="a"\ntrigger2 = 0 && random\nstateno=400')
-        self.assertIn('unimplemented controller', result['barrier'])
+        self.assertIn('missing normal-helper identity', result['barrier'])
         self.assertEqual({}, result['values'])
         cond = result['condition']
         self.assertEqual(('group', '&&'), (cond['kind'], cond['value']))

@@ -38,8 +38,22 @@ public sealed partial class SourceActionBank
                _=>effect.Values[v.Key].Text==null&&!effect.Values[v.Key].LegacyUndefined&&float.IsFinite(effect.Values[v.Key].AsFloat)
            });
 
+    internal bool OwnsPositiveHelperBirth(SourceRootHelperBirth birth)
+    {
+        if(birth.Phase!=0||birth.Archive!=Archive||birth.ActionOwner!=Identity||birth.CreatorState is not int state||
+           birth.CreatorSite is not int index||!_states.TryGetValue(state,out var body)||index<0||index>=body.Sites.Length)return false;
+        var site=body.Sites[index];
+        if(site.Barrier!=null||site.Code.Kind!="helper"||site.Line!=birth.SourceLine)return false;
+        var values=site.Code.Values;
+        bool LiteralMatches(string key,int actual)=>Text(values[key],"kind")!="number"||Numeric(Text(values[key],"value")).AsInt==actual;
+        return Text(values["name"],"value")==birth.Name&&LiteralMatches("id",birth.SourceId)&&LiteralMatches("stateno",birth.EntryState)&&
+            LiteralMatches("keyctrl",birth.KeyControl?1:0)&&LiteralMatches("pausemovetime",birth.PauseMoveTime)&&LiteralMatches("supermovetime",birth.SuperMoveTime);
+    }
+
     internal bool OwnsReversal(SourceActionEffect effect)=>OwnsCapturedContact(effect,"reversaldef");
     internal bool OwnsRootHit(SourceActionEffect effect)=>OwnsCapturedContact(effect,"hitdef");
+    internal bool OwnsHelperHit(SourceActionEffect effect)=>
+        effect.Values.TryGetValue("attr",out var attr)&&attr.Text is "S,SP" or "C,SP" or "A,SP"&&OwnsCapturedContact(effect,"hitdef");
     private bool OwnsCapturedContact(SourceActionEffect effect,string kind)
         =>effect.Kind==kind&&effect.Time>=0&&_states.TryGetValue(effect.State,out var body)&&effect.Site>=0&&effect.Site<body.Sites.Length&&
           body.Sites[effect.Site] is {} site&&site.Barrier==null&&site.Code.Kind==kind&&site.Line==effect.Line&&
@@ -622,6 +636,15 @@ public sealed partial class SourceActionBank
                     var parent=_facts.HelperContext??throw Missing("helper parent authority");
                     var parentOperand=fields.Single();
                     parent.ParentWrite(parentOperand.Key,Eval(parentOperand.Value),_kind=="parentvaradd");
+                    break;
+                case "helper":
+                    if(_borrowedState||_facts.HelperContext!=null||_facts.RootHelperSpawner is not {} spawner)
+                        throw Missing("positive root Helper transaction");
+                    int seat=_facts.RootHelperSeat;
+                    if(!spawner.HasCapacity(seat))break;
+                    var helperValues=fields.ToDictionary(p=>p.Key,p=>Eval(p.Value),StringComparer.Ordinal);
+                    spawner.Create(seat,0,site.Line,helperValues["name"].Text!,helperValues,helperValues["postype"].Text!.ToLowerInvariant(),null,(_x,_y),_facing,_state,index);
+                    _effects.Add(new(_state,_time,index,site.Line,_kind,new ReadOnlyDictionary<string,SourceActionValue>(helperValues)));
                     break;
                 case "explod":
                     var effectContext=_facts.ExplodContext??throw Missing("positive Explod transaction");

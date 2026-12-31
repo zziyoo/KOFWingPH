@@ -78,7 +78,7 @@ public sealed partial class SourceActionBank
                 Text(a[1], "kind") == "symbol" && (PeerField(Text(a[1], "value")) ||
                 op is "root" or "parent" && Text(a[1],"value") is "palno" or "pos x" or "pos y" or "alive" or "lifemax"),
             "call" => n == 1 && op is "animelemtime" or "animelemtime-direct" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
-                    or "numhelper" or "numexplod" or "numtarget" or "numprojid" ||
+                    or "numhelper" or "numexplod" or "numtarget" or "numprojid" or "ishelper" ||
                 n == 2 && op is "min" or "max" ||
                 n == 3 && op is "ifelse" or "cond",
             _ => false
@@ -193,6 +193,8 @@ public sealed partial class SourceActionBank
                 Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
             "explod" => Ordered("postype","x","y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause")&&
                 values.Count==16&&Flag("postype","P1|LEFT|RIGHT")&&values.Values.All(Pure),
+            "helper" => values.Count==11&&Ordered("name","postype","ownpal","stateno","keyctrl","id","x","y","facing","pausemovetime","supermovetime")&&
+                Flag("name",@".{0,128}")&&Flag("postype","P1|LEFT|RIGHT")&&Text(values["keyctrl"],"kind")=="number"&&Text(values["keyctrl"],"value") is "0" or "1",
             "removeexplod" => values.Count==1&&Has("id"),
             "modifyexplod" => Has("id")&&Has("scalex")&&Has("scaley")&&Ordered("id","scalex","scaley","ignorehitpause")&&values.Values.All(Pure),
             "bindtoroot" or "bindtoparent" => Has("x")&&Has("y")&&Ordered("time","facing","x","y"),
@@ -211,7 +213,7 @@ public sealed partial class SourceActionBank
     {
         private SourceActionOpponent Opponent => _facts.Opponent ?? throw Missing("opponent");
         private static InvalidOperationException Missing(string key) => new("Missing live source read " + key);
-        private IReadOnlyList<SourceActionSubject> Helpers => _facts.Subjects?.Helpers ?? throw Missing("helpers");
+        private IReadOnlyList<SourceActionSubject> Helpers => _facts.RootHelperSpawner?.Subjects(_facts.RootHelperSeat)??_facts.Subjects?.Helpers ?? throw Missing("helpers");
         private IReadOnlyList<int> Projectiles => _facts.Subjects?.ProjectileIds ?? throw Missing("projectiles");
 
         private SourceActionValue Peer(string subject, int selector, string member)
@@ -514,6 +516,9 @@ public sealed partial class SourceActionBank
                         case "max":
                             float rhs = Eval(args[1]).AsFloat;
                             return SourceActionValue.Number((op == "min" ? x.AsFloat <= rhs : x.AsFloat >= rhs) ? x.AsFloat : rhs);
+                        case "ishelper":
+                            if(x.AsInt<0)throw Missing("legacy negative IsHelper selector");
+                            return SourceActionValue.Flag(_facts.HelperContext?.ScriptId==x.AsInt);
                         case "numhelper": case "numexplod": case "numtarget": case "numprojid":
                             return Count(op, x.AsInt);
                         case "floor": return x.Real.HasValue ? new(checked((int)MathF.Floor(x.AsFloat))) : x;

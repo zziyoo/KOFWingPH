@@ -54,7 +54,7 @@ SYMBOLS = set('''name authorname id time animtime anim stateno prevstateno state
     'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
 CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
          'animelemtime': 1, 'animelemno': 1, 'animexist': 1, 'selfanimexist': 1, 'var': 1, 'fvar': 1,
-         'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1, 'sysvar':1}
+         'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1, 'sysvar':1,'ishelper':1}
 READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'power', 'hitover', 'win', 'lose', 'drawgame', 'teamside', 'teammode', 'stateno', 'statetype', 'movetype', 'anim', 'id'}
 HEADER_ORDER = ('hitcountpersist', 'movehitpersist', 'hitdefpersist', 'sprpriority', 'facep2',
                 'juggle', 'velset', 'anim', 'ctrl', 'poweradd')
@@ -363,6 +363,24 @@ def operands(kind, fields, legacy_cns=True):
         out['reversal.attr']=token(fields.pop('reversal.attr'),r'[SCA]+(?:,[NSHA][ATP])+')
         fields['attr']=''
         out.update(hit(fields,legacy_cns))
+    elif kind=='helper' and legacy_cns:
+        need(fields.pop('helpertype','normal').lower()=='normal','unproved helper type')
+        name=fields.pop('name','""')
+        need(re.fullmatch(r'"[^"\\]{0,128}"',name) is not None,'unproved helper name')
+        out['name']=Expr('string',name[1:-1]).document()
+        out['postype']=token(fields.pop('postype','P1'),'P1|LEFT|RIGHT')
+        out['ownpal']=expression(fields.pop('ownpal','0'))
+        need('stateno' in fields and 'id' in fields,'missing normal-helper identity')
+        take(('stateno',),('stateno',))
+        keyctrl=fields.pop('keyctrl','0')
+        need(keyctrl in ('0','1'),'unproved normal-helper key control')
+        out['keyctrl']=expression(keyctrl)
+        take(('id',),('id',))
+        pos=split_values(fields.pop('pos','0,0'))
+        need(len(pos)==2 and all(pos),'unproved normal-helper position')
+        out['x']=expression(pos[0]);out['y']=expression(pos[1])
+        for key,default in (('facing','1'),('pausemovetime','0'),('supermovetime','0')):
+            out[key]=expression(fields.pop(key,default))
     elif kind == 'projectile':
         # Bounded flat native Projectile family; unsupported operands remain barriers.
         take(('projid','projanim','projhitanim','projremanim','projcancelanim','projremove',

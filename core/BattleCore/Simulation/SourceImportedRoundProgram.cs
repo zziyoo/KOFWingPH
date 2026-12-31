@@ -14,7 +14,10 @@ public sealed record SourceImportedContact(int Frame,int AttackerSeat,int Receiv
     string ReceiverOwner,int AttackerState,int AttackerElement,int ReceiverElement,int AttackIndex,int HurtIndex,
     SourceActionLocalBox Attack,SourceActionLocalBox Hurt,SourceActionEffect Activation,SourceActionReceiverState? Proposal,
     IReadOnlyList<SourceCandidateHitBySlot>? ReceiverHitBy)
-{public SourceImportedProjectile? Projectile {get;init;}}
+{
+    public SourceImportedProjectile? Projectile {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootHelperBirth? Helper {get;init;}
+}
 public sealed record SourceImportedCornerPush(float Initial,float Remaining,float Multiplier)
 {
     internal bool Valid=>float.IsFinite(Initial)&&float.IsFinite(Remaining)&&float.IsFinite(Multiplier)&&
@@ -751,6 +754,30 @@ public sealed class SourceImportedRoundProgram
             pose.Display.Frame.Appearance.ScaleX!=1f||pose.Display.Frame.Appearance.ScaleY!=1f;
         if((acts.Any(a=>a.After.ActiveHit!=null||a.After.ActiveReversal!=null))&&acts.Any(Transformed))
             return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked transformed source boxes.");
+        // A live helper owns its independent activation and AIR. Do not
+        // alias it to the root HitDef or a projectile instance. Until its
+        // contact settlement host is linked, report genuine contact atomically.
+        foreach(var h in result.HelperSteps??[])
+        {
+            if(h.Action.Destroyed||h.Action.After.Execution.MoveType!="A"||h.Action.After.ActiveHit is not {} hit||h.Action.After.CurrentHit==null)continue;
+            int seat=h.Birth.Seat;
+            if(Transformed(h.Action)||acts.Any(Transformed))return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked transformed helper boxes.");
+            var defender=acts[1-seat];
+            for(int i=0;i<h.Action.Local.Attack.Count;i++)
+            {
+                var box=World(h.Action.Local.Attack[i],h.Action.After);
+                for(int j=0;j<defender.Local.Hurt.Count;j++)
+                {
+                    var hurt=World(defender.Local.Hurt[j],defender.After);
+                    if(Touches(box,hurt))contacts.Add(new(input.Frame,seat,1-seat,h.Action.After.Identity,defender.After.Identity,
+                        h.Action.After.State,h.Action.Display.Element,defender.Display.Element,i,j,box,hurt,hit,h.Action.After.HitState.ReceiverState,masks[1-seat]){Helper=h.Birth});
+                }
+                if((result.HelperSteps??[]).Any(o=>o.Birth.Seat!=seat&&!o.Action.Destroyed&&o.Action.Local.Hurt.Any(b=>Touches(box,World(b,o.Action.After))))||
+                   projectiles?.Instances.Any(p=>p.Seat!=seat&&p.Phase==SourceImportedProjectilePhase.Active&&p.Boxes(_programs[p.Seat].Actions,false).Any(b=>Touches(box,b)))==true)
+                    return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked helper/object contact.",contacts.AsReadOnly());
+            }
+        }
+        if(contacts.Count!=0)return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked independent helper-hit settlement.",contacts.AsReadOnly());
         // Native ReversalDef is checked before ordinary HitDefs. Match attack
         // boxes against attack boxes; a hurt-box touch alone is not a counter.
         bool reversedNow=false;

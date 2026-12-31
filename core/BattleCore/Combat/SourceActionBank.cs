@@ -117,6 +117,8 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal SourceActionWidth? PreparedWidth {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedVelocity {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedPosition {get;init;}
+    [JsonIgnore] internal SourceRootHelperTransaction? RootHelperSpawner {get;init;}
+    [JsonIgnore] internal int RootHelperSeat {get;init;}
     [JsonIgnore] internal SourceActionHelperContext? HelperContext {get;init;}
     [JsonIgnore] internal SourceRootExplodTransaction? ExplodContext {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? TeamSide {get;init;}
@@ -131,7 +133,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? MatchOver {get;init;}
 }
 internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
-    Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power);
+    Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power,int ScriptId);
 
 
 public readonly record struct SourceActionBox(int Left, int Top, int Right, int Bottom);
