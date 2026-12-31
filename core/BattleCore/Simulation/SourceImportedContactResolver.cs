@@ -27,6 +27,7 @@ public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedJuggleCharge? Juggle {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedMeterDamage? MeterDamage {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? ProjectileInstance {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRootHelperBirth? Helper {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool GuardKo {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceActionFallFacts? FallFacts {get;init;}
@@ -54,13 +55,15 @@ internal static class SourceImportedContactResolver
 
     internal static SourceImportedContactDecision Resolve(SourceImportedContact contact,
         SourceUnifiedRootCursor attackRoot,SourceUnifiedRootCursor defenseRoot,
-        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false,bool airToGround=false,SourceImportedContactReceipt? prior=null,bool metered=false,bool suppressDizzy=false,bool reversedReceiver=false)
+        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false,bool airToGround=false,SourceImportedContactReceipt? prior=null,bool metered=false,bool suppressDizzy=false,bool reversedReceiver=false,SourceRootHelper? helper=null)
     {
-        var a=attackRoot.Action;var d=defenseRoot.Action;var projectile=contact.Projectile;int face=projectile?.Facing??a.Facing;
+        var a=helper?.Cursor??attackRoot.Action;var d=defenseRoot.Action;var projectile=contact.Projectile;
+        if(contact.Helper!=helper?.Birth||helper!=null&&(projectile!=null||!attackerBank.OwnsPositiveHelperBirth(helper.Birth)||!attackerBank.OwnsHelperHit(contact.Activation)))return Unlinked("Unbound helper contact.");
+        int face=projectile?.Facing??a.Facing;
         if(a.Identity!=attackerBank.Identity||d.Identity!=receiverBank.Identity||contact.AttackerOwner!=a.Identity||
            contact.ReceiverOwner!=d.Identity||(projectile==null?(a.ActiveHit!=contact.Activation||a.CurrentHit is not {Fault:SourceHitDefFault.None}):projectile.Owner!=a.Identity||!attackerBank.OwnsProjectileSite(contact.Activation)))
             return Unlinked("Unbound captured HitDef.");
-        if(projectile==null&&a.Execution.MoveType!="A"||(d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H")&&!(reversedReceiver&&d.Execution.MoveType=="A"&&d.ActiveHit==null&&d.ActiveReversal==null))||projectile==null&&!(a.Execution.StateType is "S" or "C"&&a.Y==0||airToGround&&a.Execution.StateType=="A"&&(a.Y<0||SourceImportedRoundProgram.AuthoredAirMotion(a,attackerBank)))||
+        if(projectile==null&&a.Execution.MoveType!="A"||(d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H")&&!(reversedReceiver&&d.Execution.MoveType=="A"&&d.ActiveHit==null&&d.ActiveReversal==null))||projectile==null&&!(a.Execution.StateType is "S" or "C"&&a.Y==0||helper!=null&&a.Execution.StateType=="A"&&a.Y==0||airToGround&&a.Execution.StateType=="A"&&(a.Y<0||SourceImportedRoundProgram.AuthoredAirMotion(a,attackerBank)))||
             !(d.Execution.StateType is "S" or "C"&&d.Y==0||airToGround&&d.Execution.StateType=="A"&&d.Y<=0)||face!=-d.Facing)
             return Unlinked("First grounded uncontested root contact only.");
         bool aerialReceiver=d.Execution.StateType=="A";
@@ -73,7 +76,7 @@ internal static class SourceImportedContactResolver
         try
         {
             var attr=Text("attr","").Split(',');
-            if(attr.Length!=2||(projectile==null?attr[1] is not ("NA" or "SA" or "HA"):attr[1]!="SP"))return Unlinked("Unlinked throw/projectile attribute.");
+            if(attr.Length!=2||(projectile==null&&helper==null?attr[1] is not ("NA" or "SA" or "HA"):attr[1]!="SP"))return Unlinked("Unlinked throw/projectile attribute.");
             var hitFlag=Text("hitflag","HLAF");
             if(!Flag(hitFlag,d.Execution.StateType)||hitFlag.Contains('+')&&(!activeReaction||priorGuarded)||
                 receiverLife!=null&&hitFlag.Contains('-')&&activeReaction)
@@ -88,7 +91,7 @@ internal static class SourceImportedContactResolver
                 return Unlinked("Unlinked contact priority, chaining, binding or facing override.");
             int attackBase=attackerBank.Profile.DataAttack??throw new InvalidOperationException("Unknown native attack base.");
             int defenseBase=receiverBank.Profile.DataDefence??throw new InvalidOperationException("Unknown native defense base.");
-            float attack=projectile?.AttackMultiplier??attackRoot.Attack?.Value??1f;
+            float attack=helper!=null?1f:projectile?.AttackMultiplier??attackRoot.Attack?.Value??1f;
             double defense=(defenseRoot.Defense??new SourceRootDefense(1f,false)).FinalDefense(defenseBase,1f,1f,d.Execution.MoveType);
             int hitDamage=Int("damage",0),guardDamage=Int("guarddamage",0);
             if(hitDamage<0||guardDamage<0||attackBase<0)return Unlinked("Unlinked negative hit payment.");
@@ -114,7 +117,7 @@ internal static class SourceImportedContactResolver
             // does not block or veto an otherwise valid hit.
             if(!aerialReceiver&&nativeGuardFlag==null&&heldBack&&d.Control&&!GuardState(d.State))
                 return Unlinked("Guard input requires the native guard-entry pose.");
-            bool guarded=!aerialReceiver&&!attackRoot.Assertions.HasFlag(SourceRootAssertions.Unguardable)&&(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
+            bool guarded=!aerialReceiver&&!(helper?.Unguardable??attackRoot.Assertions.HasFlag(SourceRootAssertions.Unguardable))&&(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
             bool guardKo=guarded&&Compute(guardDamage,Int("guard.kill",1)!=0)>=life;
             bool kill=Int(guarded?"guard.kill":"kill",1)!=0;
             if(guardKo)guarded=false;
@@ -151,6 +154,7 @@ internal static class SourceImportedContactResolver
             int pause=Int("hitpauseattacker",0),shake=Int("hitpausedefender",0);
             if(guarded){pause=Int("guardpauseattacker",pause);shake=Int("guardpausedefender",shake);}
             int freeze=projectile!=null?0:Math.Max(1,pause+(attackerBank.UsesMugen1HitPause?1:0))-1;
+            if(helper!=null&&freeze!=0)return Unlinked("Unlinked independent helper freeze.");
             int groundTime=Int("ground.hittime",0),slide=Int("ground.slidetime",0),ctrl=groundTime;
             float x=Real("ground.velocity",0),y=Real("ground.velocity.2",0);
             bool fall=Enabled("fall");
@@ -173,7 +177,7 @@ internal static class SourceImportedContactResolver
                 int remaining=activeReaction?prior?.Juggle?.After??limit:limit;
                 int cost=projectile!=null?Int("air.juggle",0):a.Juggle;
                 if(cost is <0 or >100000||remaining>limit)return Unlinked("Unlinked native juggle operands.");
-                bool bypass=attackRoot.Assertions.HasFlag(SourceRootAssertions.NoJuggleCheck);
+                bool bypass=helper==null&&attackRoot.Assertions.HasFlag(SourceRootAssertions.NoJuggleCheck);
                 if(!bypass&&(projectile!=null||activeReaction)&&cost>remaining)return Miss("Native juggle points exhausted.");
                 bool debit=!guarded&&(priorFall||fall);
                 juggle=new(limit,remaining,cost,debit&&!bypass?checked(remaining-cost):remaining,debit,bypass);
@@ -215,8 +219,8 @@ internal static class SourceImportedContactResolver
             return new(guarded?SourceImportedContactKind.Guard:SourceImportedContactKind.Hit,Receipt:new(
                 contact.Frame,contact.AttackerSeat,contact.ReceiverSeat,a.Identity,d.Identity,attackerBank.Archive,receiverBank.Archive,contact.AttackerState,projectile!=null?projectile.Birth.Time+1:a.Time,
                 Int("id",0),Int("priority",4),state,useAttacker?contact.AttackerSeat:contact.ReceiverSeat,useAttacker?a.Identity:d.Identity,contact.ReceiverSeat,d.Identity,d.Animation,facing,d.X,d.Y,guarded,
-                damage,life,life-damage,a.Power,AddPower(a.Power,get,a.PowerMax),d.Power,AddPower(d.Power,give,d.PowerMax),
-                freeze,Math.Max(0,shake),time,slide,ctrl,x*-face,y,Real("xaccel",0)*-face,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0,FallFacts=fallFacts,ProjectileInstance=projectile?.Instance,Juggle=juggle,GuardKo=guardKo,MeterDamage=meterDamage});
+                damage,life,life-damage,attackRoot.Action.Power,AddPower(attackRoot.Action.Power,get,attackRoot.Action.PowerMax),d.Power,AddPower(d.Power,give,d.PowerMax),
+                freeze,Math.Max(0,shake),time,slide,ctrl,x*-face,y,Real("xaccel",0)*-face,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0,FallFacts=fallFacts,ProjectileInstance=projectile?.Instance,Helper=helper?.Birth,Juggle=juggle,GuardKo=guardKo,MeterDamage=meterDamage});
         }
         catch(Exception e)when(e is ArgumentException or ArithmeticException or InvalidOperationException)
         {return Unlinked(e.Message);}

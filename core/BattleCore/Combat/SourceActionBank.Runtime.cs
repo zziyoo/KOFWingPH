@@ -93,6 +93,11 @@ public sealed partial class SourceActionBank
         =>activationTime>=0&&contactTime>activationTime&&_states.TryGetValue(state,out var body)&&index>=0&&index<body.Sites.Length&&
           body.Sites[index].Barrier==null&&body.Sites[index].Code.Kind=="projectile";
 
+    internal bool OwnsHistoricalHelperHitDef(SourceRootHelperBirth birth,int state,int index,int activationTime,int contactTime)
+        =>OwnsPositiveHelperBirth(birth)&&activationTime>=0&&contactTime>activationTime&&_states.TryGetValue(state,out var body)&&
+          index>=0&&index<body.Sites.Length&&body.Sites[index].Barrier==null&&body.Sites[index].Code.Kind=="hitdef"&&
+          body.Sites[index].Code.Values.TryGetValue("attr",out var attr)&&Text(attr,"kind")=="string"&&Text(attr,"value") is "S,SP" or "C,SP" or "A,SP";
+
     internal bool OwnsHistoricalGroundHitDef(int state,int index,int activationTime,int contactTime,bool special=false)
         =>activationTime>=0&&contactTime>activationTime&&_states.TryGetValue(state,out var body)&&
           index>=0&&index<body.Sites.Length&&body.Sites[index].Barrier==null&&
