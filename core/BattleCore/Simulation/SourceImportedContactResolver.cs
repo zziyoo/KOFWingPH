@@ -9,6 +9,11 @@ public sealed record SourceImportedContactDecision(SourceImportedContactKind Kin
 /// <summary>Native first-contact consequences at the post-collision boundary. Damage and
 /// power are pending until the next verified update; a receiver transfer is a route, not
 /// an executed receiver controller. Animation ownership is independent of state ownership.</summary>
+public sealed record SourceImportedJuggleCharge(int Limit,int Before,int Cost,int After,bool Falling,bool Bypassed)
+{
+    internal bool Valid=>Limit is >=0 and <=100000&&Before<=Limit&&Cost is >=0 and <=100000&&
+        (long)After==((Falling&&!Bypassed)?(long)Before-Cost:Before);
+}
 public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int ReceiverSeat,
     string AttackerOwner,string ReceiverOwner,string AttackerArchive,string ReceiverArchive,int AttackerState,int AttackerTime,int HitDefId,int Priority,
     int ReceiverState,int ReceiverStateOwnerSeat,string ReceiverStateOwner,int ReceiverAnimationOwnerSeat,string ReceiverAnimationOwner,int ReceiverPriorAnimation,int ReceiverFacing,float ReceiverX,float ReceiverY,
@@ -18,7 +23,9 @@ public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int
     float XVelocity,float YVelocity,float XAcceleration,float YAcceleration,
     bool Fall,int AnimType,int GroundType)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedJuggleCharge? Juggle {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? ProjectileInstance {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool GuardKo {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceActionFallFacts? FallFacts {get;init;}
 }
@@ -45,7 +52,7 @@ internal static class SourceImportedContactResolver
 
     internal static SourceImportedContactDecision Resolve(SourceImportedContact contact,
         SourceUnifiedRootCursor attackRoot,SourceUnifiedRootCursor defenseRoot,
-        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false,bool airToGround=false)
+        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false,bool airToGround=false,SourceImportedContactReceipt? prior=null)
     {
         var a=attackRoot.Action;var d=defenseRoot.Action;var projectile=contact.Projectile;int face=projectile?.Facing??a.Facing;
         if(a.Identity!=attackerBank.Identity||d.Identity!=receiverBank.Identity||contact.AttackerOwner!=a.Identity||
@@ -55,7 +62,7 @@ internal static class SourceImportedContactResolver
             !(d.Execution.StateType is "S" or "C"&&d.Y==0||airToGround&&d.Execution.StateType=="A"&&d.Y<=0)||face!=-d.Facing)
             return Unlinked("First grounded uncontested root contact only.");
         bool aerialReceiver=d.Execution.StateType=="A";
-        if(aerialReceiver&&activeReaction)return Unlinked("Unlinked repeated airborne reception.");
+        if(aerialReceiver&&activeReaction&&(!airToGround||prior?.Juggle==null))return Unlinked("Unlinked repeated airborne reception.");
         var v=contact.Activation.Values;
         string Text(string key,string fallback)=>v.TryGetValue(key,out var x)?x.Text??throw new InvalidOperationException("Expected native flag "+key):fallback;
         int Int(string key,int fallback)=>v.TryGetValue(key,out var x)?x.AsInt:fallback;
@@ -106,8 +113,12 @@ internal static class SourceImportedContactResolver
             if(!aerialReceiver&&nativeGuardFlag==null&&heldBack&&d.Control&&!GuardState(d.State))
                 return Unlinked("Guard input requires the native guard-entry pose.");
             bool guarded=!aerialReceiver&&!attackRoot.Assertions.HasFlag(SourceRootAssertions.Unguardable)&&(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
-            int damage=Compute(guarded?guardDamage:hitDamage,Int(guarded?"guard.kill":"kill",1)!=0);
-            if(damage>=life)return Unlinked("Unlinked KO and guard-KO outcome.");
+            bool guardKo=guarded&&Compute(guardDamage,Int("guard.kill",1)!=0)>=life;
+            bool kill=Int(guarded?"guard.kill":"kill",1)!=0;
+            if(guardKo)guarded=false;
+            int damage=Compute(guarded?guardDamage:hitDamage,kill);
+            if(damage>=life&&!airToGround)return Unlinked("Unlinked KO and guard-KO outcome.");
+            if(guardKo&&damage<life)return Unlinked("Unlinked native guard KO with nonlethal hit damage.");
             int Power(string key,bool super,bool attacker)
             {
                 if(v.TryGetValue(key,out var explicitValue))return explicitValue.AsInt;
@@ -125,6 +136,7 @@ internal static class SourceImportedContactResolver
             int groundTime=Int("ground.hittime",0),slide=Int("ground.slidetime",0),ctrl=groundTime;
             float x=Real("ground.velocity",0),y=Real("ground.velocity.2",0);
             bool fall=Enabled("fall");
+            bool priorFall=activeReaction&&prior?.Fall==true;
             if(guarded)
             {
                 groundTime=Int("guard.hittime",slide);
@@ -133,10 +145,21 @@ internal static class SourceImportedContactResolver
             }
             else if(aerialReceiver)
             {
-                fall=Int("air.fall",fall?1:0)!=0;
+                fall=(priorFall&&!Enabled("forcenofall"))||Int("air.fall",fall?1:0)!=0;
                 x=Real("air.velocity",0);y=Real("air.velocity.2",0);ctrl=Int("air.hittime",20);
             }
-            else if(fall&&y==0)y=-.001f;
+            else {fall=fall||priorFall&&!Enabled("forcenofall");if(fall&&y==0)y=-.001f;}
+            SourceImportedJuggleCharge? juggle=null;
+            if(airToGround&&attackerBank.Profile.DataAirJuggle is int limit)
+            {
+                int remaining=activeReaction?prior?.Juggle?.After??limit:limit;
+                int cost=projectile!=null?Int("air.juggle",0):a.Juggle;
+                if(cost is <0 or >100000||remaining>limit)return Unlinked("Unlinked native juggle operands.");
+                bool bypass=attackRoot.Assertions.HasFlag(SourceRootAssertions.NoJuggleCheck);
+                if(!bypass&&(projectile!=null||activeReaction)&&cost>remaining)return Miss("Native juggle points exhausted.");
+                bool debit=!guarded&&(priorFall||fall);
+                juggle=new(limit,remaining,cost,debit&&!bypass?checked(remaining-cost):remaining,debit,bypass);
+            }
             int time=Math.Max(0,guarded?groundTime:aerialReceiver||y!=0?Int("air.hittime",20):groundTime);
             if(!guarded&&time>0)time=checked(time+1); // legacy CNS/Mugen 1.x compensating frame
             int ground=Text("ground.type","HIGH") switch{"HIGH"=>1,"LOW"=>2,"TRIP"=>3,_=>0};
@@ -175,7 +198,7 @@ internal static class SourceImportedContactResolver
                 contact.Frame,contact.AttackerSeat,contact.ReceiverSeat,a.Identity,d.Identity,attackerBank.Archive,receiverBank.Archive,contact.AttackerState,projectile!=null?projectile.Birth.Time+1:a.Time,
                 Int("id",0),Int("priority",4),state,useAttacker?contact.AttackerSeat:contact.ReceiverSeat,useAttacker?a.Identity:d.Identity,contact.ReceiverSeat,d.Identity,d.Animation,facing,d.X,d.Y,guarded,
                 damage,life,life-damage,a.Power,AddPower(a.Power,get,a.PowerMax),d.Power,AddPower(d.Power,give,d.PowerMax),
-                freeze,Math.Max(0,shake),time,slide,ctrl,x*-face,y,Real("xaccel",0)*-face,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0,FallFacts=fallFacts,ProjectileInstance=projectile?.Instance});
+                freeze,Math.Max(0,shake),time,slide,ctrl,x*-face,y,Real("xaccel",0)*-face,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0,FallFacts=fallFacts,ProjectileInstance=projectile?.Instance,Juggle=juggle,GuardKo=guardKo});
         }
         catch(Exception e)when(e is ArgumentException or ArithmeticException or InvalidOperationException)
         {return Unlinked(e.Message);}

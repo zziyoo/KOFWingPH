@@ -36,6 +36,7 @@ public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, f
 {
     // Null on older banks that did not prove these raw CNS fields.
     public int? DataAttack {get;init;}
+    public int? DataAirJuggle {get;init;}
     public int? DataDefence {get;init;}
     public SourceContactPowerDefaults? ContactPower {get;init;}
     public bool? HitPauseInput {get;init;}
@@ -387,6 +388,8 @@ public sealed partial class SourceActionBank
         string[] keys=["life","power","scaleX","scaleY","height","standing","crouching","airborne","attackDistance"];
         bool authoredData=row.TryGetProperty("dataAttack",out var attack);
         if(authoredData)keys=[..keys,"dataAttack","dataDefence"];
+        bool hasJuggle=row.TryGetProperty("dataAirJuggle",out var juggle);
+        if(hasJuggle){keys=[..keys,"dataAirJuggle"];Need(juggle.GetInt32() is >=0 and <=100000,"Invalid native airjuggle.");}
         bool hasPower=row.TryGetProperty("contactPower",out var powerDefaults);
         if(hasPower)keys=[..keys,"contactPower"];
         bool hasHitPause=row.TryGetProperty("hitPauseInput",out var pauseInput);
@@ -439,7 +442,7 @@ public sealed partial class SourceActionBank
         }
         return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
             new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])))
-            {ProjectileGuardDistance=hasProjWidth?new(Read(projWidth[0]),Read(projWidth[1])):null,ProjectileGuardHeight=hasProjHeight?new(Read(projHeight[0]),Read(projHeight[1])):null,GuardHeight=hasHeight?new(Read(guardHeight[0]),Read(guardHeight[1])):null,Downed=hasDown?Size("downed"):null,LieDownTime=hasDown?row.GetProperty("lieDownTime").GetInt32():null,DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,LegacyCornerPush=hasCorner?legacyCorner.GetBoolean():null,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
+            {ProjectileGuardDistance=hasProjWidth?new(Read(projWidth[0]),Read(projWidth[1])):null,ProjectileGuardHeight=hasProjHeight?new(Read(projHeight[0]),Read(projHeight[1])):null,GuardHeight=hasHeight?new(Read(guardHeight[0]),Read(guardHeight[1])):null,Downed=hasDown?Size("downed"):null,LieDownTime=hasDown?row.GetProperty("lieDownTime").GetInt32():null,DataAttack=authoredData?attack.GetInt32():null,DataAirJuggle=hasJuggle?juggle.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,LegacyCornerPush=hasCorner?legacyCorner.GetBoolean():null,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
     }
 
     private SourceActionBank(JsonElement root, string digest)

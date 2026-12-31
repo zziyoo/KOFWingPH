@@ -17,6 +17,7 @@ public sealed record SourceImportedPaidContact(SourceImportedContactReceipt Rece
 public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int InitialRightLife,
     IReadOnlyList<SourceImportedPaidContact> Paid,SourceActionContact LeftContact,SourceActionContact RightContact)
 {
+    [System.Text.Json.Serialization.JsonIgnore] public int? WinnerSeat=>Life(0)==0?1:Life(1)==0?0:null;
     public int Life(int seat)
     {
         for(int i=Paid.Count-1;i>=0;i--)if(Paid[i].Receipt.ReceiverSeat==seat)return Paid[i].Receipt.ReceiverLifeAfter;
@@ -64,7 +65,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
                p!.TargetActorId!=ids[r.ReceiverSeat]||p.ActivationSite<0||p.ActivationTime<0||p.ActivationStarted<0||p.ActivationStarted>r.Frame||
                !seen.Add((r.AttackerSeat,r.AttackerState,p.ActivationSite,p.ActivationTime,p.ActivationStarted))||
                r.ProjectileInstance is int pi&&(cursor.Projectiles==null||pi<1||pi>=cursor.Projectiles.NextId||!projectilePayments.Add(pi))||
-               r.ReceiverLifeBefore!=life[r.ReceiverSeat]||r.ReceiverLifeAfter<=0||r.Damage<0||
+               life.Any(x=>x==0)||r.ReceiverLifeBefore!=life[r.ReceiverSeat]||r.ReceiverLifeAfter<0||r.ReceiverLifeAfter==0&&!cursor.AirborneMovement||r.GuardKo&&(r.Guarded||r.ReceiverLifeAfter!=0)||r.Juggle is {Valid:false}||r.Juggle is {} j&&(p.ComboHit?prior?.Juggle is not {} pj||j.Before!=pj.After:j.Before!=j.Limit)||r.Damage<0||
                r.ReceiverLifeAfter!=r.ReceiverLifeBefore-r.Damage||
                (p.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat))||
                r.AttackerPowerAfter<r.AttackerPowerBefore||r.ReceiverPowerAfter<r.ReceiverPowerBefore)
@@ -78,7 +79,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
             var c=Contact(r.AttackerSeat);
             if(r.ProjectileInstance==null&&(r.Guarded?c.Guarded:c.Hit)!=g.ContactAge||
                (g.Paid?Paid.Count==0||Paid[^1]!=SourceImportedPaidContact.From(g,ids[r.ReceiverSeat]??throw new ArgumentException("Missing source receiver ID.")):
-                r.ReceiverLifeBefore!=life[r.ReceiverSeat]||r.ProjectileInstance is int pending&&projectilePayments.Contains(pending)||
+                r.ReceiverLifeBefore!=life[r.ReceiverSeat]||r.Juggle is {} j&&(g.ComboHit?prior?.Juggle is not {} pj||j.Before!=pj.After:j.Before!=j.Limit)||r.ProjectileInstance is int pending&&projectilePayments.Contains(pending)||
                 r.Frame<=last||seen.Contains((r.AttackerSeat,r.AttackerState,g.ActivationSite,g.ActivationTime,g.ActivationStarted))||
                 g.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat)))
                 throw new ArgumentException("Unproved continuous active exchange.");

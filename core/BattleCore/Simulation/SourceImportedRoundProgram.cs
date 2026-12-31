@@ -7,7 +7,7 @@ using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Simulation;
 
 public readonly record struct SourceImportedRoundInput(int Frame,SourceCommandKeys Left,SourceCommandKeys Right);
-public enum SourceImportedRoundStatus { Advanced, SourceRefused, ContactPending, PhysicalBoundary }
+public enum SourceImportedRoundStatus { Advanced, SourceRefused, ContactPending, PhysicalBoundary, RoundComplete }
 
 /// <summary>Geometric overlap of two live source-owned poses, not an admitted hit or guard.</summary>
 public sealed record SourceImportedContact(int Frame,int AttackerSeat,int ReceiverSeat,string AttackerOwner,
@@ -68,6 +68,7 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool AirborneMovement=false)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedProjectileState? Projectiles {get;init;}
+    [JsonIgnore] public int? WinnerSeat=>Continuity?.WinnerSeat;
     [JsonIgnore] public SourceUnifiedRootCursor Left=>Pair.Left;
     [JsonIgnore] public SourceUnifiedRootCursor Right=>Pair.Right;
     internal void Validate()
@@ -105,10 +106,11 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
                g.Reaction.SlideTime!=receipt.SlideTime||g.Reaction.ControlTime!=receipt.ControlTime||g.Recovered&&!g.Paid||g.ComboHit&&Continuity==null||
                !g.Paid&&(!receiver.ReactionEntryPending||receiver.Frame!=receipt.Frame+1)||
                g.Paid&&receiver.ReactionEntryPending||!g.Recovered&&receiver.Execution.MoveType!="H"&&!(SourceImportedGroundExchange.IsAirReaction(receipt)&&receiver.State is 5040 or 52 or 53 or 5120 or 5201 or 5210)||
-               receipt.ReceiverLifeAfter<=0||receipt.ReceiverLifeBefore<receipt.ReceiverLifeAfter||receipt.ReceiverLifeBefore-receipt.ReceiverLifeAfter!=receipt.Damage)
+               receipt.ReceiverLifeAfter<0||receipt.ReceiverLifeAfter==0&&!AirborneMovement||receipt.GuardKo&&(receipt.Guarded||receipt.ReceiverLifeAfter!=0)||receipt.Juggle is {Valid:false}||receipt.ReceiverLifeBefore<receipt.ReceiverLifeAfter||receipt.ReceiverLifeBefore-receipt.ReceiverLifeAfter!=receipt.Damage)
                 throw new ArgumentException("Unproved ground exchange checkpoint.");
         }
         Continuity?.Validate(this);
+        if(WinnerSeat!=null&&(!AirborneMovement||Ground is not {Paid:true}||Ground.Receipt.ReceiverLifeAfter!=0))throw new ArgumentException("Unproved completed imported round.");
     }
 }
 public static class SourceImportedRoundCheckpoint
@@ -436,14 +438,20 @@ public sealed class SourceImportedRoundProgram
         {
             continuity??=new(_programs[0].Actions.Profile.Life,_programs[1].Actions.Profile.Life,[],default,default);
             Need(continuity.InitialLeftLife==_programs[0].Actions.Profile.Life&&continuity.InitialRightLife==_programs[1].Actions.Profile.Life,"Unbound continuous life profile.");
+            bool BoundJuggle(SourceImportedContactReceipt receipt)
+            {
+                var limit=_programs[receipt.AttackerSeat].Actions.Profile.DataAirJuggle;
+                return airMode&&limit!=null?receipt.Juggle is {} charge&&charge.Limit==limit:receipt.Juggle==null;
+            }
             foreach(var entry in continuity.Paid)
                 Need(entry.Receipt.AttackerArchive==_programs[entry.Receipt.AttackerSeat].Actions.Archive&&
-                     entry.Receipt.ReceiverArchive==_programs[entry.Receipt.ReceiverSeat].Actions.Archive&&
+                     entry.Receipt.ReceiverArchive==_programs[entry.Receipt.ReceiverSeat].Actions.Archive&&BoundJuggle(entry.Receipt)&&
                      (entry.Receipt.ProjectileInstance!=null?_programs[entry.Receipt.AttackerSeat].Actions.OwnsHistoricalProjectile(entry.Receipt.AttackerState,entry.ActivationSite,entry.ActivationTime,entry.Receipt.AttackerTime):_programs[entry.Receipt.AttackerSeat].Actions.OwnsHistoricalGroundHitDef(entry.Receipt.AttackerState,entry.ActivationSite,entry.ActivationTime,entry.Receipt.AttackerTime,airMode)),
                      "Unbound continuous history owner or HitDef site.");
             if(before.Ground is {} active)
-                Need((active.Receipt.ProjectileInstance!=null?_programs[active.Receipt.AttackerSeat].Actions.OwnsHistoricalProjectile(active.ActivationState,active.ActivationSite,active.ActivationTime,active.Receipt.AttackerTime):_programs[active.Receipt.AttackerSeat].Actions.OwnsHistoricalGroundHitDef(active.ActivationState,active.ActivationSite,active.ActivationTime,active.Receipt.AttackerTime,airMode)),
+                Need(BoundJuggle(active.Receipt)&&(active.Receipt.ProjectileInstance!=null?_programs[active.Receipt.AttackerSeat].Actions.OwnsHistoricalProjectile(active.ActivationState,active.ActivationSite,active.ActivationTime,active.Receipt.AttackerTime):_programs[active.Receipt.AttackerSeat].Actions.OwnsHistoricalGroundHitDef(active.ActivationState,active.ActivationSite,active.ActivationTime,active.Receipt.AttackerTime,airMode)),
                     "Unbound continuous active HitDef site.");
+            if(before.WinnerSeat!=null)return new(SourceImportedRoundStatus.RoundComplete,before,[],"Imported round KO paid.");
             if(before.Ground is {Recovered:true,AttackerFreeze:>0})return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked freeze after recovery.");
             scan=before with{Continuity=continuity,Ground=before.Ground?.Recovered==true?null:before.Ground};
         }
@@ -713,7 +721,7 @@ public sealed class SourceImportedRoundProgram
             }
         }
         IReadOnlyList<SourceImportedContactDecision>? decisions=null;
-        if(contacts.Count!=0)
+        if(contacts.Count!=0&&continuity?.WinnerSeat==null)
         {
             if(ground!=null&&!continuousMode)return Stop(SourceImportedRoundStatus.ContactPending,"Further contacts require native target history and continuation.",contacts.AsReadOnly());
             if(!resolve)return Stop(SourceImportedRoundStatus.ContactPending,"Source box overlap requires hit/guard and receiver settlement.",contacts.AsReadOnly());
@@ -729,12 +737,12 @@ public sealed class SourceImportedRoundProgram
             if(continuousMode&&continuity!.Paid.Count>=1024)return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Continuous history budget reached.",contacts.AsReadOnly());
             var decision=SourceImportedContactResolver.Resolve(c,roots[c.AttackerSeat],roots[c.ReceiverSeat],
                 _programs[c.AttackerSeat].Actions,_programs[c.ReceiverSeat].Actions,c.ReceiverSeat==0?input.Left:input.Right,guardMode?nextGuard!.At(c.ReceiverSeat).Guarding:null,
-                continuity?.Life(c.ReceiverSeat),continued,continued&&ground!.Receipt.Guarded,airMode);
+                continuity?.Life(c.ReceiverSeat),continued,continued&&ground!.Receipt.Guarded,airMode,continued?ground!.Receipt:null);
             decisions=[decision];
             if(live&&decision.Receipt is {} receipt&&(decision.Kind==SourceImportedContactKind.Hit||guardMode&&decision.Kind==SourceImportedContactKind.Guard)&&
-               receipt.ReceiverStateOwnerSeat==receipt.ReceiverSeat&&receipt.ReceiverAnimationOwnerSeat==receipt.ReceiverSeat&&(!continued||!SourceImportedGroundExchange.IsAirReaction(receipt)||airMode&&ground is {} previous&&!SourceImportedGroundExchange.IsAirReaction(previous.Receipt)&&receipt.ReceiverState is 5000 or 5010)&&
+               receipt.ReceiverStateOwnerSeat==receipt.ReceiverSeat&&receipt.ReceiverAnimationOwnerSeat==receipt.ReceiverSeat&&(!continued||!SourceImportedGroundExchange.IsAirReaction(receipt)||airMode&&ground is {} previous&&(!SourceImportedGroundExchange.IsAirReaction(previous.Receipt)&&receipt.ReceiverState is 5000 or 5010||receipt.ReceiverState==5020&&receipt.Juggle!=null))&&
                (receipt.Guarded?receipt.ReceiverState is 150 or 152:receipt.ReceiverState is 5000 or 5010||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&(c.Projectile!=null&&airMode||SourceActionBank.RoundStrikeAttribute(c.Activation.Values["attr"].Text,airMode))&&(!receipt.Fall||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&(receipt.YVelocity==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&receipt.XAcceleration==0&&
-               (receipt.AttackerFreeze==0||_programs[c.AttackerSeat].Actions.Profile.HitPauseInput!=null)&&receipt.ReceiverLifeAfter>0&&(receipt.ReceiverY==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&roots[c.ReceiverSeat].Action.Facing==receipt.ReceiverFacing&&
+               (receipt.AttackerFreeze==0||_programs[c.AttackerSeat].Actions.Profile.HitPauseInput!=null)&&(receipt.ReceiverLifeAfter>0||airMode&&receipt.ReceiverLifeAfter==0)&&(receipt.ReceiverY==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&roots[c.ReceiverSeat].Action.Facing==receipt.ReceiverFacing&&
                (c.Projectile!=null||roots[c.AttackerSeat].Action.InheritedHit==null)&&(!c.Activation.Values.TryGetValue("numhits",out var hits)||hits.AsInt==1))
             {
                 try
@@ -748,7 +756,7 @@ public sealed class SourceImportedRoundProgram
                     {
                     var count=attacker.Action.HitCounts??throw new InvalidOperationException("Unknown native hit counters.");
                     count=receipt.Guarded?count with{Guards=checked(count.Guards+1)}:count with{Hits=checked(count.Hits+1),UniqueHits=checked(count.UniqueHits+1)};
-                    roots[c.AttackerSeat]=attacker with{Action=attacker.Action with{HitCounts=count}};
+                    roots[c.AttackerSeat]=attacker with{Action=attacker.Action with{HitCounts=count,Juggle=receipt.Juggle?.Falling==true?0:attacker.Action.Juggle}};
                     }
                     else
                     {

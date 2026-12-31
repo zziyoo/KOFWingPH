@@ -839,6 +839,7 @@ def _profile(data, size):
                 life=literal(data('life', '1000'), 1, 2147483647),
                 power=literal(data('power', '3000'), 0, 2147483647),
                 dataAttack=literal(data('attack','100'),-2147483648,2147483647),
+                dataAirJuggle=literal(data('airjuggle','15'),0,100000),
                 dataDefence=literal(data('defence','100'),-2147483648,2147483647),
                 scaleX=scalar(size('xscale', '1')), scaleY=scalar(size('yscale', '1')),
                 height=stand[2] ^ 0x80000000,

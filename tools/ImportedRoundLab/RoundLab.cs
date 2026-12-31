@@ -40,6 +40,8 @@ public partial class RoundLab : Node2D
     private SourceImportedRoundProgram? _program;
     private SourceImportedRoundCursor? _round;
     private string _status="Loading";
+    private bool _koSmoke;
+    private int _koPhase=-1;
     private bool _blocked,_debug,_smoke,_startupSmoke,_movementSmoke,_guardSmoke,_lowGuard,_basicSmoke,_jumpSmoke,_forwardJump,_jumpAttack,_jumpHit,_jumpAttackSent,_jumpAttackReleased,_airReceiver;
     private bool _leftAir,_rightAir,_leftLanded,_rightLanded,_jumpReleased,_crossSmoke,_crossed,_rightTurned,_leftTurned,_crossInput,_crossInputReleased,_crossMirror,_crossCrouch,_airPushSmoke,_airPushSeen,_crossHit,_crossHitSent,_crossHitReleased,_specialSmoke,_specialGuard,_projectileSmoke,_projectileGuard,_projectileClash,_projectileHeavy,_projectileBorn,_projectileCancelled;
     private float _leftApex,_rightApex,_airTrigger=-55;
@@ -74,7 +76,7 @@ public partial class RoundLab : Node2D
             _startupSmoke=args.Contains("--startup-smoke");
             _movementSmoke=args.Contains("--movement-smoke");
             _guardSmoke=args.Contains("--guard-smoke");_lowGuard=args.Contains("--low");
-            _basicSmoke=args.Contains("--basic-smoke");_projectileSmoke=args.Contains("--projectile-smoke");_projectileGuard=args.Contains("--projectile-guard");_projectileClash=args.Contains("--projectile-clash");_projectileHeavy=args.Contains("--projectile-heavy");_specialSmoke=args.Contains("--special-smoke");_specialGuard=args.Contains("--special-guard");
+            _basicSmoke=args.Contains("--basic-smoke");_koSmoke=args.Contains("--ko-smoke");_projectileSmoke=_koSmoke||args.Contains("--projectile-smoke");_projectileGuard=args.Contains("--projectile-guard");_projectileClash=args.Contains("--projectile-clash");_projectileHeavy=args.Contains("--projectile-heavy");_specialSmoke=args.Contains("--special-smoke");_specialGuard=args.Contains("--special-guard");
             _crossHit=args.Contains("--cross-hit");_crossSmoke=_crossHit||args.Contains("--cross-smoke");_crossMirror=args.Contains("--mirror");_crossCrouch=args.Contains("--cross-crouch");_airPushSmoke=args.Contains("--air-push-smoke");_jumpAttack=args.Contains("--jump-attack");_jumpHit=args.Contains("--jump-hit");
             _airTrigger=float.Parse(Arg("--air-trigger","-55"),System.Globalization.CultureInfo.InvariantCulture);_attackAt=int.Parse(Arg("--attack-frame","-1"));
             _borrowedSmoke=args.Contains("--borrowed-smoke");_airGroundGuard=args.Contains("--air-ground-guard");_airBackSmoke=args.Contains("--air-back-smoke");_pushSmoke=args.Contains("--push-smoke");_groundLaunch=args.Contains("--ground-launch");_denyUkemi=args.Contains("--deny-ukemi");_ukemiSmoke=args.Contains("--ukemi-air")||args.Contains("--ukemi-ground")||_denyUkemi;_ukemiGround=args.Contains("--ukemi-ground");_fallSmoke=args.Contains("--fall-smoke")||_ukemiSmoke;_anonymousSmoke=args.Contains("--anonymous-smoke");_airReceiver=args.Contains("--air-receiver");_jumpSmoke=_airPushSmoke||_crossSmoke||args.Contains("--jump-smoke")||_jumpAttack||_jumpHit||_airReceiver;_forwardJump=_crossSmoke||args.Contains("--forward");
@@ -128,6 +130,17 @@ public partial class RoundLab : Node2D
     private void SmokeInput()
     {
         // Same Godot keyboard event path as a real player; no direct source input injection.
+        if(_koSmoke)
+        {
+            if(_koPhase<0&&_round is {} current&&current.Left.Action.State==0&&current.Right.Action.State==0&&current.Projectiles?.Instances.Count is null or 0)_koPhase=0;
+            if(_koPhase==0)Press(Key.S,true);
+            if(_koPhase==1)Press(Key.D,true);
+            if(_koPhase==2)Press(Key.S,false);
+            if(_koPhase==3){Press(Key.D,false);Press(Key.U,true);}
+            if(_koPhase==4)Press(Key.U,false);
+            if(_koPhase>=0)_koPhase=_koPhase==4?-1:_koPhase+1;
+            return;
+        }
         if(_projectileSmoke)
         {
             if(_smokeTick==0){Press(Key.S,true);if(_projectileClash)Press(Key.Down,true);}
@@ -304,6 +317,19 @@ public partial class RoundLab : Node2D
                 _projectileCancelled|=ps.Left.Kind==SourceProjectileContactKind.Cancelled&&ps.Right.Kind==SourceProjectileContactKind.Cancelled;
             }
             _round=step.After;_status="LIVE SOURCE ROUND";
+            if(_round.WinnerSeat is int winner)
+            {
+                _status=$"KO - {_names[winner]} WINS  |  R reset";
+                _blocked=true;
+                if(_koSmoke)
+                {
+                    bool passed=winner==0&&_round.Continuity!.Life(1)==0&&_round.Continuity.Paid.Count>1&&_rollbackSteps==_smokeTick+1;
+                    GD.Print($"LAB KO {(passed?"PASS":"FAIL")} tick={_smokeTick+1} paid={_round.Continuity!.Paid.Count} winner={winner} hp={_round.Continuity.Life(0)}/{_round.Continuity.Life(1)} rollback={_rollbackSteps}");
+                    GetTree().Quit(passed?0:6);
+                }
+                QueueRedraw();
+                return;
+            }
             if(_smoke)
             {
                 _smokeMoved|=_round.Left.Action.X!=_startX;
@@ -321,7 +347,8 @@ public partial class RoundLab : Node2D
                 _smokePaid=_round.Continuity?.Paid.Count??0;
                 _smokeRecovered|=_smokePaid>0&&_round.Ground?.Recovered==true;
                 _smokeTick++;
-                if(_projectileSmoke&&(_projectileBorn&&_round.Projectiles?.Instances.Count==0&&l.State==0&&r.State==0||_smokeTick>=180)||_specialSmoke&&(_smokePaid==3&&_smokeRecovered&&l.State==0&&r.State==0||_smokeTick>=120)||_airReceiver&&(_rightLanded&&_smokeRecovered||_smokeTick>=(_fallSmoke?300:125))||_crossSmoke&&(_leftTurned&&(!_crossHit||_smokeRecovered)||_smokeTick>=150)||_airPushSmoke&&(_leftLanded&&_rightLanded||_smokeTick>=100)||!_airPushSmoke&&!_crossSmoke&&!_airReceiver&&_jumpSmoke&&(_leftLanded&&(_forwardJump||_jumpAttack||_jumpHit||_rightLanded)&&(!_jumpHit||_smokeRecovered)||_smokeTick>=100)||_startupSmoke&&_smokeTick>=12||_movementSmoke&&_smokeTick>=34||(_guardSmoke||_basicSmoke)&&(_smokeRecovered||_smokeTick>=90)||!_projectileSmoke&&!_specialSmoke&&!_startupSmoke&&!_movementSmoke&&!_guardSmoke&&!_basicSmoke&&!_jumpSmoke&&_smokeTick>=50)
+                if(_koSmoke&&_smokeTick>=1800){GD.Print("LAB KO timeout");GetTree().Quit(7);return;}
+                if(!_koSmoke&&_projectileSmoke&&(_projectileBorn&&_round.Projectiles?.Instances.Count==0&&l.State==0&&r.State==0||_smokeTick>=180)||_specialSmoke&&(_smokePaid==3&&_smokeRecovered&&l.State==0&&r.State==0||_smokeTick>=120)||_airReceiver&&(_rightLanded&&_smokeRecovered||_smokeTick>=(_fallSmoke?300:125))||_crossSmoke&&(_leftTurned&&(!_crossHit||_smokeRecovered)||_smokeTick>=150)||_airPushSmoke&&(_leftLanded&&_rightLanded||_smokeTick>=100)||!_airPushSmoke&&!_crossSmoke&&!_airReceiver&&_jumpSmoke&&(_leftLanded&&(_forwardJump||_jumpAttack||_jumpHit||_rightLanded)&&(!_jumpHit||_smokeRecovered)||_smokeTick>=100)||_startupSmoke&&_smokeTick>=12||_movementSmoke&&_smokeTick>=34||(_guardSmoke||_basicSmoke)&&(_smokeRecovered||_smokeTick>=90)||!_projectileSmoke&&!_specialSmoke&&!_startupSmoke&&!_movementSmoke&&!_guardSmoke&&!_basicSmoke&&!_jumpSmoke&&_smokeTick>=50)
                 {
                     var wire=SourceImportedRoundCheckpoint.Capture(_round);
                     bool replay=SourceImportedRoundCheckpoint.Capture(SourceImportedRoundCheckpoint.Restore(wire)).SequenceEqual(wire);
@@ -415,7 +442,7 @@ public partial class RoundLab : Node2D
             }
             DrawString(font,new(390,123),$"FRAME {_round.Left.Action.Frame}     HIT {_round.Continuity?.Paid.Count??0}",fontSize:15);
         }
-        DrawString(font,new(24,475),_status.Length>130?_status[..130]:_status,fontSize:15,modulate:_blocked?Colors.OrangeRed:Colors.White);
+        DrawString(font,new(24,475),_status.Length>130?_status[..130]:_status,fontSize:15,modulate:_round?.WinnerSeat!=null?Colors.Gold:_blocked?Colors.OrangeRed:Colors.White);
         DrawString(font,new(24,502),"P1 WASD + JKL/UIO   P2 arrows + numpad 123/456    R reset   F1 boxes",fontSize:16);
         DrawString(font,new(24,524),"Independent experimental source combat; unsupported controllers stop atomically.",fontSize:13);
     }
