@@ -13,6 +13,7 @@ from pathlib import Path
 from rollback_l3_summary import TICK, require, rows, stats
 from rollback_l4_summary import Samples, WINDOW, read, ticks
 from rollback_l8_audit import SEATS, audit
+from rollback_l9_jit import first_events
 
 GRID = Counter([(d, p, 1) for d in (0, 2, 4) for p in ('clean', 'loss', 'jitter')] + [(2, 'jitter', 10)])
 BUDGET = {'updateMs', 'renderMs', 'postMs', 'batchMs', 'firstStepMs', 'firstCommitTickMs',
@@ -234,8 +235,10 @@ def collect(base, info, observer, tails):
     data.add('setupPipelineMs', setup['pipelineMs'])
     data.add('warmupMs', warmup)
     data.add('setupJitMs', setup['jitMs'])
-    first_commit = None
+    first_commit, opening = None, []
     for t in rows(base/'ticks.csv'):
+        if t['round'] == '1':
+            opening.append(t)
         if observer:
             observer.register(t, seat)
         if float(t['periodMs']) > 0:
@@ -260,6 +263,15 @@ def collect(base, info, observer, tails):
     advances = {(int(a['round']), int(a['sample'])): int(a['prepare']) for a in rows(base/'advances.csv')}
     require(int(first_commit['qpcHz']) == 10**9, 'Expected nanosecond Stopwatch')
     commits = commit_samples(base, data)
+    event_cost = {}
+    for event, frame, tick in first_events(base, opening):
+        enter, record, recorded, end = commits[1, frame]
+        # This update can contain other frames. Keep the individual callback,
+        # view (including optional witness) and recording intervals separate.
+        label = 'first' + event
+        event_cost.update({label + 'Frame': frame, label + 'Ms': tick['updateMs'],
+                           label + 'JitMs': tick['jitMs'], label + 'CallbackMs': (end-enter)/1e6,
+                           label + 'ViewMs': (record-enter)/1e6, label + 'RecordMs': (recorded-record)/1e6})
     for e in rows(base/'feedback.csv'):
         for k in ('sampleToConfirmMs', 'sampleToDrawMs', 'sampleToPostDrawMs'):
             data.add(k, e[k])
@@ -285,7 +297,7 @@ def collect(base, info, observer, tails):
                 missingTerminalPost=s['missingTerminalPostDraw'], ticks=s['updatesMs']['n'],
                 over16_667=s['updatesMs']['over'], slowestMs=worst['updateMs'], slowestRound=worst['round'],
                 slowestEntry=worst['entryNext'], slowestJitMs=worst['jitMs'], slowestGcMs=worst['gcMs'],
-                slowestThreadCpuMs=worst['threadCpuMs'], framesSha256=info['sha256'])
+                slowestThreadCpuMs=worst['threadCpuMs'], framesSha256=info['sha256'], **event_cost)
     return line, data, commits
 
 

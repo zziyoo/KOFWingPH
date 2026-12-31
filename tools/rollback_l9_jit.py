@@ -11,6 +11,10 @@ PREPARED = ('MatchSession::OnFrameCommitted(', 'MatchSession::StepExact(', 'Figh
             'ProjectileVisualLayer::Observe(', 'BattleScene::ObserveConfirmedPose(',
             'BattleScene::ObserveBodies(', 'TickTrace::Write(', 'String::JoinCore(',
             'Number::FormatFixed(')
+EVENT_PATH = ('FeedbackDirector::TryConsume(', 'ProjectileVisualLayer::Create(',
+              'BattleScene::CueStyle(', 'FeedbackGeometry::Anchor(', 'CombatFeedbackLayer::Spawn(',
+              'BattleScene::ReplacesHitFlash(', 'BattleScene::TargetVisual(', 'FighterVisual::FlashUntil(')
+EVENTS = ('MoveStarted', 'ProjectileBlocked', 'ThrowHit')
 
 
 def loads(path, pid):
@@ -29,7 +33,43 @@ def loads(path, pid):
         offset = end
 
 
-def examine(folder, check, verbose):
+def first_events(base, samples):
+    # Several confirmations can land in one Poll, and their frames need not
+    # equal entryNext. Locate the update by the actual confirmation range.
+    first = {}
+    for row in rows(base/'frames.csv'):
+        if row['round'] != '1':
+            break
+        for event in row['events'].split('|'):
+            name = event.partition('-')[2]
+            if name in EVENTS:
+                first.setdefault(name, int(row['frame']))
+    for event, frame in first.items():
+        tick, = (s for s in samples if s['round'] == '1' and int(s['entryConfirmed']) < frame <= int(s['confirmed']))
+        yield event, frame, tick
+
+
+def examine_events(base, entries, samples, start, check):
+    events = list(first_events(base, samples))
+    require(len(events) == len(EVENTS), f'{base}: missing first-round event')
+    end = start
+    for event, frame, tick in events:
+        begin = int(tick['qpc'])
+        require(int(tick['qpcHz']) == 10**9 and start <= begin, f'{base}: unexpected event clock')
+        end = max(end, begin + round(float(tick['updateMs'])*10**6))
+        print(base.parent.name, base.name, event, frame, 'entry', tick['entryNext'],
+              'updateMs', tick['updateMs'], 'mainJitMs', tick['jitMs'])
+    require(max(ts for ts, _ in entries) > end, 'No main-thread loads after the event interval')
+    for method in EVENT_PATH:
+        stamps = [ts for ts, name in entries if method in name]
+        earlier = sum(t < start for t in stamps)
+        late = sum(start <= t <= end for t in stamps)
+        print(base.name, method, 'earlier', earlier, 'during', late)
+        if check:
+            require(earlier and not late, f'{base}: expected {method} only before first advance')
+
+
+def examine(folder, check, verbose, events=False):
     for seat, role in (('p1', 'host'), ('p2', 'join')):
         pid = int((folder/(role+'.pid')).read_text())
         entries = list(loads(folder/f'jit-{pid}.dump', pid))
@@ -43,6 +83,8 @@ def examine(folder, check, verbose):
         end = int(second['qpc']) + round(float(second['updateMs'])*10**6)
         require(min(ts for ts, _ in entries) < start < end < max(ts for ts, _ in entries),
                 f'{seat}: main-thread loads do not bracket the measured updates')
+        if events:
+            examine_events(folder/seat, entries, samples, start, check)
         if check:
             witness = json.loads((folder/seat/'report.json').read_text(encoding='utf-8-sig'))['witness']
             expected = [m for m in PREPARED if witness or not m.startswith('MatchSession::StepExact(')]
@@ -68,5 +110,6 @@ if __name__ == '__main__':
     parser.add_argument('run', type=Path)
     parser.add_argument('--check', action='store_true', help='Require earlier loads and reject late loads of selected methods')
     parser.add_argument('--verbose', action='store_true')
+    parser.add_argument('--events', action='store_true', help='Also check first-use work through the first Terry throw')
     args = parser.parse_args()
-    examine(args.run, args.check, args.verbose)
+    examine(args.run, args.check, args.verbose, args.events)
