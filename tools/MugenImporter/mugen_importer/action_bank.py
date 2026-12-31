@@ -722,7 +722,11 @@ def _profile(data, size):
         parts = split_values(width)
         need(1 <= len(parts) <= 2 and all(parts), 'unproved attack width')
         attack[:len(parts)] = map(scalar, parts)
-    return dict(life=literal(data('life', '1000'), 1, 2147483647),
+    weight = literal(size('weight', '100'), 1, 1000000)
+    factor = size('pushfactor', '1')
+    need(0 <= float(factor) <= 16, 'unproved native pushfactor')
+    return dict(bodyPush=dict(weight=weight, factor=scalar(factor)),
+                life=literal(data('life', '1000'), 1, 2147483647),
                 power=literal(data('power', '3000'), 0, 2147483647),
                 dataAttack=literal(data('attack','100'),-2147483648,2147483647),
                 dataDefence=literal(data('defence','100'),-2147483648,2147483647),

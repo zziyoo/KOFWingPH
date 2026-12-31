@@ -132,6 +132,12 @@ class ActionBankUnitTests(unittest.TestCase):
         for version in ('', '04,14,2002', '1.2', '1.x', '1,0'):
             self.assertTrue(_legacy_distance(version))
 
+    def test_native_push_profile(self):
+        profile = _constants({'base': '[Data]\nlife=1000\n[Size]\nweight=75\npushfactor=.5\n'}, 'base')['profile']
+        self.assertEqual({'weight': 75, 'factor': 0x3f000000}, profile['bodyPush'])
+        default = _constants({'base': '[Data]\nlife=1000\n[Size]\nheight=60\n'}, 'base')['profile']
+        self.assertEqual({'weight': 100, 'factor': 0x3f800000}, default['bodyPush'])
+
     def test_static_def_constants_and_live_reads(self):
         src = '[Data]\nlife=878\npower=4270\n[Size]\nground.front=20\nground.back=18\n'
         src += 'stand.sizebox=-10,-45,15,0\nattack.dist=85\nattack.dist.width=72,5\n'

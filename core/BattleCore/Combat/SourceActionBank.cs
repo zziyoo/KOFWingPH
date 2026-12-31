@@ -30,6 +30,7 @@ public readonly record struct SourceActionSize(float Front, float Back, float To
 public sealed record SourceActionSizes(SourceActionSize Standing, SourceActionSize Crouching, SourceActionSize Airborne);
 public readonly record struct SourceActionWidth(float PlayerFront, float PlayerBack, float EdgeFront, float EdgeBack);
 public sealed record SourceContactPowerDefaults(float NormalAttack,float NormalReceive,float SuperAttack,float SuperReceive);
+public sealed record SourceBodyPushProfile(int Weight,float Factor);
 public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, float ScaleY, float Height,
     SourceActionSizes Sizes, SourceActionRange AttackDistance)
 {
@@ -38,6 +39,7 @@ public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, f
     public int? DataDefence {get;init;}
     public SourceContactPowerDefaults? ContactPower {get;init;}
     public bool? HitPauseInput {get;init;}
+    public SourceBodyPushProfile? BodyPush {get;init;}
 }
 
 /// <summary>Read-only observations. Helpers are living owned helpers in creation order.
@@ -353,6 +355,8 @@ public sealed partial class SourceActionBank
         if(hasPower)keys=[..keys,"contactPower"];
         bool hasHitPause=row.TryGetProperty("hitPauseInput",out var pauseInput);
         if(hasHitPause)keys=[..keys,"hitPauseInput"];
+        bool hasPush=row.TryGetProperty("bodyPush",out var push);
+        if(hasPush)keys=[..keys,"bodyPush"];
         Shape(row,keys);
         if(hasHitPause){Shape(pauseInput,"commonSha256","enabled");Need(Text(pauseInput,"commonSha256")=="bc05f649e5403c28754ad06880c2cae18ba7354063e02f3d1e2b1234c48b5081","Unproved hitpause input constant.");}
         int life = row.GetProperty("life").GetInt32(), power = row.GetProperty("power").GetInt32();
@@ -369,6 +373,15 @@ public sealed partial class SourceActionBank
             Need(box.GetArrayLength() == 4, "Invalid player size box.");
             return new(Read(box[0]), Read(box[1]), Read(box[2]), Read(box[3]));
         }
+        SourceBodyPushProfile? bodyPush=null;
+        if(hasPush)
+        {
+            Shape(push,"weight","factor");
+            int weight=push.GetProperty("weight").GetInt32();
+            float factor=Read(push.GetProperty("factor"));
+            Need(weight is >0 and <=1000000&&factor is >=0 and <=16,"Invalid native body push constants.");
+            bodyPush=new(weight,factor);
+        }
         var stand = Size("standing");
         var range = row.GetProperty("attackDistance");
         float height = Read(row.GetProperty("height"));
@@ -383,7 +396,7 @@ public sealed partial class SourceActionBank
         }
         return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
             new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])))
-            {DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
+            {DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
     }
 
     private SourceActionBank(JsonElement root, string digest)
