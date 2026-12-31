@@ -170,6 +170,7 @@ func actionObserve(c *Char) map[string]any {
 	}
 	row["ivars"], row["fvars"] = ints, floats
 	h := c.hitdef
+	row["attackDistance"] = [2]uint32{math.Float32bits(h.guard_dist_x[0]), math.Float32bits(h.guard_dist_x[1])}
 	if h.attr != 0 {
 		row["hit"] = []int32{h.hitdamage, h.guarddamage, h.pausetime[0], h.pausetime[1], h.guard_pausetime[0], h.guard_pausetime[1]}
 	}
@@ -216,10 +217,12 @@ func TestQ294(t *testing.T) {
 	}
 	defer out.Close()
 	enc := json.NewEncoder(out)
-	box := p.sizeToBox()
-	size := func(b [4]float32) map[string]float32 { return map[string]float32{"front": b[2], "back": -b[0]} }
-	sizes := map[string]any{"standing": size(c.size.standbox), "crouching": size(c.size.crouchbox), "airborne": size(c.size.airbox)}
-	if err = enc.Encode(map[string]any{"life": c.lifeMax, "maxPower": c.powerMax, "front": box[2], "back": -box[0], "sizes": sizes}); err != nil {
+	size := func(b [4]float32) [2]uint32 { return [2]uint32{math.Float32bits(b[2]), math.Float32bits(-b[0])} }
+	dist := c.size.attack.dist.width
+	if err = enc.Encode(map[string]any{"life": c.lifeMax, "power": c.powerMax,
+		"scaleX": math.Float32bits(c.size.xscale), "scaleY": math.Float32bits(c.size.yscale), "height": math.Float32bits(-c.size.standbox[1]),
+		"attackDistance": [2]uint32{math.Float32bits(dist[0]), math.Float32bits(dist[1])},
+		"standing":       size(c.size.standbox), "crouching": size(c.size.crouchbox), "airborne": size(c.size.airbox)}); err != nil {
 		t.Fatal(err)
 	}
 	if q.Ticks == 0 {

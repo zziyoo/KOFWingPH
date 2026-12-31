@@ -31,6 +31,12 @@ ground.back = 13
 ground.front = 17
 air.back = 12
 air.front = 16
+crouch.sizebox = -11,-33,15,0
+attack.dist = 120
+attack.dist.width = 95,4
+xscale = 1.25
+yscale = .875
+height = 56
 [Velocity]
 walk.fwd = 2.5
 walk.back = -1.75
@@ -75,6 +81,12 @@ Clsn1[0] = 7,-25,39,-11
 [Begin Action 404]
 200,0,2,3,1,HV,S
 200,0,0,0,1,,SS52D106
+[Begin Action 405]
+200,0,0,0,2
+200,0,4,0,0
+200,0,5,0,0
+200,0,6,0,1
+200,0,9,0,2
 '''
 EXTRA = '''
 [Statedef -2]
@@ -362,6 +374,7 @@ priority = 4, Hit
 damage = floor((ifelse(var(6),34,19)-var(21))*fvar(7)), 0
 pausetime = 2,4
 guard.pausetime = 3
+guard.dist = 74,6
 getpower = 20, 10
 givepower = 12, 6
 hitsound = S1,2
@@ -382,6 +395,114 @@ value = 52
 type = ChangeState
 trigger1 = time >= 6
 value = 0
+ctrl = 1
+
+[Statedef 97]
+type = S
+movetype = A
+physics = N
+anim = 401
+ctrl = 0
+[State 97, random]
+type = VarRandom
+trigger1 = time = 0
+v = 13
+range = 50,30
+[State 97, range]
+type = VarRangeSet
+trigger1 = time = 0
+first = 16
+last = 20
+value = var(13) + random%5
+[State 97, float range]
+type = VarRangeSet
+trigger1 = time = 0
+first = 12
+last = 15
+fvalue = min(2.5, max(1.25, var(13)*.05))
+[State 97, source constants]
+type = VarSet
+trigger1 = !time
+fv = 16
+value = const(size.height) + const(size.attack.dist) + const(size.xscale) + const(size.air.back)
+[State 97, data]
+type = VarSet
+trigger1 = !time
+v = 25
+value = const(data.life) + const(data.power)
+[State 97, random default]
+type = VarRandom
+trigger1 = time = 1
+v = 14
+[State 97, hit]
+type = HitDef
+trigger1 = time = 1
+attr = S, SA
+damage = var(17), 3
+[State 97, match current activation]
+type = VarAdd
+trigger1 = hitdefattr = SC, AA
+trigger1 = hitdefattr != SC, NA
+v = 21
+value = 1
+[State 97, relative AIR]
+type = VarSet
+trigger1 = SelfAnimExist(401) && !AnimExist(9001)
+v = 22
+value = AnimElemNo(1)
+[State 97, prior AIR]
+type = VarSet
+trigger1 = time > 0
+v = 23
+value = AnimElemNo(-1)
+[State 97, next loop]
+type = VarSet
+trigger1 = time > 0
+v = 24
+value = AnimElemNo(7)
+[State 97, change type]
+type = StateTypeSet
+trigger1 = time = 4
+movetype = I
+[State 97, end]
+type = ChangeState
+trigger1 = time = 10
+value = 0
+ctrl = 1
+
+[Statedef 98]
+type = C
+movetype = A
+physics = C
+anim = 405
+ctrl = 0
+[State 98, skipped]
+type = VarAdd
+trigger1 = animelem = 2
+trigger1 = animelem = 3
+trigger1 = animelem = 4
+v = 30
+value = 1
+[State 98, seek to skipped source index]
+type = ChangeAnim
+trigger1 = time = 4
+value = 405
+elem = 2
+[State 98, current]
+type = VarSet
+trigger1 = 1
+v = 31
+value = AnimElemNo(0)
+[State 98, actual crouching size]
+type = VarSet
+trigger1 = 1
+fv = 20
+value = p2bodydist x
+[State 98, end]
+type = ChangeState
+trigger1 = time >= 9
+trigger1 = AnimTime = 0
+value = 11
 ctrl = 1
 '''
 

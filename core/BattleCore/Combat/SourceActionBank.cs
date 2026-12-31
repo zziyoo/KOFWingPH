@@ -24,6 +24,8 @@ public readonly record struct SourceActionContact(int Hit, int Guarded, int Reve
 public readonly record struct SourceActionSize(float Front, float Back);
 public sealed record SourceActionSizes(SourceActionSize Standing, SourceActionSize Crouching, SourceActionSize Airborne);
 public readonly record struct SourceActionWidth(float PlayerFront, float PlayerBack, float EdgeFront, float EdgeBack);
+public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, float ScaleY, float Height,
+    SourceActionSizes Sizes, SourceActionSize AttackDistance);
 
 /// <summary>Read-only observations. Helpers are living owned helpers in creation order.
 /// Enemy and EnemyNear order are separate from the P2 reference. Null means unobserved.</summary>
@@ -43,7 +45,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     int? PalNo = null, int? GameTime = null, float? Front = null, bool AutoTurn = true,
     float CameraX = 0, SourceRandomState? SharedRandom = null, bool? Alive = null,
     SourceActionSubjects? Subjects = null, SourceActionRegisterWrites? PriorWrites = null,
-    SourceActionSizes? Sizes = null);
+    SourceActionSizes? Sizes = null, bool OwnState = true, bool GlobalPaused = false);
 
 public readonly record struct SourceActionBox(int Left, int Top, int Right, int Bottom);
 public enum SourceActionBlend { None, Add, Subtract, SubtractAdd }
@@ -76,7 +78,7 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     int Animation, int AirTime, bool Control, int Facing, string Physics, float X, float Y,
     float VelocityX, float VelocityY, int Power, int PowerMax, int SpritePriority, int Juggle,
     SourceActionState Execution, IReadOnlyDictionary<int, float> Floats, SourceRandomState? Random,
-    SourceActionEffect? ActiveHit, SourceActionWidth Width = default);
+    SourceActionEffect? ActiveHit, SourceActionWidth Width = default, SourceActionSize AttackDistance = default);
 public sealed record SourceActionStep(SourceActionCursor After, SourceActionPose Display,
     IReadOnlyList<SourceActionEffect> Effects, int Visits);
 
@@ -111,7 +113,10 @@ public sealed partial class SourceActionBank
     public string Identity { get; }
     public string Archive { get; }
     public string CommandSource { get; }
+    public string Definition { get; }
     public string DefinitionSource { get; }
+    public SourceActionProfile Profile { get; }
+    public bool GlobalEffectsLinked => false;
     public bool BattleAdmitted => false;
     public IReadOnlyCollection<int> States => _states.Keys;
     public IReadOnlyList<SourceActionIssue> Rejected { get; }
@@ -163,10 +168,31 @@ public sealed partial class SourceActionBank
         return values;
     }
 
+    private static SourceActionProfile ReadProfile(JsonElement row)
+    {
+        Shape(row, "life", "power", "scaleX", "scaleY", "height", "standing", "crouching", "airborne", "attackDistance");
+        int life = row.GetProperty("life").GetInt32(), power = row.GetProperty("power").GetInt32();
+        Need(life > 0 && power >= 0, "Invalid profile limits.");
+        static float Read(JsonElement raw)
+        {
+            float value = BitConverter.UInt32BitsToSingle(raw.GetUInt32());
+            Need(Math.Abs(value) <= 65536, "Invalid profile constant.");
+            return value;
+        }
+        SourceActionSize Size(string name)
+        {
+            var pair = row.GetProperty(name);
+            Need(pair.GetArrayLength() == 2, "Invalid size pair.");
+            return new(Read(pair[0]), Read(pair[1]));
+        }
+        return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), Read(row.GetProperty("height")),
+            new(Size("standing"), Size("crouching"), Size("airborne")), Size("attackDistance"));
+    }
+
     private SourceActionBank(JsonElement root, string digest)
     {
         Shape(root, "schema", "engine", "engineFiles", "archive", "definition", "definitionSource", "commandSource",
-            "members", "order", "precedence", "equivalentAir", "commonReturns", "truncateDistance", "movement", "velocity",
+            "members", "order", "precedence", "equivalentAir", "commonReturns", "truncateDistance", "profile", "movement", "velocity",
             "states", "animations", "rejected", "rejectedAnimations", "negativeStates", "scope", "globalEffectsLinked", "battleAdmitted");
         Need(Text(root, "schema") == "source-action-bank-v1" && Text(root, "engine") == Engine &&
              Text(root, "scope") == "positive-root-only" && !root.GetProperty("globalEffectsLinked").GetBoolean() &&
@@ -176,15 +202,17 @@ public sealed partial class SourceActionBank
         foreach (var (path, pin) in EngineFiles) Need(Text(sources, path) == pin, "Unverified engine source.");
         Identity = digest;
         Archive = Text(root, "archive");
+        Definition = Text(root, "definition");
         DefinitionSource = Text(root, "definitionSource");
         CommandSource = Text(root, "commandSource");
         Need(Hex(Archive) && Hex(DefinitionSource) && Hex(CommandSource), "Invalid DEF identity.");
         var members = root.GetProperty("members").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString());
         var order = root.GetProperty("order").EnumerateArray().Select(x => x.GetString()!).ToArray();
         Need(order.Length > 0 && order.Distinct().Count() == order.Length && order.All(n => members.ContainsKey(n)) &&
-             members.Values.All(Hex), "Unproved CNS ownership.");
+             members.Keys.All(k => k.Length is > 0 and <= 4096) && members.Values.All(Hex), "Unproved CNS ownership.");
         bool common = root.GetProperty("commonReturns").GetBoolean();
         _truncateDistance = root.GetProperty("truncateDistance").GetBoolean();
+        Profile = ReadProfile(root.GetProperty("profile"));
         var movement = root.GetProperty("movement");
         Shape(movement, "stand.friction", "crouch.friction", "yaccel", "stand.friction.threshold", "crouch.friction.threshold");
         foreach (var p in movement.EnumerateObject())
@@ -206,20 +234,41 @@ public sealed partial class SourceActionBank
         var failures = new List<SourceActionIssue>();
         var guarded = new List<SourceActionIssue>();
         var external = new List<SourceActionIssue>();
+        bool Owned(int state, string file) => order.Contains(file) || common && file == Common &&
+            state is 0 or 10 or 11 or 12 or 20 or 52 or 100 or 105 or 106;
         foreach (var row in root.GetProperty("negativeStates").EnumerateArray())
         {
+            Shape(row, "state", "file", "line", "controllers");
             int n = row.GetProperty("state").GetInt32();
             string file = Text(row, "file");
-            Need(n < 0 && order.Contains(file), "Invalid external controller owner.");
+            int line = row.GetProperty("line").GetInt32();
+            Need(n < 0 && line > 0 && order.Contains(file), "Invalid external controller owner.");
             foreach (var c in row.GetProperty("controllers").EnumerateArray())
-                external.Add(new(n, file, c.GetProperty("line").GetInt32(), c.GetProperty("kind").GetString() ?? "",
+            {
+                Shape(c, "line", "kind");
+                int at = c.GetProperty("line").GetInt32();
+                Need(at > line, "External controller source order.");
+                external.Add(new(n, file, at, c.GetProperty("kind").GetString() ?? "",
                     n == -1 ? "Selection is external." : "Global controller is not executed by the positive phase."));
+                line = at;
+            }
         }
         foreach (var row in root.GetProperty("rejected").EnumerateArray())
-            failures.Add(new(row.GetProperty("state").GetInt32(), Text(row, "file"), row.GetProperty("line").GetInt32(),
+        {
+            Shape(row, "state", "file", "line", "kind", "reason");
+            int n = row.GetProperty("state").GetInt32(), line = row.GetProperty("line").GetInt32();
+            string file = Text(row, "file");
+            Need(Owned(n, file) && line > 0, "Unbound source rejection.");
+            failures.Add(new(n, file, line,
                 row.GetProperty("kind").GetString() ?? "", Text(row, "reason")));
-        var badAir = root.GetProperty("rejectedAnimations").EnumerateArray()
-            .ToDictionary(r => r.GetProperty("animation").GetInt32(), r => Text(r, "reason"));
+        }
+        Dictionary<int, string> badAir = [];
+        foreach (var row in root.GetProperty("rejectedAnimations").EnumerateArray())
+        {
+            Shape(row, "animation", "reason");
+            int n = row.GetProperty("animation").GetInt32();
+            Need(n >= 0 && badAir.TryAdd(n, Text(row, "reason")), "Ambiguous AIR rejection.");
+        }
         foreach (var row in root.GetProperty("animations").EnumerateArray())
         {
             var air = new ActionAir(row);
@@ -230,11 +279,13 @@ public sealed partial class SourceActionBank
             Shape(row, "state", "file", "line", "header", "controllers");
             int n = row.GetProperty("state").GetInt32(), line = row.GetProperty("line").GetInt32();
             string file = Text(row, "file");
-            Need(n is >= 0 and <= 9_999_999 && line > 0 &&
-                 (order.Contains(file) || common && file == Common && n is 0 or 10 or 11 or 12 or 20 or 52 or 100 or 105 or 106),
+            Need(n is >= 0 and <= 9_999_999 && line > 0 && Owned(n, file),
                  "Invalid positive state definition.");
             var header = Values(row.GetProperty("header"));
             ValidateFields("statedef", header);
+            if (header.TryGetValue("anim", out var entry) && Text(entry, "kind") == "number" &&
+                int.TryParse(Text(entry, "value"), NumberStyles.None, CultureInfo.InvariantCulture, out int id))
+                Need(_air.ContainsKey(id), "Missing StateDef AIR.");
             List<Site> sites = [];
             int ordinary = 0, motions = 0, prior = line;
             foreach (var site in row.GetProperty("controllers").EnumerateArray())
@@ -307,7 +358,8 @@ public sealed partial class SourceActionBank
                 Shape(cell, "group", "image", "x", "y", "time", "flip", "attack", "hurt", "appearance");
                 int duration = cell.GetProperty("time").GetInt32();
                 var flip = cell.GetProperty("flip").GetString();
-                Need((duration is > 0 and <= 3600 || i == count - 1 && duration == -1) &&
+                Need((duration is > 0 and <= 3600 || i == count - 1 && duration == -1 ||
+                     duration == 0 && i > 0 && i < count - 1 && i != _loop && cells[count - 1].GetProperty("time").GetInt32() > 0) &&
                      flip is "" or "H" or "V" or "HV" or "VH", "Unsupported AIR frame.");
                 _elements[i] = new(cell.GetProperty("group").GetInt32(), cell.GetProperty("image").GetInt32(),
                     cell.GetProperty("x").GetInt32(), cell.GetProperty("y").GetInt32(), duration, flip!,
@@ -332,6 +384,22 @@ public sealed partial class SourceActionBank
         public int Start(int element) => element > 0 && element <= _starts.Length ? _starts[element - 1] : 0;
         public int ElementTime(int clock, int element) => element > 0 && element <= _starts.Length
             ? clock - _starts[element - 1] : throw new InvalidOperationException("Undefined AnimElemTime.");
+        public int ElementNo(int clock, int offset)
+        {
+            if (offset < -clock) throw new InvalidOperationException("Undefined AnimElemNo.");
+            int start = _starts[_loop], current = clock == _total ? start : clock;
+            int target = checked(current + offset);
+            // Read relative to the displayed element. Native AnimElemNo stops at
+            // the last element for an exact forward step onto the first boundary.
+            if (_total >= 0 && target == _total) return _elements.Length;
+            if (_total >= 0 && target > _total) target = start + (target - _total) % (_total - start);
+            if (current >= start && target < start)
+            {
+                if (_total < 0) return _elements.Length;
+                target = _total - 1 - (start - 1 - target) % (_total - start);
+            }
+            return Pose(target).Element;
+        }
         public void Check(int clock) => Need(clock >= 0 && (_total < 0 || clock <= _total), "AIR clock out of range.");
 
         // At exactly the finite boundary AnimTime is zero and AnimElemTime still uses
@@ -341,6 +409,7 @@ public sealed partial class SourceActionBank
             int display = clock == _total ? _starts[_loop] : clock;
             int index = Array.BinarySearch(_starts, display);
             if (index < 0) index = ~index - 1;
+            while (_elements[index].Time == 0) index++;
             return new(Id, clock, checked(clock - _total), index + 1, display - _starts[index], _elements[index]);
         }
 

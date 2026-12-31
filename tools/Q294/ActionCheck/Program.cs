@@ -13,7 +13,7 @@ static class Program
     private sealed record Case(string Name, int State, int Ticks, int Facing, float Gap, int Seed, int Previous,
         int Power, int MaxPower, int Life, float Front, float Back, int? Animation = null, bool? Control = null,
         Dictionary<int, int>? VariableWrites = null, Tick[]? Tape = null, int[]? Variables = null, float[]? Floats = null,
-        float Velocity = 0, float InitialY = 0, float InitialVy = 0, SourceActionSizes? Sizes = null);
+        float Velocity = 0, float InitialY = 0, float InitialVy = 0);
 
     private static SourceActionOrigin Origin(Case c) => new(0, c.Previous, c.Previous == 11 ? "C" : "S", "I",
         c.Previous == 11 ? "C" : "S", true, c.Facing, 0, c.InitialY, c.Velocity, c.InitialVy, c.Power, c.MaxPower,
@@ -28,8 +28,8 @@ static class Program
             Control: true, Facing: -c.Facing, Life: c.Life);
         return new(tick.HitPause, new(tick.Hit, tick.Guarded, tick.Reversed),
             new(c.Gap * c.Facing, 0, -c.Facing, 0, "S", "I", c.Life, c.Front, c.Back),
-            tick.Commands ?? [], c.Life, c.Life, 2, 1, t, c.Front, Alive: true,
-            Subjects: new([], [peer], [peer], [], [], []), Sizes: c.Sizes);
+            tick.Commands ?? [], c.Life, c.Life, 2, 1, t, Alive: true,
+            Subjects: new([], [peer], [peer], [], [], []));
     }
 
     private static SourceActionSelection Selection(SourceActionBank b, Case c) =>
@@ -54,6 +54,7 @@ static class Program
             face = a.Facing, ctrl = a.Control, physics = a.Physics, st = x.StateType, mt = x.MoveType,
             power = a.Power, priority = a.SpritePriority, juggle = a.Juggle,
             width = new[] { Bits(a.Width.PlayerFront), Bits(a.Width.PlayerBack), Bits(a.Width.EdgeFront), Bits(a.Width.EdgeBack) },
+            attackDistance = new[] { Bits(a.AttackDistance.Front), Bits(a.AttackDistance.Back) },
             pos = new[] { Bits(a.X), Bits(a.Y), Bits(a.VelocityX), Bits(a.VelocityY) },
             ivars = Enumerable.Range(0, 60).Select(i => x.Variables[$"var({i})"]),
             fvars = Enumerable.Range(0, 40).Select(i => Bits(a.Floats[i])),
@@ -112,7 +113,7 @@ static class Program
 
     private static void Verify(byte[] bytes, SourceActionBank b, SourceActionBank other)
     {
-        Check(!b.BattleAdmitted && b.ExternalControllers.Any(r => r.State == -2) &&
+        Check(!b.BattleAdmitted && !b.GlobalEffectsLinked && b.ExternalControllers.Any(r => r.State == -2) &&
             b.Guarded.Any(r => r.State == 91 && r.Kind == "helper") && b.Rejected.Any(r => r.State == 92),
             "An incomplete source was advertised as linked.");
         Throws<ArgumentException>(() => SourceActionBank.Parse(bytes, new string('0', 64)));
@@ -126,6 +127,9 @@ static class Program
         Reject(n => n["battleAdmitted"] = true);
         Reject(n => n["globalEffectsLinked"] = true);
         Reject(n => n["states"]![0]!["state"] = -1);
+        Reject(n => n["states"]![0]!["header"]!["anim"] = JsonNode.Parse("""{"kind":"number","value":"999997","args":[]}"""));
+        Reject(n => n["negativeStates"]![0]!["controllers"]![0]!["line"] = 0);
+        Reject(n => n["rejected"]![0]!["file"] = "unknown");
         Reject(n => n["states"]![0]!["controllers"]![0]!["kind"] = "helper");
         Reject(n => n["states"]![0]!["controllers"]![0]!["condition"]!["kind"] = "dropped");
         Reject(n => n["animations"]![0]!["elements"]![0]!["time"] = 0);
@@ -133,6 +137,7 @@ static class Program
         Reject(n => n["animations"]![0]!["elements"]![0]!["appearance"]![1] = 256);
         Reject(n => n["animations"]![0]!["elements"]![0]!["appearance"]![3] = uint.MaxValue);
         Reject(n => n["movement"]!["yaccel"] = uint.MaxValue);
+        Reject(n => n["profile"]!["standing"]![0] = uint.MaxValue);
         Reject(n => n["engineFiles"]!["src/char.go"] = new string('1', 64));
 
         var c = new Case("test", 73, 20, 1, 40, 9191, 0, 100, 3000, 1000, 17, 13,
@@ -154,6 +159,9 @@ static class Program
         Throws<SourceActionRefusedException>(() => b.BeginSelected(select, origin with { Variables = new Dictionary<int, int>() }, facts));
         Throws<SourceActionRefusedException>(() => b.BeginSelected(select, origin, facts with { Opponent = null }));
         Throws<SourceActionRefusedException>(() => b.BeginSelected(select, origin, facts with { HitPause = 1 }));
+        Throws<SourceActionRefusedException>(() => b.BeginSelected(select, origin with { Animation = 999997 }, facts));
+        Throws<SourceActionRefusedException>(() => b.Step(first.After, facts with { OwnState = false }));
+        Throws<SourceActionRefusedException>(() => b.Step(first.After, facts with { GlobalPaused = true }));
         Throws<SourceActionRefusedException>(() => Start(-1));
         Throws<SourceActionRefusedException>(() => Start(999999));
         Throws<SourceActionRefusedException>(() => Start(92));
@@ -194,8 +202,8 @@ static class Program
         Check(sequence.Effects.Single().Kind == "nothitby", "Missing NotHitBy request.");
         var sound = b.Step(sequence.After, sized);
         Check(sound.Effects.Single().Values["value.number"].AsInt == 1, "PlaySnd value was not captured.");
-        Throws<SourceActionRefusedException>(() => b.Step(sound.After, facts));
         var attack = b.Step(sound.After, sized);
+        Check(b.Step(sound.After, facts).After.Floats[9] == attack.After.Floats[9], "Missing static posture defaults.");
         var payload = attack.After.ActiveHit!.Values;
         Check(attack.After.Execution.EvaluatedHitDef is { Damage: 23, GuardPauseAttacker: 3, GuardPauseDefender: 4 }
             && attack.After.Width == new SourceActionWidth(6.25f, -4, 1, 2) && attack.After.Floats[9] == -2.25f
@@ -204,7 +212,8 @@ static class Program
         var freeze = b.Step(attack.After, sized with { HitPause = 1 });
         Check(freeze.After.Width == attack.After.Width, "HitPause reset Width.");
         var resume = b.Step(freeze.After, sized);
-        Check(resume.After.Width == default && resume.Effects.Single().Kind == "attackdist", "Width did not reset.");
+        Check(resume.After.Width == default && resume.Effects.Single().Kind == "attackdist" &&
+            resume.After.AttackDistance.Front == 52, "Width did not reset or AttackDist not applied.");
         var idle = Start(0).After;
         for (int i = 0; i < 3700; i++) idle = b.Step(idle, facts).After;
         Check(idle.Time == 3701 && idle.Execution.MotionFiredTicks.Max() == 3700, "Long-running root was truncated.");

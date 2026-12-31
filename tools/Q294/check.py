@@ -6,10 +6,12 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import shutil
+import struct
 import subprocess
 import sys
 from zipfile import ZipFile
 
+from cases import selection_cases, trial
 from fixtures import ROOT, owned, repository_samples
 
 sys.path.insert(0, str(ROOT/'tools/MugenImporter'))
@@ -105,6 +107,8 @@ def sample_cases(index):
             yield dict(name='inherit', state=94, facing=face, velocity=3.5, animation=401, control=False)
             yield dict(name='behind', state=73, facing=face, gap=-75.75)
             yield dict(name='subjects', state=95, facing=face)
+            yield dict(name='attributes', state=97, facing=face)
+            yield dict(name='zero-duration', state=98, facing=face, previous=11)
             for selector in (0, 1):
                 yield dict(name='dynamic', state=96, facing=face, gap=54.5,
                            variables=[0]*6+[selector]+[0]*14+[3]+[0]*38, floats=[0]*7+[.75]+[0]*32,
@@ -135,39 +139,37 @@ def sample_cases(index):
         yield dict(name='hop', state=105, facing=face)
 
 
-def trial(template, profile):
-    req = dict(previous=0, facing=1, gap=70, ticks=20, seed=314159, power=500)
-    req.update(template)
-    req.update(profile)
-    if req['previous'] not in (0, 11) or req['facing'] not in (1, -1) or not 1 <= req['ticks'] <= 3600:
-        raise ValueError('invalid trial')
-    return req
-
-
-def compare(exe, out, archive, trials, index, source, core, *, strict=False, definition=None):
+def compare(exe, out, archive, trials, index, source, core, *, owner=None):
     own = out/f'owner-{index}'
     own.mkdir()
-    bank = compile_bank(archive, source, definition)
+    bank = compile_bank(archive, source, owner.get('definition') if owner else None)
+    if owner and any(owner[k] != bank[k] for k in ('archive', 'commandSource', 'definitionSource') if k in owner):
+        raise ValueError('selection does not belong to this DEF or command source')
     digest = sha256(wire := encode(bank)).hexdigest()
     (own/'bank.json').write_bytes(wire)
     path = install(archive, exe.parent/'chars'/str(index), bank['definition'], bank['order'])
-    profile, _ = observe(exe.parent, path, dict(ticks=0, facing=1), own/'profile')
+    # The Core receives no engine measurements. Use the authored standing
+    # size for the other, stationary copy of this root.
+    authored = bank['profile']
+    front, back = [struct.unpack('<f', struct.pack('<I', n))[0] for n in authored['standing']]
+    profile = dict(life=authored['life'], maxPower=authored['power'], front=max(front, -back), back=max(back, -front))
     cases = [trial(t, profile) for t in trials]
     if not cases:
         raise ValueError('no positive trials')
     (own/'cases.json').write_text(json.dumps(cases))
     subprocess.run(['dotnet', core, '--run', own/'bank.json', digest, own/'cases.json', own/'core.json'], check=True)
     actual = json.loads((own/'core.json').read_bytes())
-    totals = Counter()
+    observed, _ = observe(exe.parent, path, dict(ticks=0, facing=1), own/'profile')
+    if authored != observed:
+        raise AssertionError((index, 'source profile', authored, observed))
+    totals = Counter(matched=0, refused=0, comparedTicks=0, observedNeutral=0)
     issues = []
     for case_no, (q, result) in enumerate(zip(cases, actual, strict=True)):
         n = len(result['rows'])
-        if q['name'] != result['name'] or (n < q['ticks']) != bool(result['refusal']):
+        if q['name'] != result['name'] or n > q['ticks'] or (n < q['ticks']) != bool(result['refusal']):
             raise ValueError('trial length or identity')
         if result['refusal']:
             issues.append(dict(case=case_no, name=q['name'], prefix=n, reason=result['refusal']))
-            if strict:
-                raise ValueError(issues[-1])
             totals['refused'] += 1
         if n == 0:
             continue
@@ -183,10 +185,12 @@ def compare(exe, out, archive, trials, index, source, core, *, strict=False, def
             totals['matched'] += 1
             if any(row['state'] in (0, 11) and row['ctrl'] for row in expected):
                 totals['observedNeutral'] += 1
-    report = dict(**summary(bank), trials=len(cases), **totals, issues=issues)
+    report = dict(**summary(bank), trials=len(cases), **totals, issues=issues, bankSha256=digest,
+                  commandSource=bank['commandSource'], definitionSource=bank['definitionSource'])
     (own/'report.json').write_text(json.dumps(report, indent=2))
-    print(f'owner-{index}', {k: v for k, v in report.items() if k not in ('issues', 'archive')}, flush=True)
-    return own/'bank.json'
+    print(f'owner-{index}', {k: v for k, v in report.items() if k not in
+          ('issues', 'archive', 'commandSource', 'definitionSource', 'bankSha256')}, flush=True)
+    return report
 
 
 def main():
@@ -203,20 +207,25 @@ def main():
         parser.error('use a fresh private directory outside the repository and engine')
     if bool(args.archives) != bool(args.selections):
         parser.error('use --archives together with --selections')
+    owners = selection_cases(args.selections) if args.selections else []
     out.mkdir(mode=0o700, parents=True)
     exe = build(engine, out/'native')
     subprocess.run(['dotnet', 'build', HERE/'ActionCheck', '-c', 'Release'], check=True)
     core = HERE/'ActionCheck/bin/Release/net8.0/ActionCheck.dll'
     samples = [*owned(out), *repository_samples(out)]
-    banks = [compare(exe, out, archive, sample_cases(i), i, engine, core, strict=True)
-             for i, archive in enumerate(samples)]
-    subprocess.run(['dotnet', core, '--verify', banks[1], banks[0]], check=True)
+    reports = [compare(exe, out, archive, sample_cases(i), i, engine, core) for i, archive in enumerate(samples)]
+    if any(r['refused'] for r in reports):
+        raise ValueError('unexpected refusal in owned samples')
+    subprocess.run(['dotnet', core, '--verify', out/'owner-1/bank.json', out/'owner-0/bank.json'], check=True)
     if args.archives:
-        by_hash = {sha256(a.read_bytes()).hexdigest(): a for a in args.archives.glob('*.zip')}
-        for i, owner in enumerate(json.loads(args.selections.read_bytes()), len(banks)):
+        by_hash = {sha256(a.read_bytes()).hexdigest(): a for a in args.archives.iterdir() if a.suffix.lower() == '.zip'}
+        for i, owner in enumerate(owners, len(samples)):
             archive = by_hash[owner['archive']]
-            compare(exe, out, archive, owner['cases'], i, engine, core,
-                    strict=args.strict, definition=owner.get('definition'))
+            reports.append(compare(exe, out, archive, owner['cases'], i, engine, core, owner=owner))
+    (out/'summary.json').write_text(json.dumps(dict(samples=reports[:len(samples)], selected=reports[len(samples):]),
+                                               indent=2))
+    if args.strict and any(r['refused'] for r in reports):
+        raise SystemExit('at least one selected trial refused, see the private summary')
 
 
 if __name__ == '__main__':

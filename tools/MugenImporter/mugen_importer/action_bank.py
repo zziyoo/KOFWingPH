@@ -17,7 +17,7 @@ from .air import select_equivalent_air_blocks
 from .combat import archive_inputs
 from .combat_profile import split_values
 from .common_states import PIN, FILE
-from .expressions import Expr, parse_expression, trigger_expression
+from .expressions import Expr, _attr_masks, is_attr_comparison, parse_expression, trigger_expression
 from .ground_body_product import PINS
 from .source_float import bits
 from .source_ir import build_ir, select_archive_positive_states
@@ -35,13 +35,15 @@ MOVEMENT = {'stand.friction': '.85', 'crouch.friction': '.82', 'yaccel': '.44',
             'stand.friction.threshold': '2', 'crouch.friction.threshold': '0'}
 VELOCITY = {'walk.fwd': 'x', 'walk.back': 'x', 'run.fwd': 'xy', 'run.back': 'xy'}
 VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}
+PROFILE_FIELDS = set('''data.life data.power size.xscale size.yscale size.height size.ground.front size.ground.back
+    size.air.front size.air.back size.attack.dist size.attack.dist.width.front size.attack.dist.width.back'''.split())
 SYMBOLS = set('''time animtime anim stateno prevstateno statetype movetype ctrl facing
     movecontact movehit moveguarded movereversed hitpausetime random power powermax
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life palno
     gametime ishelper'''.split()) | {
     'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
-CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3,
-         'animelemtime': 1, 'animelemno': 1, 'var': 1, 'fvar': 1,
+CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
+         'animelemtime': 1, 'animelemno': 1, 'animexist': 1, 'selfanimexist': 1, 'var': 1, 'fvar': 1,
          'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1}
 READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'stateno', 'statetype', 'movetype', 'anim'}
 HEADER_ORDER = ('sprpriority', 'facep2', 'juggle', 'velset', 'anim', 'ctrl', 'poweradd')
@@ -53,7 +55,7 @@ HIT_ORDER = '''attr guardflag hitflag ground.type air.type animtype air.animtype
     fall.damage fall.xvelocity fall.yvelocity fall.recover fall.recovertime sparkno guard.sparkno
     sparkxy down.hittime p1facing p1getp2facing mindist maxdist snap p2facing air.hittime fall
     air.fall air.cornerpush.velmul air.cornerpush.veloff down.bounce down.velocity down.cornerpush.velmul
-    down.cornerpush.veloff ground.hittime guard.hittime guard.dist pausetime guard.pausetime
+    down.cornerpush.veloff ground.hittime guard.hittime guard.dist guard.dist.width pausetime guard.pausetime
     air.velocity airguard.velocity ground.slidetime guard.slidetime guard.ctrltime airguard.ctrltime
     ground.velocity guard.velocity ground.cornerpush.velmul ground.cornerpush.veloff guard.cornerpush.velmul
     guard.cornerpush.veloff airguard.cornerpush.velmul airguard.cornerpush.veloff xaccel yaccel
@@ -62,7 +64,7 @@ HIT_ORDER = '''attr guardflag hitflag ground.type air.type animtype air.animtype
     fall.envshake.phase'''.split()
 HIT_PAIRS = {'damage': ('damage', 'guarddamage'), 'pausetime': ('hitpauseattacker', 'hitpausedefender'),
              'guard.pausetime': ('guardpauseattacker', 'guardpausedefender')}
-HIT_WIDTH = {k: 2 for k in ('getpower', 'givepower', 'sparkxy', 'air.velocity', 'airguard.velocity',
+HIT_WIDTH = {k: 2 for k in ('getpower', 'givepower', 'sparkxy', 'guard.dist', 'guard.dist.width', 'air.velocity', 'airguard.velocity',
                             'ground.velocity', 'guard.velocity', 'down.velocity', 'mindist', 'maxdist', 'snap')}
 HIT_WIDTH.update({'palfx.add': 3, 'palfx.mul': 3, 'palfx.sinadd': 4})
 SOUND_ORDER = ('value', 'channel', 'lowpriority', 'pan', 'abspan', 'volume', 'volumescale',
@@ -105,14 +107,18 @@ def lower(node, depth=0):
     elif kind == 'call':
         if op == 'const' and len(args) == 1 and args[0].kind == 'symbol':
             key = args[0].value
-            need(key in VELOCITY_FIELDS or key.startswith('movement.') and key[9:] in MOVEMENT, 'unresolved constant ' + key)
+            need(key in VELOCITY_FIELDS or key in PROFILE_FIELDS or key.startswith('movement.') and key[9:] in MOVEMENT,
+                 'unresolved constant ' + key)
             return Expr('symbol', key)
         need(op in CALLS and len(args) == CALLS[op], 'unresolved function ' + op)
         if op in ('var', 'fvar'):
             need(args[0].kind == 'number', 'dynamic register')
             return Expr('symbol', variable(op, args[0].value))
-        if op == 'animelemno':
-            need(args[0] == Expr('number', '0'), 'relative AnimElemNo')
+    elif is_attr_comparison(node):
+        need(args[0] == Expr('symbol', 'hitdefattr') and op in ('=', '!='), 'unresolved HitDefAttr subject')
+        states, classes = _attr_masks(args[1].value.split(','))
+        check = Expr('hitdefattr', str(states | classes))
+        return check if op == '=' else Expr('unary', '!', (check,))
     elif kind == 'redirect' and len(args) == 2:
         target, member = args
         need(target.kind in ('call', 'symbol') and target.value in ('enemynear', 'enemy', 'helper')
@@ -239,6 +245,13 @@ def operands(kind, fields):
     elif kind in MOTION:
         take(('x', 'y'))
         need(out, 'missing motion axes')
+    elif kind == 'varrandom':
+        take(('v',), ('v',))
+        if 'range' in fields:
+            vector(out, 'range', fields.pop('range'))
+    elif kind == 'varrangeset':
+        need(('value' in fields) != ('fvalue' in fields), 'expected one variable range family')
+        take(('first', 'last', 'value', 'fvalue'))
     elif kind in ('varset', 'varadd'):
         if 'value' in fields:
             index = 'v' if 'v' in fields else 'fv'
@@ -260,8 +273,13 @@ def operands(kind, fields):
             if param in fields:
                 out[param] = token(fields.pop(param), '[' + chars.replace('U', '') + ']')
         need(out, 'missing StateTypeSet axes')
-    elif kind in ('ctrlset', 'poweradd', 'powerset', 'sprpriority', 'attackdist', 'posfreeze'):
+    elif kind in ('ctrlset', 'poweradd', 'powerset', 'sprpriority', 'posfreeze'):
         take(('value',), ('value',))
+    elif kind == 'attackdist':
+        for key in ('value', 'width'):
+            if key in fields:
+                vector(out, key, fields.pop(key))
+        need(out, 'missing AttackDist width')
     elif kind == 'playsnd':
         need('value' in fields, 'missing sound')
         sound(out, 'value', fields.pop('value'))
@@ -360,29 +378,78 @@ def _common_rows(text):
         yield row
 
 
-def _movement(source, owner):
-    tables = [s for s in read_sections(source[owner])
-              if s.title == 'movement' or s.title.endswith('.movement')]
-    need(not tables or len(tables) == 1 and tables[0].title == 'movement', 'ambiguous [Movement]')
+def _constants(source, owner):
+    sections = read_sections(source[owner])
+
+    def section(name):
+        found = [s for s in sections if s.title == name or s.title.endswith('.'+name)]
+        need(not found or len(found) == 1 and found[0].title == name, 'ambiguous ['+name+']')
+
+        def get(key, default):
+            rows = found[0].values(key) if found else []
+            need(len(rows) <= 1, 'duplicate constant ' + key)
+            return rows[0] if rows else default
+        return get
+
+    return dict(profile=_profile(section('data'), section('size')),
+                movement=_movement(section('movement')), velocity=_velocity(section('velocity')))
+
+
+def _scalar(raw, bound):
+    need(len(raw) <= 128 and re.fullmatch(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)', raw)
+         and abs(float(raw)) <= bound, 'unproved binary32 constant')
+    return struct.unpack('<I', struct.pack('<f', float(raw)))[0]
+
+
+def _profile(data, size):
+    # Char.load first reads the legacy boxes, clones stand to crouch, then
+    # applies optional per-posture sizebox values in the actor's local units.
+    def scalar(raw):
+        return _scalar(raw, 65536)
+
+    def legacy(prefix, default):
+        return [scalar(size(prefix+'.'+k, default)) for k in ('front', 'back')]
+
+    def override(prefix, base):
+        raw = size(prefix+'.sizebox', None)
+        if raw is None:
+            return base, None
+        parts = split_values(raw)
+        need(len(parts) == 4 and all(parts), 'unproved sizebox')
+        left, top, right, _ = map(scalar, parts)
+        return [right, left ^ 0x80000000], top ^ 0x80000000
+
+    ground = legacy('ground', '16')
+    stand, height = override('stand', ground)
+    crouch, _ = override('crouch', ground)
+    air, _ = override('air', legacy('air', '12'))
+    attack = [scalar(size('attack.dist', '160')), 0]
+    width = size('attack.dist.width', None)
+    if width is not None:
+        parts = split_values(width)
+        need(1 <= len(parts) <= 2 and all(parts), 'unproved attack width')
+        attack[:len(parts)] = map(scalar, parts)
+    return dict(life=literal(data('life', '1000'), 1, 2147483647),
+                power=literal(data('power', '3000'), 0, 2147483647),
+                scaleX=scalar(size('xscale', '1')), scaleY=scalar(size('yscale', '1')),
+                height=height if height is not None else scalar(size('height', '60')),
+                standing=stand, crouching=crouch, airborne=air, attackDistance=attack)
+
+
+def _movement(get):
     result = {}
     for name, default in MOVEMENT.items():
-        values = tables[0].values(name) if tables else []
-        need(len(values) <= 1, 'duplicate movement constant ' + name)
-        raw = values[0] if values else default
+        raw = get(name, default)
         result[name] = bits(raw, {}, name)
         need(0 <= float(raw) <= (1 if name.endswith('friction') else 256), 'movement constant range')
     return result
 
 
-def _velocity(source, owner):
-    tables = [s for s in read_sections(source[owner])
-              if s.title == 'velocity' or s.title.endswith('.velocity')]
-    need(not tables or len(tables) == 1 and tables[0].title == 'velocity', 'ambiguous [Velocity]')
+def _velocity(get):
     result = {}
     for name, axes in VELOCITY.items():
-        values = tables[0].values(name) if tables else []
-        need(len(values) <= 1, 'duplicate velocity constant ' + name)
-        parts = split_values(values[0]) if values else []
+        value = get(name, None)
+        parts = split_values(value) if value is not None else []
         for i, axis in enumerate(axes):
             raw = parts[i] if i < len(parts) and parts[i] else '0'
             result['velocity.' + name + '.' + axis] = bits(raw, {}, name)
@@ -443,10 +510,7 @@ def _appearance(line):
         src, dst = min(255, int(m[2])), min(255, int(m[3])) if m[3] else (0 if mode == 1 else 255)
     params = [mode, src, dst]
     for raw, default in zip(parts[7:], ('1', '1', '0'), strict=True):
-        value = raw or default
-        need(re.fullmatch(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)', value) and abs(float(value)) <= 3600,
-             'unsupported AIR transformation')
-        params.append(struct.unpack('<I', struct.pack('<f', float(value)))[0])
+        params.append(_scalar(raw or default, 3600))
     return params
 
 
@@ -487,7 +551,10 @@ def _air(ir, raw):
             frames = action['frames']
             loop = action['loop_start'] or 0
             need(0 <= loop < len(frames) <= 512, 'missing AIR or invalid loop')
+            # Native skips internal zero-time elements. Keep their source
+            # indices for AnimElemTime, including consecutive skipped cells.
             need(all(0 < f['time'] <= 3600 or i == len(frames)-1 and f['time'] == -1
+                     or f['time'] == 0 and 0 < i < len(frames)-1 and i != loop and frames[-1]['time'] > 0
                      for i, f in enumerate(frames)), 'unsupported AIR duration')
             attack, hurt = (collision_boxes(action, i, normalize_edges=True, allow_degenerate=True)
                             for i in (1, 2))
@@ -603,7 +670,7 @@ def compile_bank(archive, engine, definition=None):
                 commandSource=sha256(source[info['commandMember']].encode()).hexdigest(), members=meta['memberSha256'],
                 order=info['stateCompilerOrder'], precedence=precedence, equivalentAir=equivalent_air,
                 commonReturns=common, truncateDistance=_legacy_distance(info.get('mugenversion', '')),
-                movement=_movement(source, info['characterCnsMember']), velocity=_velocity(source, info['characterCnsMember']),
+                **_constants(source, info['characterCnsMember']),
                 states=states, animations=air,
                 rejected=rejected, rejectedAnimations=air_rejections, negativeStates=globals_,
                 scope='positive-root-only', globalEffectsLinked=False, battleAdmitted=False)

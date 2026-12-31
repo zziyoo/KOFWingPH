@@ -63,6 +63,7 @@ public sealed partial class SourceActionBank
         _air[cursor.Animation].Check(cursor.AirTime);
         Need(float.IsFinite(cursor.Width.PlayerFront) && float.IsFinite(cursor.Width.PlayerBack) &&
              float.IsFinite(cursor.Width.EdgeFront) && float.IsFinite(cursor.Width.EdgeBack), "Invalid Width modifier.");
+        Need(float.IsFinite(cursor.AttackDistance.Front) && float.IsFinite(cursor.AttackDistance.Back), "Invalid AttackDist.");
         e.ValidatePositive(cursor.Time);
         cursor.Random?.Validate();
         var body = _states[cursor.State];
@@ -104,6 +105,7 @@ public sealed partial class SourceActionBank
         private string _kind = "selection", _file = "external", _stateType, _moveType, _physics;
         private float _x, _y, _vx, _vy;
         private SourceActionWidth _width;
+        private SourceActionSize _attackDistance;
         private bool _ctrl, _freezePosition, _noFaceP2, _noAutoTurn;
         private SourceActionContact _contact;
         private SourceActionEffect? _active;
@@ -115,18 +117,12 @@ public sealed partial class SourceActionBank
             throw new InvalidOperationException("Missing AIR " + _animation + ": " +
                 _bank.RejectedAnimations.GetValueOrDefault(_animation, "unbound animation"));
 
-        public Transaction(SourceActionBank bank, SourceActionOrigin o, SourceActionFacts facts)
+        private static SourceRandomFrame? Prepare(SourceActionFacts facts, SourceRandomState? random)
         {
             ArgumentNullException.ThrowIfNull(facts);
-            CheckActor(o.Frame, o.State, o.Facing, o.X, o.Y, o.VelocityX, o.VelocityY, o.StateType, o.MoveType,
-                o.Physics, o.Power, o.PowerMax, o.Floats);
-            ArgumentNullException.ThrowIfNull(o.Variables);
-            Need(o.Variables.Keys.All(i => i is >= 0 and < 60), "Unbound initial variable.");
-            _bank = bank;
-            _facts = facts;
-            _contact = facts.Contact;
-            Need(_contact.Hit >= 0 && _contact.Guarded >= 0 && _contact.Reversed >= 0 &&
-                new[] { _contact.Hit, _contact.Guarded, _contact.Reversed }.Count(i => i != 0) <= 1 &&
+            var (hit, guarded, reversed) = facts.Contact;
+            Need(hit >= 0 && guarded >= 0 && reversed >= 0 &&
+                (hit == 0 || guarded == 0) && (reversed == 0 || hit == 0 && guarded == 0) &&
                 facts.HitPause >= 0 && float.IsFinite(facts.CameraX) &&
                 (facts.Front == null || float.IsFinite(facts.Front.Value)), "Invalid positive phase facts.");
             if (facts.Opponent is { } p)
@@ -139,6 +135,22 @@ public sealed partial class SourceActionBank
                 static bool Valid(SourceActionSize size) => float.IsFinite(size.Front) && float.IsFinite(size.Back);
                 Need(Valid(sizes.Standing) && Valid(sizes.Crouching) && Valid(sizes.Airborne), "Invalid root sizes.");
             }
+            if (facts.SharedRandom is { } shared && random is { } prior)
+            {
+                prior.Validate();
+                Need(shared.InitialSeed == prior.InitialSeed && shared.Draws >= prior.Draws, "Foreign or rewound shared RNG.");
+            }
+            return (facts.SharedRandom ?? random) is { } rng ? new(rng) : null;
+        }
+
+        public Transaction(SourceActionBank bank, SourceActionOrigin o, SourceActionFacts facts)
+        {
+            CheckActor(o.Frame, o.State, o.Facing, o.X, o.Y, o.VelocityX, o.VelocityY, o.StateType, o.MoveType,
+                o.Physics, o.Power, o.PowerMax, o.Floats);
+            ArgumentNullException.ThrowIfNull(o.Variables);
+            Need(o.Variables.Keys.All(i => i is >= 0 and < 60), "Unbound initial variable.");
+            _random = Prepare(facts, o.Random);
+            (_bank, _facts, _contact) = (bank, facts, facts.Contact);
             _frame = o.Frame;
             _state = o.State;
             _stateType = o.StateType;
@@ -150,21 +162,28 @@ public sealed partial class SourceActionBank
             (_power, _powerMax, _priority, _juggle) = (o.Power, o.PowerMax, o.SpritePriority, o.Juggle);
             _animation = o.Animation ?? -1;
             _airTime = o.AirTime;
-            if (o.Animation.HasValue) Air.Check(_airTime);
+            if (o.Animation.HasValue)
+            {
+                if (!_bank._air.TryGetValue(_animation, out var air))
+                    throw new SourceActionRefusedException(new(_state, _file, _line, _kind, "Unbound initial AIR " + _animation));
+                air.Check(_airTime);
+            }
             else Need(_airTime == 0, "AIR clock without animation.");
             _variables = o.Variables.ToDictionary(k => Slot(k.Key), k => k.Value, StringComparer.Ordinal);
             _floats = new(o.Floats);
-            if (facts.SharedRandom is { } shared && o.Random is { } prior)
-                Need(shared.InitialSeed == prior.InitialSeed && shared.Draws >= prior.Draws, "Foreign or rewound shared RNG.");
-            if ((facts.SharedRandom ?? o.Random) is { } rng) _random = new(rng);
         }
 
         public Transaction(SourceActionBank bank, SourceActionCursor c, SourceActionFacts facts)
-            : this(bank, new SourceActionOrigin(c.Frame, c.State, c.Execution.StateType, c.Execution.MoveType,
-                c.Physics, c.Control, c.Facing, c.X, c.Y, c.VelocityX, c.VelocityY, c.Power, c.PowerMax,
-                c.Execution.Variables.ToDictionary(v => int.Parse(v.Key.AsSpan(4, v.Key.Length - 5), CultureInfo.InvariantCulture),
-                    v => v.Value), c.Floats, c.Animation, c.AirTime, c.Random, c.SpritePriority, c.Juggle), facts)
         {
+            _random = Prepare(facts, c.Random);
+            (_bank, _facts, _contact) = (bank, facts, facts.Contact);
+            (_frame, _state, _stateType, _moveType) = (c.Frame, c.State, c.Execution.StateType, c.Execution.MoveType);
+            (_physics, _ctrl, _facing) = (c.Physics, c.Control, c.Facing);
+            (_x, _y, _vx, _vy) = (c.X, c.Y, c.VelocityX, c.VelocityY);
+            (_power, _powerMax, _priority, _juggle) = (c.Power, c.PowerMax, c.SpritePriority, c.Juggle);
+            (_animation, _airTime) = (c.Animation, c.AirTime);
+            _variables = new(c.Execution.Variables, StringComparer.Ordinal);
+            _floats = new(c.Floats);
             _previous = c.PreviousState;
             _time = c.Time;
             _started = c.Execution.StartedFrame;
@@ -172,6 +191,7 @@ public sealed partial class SourceActionBank
             _active = c.ActiveHit;
             _captured = c.Execution.EvaluatedHitDef;
             if (Frozen) _width = c.Width;
+            _attackDistance = c.AttackDistance;
             _fired = c.Execution.FiredTicks.ToArray();
             _motion = c.Execution.MotionFiredTicks.ToArray();
             _repeats = c.Execution.RepeatCounters?.ToArray();
@@ -215,6 +235,7 @@ public sealed partial class SourceActionBank
             _contact = default;
             _active = null;
             _captured = null;
+            _attackDistance = _bank.Profile.AttackDistance;
             var h = body.Header;
             string Axis(string key, string inherited) => Text(h[key], "value") is var flag && flag != "U" ? flag : inherited;
             _stateType = Axis("type", _stateType);
@@ -281,11 +302,26 @@ public sealed partial class SourceActionBank
             var receipt = new SourceActionEffect(_state, _time, index, site.Line, _kind,
                 new ReadOnlyDictionary<string, SourceActionValue>(values));
             _effects.Add(receipt);
+            void DistanceOverride(string key, bool hit)
+            {
+                if (!values.TryGetValue(key, out var value)) return;
+                float front = value.AsFloat;
+                float back = values.TryGetValue(key + ".2", out var b) ? b.AsFloat : hit ? 0 : _attackDistance.Back;
+                _attackDistance = hit
+                    ? new(front < 0 ? _attackDistance.Front : front, back < 0 ? _attackDistance.Back : back)
+                    : new(Math.Max(0, front), Math.Max(0, back));
+            }
             switch (_kind)
             {
                 case "hitdef":
+                    DistanceOverride("guard.dist", true);
+                    DistanceOverride("guard.dist.width", true);
                     _active = values["attr"].Text == "" ? null : receipt;
                     _captured = _active == null ? null : ActivePayload(receipt, site.Slot, _epoch);
+                    break;
+                case "attackdist":
+                    DistanceOverride("value", false);
+                    DistanceOverride("width", false);
                     break;
                 case "width":
                     if (values.TryGetValue("value", out var width))
@@ -335,6 +371,22 @@ public sealed partial class SourceActionBank
                 case "varadd":
                     var operand = fields.Single();
                     Write(operand.Key, Eval(operand.Value), _kind == "varadd");
+                    break;
+                case "varrandom":
+                    int slot = Eval(fields["v"]).AsInt;
+                    int min = 0, max = fields.TryGetValue("range", out var range) ? Eval(range).AsInt : 1000;
+                    if (fields.TryGetValue("range.2", out var second)) (min, max) = (max, Eval(second).AsInt);
+                    Write(Slot(slot), new((_random ?? throw Missing("shared RNG")).NextRange(min, max)), false);
+                    break;
+                case "varrangeset":
+                    int first = fields.TryGetValue("first", out var a1) ? Eval(a1).AsInt : 0;
+                    int last = fields.TryGetValue("last", out var a2) ? Eval(a2).AsInt : 59;
+                    bool real = fields.ContainsKey("fvalue");
+                    var fill = Eval(fields[real ? "fvalue" : "value"]);
+                    if (first < 0 || last < first || last >= (real ? 40 : 60))
+                        throw new InvalidOperationException("Unbound variable range.");
+                    for (int i = first; i <= last; i++)
+                        Write(real ? "f" + Slot(i) : Slot(i), fill, false);
                     break;
                 case "ctrlset": _ctrl = Value().Truth; break;
                 case "sprpriority": _priority = Value().AsInt; break;
@@ -415,6 +467,9 @@ public sealed partial class SourceActionBank
                     "Selection belongs to another source.");
             try
             {
+                if (!_facts.OwnState || _facts.GlobalPaused)
+                    throw new InvalidOperationException(!_facts.OwnState ? "Foreign state ownership requires the host."
+                        : "Global pause scheduling requires the host.");
                 // For example -2 host writes, followed by -1 writes even on ticks
                 // that did not produce a new state. No host snapshots are installed.
                 if (_facts.PriorWrites?.Variables is { } vars)
@@ -442,7 +497,7 @@ public sealed partial class SourceActionBank
                 var after = new SourceActionCursor(_bank.Identity, checked(_frame + 1), _state, _previous, Frozen ? _time : checked(_time + 1),
                     _animation, Frozen ? _airTime : Air.Advance(_airTime), _ctrl, _facing, _physics, _x, _y, _vx, _vy,
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
-                    _active, _width);
+                    _active, _width, _attackDistance);
                 _bank.ValidateCursor(after);
                 return new(after, pose, _effects.AsReadOnly(), _visits);
             }

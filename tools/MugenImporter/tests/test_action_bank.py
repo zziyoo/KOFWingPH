@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from mugen_importer.action_bank import (_air, _appearance, _compiler_source, _legacy_distance, compile_bank, compile_site,
+from mugen_importer.action_bank import (_air, _appearance, _compiler_source, _constants, _legacy_distance, compile_bank, compile_site,
     encode, expression, header, operands, summary)
 from mugen_importer.command_bank import compile_bank as command_bank
 from mugen_importer.source_ir import build_ir
@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location('action_examples', ROOT/'tools/Q294/fixtures.py')
 samples = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(samples)
+CASE_SPEC = importlib.util.spec_from_file_location('action_cases', ROOT/'tools/Q294/cases.py')
+cases = importlib.util.module_from_spec(CASE_SPEC)
+CASE_SPEC.loader.exec_module(cases)
 ENGINE = os.getenv('Q294_ENGINE') or os.getenv('Q292_ENGINE')
 
 
@@ -79,6 +82,23 @@ class ActionBankUnitTests(unittest.TestCase):
         for version in ('', '04,14,2002', '1.2', '1.x', '1,0'):
             self.assertTrue(_legacy_distance(version))
 
+    def test_static_def_constants_and_live_reads(self):
+        src = '[Data]\nlife=878\npower=4270\n[Size]\nground.front=20\nground.back=18\n'
+        src += 'stand.sizebox=-10,-45,15,0\nattack.dist=85\nattack.dist.width=72,5\n'
+        profile = _constants({'base': src}, 'base')['profile']
+        self.assertEqual((878, 4270), (profile['life'], profile['power']))
+        self.assertEqual([0x41700000, 0x41200000], profile['standing'])
+        self.assertEqual([0x41a00000, 0x41900000], profile['crouching'])
+        self.assertEqual([0x42900000, 0x40a00000], profile['attackDistance'])
+        self.assertEqual(0x42340000, profile['height'])
+        self.assertEqual('size.ground.front', expression('const(size.ground.front)')['value'])
+        self.assertEqual('hitdefattr', expression('HitDefAttr = SCA, AA')['kind'])
+        for extra in ('ground.front = 20', '[fr.Size]', '[Data]\nlife=3'):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                _constants({'base': src+extra}, 'base')
+        with self.assertRaises(ValueError):
+            expression('enemy,HitDefAttr = S, NA')
+
     def test_draw_parameters_and_malformed_elements(self):
         row = '0,0,0,0,2,'
         self.assertEqual([1, 140, 255, 0x3fa00000, 0x3f400000, 0xc1400000],
@@ -89,6 +109,14 @@ class ActionBankUnitTests(unittest.TestCase):
             with self.subTest(suffix=suffix), self.assertRaises(ValueError):
                 _appearance(row+suffix)
 
+    def test_zero_time_cells_keep_source_indices(self):
+        raw = ('[Begin Action 1]\n0,0,0,0,1\n0,1,0,0,0\n0,2,0,0,1\n'
+               '[Begin Action 2]\n0,0,0,0,0\n0,1,0,0,1\n'
+               '[Begin Action 3]\n0,0,0,0,2\nLoopStart\n0,1,0,0,0\n0,2,0,0,1\n')
+        ok, refused = _air(build_ir({}, raw), raw)
+        self.assertEqual([1, 0, 1], [f['time'] for f in ok[0]['elements']])
+        self.assertEqual([2, 3], [r['animation'] for r in refused])
+
     def test_compiler_sections_keep_source_lines_and_isolate_post_state(self):
         text = '[Statedef 1]\r\n[State 1]\r\n[Statedef +1]\r\n[State +1]'
         self.assertEqual(['[Statedef 1]', '[State 1]', '[Statedef -10]', '[State +1]'],
@@ -96,6 +124,27 @@ class ActionBankUnitTests(unittest.TestCase):
         for extra in ('[Statedef missing]', '[Statedef 1', '[Other]\n[State 1]'):
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 _compiler_source('file', text+'\n'+extra)
+
+    def test_selected_case_contract(self):
+        trial = dict(name='test', state=86, previous=11, variableWrites={'3': 1}, facing=-1)
+        profile = dict(maxPower=3000, life=1000, front=17, back=13)
+        self.assertEqual(-1, cases.trial(trial, profile)['facing'])
+        for extra in (dict(expected=[]), dict(positions=[]), dict(state=-1), dict(variables=[0]),
+                      dict(variableWrites={'60': 1}), dict(facing=True), dict(velocity=float('nan')),
+                      dict(tape=[dict(tickNo=2, state=0)]), dict(tape=[dict(tickNo=2)]*2),
+                      dict(tape=[dict(tickNo=2, hit=1, guarded=1)])):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                cases.trial(trial | extra, profile)
+        with TemporaryDirectory() as t:
+            path = Path(t)/'selections.json'
+            owner = dict(archive='c'*64, commandSource='a'*64, cases=[trial])
+            path.write_text(json.dumps([owner]))
+            self.assertEqual([owner], cases.selection_cases(path))
+            for data in ('[]', '[{"a":0,"a":1}]', json.dumps([owner | {'commandSource': 'invalid'}]),
+                         json.dumps([owner | {'snapshots': []}])):
+                path.write_text(data)
+                with self.assertRaises(ValueError):
+                    cases.selection_cases(path)
 
 
 @unittest.skipUnless(ENGINE, 'select a pinned private engine with Q294_ENGINE')

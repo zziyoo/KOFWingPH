@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace NewKOF.BattleCore.Combat;
 
@@ -25,6 +26,9 @@ public sealed partial class SourceActionBank
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
         "movement.crouch.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
         "velocity.run.fwd.x" or "velocity.run.fwd.y" or "velocity.run.back.x" or "velocity.run.back.y" ||
+        key is "data.life" or "data.power" or "size.xscale" or "size.yscale" or "size.height" or "size.ground.front" or
+            "size.ground.back" or "size.air.front" or "size.air.back" or "size.attack.dist" or
+            "size.attack.dist.width.front" or "size.attack.dist.width.back" ||
         Register(key, out _, out _);
 
     private static SourceActionValue Numeric(string text)
@@ -51,6 +55,8 @@ public sealed partial class SourceActionBank
             "number" => n == 0,
             "string" => n == 0,
             "command" => n == 0 && op.Length > 0,
+            "hitdefattr" => n == 0 && int.TryParse(op, NumberStyles.None, CultureInfo.InvariantCulture, out int mask) &&
+                (mask & 7) != 0 && (mask & ~0x7fc7) == 0,
             "symbol" => n == 0 && SymbolKnown(op),
             "unary" => n == 1 && op is "+" or "-" or "!" or "~",
             "binary" => n == 2 && op is "+" or "-" or "*" or "/" or "%" or "=" or "!=" or "<" or ">" or
@@ -60,14 +66,13 @@ public sealed partial class SourceActionBank
             "interval" => n == 3 && op is "=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()",
             "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" &&
                 Text(a[1], "kind") == "symbol" && PeerField(Text(a[1], "value")),
-            "call" => n == 1 && op is "animelemtime" or "animelemno" or "abs" or "ceil" or "floor"
+            "call" => n == 1 && op is "animelemtime" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
                     or "numhelper" or "numexplod" or "numtarget" or "numprojid" ||
+                n == 2 && op is "min" or "max" ||
                 n == 3 && op is "ifelse" or "cond",
             _ => false
         }, "Unknown or malformed source operand " + kind);
         if (kind == "number") _ = Numeric(op);
-        if (kind == "call" && op == "animelemno")
-            Need(Text(a[0], "kind") == "number" && Text(a[0], "value") == "0", "Relative AnimElemNo.");
         foreach (var arg in a.EnumerateArray()) ValidateExpression(arg, depth + 1);
     }
 
@@ -82,7 +87,8 @@ public sealed partial class SourceActionBank
         fall.yvelocity fall.recover fall.recovertime sparkno.bank sparkno guard.sparkno.bank guard.sparkno sparkxy
         sparkxy.2 down.hittime p1facing p1getp2facing mindist mindist.2 maxdist maxdist.2 snap snap.2 p2facing
         air.hittime fall air.fall air.cornerpush.velmul air.cornerpush.veloff down.bounce down.velocity down.velocity.2
-        down.cornerpush.velmul down.cornerpush.veloff ground.hittime guard.hittime guard.dist hitpauseattacker
+        down.cornerpush.velmul down.cornerpush.veloff ground.hittime guard.hittime guard.dist guard.dist.2
+        guard.dist.width guard.dist.width.2 hitpauseattacker
         hitpausedefender guardpauseattacker guardpausedefender air.velocity air.velocity.2 airguard.velocity
         airguard.velocity.2 ground.slidetime guard.slidetime guard.ctrltime airguard.ctrltime ground.velocity
         ground.velocity.2 guard.velocity guard.velocity.2 ground.cornerpush.velmul ground.cornerpush.veloff
@@ -97,6 +103,11 @@ public sealed partial class SourceActionBank
     {
         bool Has(string name) => values.ContainsKey(name);
         bool Only(params string[] names) => values.Keys.All(k => names.Contains(k));
+        bool Flag(string name, string pattern) => values.TryGetValue(name, out var item) && Text(item, "kind") == "string" &&
+            Regex.IsMatch(item.GetProperty("value").GetString()!, @"\A(?:" + pattern + @")\z",
+                RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+        bool Sound(string name) => Flag(name + ".bank", "[SF]") && Has(name + ".group") && Has(name + ".number");
+        bool OptionalSound(string name) => !Has(name + ".bank") && !Has(name + ".group") && !Has(name + ".number") || Sound(name);
         bool Axis(string name, string allowed) => values.TryGetValue(name, out var value) &&
             Text(value, "kind") == "string" && Text(value, "value") is { Length: 1 } flag && allowed.Contains(flag[0]);
         bool ok = kind switch
@@ -108,23 +119,37 @@ public sealed partial class SourceActionBank
                 (!Has("physics") || Axis("physics", "SCAN")),
             "veladd" or "velset" or "velmul" or "posadd" or "posset" => values.Count > 0 && Only("x", "y"),
             "varset" or "varadd" => values.Count == 1 && Register(values.Keys.Single(), out _, out _),
+            "varrandom" => Has("v") && Only("v", "range", "range.2") && (!Has("range.2") || Has("range")),
+            "varrangeset" => Has("value") != Has("fvalue") && Only("first", "last", "value", "fvalue"),
             "changestate" or "selfstate" => Has("value") && Only("value", "ctrl", "anim"),
             "changeanim" => Has("value") && Only("value", "elem"),
-            "ctrlset" or "poweradd" or "powerset" or "sprpriority" or "attackdist" or "posfreeze" => Has("value") && Only("value"),
-            "playsnd" => Has("value.bank") && Has("value.group") && Has("value.number") &&
+            "ctrlset" or "poweradd" or "powerset" or "sprpriority" or "posfreeze" => Has("value") && Only("value"),
+            "attackdist" => (Has("value") || Has("width")) && Only("value", "value.2", "width", "width.2"),
+            "playsnd" => Sound("value") &&
                 Only("value.bank", "value.group", "value.number", "channel", "lowpriority", "pan",
                     "abspan", "volume", "volumescale", "freqmul", "loop", "priority"),
-            "hitdef" => Has("attr") && Text(values["attr"], "kind") == "string" && values.Keys.All(HitFields.Contains),
+            "hitdef" => Flag("attr", "(?:[SCA]+,[NSH][ATP])?") && values.Keys.All(HitFields.Contains) &&
+                OptionalSound("hitsound") && OptionalSound("guardsound") &&
+                Has("priority") == Has("priority.type") && (!Has("priority") || Flag("priority.type", "HIT|MISS|DODGE")) &&
+                (!Has("guarddamage") || Has("damage")) && (!Has("hitpausedefender") || Has("hitpauseattacker")) &&
+                (!Has("guardpausedefender") || Has("guardpauseattacker")) &&
+                new[] { "sparkno", "guard.sparkno" }.All(k => Has(k) == Has(k + ".bank") && (!Has(k) || Flag(k + ".bank", "[SF]"))) &&
+                new[] { "hitflag", "guardflag" }.All(k => !Has(k) || Flag(k, "[HAMLFDP]*[+-]?")) &&
+                new[] { "ground.type", "air.type" }.All(k => !Has(k) || Flag(k, "HIGH|LOW|TRIP|NONE")) &&
+                new[] { "animtype", "air.animtype", "fall.animtype" }.All(k => !Has(k) ||
+                    Flag(k, "LIGHT|MEDIUM|HARD|HEAVY|BACK|UP|DIAGUP")),
             "width" => (Has("player") || Has("edge")) != Has("value") &&
                 Only("player", "player.2", "edge", "edge.2", "value", "value.2"),
             "makedust" => Only("pos", "pos.2", "pos2", "pos2.2", "spacing"),
-            "hitby" or "nothitby" => Has("value") != Has("value2") && Only("value", "value2", "time"),
+            "hitby" or "nothitby" => Has("value") != Has("value2") && Only("value", "value2", "time") &&
+                Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
             "assertspecial" => Has("flag") && Only("flag", "flag2", "flag3") && values.Values.All(a =>
                 Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK"),
             "turn" or "null" or "movehitreset" or "gravity" => values.Count == 0,
             _ => false
         };
-        Need(ok, "Invalid operands for " + kind);
+        Need(ok && values.Keys.All(key => key.Length <= 2 || key[^2] != '.' || key[^1] is < '2' or > '4' ||
+            Has(key[^1] == '2' ? key[..^2] : key[..^1] + (char)(key[^1] - 1))), "Invalid operands for " + kind);
     }
 
 
@@ -185,17 +210,10 @@ public sealed partial class SourceActionBank
                 if (Math.Abs(d) < .0001f) d = 0;
                 if (body)
                 {
-                    float ownWidth;
-                    if (_facts.Sizes is { } sizes)
-                    {
-                        var size = _stateType switch { "C" => sizes.Crouching, "A" => sizes.Airborne, _ => sizes.Standing };
-                        ownWidth = Math.Max(size.Front + _width.PlayerFront, -size.Back - _width.PlayerBack);
-                    }
-                    else
-                    {
-                        if (_width.PlayerFront != 0 || _width.PlayerBack != 0) throw Missing("root size boxes");
-                        ownWidth = _facts.Front ?? throw Missing("width");
-                    }
+                    var sizes = _facts.Sizes ?? _bank.Profile.Sizes;
+                    var size = _stateType switch { "C" => sizes.Crouching, "A" => sizes.Airborne, _ => sizes.Standing };
+                    float front = _facts.Sizes == null ? _facts.Front ?? size.Front : size.Front;
+                    float ownWidth = Math.Max(front + _width.PlayerFront, -size.Back - _width.PlayerBack);
                     float otherWidth = (d * _facing >= 0) == (other.Facing != _facing)
                         ? other.Front ?? throw Missing("opponent front") : -(other.Back ?? throw Missing("opponent back"));
                     d = d - ownWidth * _facing + otherWidth * other.Facing;
@@ -227,6 +245,16 @@ public sealed partial class SourceActionBank
                 "random" => new((_random ?? throw Missing("shared RNG")).Next()),
                 "numproj" => new(Projectiles.Count),
                 "power" => new(_power), "powermax" => new(_powerMax),
+                "data.life" => new(_bank.Profile.Life), "data.power" => new(_bank.Profile.PowerMax),
+                "size.xscale" => SourceActionValue.Number(_bank.Profile.ScaleX),
+                "size.yscale" => SourceActionValue.Number(_bank.Profile.ScaleY),
+                "size.height" => SourceActionValue.Number(_bank.Profile.Height),
+                "size.ground.front" => SourceActionValue.Number(_bank.Profile.Sizes.Standing.Front),
+                "size.ground.back" => SourceActionValue.Number(_bank.Profile.Sizes.Standing.Back),
+                "size.air.front" => SourceActionValue.Number(_bank.Profile.Sizes.Airborne.Front),
+                "size.air.back" => SourceActionValue.Number(_bank.Profile.Sizes.Airborne.Back),
+                "size.attack.dist" or "size.attack.dist.width.front" => SourceActionValue.Number(_bank.Profile.AttackDistance.Front),
+                "size.attack.dist.width.back" => SourceActionValue.Number(_bank.Profile.AttackDistance.Back),
                 "life" => new(_facts.Life ?? throw Missing(op)), "lifemax" => new(_facts.LifeMax ?? throw Missing(op)),
                 "alive" => SourceActionValue.Flag(_facts.Alive ?? throw Missing(op)),
                 "roundstate" => new(_facts.RoundState ?? throw Missing(op)),
@@ -255,6 +283,18 @@ public sealed partial class SourceActionBank
             if (add && !_variables.ContainsKey(key)) throw Missing(key);
             SourceControllerProgram.WriteVariable(_variables, key, value.AsInt, add);
             return new(_variables[key]);
+        }
+
+        private bool MatchAttribute(int mask)
+        {
+            if (_moveType != "A" || _active == null) return false;
+            string attr = _active.Values["attr"].Text!;
+            // CNS uses only the last posture when compiling a HitDef. In a
+            // predicate the selected postures and attack classes are unions.
+            int state = "SCA".IndexOf(attr[^4]);
+            int category = "NSH".IndexOf(attr[^2]), attack = "ATP".IndexOf(attr[^1]);
+            if (state < 0 || category < 0 || attack < 0) throw new InvalidOperationException("Invalid active attribute.");
+            return (mask & (1 << state)) != 0 && (mask & (1 << (6 + 3 * category + attack))) != 0;
         }
 
         private static SourceActionValue Binary(string op, SourceActionValue a, SourceActionValue b)
@@ -293,6 +333,7 @@ public sealed partial class SourceActionBank
                 case "number": return Numeric(op);
                 case "string": return SourceActionValue.Literal(op);
                 case "symbol": return Symbol(op);
+                case "hitdefattr": return SourceActionValue.Flag(MatchAttribute(int.Parse(op, CultureInfo.InvariantCulture)));
                 case "command": return SourceActionValue.Flag(
                     (_facts.Commands ?? throw Missing("command clock")).Contains(op, StringComparer.Ordinal));
                 case "assign": return Write(Text(args[0], "value"), Eval(args[1]), false);
@@ -316,6 +357,7 @@ public sealed partial class SourceActionBank
                 case "interval":
                     var low = Eval(args[1]);
                     var high = Eval(args[2]);
+                    if (low.Real.HasValue || high.Real.HasValue) x = SourceActionValue.Number(x.AsFloat);
                     bool inside = Binary(op[^2] == '[' ? ">=" : ">", x, low).Truth &&
                         Binary(op[^1] == ']' ? "<=" : "<", x, high).Truth;
                     return SourceActionValue.Flag(inside != op.StartsWith('!'));
@@ -328,7 +370,16 @@ public sealed partial class SourceActionBank
                             var no = Eval(args[2]);
                             return x.Truth ? yes : no;
                         case "animelemtime": return new(Air.ElementTime(_airTime, x.AsInt));
-                        case "animelemno": return new(Air.Pose(_airTime).Element);
+                        case "animelemno": return new(Air.ElementNo(_airTime, x.AsInt));
+                        case "animexist":
+                        case "selfanimexist":
+                            if (x.AsInt < 0 || _bank.RejectedAnimations.ContainsKey(x.AsInt))
+                                throw new InvalidOperationException("Unproved AIR existence.");
+                            return SourceActionValue.Flag(_bank._air.ContainsKey(x.AsInt));
+                        case "min":
+                        case "max":
+                            float rhs = Eval(args[1]).AsFloat;
+                            return SourceActionValue.Number((op == "min" ? x.AsFloat <= rhs : x.AsFloat >= rhs) ? x.AsFloat : rhs);
                         case "numhelper": case "numexplod": case "numtarget": case "numprojid":
                             return Count(op, x.AsInt);
                         case "floor": return x.Real.HasValue ? new(checked((int)MathF.Floor(x.AsFloat))) : x;
