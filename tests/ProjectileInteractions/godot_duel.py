@@ -14,6 +14,9 @@ CASES = [
     ("control", (1000, 960), [(50, "Hit", 0, 40)]),
     ("normal", (960, 1000), [(41, "Reflected", 1, 0), (59, "Hit", 1, 40)]),
     ("enhanced", (940, 1000), [(41, "Reflected", 1, 0), (59, "Hit", 1, 60)]),
+    ("fixed", (927, 1000), [(41, "Reflected", 1, 0), (59, "Hit", 1, 73)]),
+    ("gap", (1000, 960), [(50, "Hit", 0, 40)]),
+    ("burst", (1000, 1000), [(31, "Clash", 0, 0), (33, "Clash", 0, 0), (35, "Clash", 0, 0)]),
     ("mirror", (1000, 940), [(41, "Reflected", 0, 0), (59, "Hit", 0, 60)]),
     ("clash", (1000, 1000), [(31, "Clash", 0, 0)]),
     ("capped", (940, 1000), [(41, "Reflected", 1, 0), (59, "Hit", 1, 60)]),
@@ -35,6 +38,15 @@ def fighter_file(folder, seat, variant):
             for name, value in dict(minX=-8, maxX=36, minY=-8, maxY=8).items()
         }
         policy["maxReflections"] = 1 if variant == "capped" else 2
+    if variant in ("fixed", "gap", "burst"):
+        box = policy.pop("clashHitbox")
+        policy["clashSpans"] = [{"firstFrame": 7, "lastFrame": 7, "boxes": [box]}]
+        age = 1 if variant == "gap" else 17
+        policy["reflectionSpans"] = [{"firstFrame": age, "lastFrame": age, "boxes": [box]}]
+        moves["Reflect"]["reversals"][0]["reflectionFixedDamage"] = 73
+    if variant == "burst":
+        moves["Fireball"]["activeFrames"] = 5
+        moves["Fireball"]["projectiles"][0].update(maxAlive=3, additionalSpawnFrames=[2, 4])
     if variant in ("enhanced", "mirror") or (variant in REPEATED and seat == 1):
         moves["Reflect"]["reversals"][0]["reflectionDamageMultiplier"] = 1.5
     elif variant in REPEATED and variant != "reset":
@@ -52,11 +64,17 @@ def check_entities(log, variant):
         for frame, rows in re.findall(r"^\[EntityAudit\] .*?state=(\d+) .*?projectiles=(.*)$", log, re.M)
     }
     speed = 6 * 65536
-    if variant == "clash":
+    if variant == "burst":
+        pairs = [[(i+1, 0, speed, 0, 84+i), (i+2, 1, -speed, 0, 84+i)] for i in (0, 2, 4)]
+        expected = {31: sum(pairs, []), 36: []}
+        for elapsed in (1, 3):
+            expected[31 + elapsed] = [(n, owner, dx, dy, ttl - elapsed)
+                                      for n, owner, dx, dy, ttl in sum(pairs, []) if n > elapsed + 1]
+    elif variant == "clash":
         expected = {31: [(1, 0, speed, 0, 84), (2, 1, -speed, 0, 84)], 32: []}
     else:
         caster = int(variant == "mirror")
-        owner = caster if variant == "control" else 1 - caster
+        owner = caster if variant in ("control", "gap") else 1 - caster
         expected = {41: [(1, caster, -speed if caster else speed, 0, 74)],
                     42: [(1, owner, -speed if owner else speed, 0, 73)]}
     if variant in REPEATED:
@@ -74,7 +92,7 @@ def check_entities(log, variant):
 def run(binary, project, folder, variant, health, events):
     keys = ["1:down:Key1", "5:down:J", "7:down:Comma", "9:down:Enter",
             "11:up:J", "11:up:Comma", "11:up:Enter"]
-    response = {"clash": (28, "Slash"), "mirror": (43, "K")}.get(variant, (43, "Period"))
+    response = {"clash": (28, "Slash"), "burst": (28, "Slash"), "mirror": (43, "K")}.get(variant, (43, "Period"))
     actions = [(28, "Slash" if variant == "mirror" else "U"), response]
     if variant in REPEATED:
         actions.append((53, "K"))
