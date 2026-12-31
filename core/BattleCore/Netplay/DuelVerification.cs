@@ -80,11 +80,16 @@ internal sealed class DuelVerification(int round, RollbackSession session, Actio
             _replyAt = nowMs + IntervalMs;
         }
 
-        int first = VerifiedFrame + 1;
+        int missing = VerifiedFrame + 1;
+        int last = ReliableFrame + Capacity;
         // Only request already confirmed frames. Never recycle an outstanding
         // copy slot: when full, the original 128-frame guard remains authoritative.
         if (nowMs < _requestAt || session.ConfirmedFrame - VerifiedFrame < Batch ||
-            first <= ReliableFrame || first + Batch - 1 > ReliableFrame + Capacity) return;
+            missing <= ReliableFrame || missing > last) return;
+        // The sender can return a short batch, or its suffix can be lost. If
+        // fewer than 16 slots remain, overlap the previously verified prefix
+        // instead of giving up or requesting beyond the last legal receipt.
+        int first = Math.Min(missing, last - Batch + 1);
         for (int f = first; f < first + Batch; f++) _requested[f % Capacity] = true;
         send(DuelChannels.Inputs, new(DuelOp.HashRequest, round, first));
         _requestAt = nowMs + IntervalMs;

@@ -30,10 +30,18 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
     public void RequestAfterTheGuardStillFindsTheOldestConfirmedHash(int delay)
         => ExerciseHeld(delay, both: false, transit: 1, loseCopies: false, lateRequest: true);
 
-    private void ExerciseHeld(int delay, bool both, int transit, bool loseCopies, bool lateRequest)
+    [Theory]
+    [InlineData(115)]
+    [InlineData(128)]
+    [InlineData(129)]
+    public void TruncatedLastReplyDoesNotWasteTheRemainingReceipts(int firstLost)
+        => ExerciseHeld(2, both: false, transit: 1, loseCopies: false, lateRequest: false, firstLost: firstLost);
+
+    private void ExerciseHeld(int delay, bool both, int transit, bool loseCopies, bool lateRequest,
+        int? firstLost = null)
     {
         const int frames = 312, allowRequest = 145;
-        int release = lateRequest ? 180 : 139;
+        int release = firstLost.HasValue ? 252 : lateRequest ? 180 : 139;
         int tick = 0, seq = 0, requests = 0, copies = 0;
         var stalls = new int[2];
         var wire = new PriorityQueue<(int To, int Channel, DuelPacket Packet), (int Due, int Order)>();
@@ -52,6 +60,7 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
             if (packet.Op == DuelOp.HashCopy)
             {
                 if (++copies == 1 || loseCopies) return;
+                if (firstLost is int lost && tick < 200 && packet.Frame >= lost) return;
                 if (copies % 3 == 0) due += 2;
                 if (copies % 5 == 0) wire.Enqueue((1-from, channel, packet), (due+3, seq++));
             }
@@ -75,6 +84,11 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
         }
         for (; tick < frames + 100; tick++)
         {
+            if (tick == 200 && firstLost is int lost)
+            {
+                Assert.Equal(1, channels[1].ReliableHashFrame);
+                Assert.Equal(lost - 1, sessions[1].VerifiedFrame);
+            }
             if (lateRequest && tick == allowRequest)
             {
                 // P2 has exhausted its 128 receipts at F2. Its last input
@@ -89,6 +103,12 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
             if (tick == release)
             {
                 Assert.Equal(1, channels[1].ReliableHashFrame);
+                if (firstLost.HasValue)
+                {
+                    output.WriteLine($"missing={firstLost} verified={sessions[1].VerifiedFrame} next={sessions[1].NextFrame} stalls={stalls[1]}");
+                    Assert.Equal(129, sessions[1].VerifiedFrame);
+                    Assert.Equal(release, sessions[1].NextFrame);
+                }
                 if (lateRequest)
                 {
                     // The first copy is also lost. A subsequent retry must
@@ -288,6 +308,46 @@ public sealed class DuelVerificationTests(ITestOutputHelper output)
         Assert.Equal(255, p.Link.ReliableHashFrame);
         Assert.True(p.Session.CanAdvance);
     }
+
+    [Theory]
+    [MemberData(nameof(PartialReplies))]
+    public void RetryOverlapsOnlyTheTailOfTheCurrentReceiptWindow(int delivered)
+    {
+        var p = new Peer(delay: 2);
+        p.Advance(2);
+        Assert.True(p.Original(0));
+        Assert.True(p.Original(1));
+        for (int block = 0; block < 8; block++)
+        {
+            p.Advance(16);
+            int count = block == 7 ? delivered : 16;
+            for (int offset = 0; offset < count; offset++)
+                Assert.True(p.Copy(2 + 16 * block + offset));
+        }
+        Assert.Equal(113 + delivered, p.Session.VerifiedFrame);
+        p.Sent.Clear();
+        p.Advance(16);
+        var retries = p.Sent.Where(x => x.Op == DuelOp.HashRequest).ToArray();
+        Assert.InRange(retries.Length, 1, 3);
+        Assert.All(retries, r => Assert.Equal(114, r.Frame));
+        Assert.Throws<InvalidDataException>(() => p.Copy(130));
+        for (int f = 129; f >= 114; f--)
+        {
+            Assert.True(p.Copy(f));
+            Assert.Equal(f > 114 + delivered ? 113 + delivered : 129, p.Session.VerifiedFrame);
+        }
+        p.Sent.Clear();
+        p.Advance(112);
+        Assert.False(p.Session.CanAdvance); // Exactly 128 unverified after F129.
+        Assert.DoesNotContain(p.Sent, x => x.Op == DuelOp.HashRequest);
+        for (int f = 2; f < 258; f++) Assert.True(p.Original(f));
+        Assert.Equal(257, p.Link.ReliableHashFrame);
+        Assert.Equal(257, p.Session.VerifiedFrame);
+        Assert.Equal(258, p.Hashes.Count);
+    }
+
+    public static IEnumerable<object[]> PartialReplies() =>
+        Enumerable.Range(1, 15).Select(n => new object[] { n });
 
     [Fact]
     public void ConflictsAndDiscontinuitiesFailClosed()
