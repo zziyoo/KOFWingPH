@@ -23,11 +23,14 @@ public sealed partial class SourceActionBank
         return new Transaction(this, before, facts).Run(selected);
     }
 
-    internal bool OwnsHistoricalGroundHitDef(int state,int index,int activationTime,int contactTime)
+    internal static bool RoundStrikeAttribute(string? attr,bool special)
+        =>attr is "S,NA" or "C,NA" or "A,NA"||special&&attr is "S,SA" or "C,SA" or "A,SA";
+
+    internal bool OwnsHistoricalGroundHitDef(int state,int index,int activationTime,int contactTime,bool special=false)
         =>activationTime>=0&&contactTime>activationTime&&_states.TryGetValue(state,out var body)&&
           index>=0&&index<body.Sites.Length&&body.Sites[index].Barrier==null&&
           body.Sites[index].Code.Kind=="hitdef"&&body.Sites[index].Code.Values.TryGetValue("attr",out var attr)&&
-          Text(attr,"kind")=="string"&&Text(attr,"value").EndsWith(",NA",StringComparison.Ordinal);
+          Text(attr,"kind")=="string"&&RoundStrikeAttribute(Text(attr,"value"),special);
 
     internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target)
     {

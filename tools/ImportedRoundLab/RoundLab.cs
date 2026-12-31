@@ -41,7 +41,7 @@ public partial class RoundLab : Node2D
     private SourceImportedRoundCursor? _round;
     private string _status="Loading";
     private bool _blocked,_debug,_smoke,_startupSmoke,_movementSmoke,_guardSmoke,_lowGuard,_basicSmoke,_jumpSmoke,_forwardJump,_jumpAttack,_jumpHit,_jumpAttackSent,_jumpAttackReleased,_airReceiver;
-    private bool _leftAir,_rightAir,_leftLanded,_rightLanded,_jumpReleased,_crossSmoke,_crossed,_rightTurned,_leftTurned,_crossInput,_crossInputReleased,_crossMirror,_crossCrouch,_airPushSmoke,_airPushSeen,_crossHit,_crossHitSent,_crossHitReleased;
+    private bool _leftAir,_rightAir,_leftLanded,_rightLanded,_jumpReleased,_crossSmoke,_crossed,_rightTurned,_leftTurned,_crossInput,_crossInputReleased,_crossMirror,_crossCrouch,_airPushSmoke,_airPushSeen,_crossHit,_crossHitSent,_crossHitReleased,_specialSmoke,_specialGuard;
     private float _leftApex,_rightApex,_airTrigger=-55;
     private int _attackAt=-1;
     private Key _basicKey=Key.J;
@@ -74,13 +74,13 @@ public partial class RoundLab : Node2D
             _startupSmoke=args.Contains("--startup-smoke");
             _movementSmoke=args.Contains("--movement-smoke");
             _guardSmoke=args.Contains("--guard-smoke");_lowGuard=args.Contains("--low");
-            _basicSmoke=args.Contains("--basic-smoke");
+            _basicSmoke=args.Contains("--basic-smoke");_specialSmoke=args.Contains("--special-smoke");_specialGuard=args.Contains("--special-guard");
             _crossHit=args.Contains("--cross-hit");_crossSmoke=_crossHit||args.Contains("--cross-smoke");_crossMirror=args.Contains("--mirror");_crossCrouch=args.Contains("--cross-crouch");_airPushSmoke=args.Contains("--air-push-smoke");_jumpAttack=args.Contains("--jump-attack");_jumpHit=args.Contains("--jump-hit");
             _airTrigger=float.Parse(Arg("--air-trigger","-55"),System.Globalization.CultureInfo.InvariantCulture);_attackAt=int.Parse(Arg("--attack-frame","-1"));
             _borrowedSmoke=args.Contains("--borrowed-smoke");_airGroundGuard=args.Contains("--air-ground-guard");_airBackSmoke=args.Contains("--air-back-smoke");_pushSmoke=args.Contains("--push-smoke");_groundLaunch=args.Contains("--ground-launch");_denyUkemi=args.Contains("--deny-ukemi");_ukemiSmoke=args.Contains("--ukemi-air")||args.Contains("--ukemi-ground")||_denyUkemi;_ukemiGround=args.Contains("--ukemi-ground");_fallSmoke=args.Contains("--fall-smoke")||_ukemiSmoke;_anonymousSmoke=args.Contains("--anonymous-smoke");_airReceiver=args.Contains("--air-receiver");_jumpSmoke=_airPushSmoke||_crossSmoke||args.Contains("--jump-smoke")||_jumpAttack||_jumpHit||_airReceiver;_forwardJump=_crossSmoke||args.Contains("--forward");
             _basicKey=Arg("--button","a") switch{"x"=>Key.U,"y"=>Key.I,"b"=>Key.K,"c"=>Key.L,"z"=>Key.O,_=>Key.J};
-            _smoke=args.Contains("--smoke")||_startupSmoke||_movementSmoke||_guardSmoke||_basicSmoke||_jumpSmoke;
-            if(_airPushSmoke||_crossSmoke||_jumpHit||_airReceiver){float spacing=float.Parse(Arg("--spacing","34"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <20 or >100||!float.IsFinite(spacing))throw new ArgumentException("Invalid jump test spacing.");_x0=-spacing;_x1=spacing;
+            _smoke=_specialSmoke||args.Contains("--smoke")||_startupSmoke||_movementSmoke||_guardSmoke||_basicSmoke||_jumpSmoke;
+            if(_specialSmoke||_airPushSmoke||_crossSmoke||_jumpHit||_airReceiver){float spacing=float.Parse(Arg("--spacing","34"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <20 or >100||!float.IsFinite(spacing))throw new ArgumentException("Invalid jump test spacing.");_x0=-spacing;_x1=spacing;
                 _basicKey=Arg("--button","x") switch{"a"=>Key.J,"b"=>Key.K,"y"=>Key.I,"c"=>Key.L,"z"=>Key.O,_=>Key.U};}else if(_jumpSmoke){_x0=-115;_x1=115;}else if(_guardSmoke||_basicSmoke){_x0=-35;_x1=35;}else if(_smoke&&!_startupSmoke&&!_movementSmoke){_x0=55;_x1=120;}
             for(int i=0;i<2;i++)
             {
@@ -128,6 +128,16 @@ public partial class RoundLab : Node2D
     private void SmokeInput()
     {
         // Same Godot keyboard event path as a real player; no direct source input injection.
+        if(_specialSmoke)
+        {
+            if(_smokeTick==0)Press(Key.S,true);
+            if(_smokeTick==1)Press(Key.A,true);
+            if(_smokeTick==2)Press(Key.S,false);
+            if(_smokeTick==3){Press(Key.A,false);Press(Key.J,true);}
+            if(_smokeTick==4){Press(Key.J,false);if(_specialGuard)Press(Key.Right,true);}
+            if(_specialGuard&&_smokePaid>=3)Press(Key.Right,false);
+            return;
+        }
         if(_jumpSmoke)
         {
             if(_airReceiver)
@@ -213,7 +223,7 @@ public partial class RoundLab : Node2D
         }
         else
         {
-            if(_crossSmoke||_airPushSmoke||_airReceiver)
+            if(_specialSmoke||_crossSmoke||_airPushSmoke||_airReceiver)
             {
                 var restored=SourceImportedRoundCheckpoint.Restore(SourceImportedRoundCheckpoint.Capture(before));
                 var replayStep=_program.StepAirCombat(restored,input);
@@ -295,7 +305,7 @@ public partial class RoundLab : Node2D
                 _smokePaid=_round.Continuity?.Paid.Count??0;
                 _smokeRecovered|=_smokePaid>0&&_round.Ground?.Recovered==true;
                 _smokeTick++;
-                if(_airReceiver&&(_rightLanded&&_smokeRecovered||_smokeTick>=(_fallSmoke?300:125))||_crossSmoke&&(_leftTurned&&(!_crossHit||_smokeRecovered)||_smokeTick>=150)||_airPushSmoke&&(_leftLanded&&_rightLanded||_smokeTick>=100)||!_airPushSmoke&&!_crossSmoke&&!_airReceiver&&_jumpSmoke&&(_leftLanded&&(_forwardJump||_jumpAttack||_jumpHit||_rightLanded)&&(!_jumpHit||_smokeRecovered)||_smokeTick>=100)||_startupSmoke&&_smokeTick>=12||_movementSmoke&&_smokeTick>=34||(_guardSmoke||_basicSmoke)&&(_smokeRecovered||_smokeTick>=90)||!_startupSmoke&&!_movementSmoke&&!_guardSmoke&&!_basicSmoke&&!_jumpSmoke&&_smokeTick>=50)
+                if(_specialSmoke&&(_smokePaid==3&&_smokeRecovered&&l.State==0&&r.State==0||_smokeTick>=120)||_airReceiver&&(_rightLanded&&_smokeRecovered||_smokeTick>=(_fallSmoke?300:125))||_crossSmoke&&(_leftTurned&&(!_crossHit||_smokeRecovered)||_smokeTick>=150)||_airPushSmoke&&(_leftLanded&&_rightLanded||_smokeTick>=100)||!_airPushSmoke&&!_crossSmoke&&!_airReceiver&&_jumpSmoke&&(_leftLanded&&(_forwardJump||_jumpAttack||_jumpHit||_rightLanded)&&(!_jumpHit||_smokeRecovered)||_smokeTick>=100)||_startupSmoke&&_smokeTick>=12||_movementSmoke&&_smokeTick>=34||(_guardSmoke||_basicSmoke)&&(_smokeRecovered||_smokeTick>=90)||!_specialSmoke&&!_startupSmoke&&!_movementSmoke&&!_guardSmoke&&!_basicSmoke&&!_jumpSmoke&&_smokeTick>=50)
                 {
                     var wire=SourceImportedRoundCheckpoint.Capture(_round);
                     bool replay=SourceImportedRoundCheckpoint.Capture(SourceImportedRoundCheckpoint.Restore(wire)).SequenceEqual(wire);
@@ -303,7 +313,7 @@ public partial class RoundLab : Node2D
                     if(_jumpSmoke)GD.Print($"LAB JUMP {_smokeTick} air={_leftAir}/{_rightAir} landed={_leftLanded}/{_rightLanded} apex={_leftApex:R}/{_rightApex:R} delta={_round.Left.Action.X-_startX:R} attack={_smokeAttack} paid={_smokePaid} recovery={_smokeRecovered} checkpoint={replay}");
                     if(_airReceiver)GD.Print($"LAB AIR RECEIVER rollback={_rollbackSteps} states={string.Join(",",_receiverStates.Order())}");
                     if(_fallSmoke)GD.Print($"LAB FALL down={_fallDownFrames}/{_fallDownExpected} impact={_groundImpactSeen}");
-                    bool pass=_airPushSmoke?_airPushSeen&&_leftLanded&&_rightLanded&&_smokePaid==0&&_rollbackSteps==_smokeTick:_crossSmoke?_crossed&&_rightTurned&&_leftTurned&&(_crossMirror?_rightLanded:_leftLanded)&&_crossInput&&(_crossHit?_smokePaid==1&&_smokeRecovered:_smokePaid==0)&&_rollbackSteps==_smokeTick:_airReceiver?_rightAir&&_rightLanded&&_smokePaid==1&&_smokeRecovered&&_receiverStates.Contains(_groundLaunch?5000:5020)&&(_borrowedSmoke?_borrowedSeen&&_borrowedReturned&&_receiverStates.Contains(290)&&_receiverStates.Contains(291)&&_receiverStates.Contains(293):_receiverStates.Contains(5030)&&(_ukemiSmoke&&!_denyUkemi?_ukemiSent&&_receiverStates.Contains(_ukemiGround?5201:5210)&&!_receiverStates.Contains(5110):_fallSmoke?new[]{5050,5100,5101,5110,5120}.All(_receiverStates.Contains)&&_fallDownFrames==Math.Max(1,_fallDownExpected)&&_groundImpactSeen&&(!_denyUkemi||_ukemiSent):_receiverStates.Contains(5040)))&&_rollbackSteps==_smokeTick&&(!_anonymousSmoke||_anonymousSeen)&&(!_pushSmoke||_pushDisabledSeen)&&(!_airBackSmoke||_airBackPressed&&!_guarded):_jumpSmoke?_leftAir&&_leftLanded&&(_jumpHit?_smokeAttack&&_smokePaid==1&&_smokeRecovered&&(!_airGroundGuard||_guarded):_jumpAttack?_smokeAttack&&_smokePaid==0:_forwardJump?_round.Left.Action.X>_startX:_rightAir&&_rightLanded):_startupSmoke?_smokePaid==0:_movementSmoke?_smokeMoved&&_rightMoved&&_leftCrouched&&_rightCrouched&&_round.Left.Action.Execution.StateType=="S"&&_round.Right.Action.Execution.StateType=="S":_guardSmoke?_smokePaid==1&&_guarded&&_smokeRecovered&&(!_lowGuard||_rightCrouched):_basicSmoke?_smokePaid==1&&_smokeAttack&&_smokeRecovered:_smokeMoved&&_smokeAttack&&_smokePaid==1&&_smokeRecovered;
+                    bool pass=_specialSmoke?_smokePaid==3&&_smokeRecovered&&l.State==0&&r.State==0&&_round.Continuity!.Paid.All(x=>x.Receipt.AttackerState==1300&&x.Receipt.Guarded==_specialGuard)&&_round.Continuity.Paid.Skip(1).All(x=>x.ComboHit!=_specialGuard)&&_rollbackSteps==_smokeTick:_airPushSmoke?_airPushSeen&&_leftLanded&&_rightLanded&&_smokePaid==0&&_rollbackSteps==_smokeTick:_crossSmoke?_crossed&&_rightTurned&&_leftTurned&&(_crossMirror?_rightLanded:_leftLanded)&&_crossInput&&(_crossHit?_smokePaid==1&&_smokeRecovered:_smokePaid==0)&&_rollbackSteps==_smokeTick:_airReceiver?_rightAir&&_rightLanded&&_smokePaid==1&&_smokeRecovered&&_receiverStates.Contains(_groundLaunch?5000:5020)&&(_borrowedSmoke?_borrowedSeen&&_borrowedReturned&&_receiverStates.Contains(290)&&_receiverStates.Contains(291)&&_receiverStates.Contains(293):_receiverStates.Contains(5030)&&(_ukemiSmoke&&!_denyUkemi?_ukemiSent&&_receiverStates.Contains(_ukemiGround?5201:5210)&&!_receiverStates.Contains(5110):_fallSmoke?new[]{5050,5100,5101,5110,5120}.All(_receiverStates.Contains)&&_fallDownFrames==Math.Max(1,_fallDownExpected)&&_groundImpactSeen&&(!_denyUkemi||_ukemiSent):_receiverStates.Contains(5040)))&&_rollbackSteps==_smokeTick&&(!_anonymousSmoke||_anonymousSeen)&&(!_pushSmoke||_pushDisabledSeen)&&(!_airBackSmoke||_airBackPressed&&!_guarded):_jumpSmoke?_leftAir&&_leftLanded&&(_jumpHit?_smokeAttack&&_smokePaid==1&&_smokeRecovered&&(!_airGroundGuard||_guarded):_jumpAttack?_smokeAttack&&_smokePaid==0:_forwardJump?_round.Left.Action.X>_startX:_rightAir&&_rightLanded):_startupSmoke?_smokePaid==0:_movementSmoke?_smokeMoved&&_rightMoved&&_leftCrouched&&_rightCrouched&&_round.Left.Action.Execution.StateType=="S"&&_round.Right.Action.Execution.StateType=="S":_guardSmoke?_smokePaid==1&&_guarded&&_smokeRecovered&&(!_lowGuard||_rightCrouched):_basicSmoke?_smokePaid==1&&_smokeAttack&&_smokeRecovered:_smokeMoved&&_smokeAttack&&_smokePaid==1&&_smokeRecovered;
                     GetTree().Quit(replay&&pass?0:4);
                 }
             }

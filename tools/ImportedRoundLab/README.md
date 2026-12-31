@@ -18,3 +18,5 @@ Q330：不提供空中防御，空中按后仍可受到合法攻击；空中攻�
 `--air-receiver --air-back-smoke --left 0 --right 1 --spacing 28 --button x` 验证空中按后正常受击；`--air-receiver --borrowed-smoke --left 4 --right 0 --spacing 28 --button x` 验证特瑞原包借用状态，右角色可选0～4。借用状态执行攻击者原始状态代码，受击者保持自身动画身份，SelfState 恢复原属状态。
 
 Q331：`--cross-smoke --left 0 --right 1 --spacing 28` 真实键盘前跳越过对手，下一次中立输入扫描转身并用新方向更新 CMD；加 `--mirror` 测另一座次、`--cross-crouch` 测蹲姿；`--air-push-smoke --spacing 28` 测双空中身体推挤；`--cross-hit`（可加 `--mirror`）验证换边后普通攻击产生一次命中与完整受击恢复。逐帧回滚检查。
+
+Q332：`--special-smoke --left 4 --right 0 --spacing 31` 从真实键盘输入特瑞1300的原包指令并要求三次合法命中、恢复和逐帧回滚；`--special-guard --spacing 20` 验证三次防御磨血且无连击标记。普通非投技 SA 接入通用实战入口，地面连段可击飞进入受击流程；不开放未经验证的 HA 和空中连打。

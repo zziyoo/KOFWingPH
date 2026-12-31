@@ -50,7 +50,7 @@ internal static class SourceImportedContactResolver
         if(a.Identity!=attackerBank.Identity||d.Identity!=receiverBank.Identity||contact.AttackerOwner!=a.Identity||
            contact.ReceiverOwner!=d.Identity||a.ActiveHit!=contact.Activation||a.CurrentHit is not {Fault:SourceHitDefFault.None})
             return Unlinked("Unbound captured HitDef.");
-        if(a.Execution.MoveType!="A"||(d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H"))||!(a.Execution.StateType is "S" or "C"&&a.Y==0||airToGround&&a.Execution.StateType=="A"&&a.Y<0)||
+        if(a.Execution.MoveType!="A"||(d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H"))||!(a.Execution.StateType is "S" or "C"&&a.Y==0||airToGround&&a.Execution.StateType=="A"&&(a.Y<0||SourceImportedRoundProgram.AuthoredAirMotion(a,attackerBank)))||
             !(d.Execution.StateType is "S" or "C"&&d.Y==0||airToGround&&d.Execution.StateType=="A"&&d.Y<=0)||a.Facing!=-d.Facing)
             return Unlinked("First grounded uncontested root contact only.");
         bool aerialReceiver=d.Execution.StateType=="A";
