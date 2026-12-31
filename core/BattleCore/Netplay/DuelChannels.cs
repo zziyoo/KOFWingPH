@@ -251,8 +251,12 @@ public sealed class DuelChannels
         // precede the newest-first sweep. If none of them can cover the
         // oldest gap, lend it one turn per stop. Preserve the displaced
         // cursor, normal sweep, per-flush budget and reliable fallback.
+        // Measure the stop from the last sample. After a slow update,
+        // ordinary interleaves can arrive every 16 ms and keep moving
+        // the idle sweep deadline forward until the queue empties.
         bool atRest = !advanced && interleave && retry && !_retriedAtRest &&
-            nowMs >= _refreshAt && _copyEnd >= _unacknowledged + DuelPacket.BundleSize;
+            _copyEnd >= _unacknowledged + DuelPacket.BundleSize &&
+            nowMs - _samples[newest % _samples.Length].SentAt >= 25;
         if (interleave && !atRest)
         {
             SendHistory(_copyEnd);
@@ -262,6 +266,7 @@ public sealed class DuelChannels
         else if (atRest || (advanced && retry))
         {
             _retriedAtRest = atRest;
+            _refreshAt = nowMs + 25;
             SendHistory(_unacknowledged + DuelPacket.BundleSize - 1);
             _oldestRetryAt = nowMs + 1000L * DuelPacket.BundleSize / BattleCoreInfo.LogicFrameRate;
         }

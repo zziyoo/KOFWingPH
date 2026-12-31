@@ -303,7 +303,7 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
     public void StationaryRetrySharesTheBudgetAndResumesBothCursors()
     {
         var sender = new Endpoint();
-        for (int i = 0; i < 24; i++) sender.Sample(i, (ulong)i);
+        for (int i = 0; i < 24; i++) sender.Sample(i, (ulong)i, i == 23 ? 32 : 0);
 
         int Refresh(long now)
         {
@@ -315,7 +315,7 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
 
         Assert.Equal(1, Refresh(32));
         Assert.Equal(3, Refresh(33)); // the regular interleave already covers F0
-        Assert.Equal(5, Refresh(57)); // less than 25 ms since the previous copy
+        Assert.Equal(5, Refresh(56)); // less than 25 ms since the last new sample
         Assert.Equal(3, Refresh(82)); // first eligible stationary turn
         sender.Sample(24, 24, 83);
         Assert.Equal(7, Refresh(83)); // displaced copy
@@ -337,23 +337,32 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
     [Fact]
     public void StationaryRetryNeverReadsAReusedOldestSample()
     {
-        var sender = new Endpoint();
         const int capacity = RollbackSession.History + RollbackSession.MaxInputDelay;
-        for (int i = 0; i < capacity; i++) sender.Sample(i, (ulong)i);
         // Exercise the transport alone after the reliable handoff. The live
         // room's 128-frame guard normally stops advancement before this point.
         // With the ring full, the first safe four-sample block ends at F3.
-        // Interleave F3, F5 and F7, then verify F9 instead of rereading F0.
-        sender.Link.Repair(150, 0);
-        sender.Link.Repair(151, 0);
-        sender.Sample(capacity, capacity, 152);
-        sender.Link.Repair(200, 0);
-        sender.Sent.Clear();
-        sender.Link.Repair(230, 0);
-        var copy = Assert.Single(sender.Sent, item => item.Channel == Inputs).Packet;
-        Assert.Equal(9, copy.Frame);
-        Assert.Equal(0x0006000700080009UL, copy.Value);
-        Assert.DoesNotContain(sender.Sent, item => item.Packet.Frame == 0);
+        foreach (bool stopped in new[] { false, true })
+        {
+            var sender = new Endpoint();
+            for (int i = 0; i < capacity; i++)
+                sender.Sample(i, (ulong)i, !stopped && i == capacity - 1 ? 150 : 0);
+
+            void Check(int now, int end)
+            {
+                sender.Sent.Clear();
+                sender.Link.Repair(now, 0);
+                var copy = Assert.Single(sender.Sent, item => item.Channel == Inputs).Packet;
+                Assert.Equal(end, copy.Frame);
+                for (int age = 0; age < 4; age++)
+                    Assert.Equal((ushort)(end - age), (ushort)(copy.Value >> (age * 16)));
+            }
+            Check(150, 3);
+            Check(151, stopped ? 3 : 5);
+            sender.Sample(capacity, capacity, 152); // overwrites F0
+            Check(200, stopped ? 5 : 7);
+            Check(230, stopped ? 7 : 9); // never retry F0 at this stop
+            Assert.DoesNotContain(sender.Sent, item => item.Packet.Frame == 0);
+        }
     }
 
     [Fact]
@@ -389,6 +398,53 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
             }
             Assert.Equal(0, sender.Link.RepairsSent);
         }
+    }
+
+    private static Endpoint BacklogAfterSlowUpdates()
+    {
+        var sender = new Endpoint();
+        for (int f = 0; f < 16; f++)
+        {
+            long now = f < 6 ? 0 : f < 11 ? 90 : 180;
+            sender.Sample(f, (ulong)f, now);
+            if (f is 5 or 10 or 15) sender.Link.Repair(now, 300);
+        }
+        sender.Sent.Clear();
+        return sender;
+    }
+
+    [Theory]
+    [InlineData(16)]
+    [InlineData(17)]
+    public void StationaryRetryStillRunsWhenPollingReturnsToSixtyHz(int gapMs)
+    {
+        var sender = BacklogAfterSlowUpdates();
+        // No new sample. A regular interleave in the first poll must not
+        // restart the 25 ms clock that measures lack of sampling progress.
+        sender.Link.Repair(180 + gapMs, 300);
+        Assert.Equal(5, Assert.Single(sender.Sent).Packet.Frame);
+        sender.Sent.Clear();
+        sender.Link.Repair(180 + 2 * gapMs, 300);
+        Assert.Equal(3, Assert.Single(sender.Sent).Packet.Frame);
+        sender.Sent.Clear();
+        sender.Link.Repair(180 + 3 * gapMs, 300);
+        Assert.Equal(7, Assert.Single(sender.Sent).Packet.Frame);
+    }
+
+    [Fact]
+    public void StationaryRetryPreservesTheSweepDeadlineAfterAnAck()
+    {
+        var sender = BacklogAfterSlowUpdates();
+        sender.Link.Repair(210, 300);
+        Assert.Equal(3, Assert.Single(sender.Sent).Packet.Frame);
+        // The ACK now removes the displaced interleave. The idle sweep
+        // should keep the same 25 ms spacing as after a regular interleave.
+        sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, 12));
+        sender.Sent.Clear();
+        sender.Link.Repair(234, 300);
+        Assert.Empty(sender.Sent);
+        sender.Link.Repair(235, 300);
+        Assert.Equal(15, Assert.Single(sender.Sent).Packet.Frame);
     }
 
     [Fact]
