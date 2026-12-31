@@ -29,7 +29,7 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
     private static bool Same(SourceExplodsState? a,SourceExplodsState b)=>a is not null&&
         a.NextInstanceId==b.NextInstanceId&&a.Instances.SequenceEqual(b.Instances)&&a.Removals.SequenceEqual(b.Removals);
     public SourceUnifiedRootPairStep Step(SourceUnifiedRootPairCursor before,SourceLiveRouteActor l,SourceLiveRouteActor r,
-        SourceCommandSample li,SourceCommandSample ri,SourceActionFacts lf,SourceActionFacts rf,bool admitGroundReaction=false)
+        SourceCommandSample li,SourceCommandSample ri,SourceActionFacts lf,SourceActionFacts rf,bool admitGroundReaction=false,bool admitScriptedPause=false)
     {
         int tick=before.Left.Action.Frame;
         if(l.Seat!=0||r.Seat!=1||l.BoundaryTick!=tick||r.BoundaryTick!=tick||before.Right.Action.Frame!=tick||
@@ -96,13 +96,13 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                 {
                     step=left.StepOrdered(la,li,l with{Explods=staged},r with{Explods=staged},
                         lf with{SharedRandom=rng},changed,helpers,right.Actions,
-                        ra.Action.Frame==tick?ra.Action:before.Right.Action,rightNames,ra.Action.Frame==tick?null:ra.Action.Width,ra.Action.Frame==tick?null:(ra.Action.VelocityX,ra.Action.VelocityY),second?.OrderedPosition,targetTransfer);
+                        ra.Action.Frame==tick?ra.Action:before.Right.Action,rightNames,ra.Action.Frame==tick?null:ra.Action.Width,ra.Action.Frame==tick?null:(ra.Action.VelocityX,ra.Action.VelocityY),second?.OrderedPosition,targetTransfer,admitScriptedPause);
                 }
                 else
                 {
                     step=right.StepOrdered(ra,ri,r with{Explods=staged},l with{Explods=staged},
                         rf with{SharedRandom=rng},changed,helpers,left.Actions,
-                        la.Action.Frame==tick?la.Action:before.Left.Action,leftNames,la.Action.Frame==tick?null:la.Action.Width,la.Action.Frame==tick?null:(la.Action.VelocityX,la.Action.VelocityY),first?.OrderedPosition,targetTransfer);
+                        la.Action.Frame==tick?la.Action:before.Left.Action,leftNames,la.Action.Frame==tick?null:la.Action.Width,la.Action.Frame==tick?null:(la.Action.VelocityX,la.Action.VelocityY),first?.OrderedPosition,targetTransfer,admitScriptedPause);
                 }
                 if(step.Status!=SourceUnifiedRootStatus.Advanced)
                     return new(SourceUnifiedRootStatus.Refused,before,seat,step.Reason){RefusedPhase=step.RefusedPhase,RefusedLine=step.RefusedLine};

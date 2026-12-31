@@ -121,11 +121,12 @@ public sealed class SourceUnifiedRootProgram
         Need((facts.PriorWrites?.Variables?.Count??0)==0&&(facts.PriorWrites?.Floats?.Count??0)==0,"Unified program owns prior writes.");
         if(facts.SharedRandom is {} shared){shared.Validate();Need(a.Random is null||shared.InitialSeed==a.Random.Value.InitialSeed&&shared.Draws>=a.Random.Value.Draws,"Mixed RNG cursor.");}
     }
+    internal bool OwnsPause(SourceScriptPauseRequest request)=>_negative.OwnsPause(request);
     internal (SourceRouteChoice Choice,SourceRandomState? Random) SelectHelper(SourceCommandBankCursor clock,SourceRouteFacts facts,SourceRandomState? random)
         =>_selection.SelectTransaction(Commands,clock,facts,random);
     public SourceUnifiedRootStep Step(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
         =>StepOrdered(cursor,input,self,peer,facts,false);
-    internal SourceUnifiedRootStep StepOrdered(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,bool preserveExplodRemovals,SourceRootHelperTransaction? helperTransaction=null,SourceActionBank? peerBank=null,SourceActionCursor? peerAction=null,IReadOnlyCollection<string>? peerCommands=null,SourceActionWidth? peerCurrentWidth=null,(float X,float Y)? peerCurrentVelocity=null,(float X,float Y)? peerOrderedPosition=null,SourceTargetTransfer? targetTransfer=null)
+    internal SourceUnifiedRootStep StepOrdered(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts,bool preserveExplodRemovals,SourceRootHelperTransaction? helperTransaction=null,SourceActionBank? peerBank=null,SourceActionCursor? peerAction=null,IReadOnlyCollection<string>? peerCommands=null,SourceActionWidth? peerCurrentWidth=null,(float X,float Y)? peerCurrentVelocity=null,(float X,float Y)? peerOrderedPosition=null,SourceTargetTransfer? targetTransfer=null,bool admitScriptedPause=false)
     {
         Validate(cursor,input,self,peer,facts,peerBank);
         SourceUnifiedRootStep Refuse(string phase,string? reason,int? line=null)=>new(SourceUnifiedRootStatus.Refused,cursor,phase,reason,RefusedLine:line);
@@ -173,6 +174,8 @@ public sealed class SourceUnifiedRootProgram
         var clock=Commands.Step(cursor.Commands,input);
         var negative=_negative.Run(Commands,clock,route,facts.SharedRandom??cursor.Action.Random);
         if(negative.Status==SourceRouteStatus.Refused)return Refuse($"negative/{negative.RefusedPhase}",negative.Reason,negative.RefusedLine);
+        if(negative.Pause is {} pause&&(!admitScriptedPause||pause.NativeActorId!=self.NativeActorId||!_negative.OwnsPause(pause)))
+            return Refuse($"negative/{pause.Phase}","Unlinked scripted Pause match host.",pause.SourceLine);
         var ints=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal);
         var writes=new Dictionary<int,int>(negative.VariableWrites);
         foreach(var v in writes)ints[$"var({v.Key})"]=v.Value;

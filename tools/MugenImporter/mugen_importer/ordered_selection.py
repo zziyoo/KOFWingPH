@@ -179,6 +179,10 @@ def controller(sec, guard_masks=False):
         if all(1<=len(v)<=2 and all(v) for v in vectors.values()):
             effect={'kind':'width-root',**{k:[expression(x) for x in v] for k,v in vectors.items()}}
         else:effect={'kind':'unsupported','sourceKind':kind}
+    elif kind == 'pause' and 'time' in attrs and set(attrs)<={'time','movetime','pausebg','endcmdbuftime'}:
+        if attrs.get('movetime','0')=='0' and attrs.get('pausebg','1')=='1' and attrs.get('endcmdbuftime','0')=='0':
+            effect={'kind':'pause-root','time':expression(attrs['time'])}
+        else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'afterimagetime' and set(attrs)=={'time'} and re.fullmatch(r'[+-]?[0-9]{1,4}',attrs['time']):
         effect={'kind':'afterimagetime-local','time':int(attrs['time'])}
     elif kind == 'assertspecial' and 'flag' in attrs and set(attrs)<={'flag','flag2','flag3'}:

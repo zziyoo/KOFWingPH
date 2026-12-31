@@ -11,6 +11,7 @@ public sealed record SourceNegativeChoice(SourceRouteStatus Status,IReadOnlyDict
     public IReadOnlyDictionary<int,float> FloatWrites {get;init;}=new Dictionary<int,float>();
     public IReadOnlyDictionary<int,IReadOnlyDictionary<int,float>> PhaseFloatWrites {get;init;}=new Dictionary<int,IReadOnlyDictionary<int,float>>();
     public SourceRootAssertions Assertions {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceScriptPauseRequest? Pause {get;init;}
     public SourceRootDefense? DefenseWrite {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceRootAttack? AttackWrite {get;init;}
@@ -74,6 +75,8 @@ public sealed class SourceOrderedNegative
         catch(Exception e)when(e is JsonException or InvalidOperationException or KeyNotFoundException or NullReferenceException or FormatException or OverflowException)
         {throw new ArgumentException("Invalid negative source bank.",e);}
     }
+    internal bool OwnsPause(SourceScriptPauseRequest request)=>request.Valid&&_rows[request.Phase+3].Any(r=>
+        r.GetProperty("line").GetInt32()==request.SourceLine&&r.GetProperty("effect").GetProperty("kind").GetString()=="pause-root");
     public SourceNegativeChoice Run(SourceCommandBank bank,SourceCommandBankCursor cursor,SourceRouteFacts facts,SourceRandomState? random=null)
     {
         Need(_archive==bank.Archive&&string.Equals(_bank,bank.Identity,StringComparison.OrdinalIgnoreCase),"Wrong command bank for negative source.");
@@ -90,11 +93,12 @@ public sealed class SourceOrderedNegative
         var hitBy=new List<SourceActionEffect>();var visuals=new List<SourceActionEffect>();
         SourceRootDefense? defense=null;
         SourceRootAttack? attack=null;
+        SourceScriptPauseRequest? pause=null;
         SourceNegativeChoice Result(SourceRouteStatus status,int? phase=null,int? line=null,string? reason=null)=>
             new(status,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes),complete.ToArray(),phase,line,reason,status==SourceRouteStatus.Refused?random:draws?.State,
                 status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,int>>():new Dictionary<int,IReadOnlyDictionary<int,int>>(byPhase))
             {FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),
-             PhaseFloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,float>>():new Dictionary<int,IReadOnlyDictionary<int,float>>(floatsByPhase),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray(),HitByWrites=status==SourceRouteStatus.Refused||hitBy.Count==0?null:hitBy.ToArray(),ReactionVisuals=status==SourceRouteStatus.Refused||visuals.Count==0?null:visuals.ToArray()};
+             PhaseFloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,float>>():new Dictionary<int,IReadOnlyDictionary<int,float>>(floatsByPhase),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,Pause=status==SourceRouteStatus.Refused?null:pause,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray(),HitByWrites=status==SourceRouteStatus.Refused||hitBy.Count==0?null:hitBy.ToArray(),ReactionVisuals=status==SourceRouteStatus.Refused||visuals.Count==0?null:visuals.ToArray()};
         if(facts.GlobalPaused)return Result(SourceRouteStatus.Suppressed);
         var ints=new Dictionary<string,int>(facts.Integers,StringComparer.Ordinal);
         var floats=new Dictionary<string,float>(facts.Floats,StringComparer.Ordinal);
@@ -106,6 +110,11 @@ public sealed class SourceOrderedNegative
             foreach(var v in r.VariableWrites){writes[v.Key]=v.Value;ints[$"var({v.Key})"]=v.Value;}
             foreach(var v in r.FloatWrites){floatWrites[v.Key]=v.Value;floats[$"fvar({v.Key})"]=v.Value;}
             diagnostics.AddRange(r.Diagnostics);soundStops.AddRange(r.SoundStops);soundPlays.AddRange(r.SoundPlays);assertions|=r.Assertions;defense=r.DefenseWrite??defense;attack=r.AttackWrite??attack;
+            if(r.Pause is {} request)
+            {
+                if(pause!=null)return Result(SourceRouteStatus.Refused,phase,request.SourceLine,"Unlinked repeated same-frame scripted Pause.");
+                pause=request;
+            }
             if(r.HitByWrites is {} maskWrites)hitBy.AddRange(maskWrites);
             if(r.ReactionVisuals is {} visualWrites)visuals.AddRange(visualWrites);
             byPhase[phase]=r.VariableWrites;floatsByPhase[phase]=r.FloatWrites;

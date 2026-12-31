@@ -16,6 +16,14 @@ class OrderedSelectionTest(unittest.TestCase):
         wire=json.dumps(bank,sort_keys=True).encode()
         src=SourceInputs({'x.cmd':source,**(extra or {})},info={'commandMember':'x.cmd'})
         return compile_selection(src,'',wire,bank['archive'])
+    def test_script_pause_request_defaults_and_refusal(self):
+        row=self.make('[State -1,P]\ntype=Pause\ntrigger1=1\ntime=2')['controllers'][0]['effect']
+        self.assertEqual('pause-root',row['kind'])
+        self.assertEqual('2',row['time']['value'])
+        for extra in ('movetime=1','pausebg=0','endcmdbuftime=3','redirectid=7'):
+            row=self.make('[State -1,P]\ntype=Pause\ntrigger1=1\ntime=2\n'+extra)['controllers'][0]['effect']
+            self.assertEqual('unsupported',row['kind'])
+
     def test_ordered_velocity_operands(self):
         for kind in ('VelSet','VelAdd','VelMul'):
             row=self.make('[State -1,A]\ntype='+kind+'\ntrigger1=1\ny=vel x\nx=2')['controllers'][0]['effect']

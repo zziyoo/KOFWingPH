@@ -50,6 +50,10 @@ internal sealed class SourceTargetTransfer(int hitId,int priorState,Action<int> 
         return null;
     }
 }
+public sealed record SourceScriptPauseRequest(int Phase,int SourceLine,int NativeActorId,int Duration)
+{
+    internal bool Valid=>Phase is -3 or -2&&SourceLine>0&&NativeActorId>=0&&Duration is >=1 and <=600;
+}
 public sealed record SourceRouteSoundStop(int Phase,int SourceLine,int NativeActorId,int Channel);
 /// <summary>Ordered, evaluated source sound request. No sound asset lookup, mixer admission or playback here.</summary>
 public sealed record SourceRouteSoundPlay(int Phase,int SourceLine,int NativeActorId,string Bank,int Group,int Sample,
@@ -60,6 +64,7 @@ public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? 
 {
     public IReadOnlyDictionary<int,float> FloatWrites {get;init;}=new Dictionary<int,float>();
     public SourceRootAssertions Assertions {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceScriptPauseRequest? Pause {get;init;}
     public SourceRootDefense? DefenseWrite {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceRootAttack? AttackWrite {get;init;}
@@ -159,6 +164,11 @@ public sealed class SourceOrderedSelection
                     foreach(var e in v.Value.EnumerateArray())ValidateExpr(e,0);
                 }
                 continue;
+            }
+            if(effect.GetProperty("kind").GetString()=="pause-root")
+            {
+                Need(effect.EnumerateObject().Count()==2&&effect.TryGetProperty("time",out _),"Invalid scripted Pause shape.");
+                ValidateExpr(effect.GetProperty("time"),0);
             }
             if(effect.GetProperty("kind").GetString()=="attackmulset")
                 Need(effect.EnumerateObject().Count()==2&&effect.TryGetProperty("value",out _),"Invalid AttackMulSet shape.");
@@ -261,9 +271,10 @@ public sealed class SourceOrderedSelection
         var hitBy=new List<SourceActionEffect>();var visuals=new List<SourceActionEffect>();
         SourceRootDefense? defense=null;
         SourceRootAttack? attack=null;
+        SourceScriptPauseRequest? pause=null;
         SourceRouteChoice Result(SourceRouteStatus status,int? state,int? anim,bool? ctrl,int? row,string? reason)
             =>new(status,state,anim,ctrl,row,row is int r?rows[r].GetProperty("line").GetInt32():null,
-                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray(),HitByWrites=status==SourceRouteStatus.Refused||hitBy.Count==0?null:hitBy.ToArray(),ReactionVisuals=status==SourceRouteStatus.Refused||visuals.Count==0?null:visuals.ToArray()};
+                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,Pause=status==SourceRouteStatus.Refused?null:pause,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray(),HitByWrites=status==SourceRouteStatus.Refused||hitBy.Count==0?null:hitBy.ToArray(),ReactionVisuals=status==SourceRouteStatus.Refused||visuals.Count==0?null:visuals.ToArray()};
         if(suppressed)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
         var eval=new Evaluation(facts,active,writes,floatWrites,random);
         for(int i=0;i<rows.Length;i++)
@@ -431,6 +442,13 @@ public sealed class SourceOrderedSelection
                     case "appendtoclipboard":
                         var parameters=effect.GetProperty("params").EnumerateArray().Select(p=>eval.Read(p).Diagnostic()).ToArray();
                         diagnostics.Add(new(phase,row.GetProperty("line").GetInt32(),kind,effect.GetProperty("text").GetString()!,parameters));
+                        continue;
+                    case "pause-root":
+                        if(phase is not (-3 or -2)||facts.HitPause||pause!=null||!facts.OwnState||
+                           !facts.Integers.TryGetValue("id",out int pauseOwner))
+                            throw new Gap("Unlinked scripted Pause owner, phase or clock.");
+                        pause=new(phase,row.GetProperty("line").GetInt32(),pauseOwner,eval.Read(effect.GetProperty("time")).Integer());
+                        if(!pause.Valid)throw new Gap("Unproved scripted Pause duration.");
                         continue;
                     case "targetstate-root":
                         if(phase!=-3||facts.TargetTransfer is not {} transfer)throw new Gap("Reached unsupported target state transfer host.");

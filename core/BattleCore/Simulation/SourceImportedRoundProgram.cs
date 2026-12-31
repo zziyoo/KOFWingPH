@@ -66,6 +66,11 @@ public sealed record SourceImportedGuardPair(SourceImportedGuardSeat Left,Source
             throw new ArgumentException("Unproved imported guard boundary.");
     }
 }
+public sealed record SourceImportedScriptPause(int RequestedFrame,int OwnerSeat,SourceScriptPauseRequest Request,int Remaining)
+{
+    internal bool Valid(int frame)=>Request!=null&&Request.Valid&&OwnerSeat is 0 or 1&&RequestedFrame>=1&&
+        RequestedFrame<frame&&Remaining is >0&&Remaining==Request.Duration-(frame-RequestedFrame-1);
+}
 public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,SourceLiveStageBounds Stage,
     IReadOnlyList<SourceCandidateHitBySlot>? LeftHitBy=null,IReadOnlyList<SourceCandidateHitBySlot>? RightHitBy=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedGroundExchange? Ground=null,
@@ -78,6 +83,7 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedProjectileState? Projectiles {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedRoundMeters? Meters {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedScriptPause? Pause {get;init;}
     [JsonIgnore] public int? WinnerSeat=>Continuity?.WinnerSeat;
     [JsonIgnore] public SourceUnifiedRootCursor Left=>Pair.Left;
     [JsonIgnore] public SourceUnifiedRootCursor Right=>Pair.Right;
@@ -96,6 +102,9 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
         }
         if(Projectiles?.RootCancels is {} cancels&&cancels.Any(c=>c.Frame>=Left.Action.Frame||c.Owner!=(c.Seat==0?Left.Action.Identity:Right.Action.Identity)))throw new ArgumentException("Unbound root projectile cancellation.");
         Guard?.Validate(Pair,AirborneMovement,Projectiles);
+        if(Pause is {} pause&&(!AirborneMovement||!pause.Valid(Left.Action.Frame)||
+            pause.Request.NativeActorId!=(pause.OwnerSeat==0?Left.NativeActorId:Right.NativeActorId)))
+            throw new ArgumentException("Unproved scripted Pause checkpoint.");
         if(Ground is {} g)
         {
             var receipt=g.Receipt??throw new ArgumentException("Missing ground exchange receipt.");
@@ -151,12 +160,12 @@ public static class SourceImportedRoundCheckpoint
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Directional=false,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Pushing=false,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool CornerPushing=false,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool AirborneMovement=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedProjectileState? Projectiles=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedRoundMeters? Meters=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool AirborneMovement=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedProjectileState? Projectiles=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedRoundMeters? Meters=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedScriptPause? Pause=null);
     private static readonly JsonSerializerOptions Options=new(){UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     public static byte[] Capture(SourceImportedRoundCursor state)
     {
         state.Validate();
-        return JsonSerializer.SerializeToUtf8Bytes(new Wire(1,SourceUnifiedRootPairCheckpoint.Capture(state.Pair),state.Stage,state.LeftHitBy,state.RightHitBy,state.Ground,state.Guard,state.Continuity,state.Directional,state.Pushing,state.CornerPushing,state.AirborneMovement,state.Projectiles,state.Meters),Options);
+        return JsonSerializer.SerializeToUtf8Bytes(new Wire(1,SourceUnifiedRootPairCheckpoint.Capture(state.Pair),state.Stage,state.LeftHitBy,state.RightHitBy,state.Ground,state.Guard,state.Continuity,state.Directional,state.Pushing,state.CornerPushing,state.AirborneMovement,state.Projectiles,state.Meters,state.Pause),Options);
     }
     public static SourceImportedRoundCursor Restore(byte[] bytes)
     {
@@ -165,7 +174,7 @@ public static class SourceImportedRoundCheckpoint
         {
             var w=JsonSerializer.Deserialize<Wire>(bytes,Options)??throw new ArgumentException("Missing imported round checkpoint.");
             if(w.Format!=1||w.Pair==null)throw new ArgumentException("Wrong imported round checkpoint version.");
-            var result=new SourceImportedRoundCursor(SourceUnifiedRootPairCheckpoint.Restore(w.Pair),w.Stage,w.LeftHitBy,w.RightHitBy,w.Ground,w.Guard,w.Continuity,w.Directional,w.Pushing,w.CornerPushing,w.AirborneMovement){Projectiles=w.Projectiles,Meters=w.Meters};
+            var result=new SourceImportedRoundCursor(SourceUnifiedRootPairCheckpoint.Restore(w.Pair),w.Stage,w.LeftHitBy,w.RightHitBy,w.Ground,w.Guard,w.Continuity,w.Directional,w.Pushing,w.CornerPushing,w.AirborneMovement){Projectiles=w.Projectiles,Meters=w.Meters,Pause=w.Pause};
             result.Validate();return result;
         }
         catch(JsonException e){throw new ArgumentException("Invalid imported round checkpoint.",e);}
@@ -543,6 +552,32 @@ public sealed class SourceImportedRoundProgram
             if(before.Ground is {Recovered:true,AttackerFreeze:>0})return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked freeze after recovery.");
             scan=before with{Continuity=continuity,Ground=before.Ground?.Recovered==true?null:before.Ground};
         }
+        // A native Pause is queued by its controller this frame and activates
+        // at the start of the next world tick, before input-triggered state
+        // changes, negative phases or physical action. This first admission
+        // only covers both roots with zero move allowance, no reaction or objects.
+        bool PauseDomain(SourceImportedRoundCursor state)=>airMode&&!metered&&state.Ground==null&&state.Meters==null&&
+            state.Pair.Helpers is {Instances.Count:0}&&state.Pair.Explods.Instances.Count==0&&
+            state.Pair.Explods.ExternalFightFx is null or {Count:0}&&state.Projectiles?.Instances.Count is null or 0&&
+            new[]{state.Left.Action,state.Right.Action}.All(a=>a.Time>0&&a.BorrowedStateOwner==null&&a.Execution.MoveType!="H"&&a.ActiveHit==null&&a.ActiveReversal==null&&
+                !a.ReactionEntryPending&&!a.GuardEntryPending&&!a.DirectionEntryPending)&&
+            Freeze(0,state.Ground,state.Continuity,input.Frame)==0&&Freeze(1,state.Ground,state.Continuity,input.Frame)==0;
+        if(before.Pause is {} activePause)
+        {
+            if(!_programs[activePause.OwnerSeat].OwnsPause(activePause.Request)||!PauseDomain(before))
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked scripted Pause actor, effect or reaction budget.");
+            SourceUnifiedRootCursor Frozen(int seat,SourceUnifiedRootCursor root,SourceCommandKeys keys)
+            {
+                var command=_programs[seat].Commands.Step(root.Commands,new SourceCommandSample(keys,root.Action.Facing));
+                var action=root.Action with{Frame=checked(root.Action.Frame+1)};
+                _programs[seat].Actions.ValidateCursor(action);
+                return root with{Commands=command,Action=action};
+            }
+            var frozen=before with{Pair=before.Pair with{Left=Frozen(0,before.Left,input.Left),Right=Frozen(1,before.Right,input.Right)},
+                Pause=activePause.Remaining==1?null:activePause with{Remaining=activePause.Remaining-1}};
+            frozen.Validate();
+            return new(SourceImportedRoundStatus.Advanced,frozen,[]);
+        }
         if(airMode)
         {
             SourceUnifiedRootCursor TurnAtInput(int seat,SourceUnifiedRootCursor root,SourceActionCursor enemy)
@@ -653,7 +688,7 @@ public sealed class SourceImportedRoundProgram
         }
         SourceActionFacts Live(int seat)=>LiveFacts(seat,scan,GuardFacts(seat)) with{CornerPushOffset=scan.Ground?.Receipt.AttackerSeat==seat?cornerOffset:0,AirAwareGroundGuard=airMode,CommonLockAnimation=before.Meters?.At(seat).Animation((seat==0?scan.Left:scan.Right).Action.Execution.StateType)};
         var result=_pair.Step(scan.Pair,left,right,Sample(0,input.Left,l.Facing,scan.Ground,continuity,input.Frame),Sample(1,input.Right,r.Facing,scan.Ground,continuity,input.Frame),
-            live?Live(0):Facts(0,l,Opponent(1,r)),live?Live(1):Facts(1,r,Opponent(0,l)),admitGroundReaction:scan.Ground!=null||continuity?.Freeze(0,input.Frame)>0||continuity?.Freeze(1,input.Frame)>0);
+            live?Live(0):Facts(0,l,Opponent(1,r)),live?Live(1):Facts(1,r,Opponent(0,l)),admitGroundReaction:scan.Ground!=null||continuity?.Freeze(0,input.Frame)>0||continuity?.Freeze(1,input.Frame)>0,admitScriptedPause:airMode&&!metered);
         if(result.Status!=SourceUnifiedRootStatus.Advanced)
             return Stop(SourceImportedRoundStatus.SourceRefused,$"seat {result.RefusedSeat}, {result.RefusedPhase}:{result.RefusedLine}: {result.Reason}");
         var next=result.After;var acts=new[]{result.Left!.Positive!,result.Right!.Positive!};
@@ -980,6 +1015,14 @@ public sealed class SourceImportedRoundProgram
             next=next with{Explods=new SourceExplodsState(next.Explods.NextInstanceId,next.Explods.Instances,next.Explods.Removals,finalRequests)};
         }
         var committed=new SourceImportedRoundCursor(next,_bounds,masks[0],masks[1],ground,nextGuard,continuity,directionalMode,pushingMode,cornerMode,airMode){Projectiles=projectiles};
+        var pauses=new[]{result.Left!.Negative?.Pause,result.Right!.Negative?.Pause};
+        if(pauses.Any(p=>p!=null))
+        {
+            if(pauses.Count(p=>p!=null)!=1||!PauseDomain(committed))
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked scripted Pause arbitration, actor, effect or reaction budget.");
+            int owner=pauses[0]!=null?0:1;var request=pauses[owner]!;
+            committed=committed with{Pause=new(input.Frame,owner,request,request.Duration)};
+        }
         try{committed.Validate();}
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
         var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))
