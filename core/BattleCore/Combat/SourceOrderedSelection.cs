@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
 
@@ -92,6 +93,14 @@ public sealed class SourceOrderedSelection
         Need(_archive==bank.Archive&&string.Equals(_bank,bank.Identity,StringComparison.OrdinalIgnoreCase),"Wrong command bank for selection.");
         return EvaluateRows(_rows,bank.ActiveNames(cursor).ToHashSet(StringComparer.Ordinal),facts,
             !facts.OwnState||!facts.KeyControl||facts.GlobalPaused,phase:-1);
+    }
+    public (SourceRouteChoice Choice, SourceRandomState? Random) SelectTransaction(SourceCommandBank bank,SourceCommandBankCursor cursor,SourceRouteFacts facts,SourceRandomState? random)
+    {
+        Need(_archive==bank.Archive&&string.Equals(_bank,bank.Identity,StringComparison.OrdinalIgnoreCase),"Wrong command bank for selection.");
+        var frame=random is {} value?new SourceRandomFrame(value):null;
+        var choice=EvaluateRows(_rows,bank.ActiveNames(cursor).ToHashSet(StringComparer.Ordinal),facts,
+            !facts.OwnState||!facts.KeyControl||facts.GlobalPaused,phase:-1,random:frame is null?null:frame.Next);
+        return (choice,choice.Status==SourceRouteStatus.Refused?random:frame?.State);
     }
     internal static SourceRouteChoice EvaluateRows(JsonElement[] rows,HashSet<string> active,SourceRouteFacts facts,bool suppressed,int phase,Func<int>? random=null)
     {

@@ -1,0 +1,601 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using NewKOF.BattleCore.State;
+using Controller = NewKOF.BattleCore.Combat.SourceControllerProgram.Controller;
+
+namespace NewKOF.BattleCore.Combat;
+
+/// <summary>The result of an already resolved own-state ChangeState. Apply -1 writes before the header.</summary>
+public sealed record SourceActionSelection(string Archive, string CommandSource, int State,
+    int? Animation = null, bool? Control = null, IReadOnlyDictionary<int, int>? VariableWrites = null,
+    string? Definition = null, string? DefinitionSource = null);
+
+/// <summary>Root immediately before selection. Missing register slots are unknown, never implicitly zero.</summary>
+public sealed record SourceActionOrigin(int Frame, int State, string StateType, string MoveType, string Physics,
+    bool Control, int Facing, float X, float Y, float VelocityX, float VelocityY, int Power, int PowerMax,
+    IReadOnlyDictionary<int, int> Variables, IReadOnlyDictionary<int, float> Floats,
+    int? Animation = null, int AirTime = 0, SourceRandomState? Random = null, int SpritePriority = 0, int Juggle = 0,
+    int? AirElement = null, SourceActionHitState? HitState = null);
+
+public sealed record SourceActionOpponent(float X, float Y, int Facing, int State, string StateType, string MoveType,
+    int Life, float? Front = null, float? Back = null);
+public readonly record struct SourceActionContact(int Hit, int Guarded, int Reversed);
+public readonly record struct SourceActionHitCounts(int Hits, int UniqueHits, int Guards);
+/// <summary>Distances outward from the actor axis. Back is the negation of the local left edge.</summary>
+public readonly record struct SourceActionRange(float Front, float Back);
+public readonly record struct SourceActionSize(float Front, float Back, float Top, float Bottom);
+public sealed record SourceActionSizes(SourceActionSize Standing, SourceActionSize Crouching, SourceActionSize Airborne);
+public readonly record struct SourceActionWidth(float PlayerFront, float PlayerBack, float EdgeFront, float EdgeBack);
+public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, float ScaleY, float Height,
+    SourceActionSizes Sizes, SourceActionRange AttackDistance);
+
+/// <summary>Read-only observations. Helpers are living owned helpers in creation order.
+/// Enemy and EnemyNear order are separate from the P2 reference. Null means unobserved.</summary>
+public sealed record SourceActionSubject(int Id, int? State = null, int? Time = null, int? Animation = null,
+    string? MoveType = null, string? StateType = null, bool? Control = null, int? Facing = null, int? Life = null,
+    IReadOnlyDictionary<int, int>? Variables = null, IReadOnlyDictionary<int, float>? Floats = null);
+public sealed record SourceActionSubjects(IReadOnlyList<SourceActionSubject>? Helpers = null,
+    IReadOnlyList<SourceActionSubject>? Enemies = null, IReadOnlyList<SourceActionSubject>? NearestEnemies = null,
+    IReadOnlyList<int>? TargetHitIds = null, IReadOnlyList<int>? ProjectileIds = null, IReadOnlyList<int>? ExplodIds = null);
+public sealed record SourceActionRegisterWrites(IReadOnlyDictionary<int, int>? Variables = null,
+    IReadOnlyDictionary<int, float>? Floats = null);
+
+/// <summary>Live observations before this positive phase. The host owns contact, negative states,
+/// stage bounds, push, command clocks, global pauses and inter-actor scheduling.</summary>
+public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact, SourceActionOpponent? Opponent = null,
+    IReadOnlyCollection<string>? Commands = null, int? Life = null, int? LifeMax = null, int? RoundState = null,
+    int? PalNo = null, int? GameTime = null, float? Front = null, bool AutoTurn = true,
+    float CameraX = 0, SourceRandomState? SharedRandom = null, bool? Alive = null,
+    SourceActionSubjects? Subjects = null, SourceActionRegisterWrites? PriorWrites = null,
+    SourceActionSizes? Sizes = null, bool OwnState = true, bool GlobalPaused = false,
+    SourceActionHitCounts? HitCounts = null);
+
+public readonly record struct SourceActionBox(int Left, int Top, int Right, int Bottom);
+public enum SourceActionBlend { None, Add, Subtract, SubtractAdd }
+public readonly record struct SourceActionAppearance(SourceActionBlend Blend, byte SourceAlpha, byte DestinationAlpha,
+    float ScaleX, float ScaleY, float Angle);
+public sealed record SourceActionElement(int Group, int Image, int X, int Y, int Time, string Flip,
+    IReadOnlyList<SourceActionBox> Attack, IReadOnlyList<SourceActionBox> Hurt, SourceActionAppearance Appearance);
+public sealed record SourceActionPose(int Animation, int AirTime, int AnimTime, int Element, int ElementTime,
+    SourceActionElement Frame);
+public sealed record SourceActionAirView(SourceActionPose Pose, IReadOnlyList<int> Durations, int TotalTime, int LoopElement);
+public readonly record struct SourceActionLocalBox(float Left, float Top, float Right, float Bottom);
+public sealed record SourceActionCollision(IReadOnlyList<SourceActionLocalBox> Attack,
+    IReadOnlyList<SourceActionLocalBox> Hurt, SourceActionLocalBox Player);
+
+/// <summary>One parameter value captured when the controller fired. Exactly one of integer, real and text.</summary>
+public readonly record struct SourceActionValue(int Integer, float? Real = null, string? Text = null)
+{
+    [JsonIgnore] public int AsInt => Text is not null ? throw new InvalidOperationException("Expected number.")
+        : Real is float f ? checked((int)f) : Integer;
+    [JsonIgnore] public float AsFloat => Text is null ? Real ?? Integer : throw new InvalidOperationException("Expected number.");
+    [JsonIgnore] internal bool Truth => AsFloat != 0;
+    internal static SourceActionValue Flag(bool value) => new(value ? 1 : 0);
+    internal static SourceActionValue Number(float value) => float.IsFinite(value) ? new(0, value)
+        : throw new InvalidOperationException("Nonfinite source result.");
+    internal static SourceActionValue Literal(string text) => new(0, null, text);
+}
+
+/// <summary>Site is the source ordinal including motion. HitDef, PlaySnd, Width and HitBy receipts
+/// are requests for the host. No damage, target transfer, push, audio or graphics is performed here.</summary>
+public sealed record SourceActionEffect(int State, int Time, int Site, int Line, string Kind,
+    IReadOnlyDictionary<string, SourceActionValue> Values);
+/// <summary>The currently active own-source HitDef and AttackDist. A known empty activation is distinct
+/// from an unknown host hit state. Preserve its original source state, slot, time and RNG result.</summary>
+public sealed record SourceActionHitState(string Identity, SourceActionEffect? Activation,
+    EvaluatedSourceHitDef? Payload, SourceActionRange AttackDistance);
+public sealed record SourceActionIssue(int State, string File, int Line, string Kind, string Reason);
+public sealed record SourceActionCursor(string Identity, int Frame, int State, int PreviousState, int Time,
+    int Animation, int AirTime, int AirElement, bool Control, int Facing, string Physics, float X, float Y,
+    float VelocityX, float VelocityY, int Power, int PowerMax, int SpritePriority, int Juggle,
+    SourceActionState Execution, IReadOnlyDictionary<int, float> Floats, SourceRandomState? Random,
+    SourceActionEffect? ActiveHit, SourceActionHitCounts? HitCounts,
+    SourceActionWidth Width = default, SourceActionRange AttackDistance = default,
+    IReadOnlyList<int>? MotionRepeatCounters = null, EvaluatedSourceHitDef? InheritedHit = null)
+{
+    // Execution binds only controllers of this state. An inherited activation
+    // never aliases an unrelated (or absent) slot in the new controller list.
+    [JsonIgnore] public EvaluatedSourceHitDef? CurrentHit => InheritedHit ?? Execution.EvaluatedHitDef;
+    [JsonIgnore] public SourceActionHitState HitState => new(Identity, ActiveHit, CurrentHit, AttackDistance);
+}
+public enum SourceActionTransferKind { Selection, ChangeState, SelfState, Landing }
+public sealed record SourceActionTransfer(int From, int To, SourceActionTransferKind Kind,
+    int? ControllerIndex, int? SourceLine, bool KeepHitCounts, bool KeepContact, bool KeepHitDef = false);
+public sealed record SourceActionStep(SourceActionCursor After, SourceActionPose Display,
+    IReadOnlyList<SourceActionEffect> Effects, int Visits, SourceActionContact Contact,
+    IReadOnlyList<SourceActionTransfer> Transfers, SourceActionCollision Local);
+
+public sealed class SourceActionRefusedException(SourceActionIssue issue)
+    : InvalidOperationException($"State {issue.State}, {issue.File}:{issue.Line} ({issue.Kind}): {issue.Reason}")
+{
+    public SourceActionIssue Issue { get; } = issue;
+}
+
+/// <summary>Digest-bound, reusable own-root positive state phase for one DEF. No roster route is installed.</summary>
+public sealed partial class SourceActionBank
+{
+    internal const string Engine = "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0";
+    private const string Common = "data/common1.cns.zss";
+    internal static readonly IReadOnlyDictionary<string, string> EngineFiles =
+        new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [Common] = "d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0",
+        ["src/common.go"] = "1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b",
+        ["src/compiler.go"] = "34d82a65dac5e51077781833ef0c76f3a6790216dfd71a7afcb9237dc2adf6fb",
+        ["src/compiler_functions.go"] = "9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96",
+        ["src/char.go"] = "57f7da76316ab4afa926a1ead4236679b7425838e9c8716cda2c24fc13e77fed",
+        ["src/anim.go"] = "6ad177a0286b2b432af76c08f688e7747e1ac53548a0dff70887d959defa7bd2",
+        ["src/bytecode.go"] = "919cedce3dcd2ca81bdf7da261873ecffecfe7bc2727ed5bb7024fb0d78a25b8"
+    });
+    private sealed record Site(int Line, Controller Code, int Slot, string? Barrier);
+    private sealed record Body(int State, string File, int Line, Dictionary<string, JsonElement> Header,
+        Site[] Sites, int Ordinary, int Motion, bool Repeats, bool RepeatsMotion);
+    private readonly Dictionary<int, Body> _states = [];
+    private readonly Dictionary<int, ActionAir> _air = [];
+    private readonly Dictionary<string, float> _movement = new(StringComparer.Ordinal);
+    private readonly bool _truncateDistance;
+    public string Identity { get; }
+    public string Archive { get; }
+    public string CommandSource { get; }
+    public string Definition { get; }
+    public string DefinitionSource { get; }
+    public bool MultipleDefinitions { get; }
+    public SourceActionProfile Profile { get; }
+    public bool GlobalEffectsLinked => false;
+    public bool BattleAdmitted => false;
+    public IReadOnlyCollection<int> States => _states.Keys;
+    public IReadOnlyList<SourceActionIssue> Rejected { get; }
+    public IReadOnlyList<SourceActionIssue> Guarded { get; }
+    public IReadOnlyList<SourceActionIssue> ExternalControllers { get; }
+    public IReadOnlyDictionary<int, string> RejectedAnimations { get; }
+    /// <summary>Own AIR inventory for the host. Null if a partial list could yield a false SelfAnimExist.</summary>
+    public IReadOnlyList<int>? OwnActions { get; }
+
+    public SourceActionAirView ReadAir(int animation, int clock, int? element = null)
+    {
+        if (!_air.TryGetValue(animation, out var air))
+            throw new ArgumentException("Missing or unsupported own animation.", nameof(animation));
+        int actual = element ?? air.ElementAt(clock);
+        air.Check(clock, actual);
+        return air.View(clock, actual);
+    }
+
+    private static SourceActionLocalBox LocalRect(float left, float top, float right, float bottom)
+    {
+        Need(float.IsFinite(left) && float.IsFinite(top) && float.IsFinite(right) && float.IsFinite(bottom),
+            "Nonfinite local collision rectangle.");
+        if (left > right) (left, right) = (right, left);
+        if (top > bottom) (top, bottom) = (bottom, top);
+        return new(left, top, right, bottom);
+    }
+
+    /// <summary>Signed local Clsn3 after the supplied Width modifiers. The host chooses its scheduling boundary.</summary>
+    public SourceActionLocalBox PlayerBox(string stateType, SourceActionWidth width = default,
+        SourceActionSizes? sizes = null, float? front = null)
+    {
+        var source = sizes ?? Profile.Sizes;
+        var size = stateType switch
+        {
+            "S" => source.Standing, "C" => source.Crouching, "A" => source.Airborne,
+            _ => throw new ArgumentException("Unsupported player posture.", nameof(stateType))
+        };
+        return LocalRect(-size.Back - width.PlayerBack, size.Top,
+            (sizes == null ? front ?? size.Front : size.Front) + width.PlayerFront, size.Bottom);
+    }
+
+    private IReadOnlyList<SourceActionLocalBox> LocalBoxes(IReadOnlyList<SourceActionBox> raw)
+    {
+        if (raw.Count == 0) return Array.Empty<SourceActionLocalBox>();
+        var boxes = new SourceActionLocalBox[raw.Count];
+        for (int i = 0; i < boxes.Length; i++)
+        {
+            var box = raw[i];
+            boxes[i] = LocalRect(box.Left * Profile.ScaleX, box.Top * Profile.ScaleY,
+                box.Right * Profile.ScaleX, box.Bottom * Profile.ScaleY);
+        }
+        return Array.AsReadOnly(boxes);
+    }
+
+    public static SourceActionBank Parse(byte[] wire, string digest)
+    {
+        ArgumentNullException.ThrowIfNull(wire);
+        Need(wire.Length is > 0 and <= 64 * 1024 * 1024 && Hex(digest) &&
+             Convert.ToHexString(SHA256.HashData(wire)).Equals(digest, StringComparison.OrdinalIgnoreCase),
+             "Action bank digest mismatch.");
+        try
+        {
+            using var doc = JsonDocument.Parse(wire, new JsonDocumentOptions { MaxDepth = 96 });
+            return new SourceActionBank(doc.RootElement.Clone(), digest.ToLowerInvariant());
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException
+            or OverflowException or FormatException or NullReferenceException or IndexOutOfRangeException)
+        {
+            throw new ArgumentException("Malformed source action bank.", e);
+        }
+    }
+
+    private static void Need(bool ok, string reason)
+    {
+        if (!ok) throw new ArgumentException(reason);
+    }
+    private static bool Hex(string? text) => text is { Length: 64 } && text.All(Uri.IsHexDigit);
+    private static string Text(JsonElement row, string key) =>
+        row.GetProperty(key).GetString() is { Length: > 0 and <= 4096 } s ? s
+            : throw new ArgumentException("Missing action bank field " + key);
+    private static void Shape(JsonElement row, params string[] keys)
+    {
+        var remaining = new HashSet<string>(keys, StringComparer.Ordinal);
+        foreach (var p in row.EnumerateObject())
+            Need(remaining.Remove(p.Name), "Duplicate or unknown field " + p.Name);
+        Need(remaining.Count == 0, "Incomplete action bank row.");
+    }
+    private static Dictionary<string, JsonElement> Values(JsonElement row)
+    {
+        var values = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        foreach (var p in row.EnumerateObject())
+        {
+            Need(values.Count < 160 && values.TryAdd(p.Name, p.Value), "Duplicate or excessive source operands.");
+            ValidateExpression(p.Value);
+        }
+        return values;
+    }
+
+    private static SourceActionProfile ReadProfile(JsonElement row)
+    {
+        Shape(row, "life", "power", "scaleX", "scaleY", "height", "standing", "crouching", "airborne", "attackDistance");
+        int life = row.GetProperty("life").GetInt32(), power = row.GetProperty("power").GetInt32();
+        Need(life > 0 && power >= 0, "Invalid profile limits.");
+        static float Read(JsonElement raw)
+        {
+            float value = BitConverter.UInt32BitsToSingle(raw.GetUInt32());
+            Need(Math.Abs(value) <= 65536, "Invalid profile constant.");
+            return value;
+        }
+        SourceActionSize Size(string name)
+        {
+            var box = row.GetProperty(name);
+            Need(box.GetArrayLength() == 4, "Invalid player size box.");
+            return new(Read(box[0]), Read(box[1]), Read(box[2]), Read(box[3]));
+        }
+        var stand = Size("standing");
+        var range = row.GetProperty("attackDistance");
+        float height = Read(row.GetProperty("height"));
+        Need(range.GetArrayLength() == 2 && height == -stand.Top, "Invalid player height or attack distance.");
+        return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
+            new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])));
+    }
+
+    private SourceActionBank(JsonElement root, string digest)
+    {
+        Shape(root, "schema", "engine", "engineFiles", "archive", "definition", "definitionSource", "multipleDefinitions", "commandSource",
+            "members", "order", "precedence", "equivalentAir", "commonReturns", "truncateDistance", "profile", "movement", "velocity",
+            "states", "animations", "rejected", "rejectedAnimations", "negativeStates", "scope", "globalEffectsLinked", "battleAdmitted");
+        Need(Text(root, "schema") == "source-action-bank-v1" && Text(root, "engine") == Engine &&
+             Text(root, "scope") == "positive-root-only" && !root.GetProperty("globalEffectsLinked").GetBoolean() &&
+             !root.GetProperty("battleAdmitted").GetBoolean(), "Unsupported action bank scope.");
+        var sources = root.GetProperty("engineFiles");
+        Shape(sources, EngineFiles.Keys.ToArray());
+        foreach (var (path, pin) in EngineFiles) Need(Text(sources, path) == pin, "Unverified engine source.");
+        Identity = digest;
+        Archive = Text(root, "archive");
+        Definition = Text(root, "definition");
+        DefinitionSource = Text(root, "definitionSource");
+        MultipleDefinitions = root.GetProperty("multipleDefinitions").GetBoolean();
+        Need(Definition.EndsWith(".def", StringComparison.OrdinalIgnoreCase), "Invalid definition member.");
+        CommandSource = Text(root, "commandSource");
+        Need(Hex(Archive) && Hex(DefinitionSource) && Hex(CommandSource), "Invalid DEF identity.");
+        var members = root.GetProperty("members").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString());
+        var order = root.GetProperty("order").EnumerateArray().Select(x => x.GetString()!).ToArray();
+        Need(order.Length > 0 && order.Distinct().Count() == order.Length && order.All(n => members.ContainsKey(n)) &&
+             members.Keys.All(k => k.Length is > 0 and <= 4096) && members.Values.All(Hex), "Unproved CNS ownership.");
+        bool common = root.GetProperty("commonReturns").GetBoolean();
+        _truncateDistance = root.GetProperty("truncateDistance").GetBoolean();
+        Profile = ReadProfile(root.GetProperty("profile"));
+        var movement = root.GetProperty("movement");
+        Shape(movement, "stand.friction", "crouch.friction", "yaccel", "stand.friction.threshold", "crouch.friction.threshold");
+        foreach (var p in movement.EnumerateObject())
+        {
+            float value = BitConverter.UInt32BitsToSingle(p.Value.GetUInt32());
+            Need(value >= 0 && value <= (p.Name.EndsWith(".friction", StringComparison.Ordinal) ? 1 : 256),
+                "Invalid source movement.");
+            _movement.Add(p.Name, value);
+        }
+        var velocity = root.GetProperty("velocity");
+        Shape(velocity, "velocity.walk.fwd.x", "velocity.walk.back.x", "velocity.run.fwd.x",
+            "velocity.run.fwd.y", "velocity.run.back.x", "velocity.run.back.y");
+        foreach (var p in velocity.EnumerateObject())
+        {
+            float value = BitConverter.UInt32BitsToSingle(p.Value.GetUInt32());
+            Need(Math.Abs(value) <= 256, "Invalid velocity constant.");
+            _movement.Add(p.Name, value);
+        }
+        var failures = new List<SourceActionIssue>();
+        var guarded = new List<SourceActionIssue>();
+        var external = new List<SourceActionIssue>();
+        bool Owned(int state, string file) => order.Contains(file) || common && file == Common &&
+            state is 0 or 10 or 11 or 12 or 20 or 52 or 100 or 105 or 106;
+        foreach (var row in root.GetProperty("negativeStates").EnumerateArray())
+        {
+            Shape(row, "state", "file", "line", "controllers");
+            int n = row.GetProperty("state").GetInt32();
+            string file = Text(row, "file");
+            int line = row.GetProperty("line").GetInt32();
+            Need(n < 0 && line > 0 && order.Contains(file), "Invalid external controller owner.");
+            foreach (var c in row.GetProperty("controllers").EnumerateArray())
+            {
+                Shape(c, "line", "kind");
+                int at = c.GetProperty("line").GetInt32();
+                Need(at > line, "External controller source order.");
+                external.Add(new(n, file, at, c.GetProperty("kind").GetString() ?? "",
+                    n == -1 ? "Selection is external." : "Global controller is not executed by the positive phase."));
+                line = at;
+            }
+        }
+        foreach (var row in root.GetProperty("rejected").EnumerateArray())
+        {
+            Shape(row, "state", "file", "line", "kind", "reason");
+            int n = row.GetProperty("state").GetInt32(), line = row.GetProperty("line").GetInt32();
+            string file = Text(row, "file");
+            Need(Owned(n, file) && line > 0, "Unbound source rejection.");
+            failures.Add(new(n, file, line,
+                row.GetProperty("kind").GetString() ?? "", Text(row, "reason")));
+        }
+        Dictionary<int, string> badAir = [];
+        foreach (var row in root.GetProperty("rejectedAnimations").EnumerateArray())
+        {
+            Shape(row, "animation", "reason");
+            int n = row.GetProperty("animation").GetInt32();
+            Need(n >= 0 && badAir.TryAdd(n, Text(row, "reason")), "Ambiguous AIR rejection.");
+        }
+        foreach (var row in root.GetProperty("animations").EnumerateArray())
+        {
+            var air = new ActionAir(row);
+            Need(!badAir.ContainsKey(air.Id) && _air.Count < 16384 && _air.TryAdd(air.Id, air), "Ambiguous AIR.");
+        }
+        foreach (var row in root.GetProperty("states").EnumerateArray())
+        {
+            Shape(row, "state", "file", "line", "header", "controllers");
+            int n = row.GetProperty("state").GetInt32(), line = row.GetProperty("line").GetInt32();
+            string file = Text(row, "file");
+            Need(n is >= 0 and <= 9_999_999 && line > 0 && Owned(n, file),
+                 "Invalid positive state definition.");
+            var header = Values(row.GetProperty("header"));
+            ValidateFields("statedef", header);
+            if (header.TryGetValue("anim", out var entry) && Text(entry, "kind") == "number" &&
+                int.TryParse(Text(entry, "value"), NumberStyles.None, CultureInfo.InvariantCulture, out int id))
+                Need(_air.ContainsKey(id), "Missing StateDef AIR.");
+            List<Site> sites = [];
+            int ordinary = 0, motions = 0, prior = line;
+            foreach (var site in row.GetProperty("controllers").EnumerateArray())
+            {
+                Shape(site, "kind", "line", "condition", "values", "persistent", "ignoreHitPause", "barrier");
+                string kind = Text(site, "kind");
+                int at = site.GetProperty("line").GetInt32(), period = site.GetProperty("persistent").GetInt32();
+                bool motion = kind is "veladd" or "velset" or "velmul" or "posadd" or "posset";
+                Need(at > prior && period is >= 0 and <= 128, "Invalid controller order or persistence.");
+                prior = at;
+                string? barrier = site.GetProperty("barrier").GetString();
+                var condition = site.GetProperty("condition");
+                ValidateExpression(condition, guarded: reason => guarded.Add(new(n, file, at, kind, reason)));
+                var values = Values(site.GetProperty("values"));
+                if (barrier == null) ValidateFields(kind, values);
+                else
+                {
+                    Need(barrier.Length > 0 && values.Count == 0, "Malformed action barrier.");
+                    guarded.Add(new(n, file, at, kind, barrier));
+                }
+                var code = new Controller(kind, condition, period, site.GetProperty("ignoreHitPause").GetBoolean(), values);
+                sites.Add(new Site(at, code, motion ? ~motions++ : ordinary++, barrier));
+            }
+            Need(ordinary <= 128 && motions <= 16 && _states.Count < 4096, "Controller budget exceeded.");
+            _states.Add(n, new(n, file, line, header, sites.ToArray(), ordinary, motions,
+                sites.Any(s => s.Slot >= 0 && s.Code.Persistent > 1), sites.Any(s => s.Slot < 0 && s.Code.Persistent > 1)));
+        }
+        Need(failures.All(r => r.State >= 0 && !_states.ContainsKey(r.State)), "Rejected body was also installed.");
+        Rejected = failures.AsReadOnly();
+        Guarded = guarded.AsReadOnly();
+        ExternalControllers = external.AsReadOnly();
+        RejectedAnimations = new ReadOnlyDictionary<int, string>(badAir);
+        OwnActions = badAir.Count == 0 ? Array.AsReadOnly(_air.Keys.Order().ToArray()) : null;
+        ValidatePrecedence(root, order);
+    }
+
+    // A suppressed definition never authorizes a second body. Tie the chosen
+    // source site to the compiled state (or its rejection) and DEF load order.
+    private void ValidatePrecedence(JsonElement root, string[] order)
+    {
+        var receipt = root.GetProperty("precedence");
+        if (receipt.ValueKind != JsonValueKind.Null)
+        {
+            Shape(receipt, "rule", "compilerOrder", "suppressedDefinitions");
+            Need(Text(receipt, "rule") == "CNS-cross-file-nonnegative-first-definition" &&
+                 receipt.GetProperty("compilerOrder").EnumerateArray().Select(e => e.GetString()).SequenceEqual(order),
+                 "Unverified CNS precedence.");
+            var seen = new HashSet<int>();
+            foreach (var row in receipt.GetProperty("suppressedDefinitions").EnumerateArray())
+            {
+                Shape(row, "state", "selected", "suppressed");
+                int state = row.GetProperty("state").GetInt32();
+                var selected = row.GetProperty("selected");
+                Shape(selected, "file", "line");
+                string file = Text(selected, "file");
+                int line = selected.GetProperty("line").GetInt32();
+                int prior = Array.IndexOf(order, file);
+                Need(prior >= 0 && line > 0 && seen.Add(state) &&
+                     (_states.TryGetValue(state, out var body) ? body.File == file && body.Line == line :
+                         Rejected.Any(r => r.State == state && r.File == file && r.Line >= line)),
+                     "Unbound first CNS definition.");
+                var later = row.GetProperty("suppressed");
+                Need(later.GetArrayLength() > 0, "Empty CNS precedence.");
+                foreach (var site in later.EnumerateArray())
+                {
+                    Shape(site, "file", "line");
+                    int rank = Array.IndexOf(order, Text(site, "file"));
+                    Need(rank > prior && site.GetProperty("line").GetInt32() > 0, "Nonsequential CNS precedence.");
+                    prior = rank;
+                }
+            }
+            Need(seen.Count > 0, "Empty CNS precedence receipt.");
+        }
+        var equivalent = root.GetProperty("equivalentAir");
+        if (equivalent.ValueKind == JsonValueKind.Null) return;
+        Shape(equivalent, "rule", "actions");
+        Need(Text(equivalent, "rule") == "equivalent-first-air-definition", "Unverified AIR precedence.");
+        var ids = new HashSet<int>();
+        foreach (var row in equivalent.GetProperty("actions").EnumerateArray())
+        {
+            Shape(row, "action", "selectedLine", "suppressedLines");
+            int id = row.GetProperty("action").GetInt32();
+            int line = row.GetProperty("selectedLine").GetInt32();
+            var later = row.GetProperty("suppressedLines");
+            Need(ids.Add(id) && (_air.ContainsKey(id) || RejectedAnimations.ContainsKey(id)) &&
+                 line > 0 && later.GetArrayLength() > 0, "Unbound first AIR definition.");
+            foreach (var n in later.EnumerateArray())
+            {
+                int next = n.GetInt32();
+                Need(next > line, "Nonsequential AIR precedence.");
+                line = next;
+            }
+        }
+        Need(ids.Count > 0, "Empty AIR precedence receipt.");
+    }
+
+    private sealed class ActionAir
+    {
+        public readonly int Id;
+        private readonly SourceActionElement[] _elements;
+        private readonly IReadOnlyList<int> _durations;
+        private readonly int[] _starts;
+        private readonly int _loop, _total;
+
+        private static IReadOnlyList<SourceActionBox> Boxes(JsonElement row)
+        {
+            Need(row.GetArrayLength() <= 128, "Excessive AIR boxes.");
+            var boxes = new List<SourceActionBox>();
+            foreach (var box in row.EnumerateArray())
+            {
+                Need(box.GetArrayLength() == 4, "Invalid AIR rectangle.");
+                var b = new SourceActionBox(box[0].GetInt32(), box[1].GetInt32(), box[2].GetInt32(), box[3].GetInt32());
+                Need(b.Left <= b.Right && b.Top <= b.Bottom, "Unordered collision box.");
+                boxes.Add(b);
+            }
+            return boxes.AsReadOnly();
+        }
+
+        public ActionAir(JsonElement row)
+        {
+            Shape(row, "id", "loop", "elements");
+            Id = row.GetProperty("id").GetInt32();
+            _loop = row.GetProperty("loop").GetInt32();
+            var cells = row.GetProperty("elements");
+            int count = cells.GetArrayLength();
+            Need(Id is >= 0 and <= 9_999_999 && count is > 0 and <= 512 && _loop >= 0 && _loop < count,
+                "Invalid action or loop index.");
+            _elements = new SourceActionElement[count];
+            _starts = new int[count];
+            int i = 0;
+            foreach (var cell in cells.EnumerateArray())
+            {
+                Shape(cell, "group", "image", "x", "y", "time", "flip", "attack", "hurt", "appearance");
+                int duration = cell.GetProperty("time").GetInt32();
+                var flip = cell.GetProperty("flip").GetString();
+                Need((duration is >= 0 and <= 3600 || i == count - 1 && duration == -1) &&
+                     flip is "" or "H" or "V" or "HV" or "VH", "Unsupported AIR frame.");
+                _elements[i] = new(cell.GetProperty("group").GetInt32(), cell.GetProperty("image").GetInt32(),
+                    cell.GetProperty("x").GetInt32(), cell.GetProperty("y").GetInt32(), duration, flip!,
+                    Boxes(cell.GetProperty("attack")), Boxes(cell.GetProperty("hurt")), Appearance(cell.GetProperty("appearance")));
+                _starts[i++] = _total;
+                _total = duration == -1 ? -1 : checked(_total + duration);
+            }
+            Need(_total < 0 || _total > _starts[_loop], "AIR loop does not advance.");
+            _durations = Array.AsReadOnly(_elements.Select(e => e.Time).ToArray());
+        }
+
+        public SourceActionAirView View(int clock, int element) =>
+            new(Pose(clock, element), _durations, _total, _loop + 1);
+
+        private static SourceActionAppearance Appearance(JsonElement a)
+        {
+            Need(a.GetArrayLength() == 6 && a[0].GetInt32() is >= 0 and <= 3, "Invalid AIR blend.");
+            float Scalar(int i)
+            {
+                float value = BitConverter.UInt32BitsToSingle(a[i].GetUInt32());
+                Need(Math.Abs(value) <= 3600, "Invalid AIR draw parameter.");
+                return value;
+            }
+            return new((SourceActionBlend)a[0].GetInt32(), a[1].GetByte(), a[2].GetByte(), Scalar(3), Scalar(4), Scalar(5));
+        }
+
+        // A zero-time source cell can be visible before the first Action(),
+        // at loop rollover, or after a direct SetAnimElem on a held animation.
+        // Several such cells may share one clock, so save the actual element.
+        public (int Clock, int Element) Start(int? element, int elapsed)
+        {
+            if (element is not int selected) return (0, 1);
+            if (selected <= 0 || selected > _starts.Length) (selected, elapsed) = (1, 0);
+            int i = selected - 1, duration = _elements[i].Time;
+            if (elapsed < 0 || duration >= 0 && elapsed >= duration) elapsed = 0;
+            // SetAnimElem invokes UpdateSprite before recomputing the clock.
+            if (_total > 0)
+                while (i + 1 < _elements.Length && _elements[i].Time == 0) i++;
+            return (checked(_starts[i] + elapsed), i + 1);
+        }
+
+        private int TimedIndex(int clock)
+        {
+            int index = Array.BinarySearch(_starts, clock);
+            if (index < 0) index = ~index - 1;
+            while (_elements[index].Time == 0) index++;
+            return index;
+        }
+
+        public int ElementAt(int clock)
+        {
+            Need(clock >= 0 && (_total < 0 || clock <= _total), "AIR clock out of range.");
+            return clock == 0 ? 1 : clock == _total ? _loop + 1 : TimedIndex(clock) + 1;
+        }
+
+        public void Check(int clock, int element)
+        {
+            Need(element > 0 && element <= _elements.Length, "AIR element out of range.");
+            int i = element - 1;
+            Need(element == ElementAt(clock) || _starts[i] == clock &&
+                 (_total < 0 || clock == 0 && _elements[i].Time > 0 ||
+                  clock == _total && i == _elements.Length - 1 && _elements[i].Time == 0),
+                 "AIR element does not belong to this clock.");
+        }
+
+        public int ElementTime(int clock, int element) => element > 0 && element <= _starts.Length
+            ? clock - _starts[element - 1] : throw new InvalidOperationException("Undefined AnimElemTime.");
+        public int ElementNo(int clock, int element, int offset)
+        {
+            if (offset < -clock) throw new InvalidOperationException("Undefined AnimElemNo.");
+            if (offset == 0) return element;
+            int start = _starts[_loop], current = clock == _total && element == _loop + 1 ? start : clock;
+            int target = checked(current + offset);
+            // Read relative to the displayed element. Native AnimElemNo stops at
+            // the last element for an exact forward step onto the first boundary.
+            if (_total >= 0 && target == _total) return _elements.Length;
+            if (_total >= 0 && target > _total) target = start + (target - _total) % (_total - start);
+            if (element > _loop && target < start)
+            {
+                if (_total < 0) return _elements.Length;
+                target = _total - 1 - (start - 1 - target) % (_total - start);
+            }
+            return TimedIndex(target) + 1;
+        }
+
+        // At exactly the finite boundary AnimTime is zero and AnimElemTime still uses
+        // the unwrapped clock, even though the current frame already points to loopstart.
+        public SourceActionPose Pose(int clock, int element)
+        {
+            int time = clock == _total && element == _loop + 1 ? 0 : clock - _starts[element - 1];
+            return new(Id, clock, checked(clock - _total), element, time, _elements[element - 1]);
+        }
+
+        public int Advance(int clock) => checked((clock == _total ? _starts[_loop] : clock) + 1);
+    }
+}

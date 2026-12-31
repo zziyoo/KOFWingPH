@@ -422,7 +422,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         from .combat import frac
         from fractions import Fraction
         try:
-            route_rows,constants,neutral,by_target,by_source,cmds,unclosed,route_errors=plan(
+            route_rows,constants,neutral_groups,by_target,by_source,cmds,unclosed,route_errors=plan(
                 ir,sources,states,commands,routes,policy,terminals,fighter_id)
             gaps.extend(route_errors)
             if any(r['maximum'] is not None for r in route_rows):
@@ -431,7 +431,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         except (RouteGap,ValueError,KeyError) as e:
             gap=getattr(e,'gap',dict(file='profile',line=0,field='ordered-route',reason=str(e)))
             gaps.append(gap);unknown_globals.append(gap)
-            route_rows=[];constants={};neutral={};by_target={};by_source={};cmds={};unclosed=set(states)
+            route_rows=[];constants={};neutral_groups={};by_target={};by_source={};cmds={};unclosed=set(states)
 
         def entry_for(n,seen=()):
             if n in seen:raise ValueError('cycle has no literal command entry')
@@ -752,7 +752,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 blocked.add(src)
                 gaps.append({**SourceGap(r['row'],'dependency',str(error)).gap,'state':src})
         # No fallback steal: all branches of one competing neutral command must be generated and viable.
-        for seq in neutral.values():
+        for seq in neutral_groups.values():
             ids={r['target'] for r in seq}
             if ids-products.keys() or ids&blocked:blocked|=ids
     pending=set(products)-blocked

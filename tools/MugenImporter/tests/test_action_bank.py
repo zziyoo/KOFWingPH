@@ -1,0 +1,289 @@
+"""Tests of the source program, never rendered frames or roster admission."""
+from hashlib import sha256
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from zipfile import ZipFile
+
+from mugen_importer.action_bank import (_air, _appearance, _compiler_source, _constants, _legacy_distance, compile_bank, compile_site,
+    encode, expression, header, operands, summary)
+from mugen_importer.command_bank import compile_bank as command_bank
+from mugen_importer.source_ir import build_ir
+
+ROOT = Path(__file__).resolve().parents[3]
+SPEC = importlib.util.spec_from_file_location('action_examples', ROOT/'tools/SourceActionRunner/fixtures.py')
+samples = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(samples)
+CASE_SPEC = importlib.util.spec_from_file_location('action_cases', ROOT/'tools/SourceActionRunner/cases.py')
+cases = importlib.util.module_from_spec(CASE_SPEC)
+CASE_SPEC.loader.exec_module(cases)
+ENGINE = os.getenv('SOURCE_ACTION_ENGINE') or os.getenv('Q292_ENGINE')
+
+
+def site(text):
+    row, = build_ir({'actor': '[Statedef 10]\n[State 10]\n' + text}, '')['states'][0]['controllers']
+    return compile_site(row)
+
+
+class ActionBankUnitTests(unittest.TestCase):
+    def test_preserve_competing_guards_and_side_effect_order(self):
+        result = site('type = Helper\ntriggerall = statetype=S\ntrigger1 = time=2\n'
+                      'trigger1 = command="a"\ntrigger2 = 0 && random\nstateno=400')
+        self.assertIn('unimplemented controller', result['barrier'])
+        self.assertEqual({}, result['values'])
+        cond = result['condition']
+        self.assertEqual(('group', '&&'), (cond['kind'], cond['value']))
+        left, right = cond['args'][1]['args']
+        self.assertEqual(('group', 'binary'), (left['kind'], right['kind']))
+        self.assertEqual('command', left['args'][1]['kind'])
+        optional = site('type=ChangeState\nvalue=0\ntrigger1=time=0\ntrigger2=gethitvar(xvel)')
+        self.assertEqual('unresolved', optional['condition']['args'][1]['kind'])
+        with self.assertRaises(ValueError):
+            site('type=ChangeState\nvalue=0\ntrigger1=time=0 || gethitvar(xvel)')
+        for condition in ('trigger1=gethitvar(xvel)', 'trigger1=0\ntrigger3=1', 'trigger1=target,stateno=0',
+                          'trigger1=var(60)', 'trigger1=fvar(40)', 'trigger1=1\ntriggerbad=1'):
+            with self.subTest(condition=condition), self.assertRaises(ValueError):
+                site('type=ChangeState\nvalue=0\n' + condition)
+
+    def test_source_axes_and_typed_parameter_order(self):
+        h = header([('type', 'U'), ('poweradd', 'var(1)'), ('velset', '-2,0'), ('anim', '234')])
+        self.assertEqual(['type', 'movetype', 'physics', 'x', 'y', 'anim', 'poweradd'], list(h))
+        self.assertEqual(['U', 'I', 'N'], [h[k]['value'] for k in ('type', 'movetype', 'physics')])
+        out = operands('hitdef', {'guard.pausetime': '5,6', 'damage': '20,3', 'pausetime': '2,4',
+                                  'getpower': 'random,2', 'attr': 'S, NA', 'hitsound': 'S2,3'})
+        self.assertEqual(['attr', 'getpower', 'getpower.2', 'damage', 'guarddamage', 'hitsound.bank',
+                          'hitsound.group', 'hitsound.number', 'hitpauseattacker', 'hitpausedefender',
+                          'guardpauseattacker', 'guardpausedefender'], list(out))
+        self.assertEqual('S', out['hitsound.bank']['value'])
+        self.assertEqual('var(2)', expression('var(02)')['value'])
+        self.assertEqual('movement.yaccel', expression('const(movement.yaccel)')['value'])
+        self.assertEqual(['hitcountpersist', 'movehitpersist', 'hitdefpersist', 'anim'], list(header([
+            ('anim', '406'), ('hitdefpersist', 'movehit'), ('movehitpersist', 'hitcount > 0'),
+            ('hitcountpersist', 'var(3)')]))[3:])
+        for fields in ([('anim', '1'), ('anim', '2')], [('movetype', 'H')], [('hitdefpersist', 'gethitvar(xvel)')]):
+            with self.assertRaises(ValueError):
+                header(fields)
+        self.assertIn('unimplemented fields', site('type=HitDef\ntrigger1=1\nattr=S,NA\np2stateno=800')['barrier'])
+
+    def test_hold_loop_and_invalid_air_are_separate(self):
+        text = ('[Begin Action 1]\nClsn1Default:1\nClsn1[0]=9,-2,0,-2\n200,1,4,-3,1,HV\n'
+                'LoopStart\n200,1,0,0,-1\n[Begin Action 2]\n200,1,0,0,0\n'
+                '[Begin Action 3]\ninterpolate offset\n200,1,0,0,1\n'
+                '[Begin Action 4]\nClsn2:1\n200,1,0,0,1')
+        ok, bad = _air(build_ir({}, text), text)
+        self.assertEqual([1], [a['id'] for a in ok])
+        self.assertEqual([2, 3, 4], [a['animation'] for a in bad])
+        self.assertEqual(1, ok[0]['loop'])
+        one, two = ok[0]['elements']
+        self.assertEqual((-4, 3), (one['x'], one['y']))
+        self.assertEqual([[0, -2, 9, -2]], two['attack'])
+
+    def test_native_legacy_version(self):
+        for version in ('1.0', '1.1', '1', '01.01'):
+            self.assertFalse(_legacy_distance(version))
+        for version in ('', '04,14,2002', '1.2', '1.x', '1,0'):
+            self.assertTrue(_legacy_distance(version))
+
+    def test_static_def_constants_and_live_reads(self):
+        src = '[Data]\nlife=878\npower=4270\n[Size]\nground.front=20\nground.back=18\n'
+        src += 'stand.sizebox=-10,-45,15,0\nattack.dist=85\nattack.dist.width=72,5\n'
+        profile = _constants({'base': src}, 'base')['profile']
+        self.assertEqual((878, 4270), (profile['life'], profile['power']))
+        self.assertEqual([0x41700000, 0x41200000, 0xc2340000, 0], profile['standing'])
+        self.assertEqual([0x41a00000, 0x41900000, 0xc2700000, 0], profile['crouching'])
+        self.assertEqual([0x42900000, 0x40a00000], profile['attackDistance'])
+        self.assertEqual(0x42340000, profile['height'])
+        self.assertEqual('size.ground.front', expression('const(size.ground.front)')['value'])
+        self.assertEqual('hitdefattr', expression('HitDefAttr = SCA, AA')['kind'])
+        for extra in ('ground.front = 20', '[fr.Size]', '[Data]\nlife=3'):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                _constants({'base': src+extra}, 'base')
+        with self.assertRaises(ValueError):
+            expression('enemy,HitDefAttr = S, NA')
+
+    def test_draw_parameters_and_malformed_elements(self):
+        row = '0,0,0,0,2,'
+        self.assertEqual([1, 140, 255, 0x3fa00000, 0x3f400000, 0xc1400000],
+                         _appearance(row+'hv,AS140D256,1.25,.75,-12'))
+        self.assertEqual([1, 120, 0], _appearance(row+',AS120')[:3])
+        self.assertEqual([3, 140, 255], _appearance(row+',SAS140')[:3])
+        for suffix in ('invalid', 'HH', ',A2', ',A,inf', ',A,,,nan', ',A,1,1,1,1'):
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                _appearance(row+suffix)
+
+    def test_zero_time_cells_keep_source_indices(self):
+        raw = ('[Begin Action 1]\n0,0,0,0,1\n0,1,0,0,0\n0,2,0,0,1\n'
+               '[Begin Action 2]\n0,0,0,0,0\n0,1,0,0,1\n'
+               '[Begin Action 3]\n0,0,0,0,2\nLoopStart\n0,1,0,0,0\n0,2,0,0,1\n'
+               '[Begin Action 4]\n0,0,0,0,1\nLoopStart\n0,1,0,0,0\n'
+               '[Begin Action 5]\n0,0,0,0,0\n0,1,0,0,-1\n')
+        ok, refused = _air(build_ir({}, raw), raw)
+        self.assertEqual([1, 0, 1], [f['time'] for f in ok[0]['elements']])
+        self.assertEqual([1, 2, 3, 5], [r['id'] for r in ok])
+        self.assertEqual([4], [r['animation'] for r in refused])
+
+    def test_compiler_sections_keep_source_lines_and_isolate_post_state(self):
+        text = '[Statedef 1]\r\n[State 1]\r\n[Statedef +1]\r\n[State +1]'
+        self.assertEqual(['[Statedef 1]', '[State 1]', '[Statedef -10]', '[State +1]'],
+                         _compiler_source('file', text).splitlines())
+        for extra in ('[Statedef missing]', '[Statedef 1', '[Other]\n[State 1]'):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                _compiler_source('file', text+'\n'+extra)
+
+    def test_selected_case_contract(self):
+        trial = dict(name='test', state=86, previous=11, variableWrites={'3': 1}, facing=-1)
+        profile = dict(maxPower=3000, life=1000, front=17, back=13)
+        self.assertEqual(-1, cases.trial(trial, profile)['facing'])
+        physical = dict(name='input', previous=11, keys=[2, 10, 8, 136])
+        self.assertEqual(11, cases.physical_trial(physical, profile)['initial']['state'])
+        for extra in (dict(state=86), dict(expected=[]), dict(tape=[]), dict(keys=[]), dict(keys=[16384]),
+                      dict(seat=2), dict(seat=False),
+                      dict(keys=[True]), dict(variableWrites={'2': 13})):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                cases.physical_trial(physical | extra, profile)
+        for extra in (dict(expected=[]), dict(positions=[]), dict(state=-1), dict(variables=[0]),
+                      dict(variableWrites={'60': 1}), dict(facing=True), dict(velocity=float('nan')),
+                      dict(tape=[dict(tickNo=2, state=0)]), dict(tape=[dict(tickNo=2)]*2),
+                      dict(tape=[dict(tickNo=2, hit=1, guarded=1)]),
+                      dict(tape=[dict(tickNo=2, counts={'hits': 1})]),
+                      dict(tape=[dict(tickNo=2, counts={'hits': 0, 'uniqueHits': 0, 'guards': -1})])):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                cases.trial(trial | extra, profile)
+        with TemporaryDirectory() as t:
+            path = Path(t)/'selections.json'
+            owner = dict(archive='c'*64, commandSource='a'*64, cases=[trial])
+            path.write_text(json.dumps([owner]))
+            self.assertEqual([owner], cases.selection_cases(path))
+            for data in ('[]', '[{"a":0,"a":1}]', json.dumps([owner | {'commandSource': 'invalid'}]),
+                         json.dumps([owner | {'snapshots': []}])):
+                path.write_text(data)
+                with self.assertRaises(ValueError):
+                    cases.selection_cases(path)
+
+    def test_input_survey_has_no_owner_or_winner_and_mirrors_each_sample(self):
+        profile = dict(maxPower=3000, life=1000, front=17, back=13)
+        rows = list(cases.ground_matrix())
+        self.assertEqual(32, len({t['name'] for t in rows}))
+        for a, b in zip(rows[:16], rows[16:], strict=True):
+            self.assertEqual((0, 1), (a['seat'], b['seat']))
+            self.assertEqual((1, -1), (a['facing'], b['facing']))
+            self.assertEqual(a['previous'], b['previous'])
+            self.assertEqual(a['gap'], b['gap'])
+            self.assertEqual([(k & ~12) | ((k & 4) << 1) | ((k & 8) >> 1) for k in a['keys']], b['keys'])
+            for row in (a, b):
+                self.assertFalse({'state', 'animation', 'command', 'variableWrites', 'archive'} & row.keys())
+                cases.physical_trial(row, profile)
+
+
+@unittest.skipUnless(ENGINE, 'select a pinned private engine with SOURCE_ACTION_ENGINE')
+class ActionArchiveTests(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.engine = Path(ENGINE)
+
+    def test_multiple_archives_shared_command_source_and_no_false_link(self):
+        files = samples.owned(self.root)
+        first, second, third = banks = [compile_bank(a, self.engine) for a in files]
+        self.assertEqual(3, len({b['archive'] for b in banks}))
+        for archive, bank in zip(files, banks):
+            commands = command_bank(archive, self.engine, True)
+            self.assertEqual((commands['archive'], commands['commandSource']), (bank['archive'], bank['commandSource']))
+            self.assertEqual(encode(bank), encode(compile_bank(archive, self.engine)))
+            self.assertFalse(bank['globalEffectsLinked'] or bank['battleAdmitted'])
+            self.assertIn(-1, [s['state'] for s in bank['negativeStates']])
+            self.assertFalse(any(k in bank for k in ('ticks', 'snapshots', 'trajectory')))
+        self.assertEqual(13, summary(first)['compiled'])
+        self.assertFalse(second['truncateDistance'])
+        self.assertTrue(third['truncateDistance'])
+        self.assertEqual([92], [r['state'] for r in second['rejected']])
+        self.assertIn(-2, [s['state'] for s in second['negativeStates']])
+        self.assertEqual([91], [s['state'] for s in second['states'] if any(c['barrier'] for c in s['controllers'])])
+        self.assertEqual(2, summary(second)['guarded'])
+        self.assertEqual({'helper': 1, 'changestate': 1}, summary(second)['guardedControllers'])
+        self.assertEqual({'changestate': 1}, summary(second)['rejectedSites'])
+        self.assertEqual({'-2': {'varadd': 1}}, summary(second)['externalControllers'])
+        self.assertEqual(8, summary(second)['selectionControllers'])
+        self.assertEqual([901, 401, 401], [int(next(s for s in b['states'] if s['state'] == 73)
+                                                      ['header']['anim']['value']) for b in banks])
+
+    def test_shared_def_and_command_bytes_do_not_identify_the_owner(self):
+        path = samples.paired_definitions(self.root/'two.zip')
+        with self.assertRaisesRegex(ValueError, 'unambiguous DEF'):
+            compile_bank(path, self.engine)
+        banks = [compile_bank(path, self.engine, s+'/actor.def') for s in ('left', 'right')]
+        self.assertTrue(all(b['multipleDefinitions'] for b in banks))
+        self.assertEqual(1, len({(b['archive'], b['definitionSource'], b['commandSource']) for b in banks}))
+        self.assertNotEqual(banks[0]['definition'], banks[1]['definition'])
+        self.assertEqual([401, 404], [int(next(s for s in b['states'] if s['state'] == 73)
+                                               ['header']['anim']['value']) for b in banks])
+        for b in banks:
+            cmd = command_bank(path, self.engine, True, b['definition'])
+            self.assertEqual(cmd['commandSource'], b['commandSource'])
+            self.assertEqual(73, b['precedence']['suppressedDefinitions'][0]['state'])
+            self.assertEqual(0, b['equivalentAir']['actions'][0]['action'])
+
+    def test_native_first_definition_and_duplicate_boundaries(self):
+        second = '[Statedef 73]\ntype=S\nanim=402\n'
+        b = compile_bank(samples.archive(self.root/'cross.zip', additional=second), self.engine)
+        self.assertEqual(['actor.cns', 'extra.cns', 'actor.cmd'], b['order'])
+        self.assertEqual(73, b['precedence']['suppressedDefinitions'][0]['state'])
+        self.assertEqual('actor.cns', next(s['file'] for s in b['states'] if s['state'] == 73))
+        dup = compile_bank(samples.archive(self.root/'same.zip', code=samples.EXTRA+second), self.engine)
+        self.assertNotIn(73, [s['state'] for s in dup['states']])
+        self.assertIn(73, [s['state'] for s in dup['rejected']])
+        b = compile_bank(samples.archive(self.root/'bad-air.zip', air=samples.EXTRA_AIR +
+                         '[Begin Action 401]\n200,0,0,0,9\n'), self.engine)
+        self.assertIn(401, [a['animation'] for a in b['rejectedAnimations']])
+        self.assertIn(73, [s['state'] for s in b['rejected']])
+
+    def test_command_crlf_identity_and_global_only_alias(self):
+        cmd = samples.COMMANDS.replace('\n', '\r\n')
+        extra = '[Statedef +1]\n[State +1]\ntype=Null\ntrigger1=1\n'
+        archive = samples.archive(self.root/'external.zip', cmd=cmd, code=samples.EXTRA + extra)
+        b = compile_bank(archive, self.engine)
+        self.assertEqual(command_bank(archive, self.engine, True)['commandSource'], b['commandSource'])
+        self.assertIn(-10, [s['state'] for s in b['negativeStates']])
+        self.assertNotIn(1, [s['state'] for s in b['states']])
+
+    def test_engine_and_common_ownership_are_mandatory(self):
+        a = samples.archive(self.root/'a.zip')
+        with self.assertRaises(ValueError):
+            compile_bank(a, self.root)
+        with ZipFile(a, 'a') as z:
+            z.writestr('shadow/common1.cns.zss', 'unexpected')
+        with self.assertRaisesRegex(ValueError, 'shadowed'):
+            compile_bank(a, self.engine)
+
+    def test_standalone_and_whole_import_emit_identical_product(self):
+        archive = samples.archive(self.root/'a.zip')
+        private = self.root/'private'
+        cwd = ROOT/'tools/MugenImporter'
+        args = [sys.executable, '-m', 'mugen_importer', str(archive), str(private), '--engine', str(self.engine), '--action-bank']
+        subprocess.run(args, cwd=cwd, check=True, capture_output=True)
+        self.assertNotEqual(0, subprocess.run(args, cwd=cwd, capture_output=True).returncode)
+        ordinary = self.root/'ordinary'
+        args = [sys.executable, '-m', 'mugen_importer.combat', '--archive', str(archive),
+                '--source-domain', str(ROOT/'tests/fixtures/whole-import/domain.json'),
+                '--policy', str(ROOT/'tests/fixtures/generic-import/policy.json'),
+                '--fighter-id', 'Check', '--visual-id', 'check', '--output', str(ordinary),
+                '--command-bank-engine', str(self.engine), '--action-bank-engine', str(self.engine)]
+        subprocess.run(args, cwd=cwd, check=True, capture_output=True)
+        self.assertEqual(private.read_bytes(), (ordinary/'source-action-bank.json').read_bytes())
+        report = json.loads((ordinary/'import-report.json').read_bytes())
+        self.assertTrue(report['gaps'])
+        record = report['sourceActionBank']
+        self.assertEqual(sha256(private.read_bytes()).hexdigest(), record['sha256'])
+        self.assertEqual(json.loads(private.read_bytes())['definitionSource'], record['definitionSource'])
+        self.assertFalse(record['multipleDefinitions'])
+        self.assertFalse(record['battleAdmitted'] or record['globalEffectsLinked'] or record['selectionLinked'])
+
+
+if __name__ == '__main__':
+    unittest.main()

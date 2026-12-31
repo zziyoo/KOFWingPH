@@ -1,0 +1,46 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.State;
+static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+static void Check(bool ok,string why){if(!ok)throw new Exception(why);}
+string p=args[0];byte[] Files(string name)=>File.ReadAllBytes(Path.Combine(p,name));
+var manifest=Files("source-unified-root.json");var cmd=Files("source-command-bank.json");var sel=Files("source-ordered-selection.json");var neg=Files("source-ordered-negative.json");var act=Files("source-action-bank.json");
+var root=SourceUnifiedRootProgram.Parse(manifest,Hash(manifest),cmd,sel,neg,act);var b=root.Actions;
+if(args.Length>1&&args[1]=="parse"){Console.WriteLine($"{b.Definition}: {b.States.Count} own positive states; admitted={b.BattleAdmitted}");return;}
+var proof=new SourceActionSelection(b.Archive,b.CommandSource,0,Definition:b.Definition,DefinitionSource:b.DefinitionSource);
+SourceActionOrigin Origin(int face,float x)=>new(0,0,"S","I","N",true,face,x,0,0,0,0,b.Profile.PowerMax,Enumerable.Range(0,60).ToDictionary(i=>i,_=>0),Enumerable.Range(0,40).ToDictionary(i=>i,_=>0f),0,0,SourceRandomState.Begin(1));
+var initialFacts=new SourceActionFacts(0,default,Commands:[],Life:b.Profile.Life,LifeMax:b.Profile.Life,RoundState:2,PalNo:1,GameTime:0,AutoTurn:false,Alive:true,HitCounts:new(0,0,0));
+SourceActionCursor self,peer;
+try{self=b.BeginSelected(proof,Origin(1,0),initialFacts).After;peer=b.BeginSelected(proof,Origin(-1,70),initialFacts).After;}
+catch(SourceActionRefusedException e)when(args.Length>1&&args[1]=="actual"){Console.WriteLine($"own state 0 entry refused: {e.Message}");return;}
+var cursor=root.Adopt(self,root.Commands.Begin());
+SourceLiveRouteActor Actor(int seat,SourceActionCursor c){uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);var rect=b.PlayerBox(c.Execution.StateType);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);return SourceLiveRouteActor.FromHost(seat,b.Archive,new(new SourceActualNeutralFrame(c.Identity,c.State,c.PreviousState,c.Time,c.Animation,c.AirTime,c.Facing,Bits(c.X),Bits(c.VelocityX),c.Power,Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray()),c.Frame){OwnedRound=new(Control:c.Control)},new(c.Execution.StateType,c.Execution.MoveType,rect.Right,rect.Left,c.Y,c.VelocityY,1,c.PowerMax,b.Profile.Life,1,true,true){Unbound=true,FlatGround=true,P2RootAuthority=true,CameraX=0,MoveReversed=0},new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],[],Enumerable.Range(0,60).ToArray(),c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value))) with{Explods=new SourceExplodsState(1,[],[]),ProjectileHistory=new(null,null,null)};}
+var lhs=Actor(0,self);var rhs=Actor(1,peer);var rect=b.PlayerBox(peer.Execution.StateType);
+var facts=initialFacts with{Opponent=new(peer.X,peer.Y,peer.Facing,peer.State,peer.Execution.StateType,peer.Execution.MoveType,b.Profile.Life,rect.Right,-rect.Left),GameTime=self.Frame,SharedRandom=self.Random};
+if(args.Length>1&&args[1]=="actual")
+{
+    int accepted=0,refused=0;
+    foreach(var keys in new[]{SourceCommandKeys.None,SourceCommandKeys.X,SourceCommandKeys.Y,SourceCommandKeys.A,SourceCommandKeys.B,SourceCommandKeys.Right|SourceCommandKeys.X,SourceCommandKeys.Down|SourceCommandKeys.X})
+    {
+        var step=root.Step(cursor,new(keys,1),lhs,rhs,facts);
+        if(step.Status==SourceUnifiedRootStatus.Advanced){accepted++;Console.WriteLine($"{keys}: {step.After.Action.State}, selection={step.Selection!.Status}");}
+        else{refused++;Check(step.After==cursor,"actual refusal committed");Console.WriteLine($"{keys} refused: {step.RefusedPhase} {step.Reason}");}
+        var restored=JsonSerializer.Deserialize<SourceUnifiedRootCursor>(JsonSerializer.Serialize(cursor))!;
+        Check(JsonSerializer.Serialize(step)==JsonSerializer.Serialize(root.Step(restored,new(keys,1),lhs,rhs,facts)),"actual restore");
+    }
+    Console.WriteLine($"actual controlled roots: {accepted} advanced, {refused} refused; no native parity claimed");
+    return;
+}
+var idle=root.Step(cursor,new(SourceCommandKeys.None,1),lhs,rhs,facts);
+Check(idle.Status==SourceUnifiedRootStatus.Advanced&&idle.After.Action.Execution.Variables["var(3)"]==3&&idle.After.Action.State==0&&idle.After.Action.Random!.Value.Draws==2,"negative phases apply with no command");
+var hit=root.Step(cursor,new(SourceCommandKeys.X,1),lhs,rhs,facts);
+Check(hit.Status==SourceUnifiedRootStatus.Advanced&&hit.After.Action.State==73&&hit.After.Action.Execution.Variables["var(3)"]==12&&hit.After.Action.Random!.Value.Draws==4,"-3 then -2 then -1 then positive sees ordered shared writes");
+var bad=root.Step(cursor,new(SourceCommandKeys.Y,1),lhs,rhs,facts);
+Check(bad.Status==SourceUnifiedRootStatus.Refused&&bad.After==cursor,"positive barrier rolls back negative writes, command clock and RNG");
+var restore=JsonSerializer.Deserialize<SourceUnifiedRootCursor>(JsonSerializer.Serialize(cursor))!;
+Check(JsonSerializer.Serialize(root.Step(restore,new(SourceCommandKeys.X,1),lhs,rhs,facts))==JsonSerializer.Serialize(hit),"unified cursor restore");
+try{root.Step(cursor,new(SourceCommandKeys.X,1),lhs with{Root=lhs.Root with{State=74}},rhs,facts);throw new Exception("contradictory root accepted");}catch(ArgumentException){}
+try{var wrong=(byte[])neg.Clone();wrong[^1]^=1;SourceUnifiedRootProgram.Parse(manifest,Hash(manifest),cmd,sel,wrong,act);throw new Exception("wrong product accepted");}catch(ArgumentException){}
+Console.WriteLine("unified root order, manifest, physical selection, rollback and restore PASS");

@@ -768,6 +768,7 @@ def main():
     p.add_argument('--act-occupied',action='append',choices=[str(i) for i in range(1,13)],default=[],help='already occupied slots for the same character in the default selection only')
     p.add_argument('--load-resources',action='store_true',help='decode and verify all whole-character resources from the same DEF archive')
     p.add_argument('--emit-source-ir',action='store_true',help='retain inert AST, source locations and all controller dependencies in the private output')
+    p.add_argument('--action-bank-engine',type=Path,help='emit the positive root action program from a pinned engine and authorized DEF')
     p.add_argument('--source-domain', type=Path, help='character-level native terminals and entry poses; use the unified capability registry')
     p.add_argument('--admitted-routes',choices=['diagnose','compile'],help='identify isolated runtime proof profiles; optionally compile their private packages')
     p.add_argument('--route-engine',type=Path,help='pinned runtime engine for admitted route package compilation')
@@ -785,6 +786,10 @@ def main():
         if not (a.archive and a.source_domain) or a.output.resolve().is_relative_to(repository_root):
             p.error('command bank export requires an authorized archive, unified domain and private output')
     if a.receiver_archive and not (a.archive and a.admitted_routes):p.error('--receiver-archive requires --archive and --admitted-routes')
+    if a.action_bank_engine:
+        from .admitted_route import ROOT as repository_root
+        if not (a.archive and a.source_domain) or a.output.resolve().is_relative_to(repository_root):
+            p.error('action bank export requires an authorized archive, unified domain and private output')
     if a.admitted_routes:
         from .admitted_route import ROOT as repository_root
         if not a.source_domain:p.error('admitted route diagnosis requires the whole-character source domain')
@@ -822,6 +827,17 @@ def main():
         from .source_coordinates import coordinate_receipt
         r['sourceCoordinates']=coordinate_receipt(sources.source_info)
     apply_archive_gaps(f,b,r,missing)
+    action_bank_wire=None
+    if a.action_bank_engine:
+        from .action_bank import compile_bank as compile_actions, encode as encode_actions, summary as action_summary
+        try:
+            actions=compile_actions(a.archive,a.action_bank_engine,a.def_file)
+            action_bank_wire=encode_actions(actions)
+        except (ValueError,KeyError,OSError) as error:p.error(str(error))
+        if actions['archive']!=provenance.get('zipSha256'):p.error('archive changed during action bank compilation')
+        r['sourceActionBank']=dict(product='source-action-bank.json',sha256=hashlib.sha256(action_bank_wire).hexdigest(),
+            definition=actions['definition'],definitionSource=actions['definitionSource'],
+            runtime='SourceActionBank',commandSource=actions['commandSource'],selectionLinked=False,**action_summary(actions))
     from .source_ir import build_ir, summarize_gaps
     command_bank_wire=None
     selection_wire=None
@@ -858,11 +874,21 @@ def main():
         negative_wire=json.dumps(negative,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode()
         r['sourceOrderedNegative']=dict(product='source-ordered-negative.json',sha256=hashlib.sha256(negative_wire).hexdigest(),
             rows=sum(len(p['controllers']) for p in negative['phases']),runtime='SourceOrderedNegative',stateExecutionLinked=False,battleAdmitted=False)
+    unified_wire=None
+    if all(w is not None for w in (command_bank_wire,selection_wire,negative_wire,action_bank_wire)):
+        from .unified_root import compile_manifest
+        try:unified=compile_manifest(command_bank_wire,selection_wire,negative_wire,action_bank_wire,provenance)
+        except (ValueError,KeyError,OSError) as error:p.error(str(error))
+        unified_wire=json.dumps(unified,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode()
+        r['sourceUnifiedRoot']=dict(product='source-unified-root.json',sha256=hashlib.sha256(unified_wire).hexdigest(),
+            runtime='SourceUnifiedRootProgram',rootExecutionLinked=True,stateExecutionLinked=False,battleAdmitted=False)
     a.output.mkdir(parents=True)
+    if unified_wire is not None:(a.output/'source-unified-root.json').write_bytes(unified_wire)
     if negative_wire is not None:(a.output/'source-ordered-negative.json').write_bytes(negative_wire)
     if selection_wire is not None:(a.output/'source-ordered-selection.json').write_bytes(selection_wire)
     if command_bank_wire is not None:(a.output/'source-command-bank.json').write_bytes(command_bank_wire)
     rejected_pair=r.get('targetStatePairing')=='rejected-source-domain'
+    if action_bank_wire is not None:(a.output/'source-action-bank.json').write_bytes(action_bank_wire)
     if a.load_resources and (r.get('objectBirthProducts') or r.get('nativeCommon')) and r['gaps']:
         # The character-wide export cannot start until the upstream root
         # programs also close. Do not conflate that with a local asset error.

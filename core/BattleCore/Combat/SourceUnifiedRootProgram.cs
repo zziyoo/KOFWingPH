@@ -1,0 +1,126 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+public sealed record SourceUnifiedRootCursor(string Identity,SourceActionCursor Action,SourceCommandBankCursor Commands,int FrameOffset);
+public enum SourceUnifiedRootStatus { Advanced, Refused }
+public sealed record SourceUnifiedRootStep(SourceUnifiedRootStatus Status,SourceUnifiedRootCursor After,
+    string? RefusedPhase=null,string? Reason=null,SourceActionStep? Positive=null,SourceRouteChoice? Selection=null,SourceNegativeChoice? Negative=null);
+
+/// <summary>One digest-bound own-root input, negative, selection and positive transaction.
+/// Inter-actor scheduling, effects and contact remain the responsibility of the match host.</summary>
+public sealed class SourceUnifiedRootProgram
+{
+    private readonly string _identity;
+    private readonly SourceOrderedSelection _selection;
+    private readonly SourceOrderedNegative _negative;
+    public SourceActionBank Actions {get;}
+    public SourceCommandBank Commands {get;}
+    private SourceUnifiedRootProgram(string identity,SourceCommandBank commands,SourceOrderedSelection selection,SourceOrderedNegative negative,SourceActionBank actions)
+        =>(_identity,Commands,_selection,_negative,Actions)=(identity,commands,selection,negative,actions);
+    private static void Need(bool ok,string why){if(!ok)throw new ArgumentException(why);}
+    private static string Digest(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+    public static SourceUnifiedRootProgram Parse(byte[] manifest,string expectedDigest,byte[] cmd,byte[] sel,byte[] neg,byte[] act)
+    {
+        string identity=Digest(manifest);
+        Need(manifest.Length is >0 and <=65536&&identity.Equals(expectedDigest,StringComparison.OrdinalIgnoreCase),"Unified manifest digest mismatch.");
+        try
+        {
+            using var doc=JsonDocument.Parse(manifest);
+            var r=doc.RootElement;
+            string Get(string key)=>r.GetProperty(key).GetString()!;
+            Need(Get("schema")=="source-unified-root-v1"&&Get("engine")==SourceActionBank.Engine&&
+                Get("scope")=="ordered-root-only"&&!r.GetProperty("battleAdmitted").GetBoolean(),"Wrong unified source scope.");
+            var products=r.GetProperty("products");
+            string[] names=["source-command-bank.json","source-ordered-selection.json","source-ordered-negative.json","source-action-bank.json"];
+            byte[][] bytes=[cmd,sel,neg,act];
+            string[] hashes=bytes.Select(Digest).ToArray();
+            Need(products.EnumerateObject().Count()==names.Length&&names.Select((n,i)=>products.GetProperty(n).GetString()==hashes[i]).All(x=>x),"Unified source product digest mismatch.");
+            var commands=SourceCommandBank.Parse(cmd,hashes[0]);
+            var selection=SourceOrderedSelection.Parse(sel,hashes[1],commands);
+            var negative=SourceOrderedNegative.Parse(neg,hashes[2],commands);
+            var actions=SourceActionBank.Parse(act,hashes[3]);
+            Need(commands.Archive==Get("archive")&&actions.Archive==commands.Archive&&commands.CommandSource==Get("commandSource")&&
+                 actions.CommandSource==commands.CommandSource&&actions.Definition==Get("definition")&&actions.DefinitionSource==Get("definitionSource"),"Unified source owner mismatch.");
+            return new(identity,commands,selection,negative,actions);
+        }
+        catch(Exception e)when(e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or OverflowException)
+        {throw new ArgumentException("Invalid unified manifest.",e);}
+    }
+    public SourceUnifiedRootCursor Adopt(SourceActionCursor action,SourceCommandBankCursor commands)
+    {
+        Actions.ValidateCursor(action);_=Commands.ActiveNames(commands);
+        return new(_identity,action,commands,checked(action.Frame-commands.Frame));
+    }
+    private static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
+    private static bool Same(float? x,float y)=>x is float value&&Bits(value)==Bits(y);
+    private void Validate(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
+    {
+        var a=cursor.Action;var r=self.Root;var b=self.Body;
+        Actions.ValidateCursor(a);_=Commands.ActiveNames(cursor.Commands);
+        Need(cursor.Identity==_identity&&a.Frame-cursor.Commands.Frame==cursor.FrameOffset,"Mixed unified cursor.");
+        Need(r.Owner==a.Identity&&self.Archive==Actions.Archive&&self.BoundaryTick==a.Frame&&peer.BoundaryTick==a.Frame&&
+            r.State==a.State&&r.PreviousState==a.PreviousState&&r.Time==a.Time&&r.Animation==a.Animation&&r.AirTime==a.AirTime&&
+            r.Facing==a.Facing&&input.Facing==a.Facing&&r.PositionX==Bits(a.X)&&r.VelocityX==Bits(a.VelocityX)&&r.Power==a.Power&&
+            self.Round.Control==a.Control&&b.StateType==a.Execution.StateType&&b.MoveType==a.Execution.MoveType&&Same(b.PositionY,a.Y)&&Same(b.VelocityY,a.VelocityY)&&
+            b.PowerMax==a.PowerMax&&r.ContactFreeze==facts.HitPause&&b.OwnState==facts.OwnState,"Contradictory root boundary.");
+        Need(r.Variables.Count==60&&self.IntegerSlots is {} slots&&slots.All(i=>i is >=0 and <60)&&
+            slots.Count==a.Execution.Variables.Count&&slots.Distinct().Count()==slots.Count&&
+            slots.All(i=>a.Execution.Variables.TryGetValue($"var({i})",out int v)&&v==r.Variables[i]),"Mixed integer cells.");
+        Need(self.FloatVariables is {} floats&&floats.Count==a.Floats.Count&&floats.All(v=>a.Floats.TryGetValue(v.Key,out float f)&&Bits(f)==v.Value),"Mixed float cells.");
+        if(self.Air is {} air)
+        {
+            var actual=Actions.ReadAir(a.Animation,a.AirTime,a.AirElement);
+            Need(air.CurrentTime==a.AirTime&&air.TotalTime==actual.TotalTime&&air.Durations.SequenceEqual(actual.Durations)&&
+                (Actions.OwnActions is null||air.OwnActions is null||air.OwnActions.Order().SequenceEqual(Actions.OwnActions.Order())),"Mixed root AIR cursor.");
+        }
+        Need(facts.RoundState is >=0 and <=4&&(facts.Life is null||facts.Life==Math.Max(0,b.LifeMax-self.Round.Damage))&&
+            (facts.LifeMax is null||facts.LifeMax==b.LifeMax)&&(facts.PalNo is null||facts.PalNo==b.Palette),"Mixed root life or round facts.");
+        Need(facts.Contact.Hit==(self.Round.Guarded?0:self.Round.MoveContact)&&
+            facts.Contact.Guarded==(self.Round.Guarded?self.Round.MoveContact:0)&&
+            (b.MoveReversed is null||facts.Contact.Reversed==b.MoveReversed),"Mixed root contact boundary.");
+        Need(b.CameraX is null||Bits(facts.CameraX)==Bits(b.CameraX.Value),"Mixed camera boundary.");
+        if(facts.Opponent is {} o)
+            Need(Bits(o.X)==peer.Root.PositionX&&Same(peer.Body.PositionY,o.Y)&&o.Facing==peer.Root.Facing&&o.State==peer.Root.State&&
+                o.StateType==peer.Body.StateType&&o.MoveType==peer.Body.MoveType&&o.Life==Math.Max(0,peer.Body.LifeMax-peer.Round.Damage),"Mixed opponent boundary.");
+        Need((facts.PriorWrites?.Variables?.Count??0)==0&&(facts.PriorWrites?.Floats?.Count??0)==0,"Unified program owns prior writes.");
+        if(facts.SharedRandom is {} shared){shared.Validate();Need(a.Random is null||shared.InitialSeed==a.Random.Value.InitialSeed&&shared.Draws>=a.Random.Value.Draws,"Mixed RNG cursor.");}
+    }
+    public SourceUnifiedRootStep Step(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
+    {
+        Validate(cursor,input,self,peer,facts);
+        SourceUnifiedRootStep Refuse(string phase,string? reason)=>new(SourceUnifiedRootStatus.Refused,cursor,phase,reason);
+        if(facts.GlobalPaused||!facts.OwnState)return Refuse("host","Global pause or foreign state requires match scheduling.");
+        if(self.Body.Scale!=peer.Body.Scale)return Refuse("host","Mixed source coordinate scales require match projection.");
+        var route=SourceLiveRouteFacts.Build(Commands,self,peer,facts.RoundState!.Value,false);
+        if(facts.GameTime is int gameTime)
+        {
+            Need(gameTime>=0,"Invalid source game time.");
+            var values=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal){["gametime"]=gameTime};
+            route=route with{Integers=values};
+        }
+        var clock=Commands.Step(cursor.Commands,input);
+        var negative=_negative.Run(Commands,clock,route,facts.SharedRandom??cursor.Action.Random);
+        if(negative.Status==SourceRouteStatus.Refused)return Refuse($"negative/{negative.RefusedPhase}",negative.Reason);
+        var ints=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal);
+        var writes=new Dictionary<int,int>(negative.VariableWrites);
+        foreach(var v in writes)ints[$"var({v.Key})"]=v.Value;
+        var selection=_selection.SelectTransaction(Commands,clock,route with{Integers=ints},negative.Random);
+        var choice=selection.Choice;
+        if(choice.Status==SourceRouteStatus.Refused)return Refuse("selection/-1",choice.Reason);
+        SourceActionSelection? selected=null;
+        if(choice.Status==SourceRouteStatus.Selected)
+            selected=new(Actions.Archive,Actions.CommandSource,choice.State!.Value,choice.Animation,choice.Control,choice.VariableWrites,Actions.Definition,Actions.DefinitionSource);
+        else foreach(var v in choice.VariableWrites)writes[v.Key]=v.Value;
+        try
+        {
+            var result=Actions.Step(cursor.Action,facts with{Commands=Commands.ActiveNames(clock).ToArray(),
+                PriorWrites=new(writes),SharedRandom=selection.Random},selected);
+            return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset),Positive:result,Selection:choice,Negative:negative);
+        }
+        catch(SourceActionRefusedException e){return Refuse("positive",e.Message);}
+    }
+}

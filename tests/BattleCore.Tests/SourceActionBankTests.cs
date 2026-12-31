@@ -1,0 +1,173 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.Combat;
+using Xunit;
+
+namespace NewKOF.BattleCore.Tests;
+
+// An authored program independent of private archives and the Go toolchain.
+public sealed class SourceActionBankTests
+{
+    private static object Leaf(string kind, string value) => new { kind, value, args = Array.Empty<object>() };
+    private static object Number(int n) => Leaf("number", n.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    private static object Site(int line, string kind, object condition, object values, string? barrier = null) =>
+        new { line, kind, condition, values, persistent = 1, ignoreHitPause = false, barrier };
+
+    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false)
+    {
+        static uint F(float x) => BitConverter.SingleToUInt32Bits(x);
+        uint[] size = [F(9), F(10), F(-45), F(2)];
+        string file = folder + "/states.cns", cmd = folder + "/keys.cmd";
+        var header = new { type = Leaf("string", "S"), movetype = Leaf("string", "A"),
+            physics = Leaf("string", "N"), anim = Number(anim), ctrl = Number(0) };
+        var positive = new { kind = "binary", value = ">", args = new[] { Leaf("symbol", "var(3)"), Number(5) } };
+        var first = new[]
+        {
+            Site(2, "varadd", Number(1), new Dictionary<string, object> { ["var(3)"] = Number(5) }),
+            Site(3, "changestate", positive, new { value = Number(2) }),
+            Site(4, "helper", Number(1), new { }, "unsupported helper")
+        };
+        var second = new[] { Site(6, "posadd", Number(1), new { x = Number(2) }) };
+        var strike = new[] { Site(8, "hitdef", Number(1),
+            new { attr = Leaf("string", "S,NA"), damage = Number(18), hitpauseattacker = Number(3) }) };
+        var hold = new { header.type, header.movetype, header.physics, hitdefpersist = Number(1), header.anim, header.ctrl };
+        object Cell(int time) => new
+        {
+            group = 0, image = 0, x = 0, y = 0, time, flip = "",
+            attack = new[] { new[] { -1, -8, 4, 0 } }, hurt = Array.Empty<int[]>(),
+            appearance = new uint[] { 0, 255, 0, F(1), F(1), F(0) }
+        };
+        var program = new
+        {
+            schema = "source-action-bank-v1", engine = SourceActionBank.Engine, engineFiles = SourceActionBank.EngineFiles,
+            archive = new string('a', 64), definition = folder + "/actor.def", definitionSource = new string('b', 64),
+            multipleDefinitions = true, commandSource = new string('c', 64), order = new[] { file, cmd },
+            members = new Dictionary<string, string> { [file] = new string('d', 64), [cmd] = new string('c', 64) },
+            precedence = (object?)null, equivalentAir = (object?)null, commonReturns = false, truncateDistance = false,
+            profile = new { life = 1000, power = 3000, scaleX = F(1.5f), scaleY = F(.5f), height = F(45),
+                standing = size, crouching = size, airborne = size, attackDistance = new[] { F(50), F(0) } },
+            movement = new Dictionary<string, uint>
+            {
+                ["stand.friction"] = F(.8f), ["crouch.friction"] = F(.7f), ["yaccel"] = F(.5f),
+                ["stand.friction.threshold"] = F(1), ["crouch.friction.threshold"] = F(1)
+            },
+            velocity = new[] { "walk.fwd.x", "walk.back.x", "run.fwd.x", "run.fwd.y", "run.back.x", "run.back.y" }
+                .ToDictionary(s => "velocity." + s, _ => F(0)),
+            states = new object[] { new { state = 1, file, line = 1, header, controllers = first },
+                                    new { state = 2, file, line = 5, header, controllers = second },
+                                    new { state = 3, file, line = 7, header, controllers = strike },
+                                    new { state = 4, file, line = 9, header = hold, controllers = Array.Empty<object>() } },
+            animations = new[] { new { id = anim, loop = 0, elements = new[] { Cell(0), Cell(2), Cell(1) } } },
+            rejected = Array.Empty<object>(), negativeStates = Array.Empty<object>(),
+            rejectedAnimations = partial ? new object[] { new { animation = 9, reason = "unknown element" } } : [],
+            scope = "positive-root-only", globalEffectsLinked = false, battleAdmitted = false
+        };
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(program);
+        return SourceActionBank.Parse(bytes, Convert.ToHexString(SHA256.HashData(bytes)));
+    }
+
+    private static SourceActionOrigin Origin(int facing) => new(0, 0, "S", "I", "S", false, facing, 0, 0, 0, 0,
+        100, 3000, new Dictionary<int, int> { [3] = 0 }, new Dictionary<int, float>());
+
+    private static SourceActionSelection Choose(SourceActionBank bank, int value = 1) =>
+        new(bank.Archive, bank.CommandSource, 1, VariableWrites: new Dictionary<int, int> { [3] = value },
+            Definition: bank.Definition, DefinitionSource: bank.DefinitionSource);
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void EarlierWriteSelectsImmediateTransferBeforeUnsupportedTail(int facing)
+    {
+        var bank = Bank();
+        var tick = bank.BeginSelected(Choose(bank), Origin(facing), new(0, default));
+        Assert.False(bank.BattleAdmitted || bank.GlobalEffectsLinked);
+        Assert.Equal(2, tick.After.State);
+        Assert.Equal(6, tick.After.Execution.Variables["var(3)"]);
+        Assert.Equal(2 * facing, tick.After.X);
+        Assert.Equal(new[] { 1, 2 }, tick.Transfers.Select(t => t.To));
+        Assert.Equal(3, tick.Transfers[1].SourceLine);
+        Assert.Equal(1, tick.Display.Element);
+        Assert.Equal(2, tick.After.AirElement);
+        Assert.Equal(new SourceActionLocalBox(-1.5f, -4, 6, 0), Assert.Single(tick.Local.Attack));
+        Assert.Equal(new SourceActionLocalBox(-10, -45, 9, 2), tick.Local.Player);
+    }
+
+    [Fact]
+    public void ReachedUnsupportedSitePublishesNoPartialWriteOrMotion()
+    {
+        var b = Bank();
+        var origin = Origin(1);
+        var facts = new SourceActionFacts(0, default, PriorWrites: new(new Dictionary<int, int> { [3] = 9 }));
+        var before = b.BeginSelected(Choose(b), origin, facts).After;
+        var saved = JsonSerializer.Serialize(before);
+        var error = Assert.Throws<SourceActionRefusedException>(() => b.Step(before, facts, Choose(b, 0)));
+        Assert.Equal(new SourceActionIssue(1, "a/states.cns", 4, "helper", "unsupported helper"), error.Issue);
+        Assert.Equal(saved, JsonSerializer.Serialize(before));
+        Assert.Equal(0, origin.Variables[3]);
+        Assert.Equal(4, b.Step(before, new(0, default)).After.X);
+    }
+
+    [Fact]
+    public void PausedCursorResumesTheSameElementAndChecksAirPair()
+    {
+        var b = Bank();
+        var before = b.BeginSelected(Choose(b), Origin(1), new(0, default)).After;
+        var frozen = b.Step(before, new(1, default)).After;
+        Assert.Equal(before.X, frozen.X);
+        Assert.Equal((before.AirTime, before.AirElement, before.Time), (frozen.AirTime, frozen.AirElement, frozen.Time));
+        var restored = JsonSerializer.Deserialize<SourceActionCursor>(JsonSerializer.Serialize(frozen))!;
+        Assert.Equal(JsonSerializer.Serialize(b.Step(frozen, new(0, default))),
+                     JsonSerializer.Serialize(b.Step(restored, new(0, default))));
+        Assert.Throws<ArgumentException>(() => b.ValidateCursor(restored with { AirElement = 1 }));
+        Assert.Throws<ArgumentException>(() => b.ReadAir(5, 1, 3));
+    }
+
+    [Fact]
+    public void RetainedHitBindsItsOriginalActivationAcrossSelectionAndReplay()
+    {
+        var b = Bank();
+        var facts = new SourceActionFacts(0, default);
+        var old = b.BeginSelected(Choose(b) with { State = 3 }, Origin(1), facts).After;
+        var hold = Choose(b) with { State = 4 };
+        var kept = b.Step(old, facts, hold);
+        Assert.True(Assert.Single(kept.Transfers).KeepHitDef);
+        Assert.Empty(kept.After.Execution.FiredTicks);
+        Assert.Equal(-1, kept.After.Execution.ActiveHitDef);
+        Assert.Null(kept.After.Execution.EvaluatedHitDef);
+        Assert.Equal(old.CurrentHit, kept.After.InheritedHit);
+        Assert.Equal(18, kept.After.CurrentHit!.Value.Damage);
+        Assert.Equal(3, kept.After.ActiveHit!.State);
+        var restored = JsonSerializer.Deserialize<SourceActionCursor>(JsonSerializer.Serialize(kept.After))!;
+        Assert.Equal(old.CurrentHit, b.Step(restored, facts, hold).After.CurrentHit);
+        Assert.Null(b.Step(restored, facts, Choose(b)).After.CurrentHit);
+        var changed = restored.InheritedHit!.Value with { Damage = 900 };
+        Assert.Throws<ArgumentException>(() => b.ValidateCursor(restored with { InheritedHit = changed }));
+        Assert.Throws<ArgumentException>(() => b.ValidateCursor(restored with { InheritedHit = null }));
+        Assert.Throws<ArgumentException>(() => b.ValidateCursor(restored with
+            { ActiveHit = restored.ActiveHit! with { State = 4 } }));
+        Assert.Throws<SourceActionRefusedException>(() => b.BeginSelected(hold, Origin(1), facts));
+        var prior = Origin(1) with { State = old.State, Frame = old.Frame, HitState = old.HitState };
+        Assert.Equal(old.CurrentHit, b.BeginSelected(hold, prior, facts).After.CurrentHit);
+        var empty = new SourceActionHitState(b.Identity, null, null, new(81, 4));
+        var unarmed = b.BeginSelected(hold, prior with { HitState = empty }, facts).After;
+        Assert.Null(unarmed.CurrentHit);
+        Assert.Equal(empty.AttackDistance, unarmed.AttackDistance);
+        Assert.Throws<ArgumentException>(() => b.BeginSelected(hold, prior with
+            { HitState = old.HitState with { Identity = new string('0', 64) } }, facts));
+    }
+
+    [Fact]
+    public void SameArchiveAndCommandDigestCannotSwitchDefDirectory()
+    {
+        var a = Bank();
+        var b = Bank("b", 7, true);
+        var facts = new SourceActionFacts(0, default);
+        Assert.Equal(7, b.BeginSelected(Choose(b), Origin(1), facts).Display.Animation);
+        Assert.Equal(5, Assert.Single(a.OwnActions!));
+        Assert.Null(b.OwnActions);
+        Assert.Throws<ArgumentException>(() => b.BeginSelected(Choose(a), Origin(1), facts));
+        Assert.Throws<ArgumentException>(() => b.BeginSelected(Choose(b) with { Definition = null }, Origin(1), facts));
+        var before = a.BeginSelected(Choose(a), Origin(1), facts).After;
+        Assert.Throws<ArgumentException>(() => b.Step(before, facts));
+    }
+}

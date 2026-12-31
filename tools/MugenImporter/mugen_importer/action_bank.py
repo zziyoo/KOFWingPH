@@ -1,0 +1,776 @@
+"""DEF-bound positive controller bank. No command selection or battle admission.
+
+The wire contains ordered expressions, original AIR elements and provenance,
+never an evaluated trajectory. Unsupported states stay in the rejection index.
+"""
+from argparse import ArgumentParser
+from collections import Counter, defaultdict
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import struct
+import zipfile
+
+from .admitted_route import ENGINE, ROOT
+from .air import select_equivalent_air_blocks
+from .combat import archive_inputs
+from .combat_profile import split_values
+from .common_states import PIN, FILE
+from .expressions import Expr, _attr_masks, is_attr_comparison, parse_expression, trigger_expression
+from .ground_body_product import PINS
+from .source_float import bits
+from .source_ir import build_ir, select_archive_positive_states
+from .source_text import source_lines
+from .state200 import collision_boxes, read_sections
+
+ENGINE_FILES = {**PIN, **PINS,
+    'src/common.go': '1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b',
+    'src/compiler_functions.go': '9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96'}
+SCHEMA = 'source-action-bank-v1'
+MOTION = {'posadd', 'posset', 'velset', 'veladd', 'velmul'}
+AXES = {'type': 'SCAU', 'movetype': 'IAU', 'physics': 'SCANU'}
+DEFAULTS = {'type': 'S', 'movetype': 'I', 'physics': 'N'}
+MOVEMENT = {'stand.friction': '.85', 'crouch.friction': '.82', 'yaccel': '.44',
+            'stand.friction.threshold': '2', 'crouch.friction.threshold': '0'}
+VELOCITY = {'walk.fwd': 'x', 'walk.back': 'x', 'run.fwd': 'xy', 'run.back': 'xy'}
+VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}
+PROFILE_FIELDS = set('''data.life data.power size.xscale size.yscale size.height size.ground.front size.ground.back
+    size.air.front size.air.back size.attack.dist size.attack.dist.width.front size.attack.dist.width.back'''.split())
+SYMBOLS = set('''time animtime anim stateno prevstateno statetype movetype ctrl facing
+    movecontact movehit moveguarded movereversed hitcount uniqhitcount guardcount hitpausetime random power powermax
+    alive life lifemax roundstate p2movetype p2statetype p2stateno p2life palno
+    gametime ishelper'''.split()) | {
+    'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
+CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
+         'animelemtime': 1, 'animelemno': 1, 'animexist': 1, 'selfanimexist': 1, 'var': 1, 'fvar': 1,
+         'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1}
+READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'stateno', 'statetype', 'movetype', 'anim'}
+HEADER_ORDER = ('hitcountpersist', 'movehitpersist', 'hitdefpersist', 'sprpriority', 'facep2',
+                'juggle', 'velset', 'anim', 'ctrl', 'poweradd')
+# Keep the native parameter order (including potential RNG draws), independent
+# of the order of the key/value lines in the CNS. No receiver is executed here.
+HIT_ORDER = '''attr guardflag hitflag ground.type air.type animtype air.animtype fall.animtype
+    id chainid kill guard.kill fall.kill keepstate hitonce air.juggle getpower damage givepower
+    numhits hitsound guardsound priority sprpriority p2sprpriority forcestand forcecrouch forcenofall
+    fall.damage fall.xvelocity fall.yvelocity fall.recover fall.recovertime sparkno guard.sparkno
+    sparkxy down.hittime p1facing p1getp2facing mindist maxdist snap p2facing air.hittime fall
+    air.fall air.cornerpush.velmul air.cornerpush.veloff down.bounce down.velocity down.cornerpush.velmul
+    down.cornerpush.veloff ground.hittime guard.hittime guard.dist guard.dist.width pausetime guard.pausetime
+    air.velocity airguard.velocity ground.slidetime guard.slidetime guard.ctrltime airguard.ctrltime
+    ground.velocity guard.velocity ground.cornerpush.velmul ground.cornerpush.veloff guard.cornerpush.velmul
+    guard.cornerpush.veloff airguard.cornerpush.velmul airguard.cornerpush.veloff xaccel yaccel
+    palfx.time palfx.add palfx.mul palfx.sinadd palfx.invertall palfx.color envshake.time envshake.ampl
+    envshake.freq envshake.phase fall.envshake.time fall.envshake.ampl fall.envshake.freq
+    fall.envshake.phase'''.split()
+HIT_PAIRS = {'damage': ('damage', 'guarddamage'), 'pausetime': ('hitpauseattacker', 'hitpausedefender'),
+             'guard.pausetime': ('guardpauseattacker', 'guardpausedefender')}
+HIT_WIDTH = {k: 2 for k in ('getpower', 'givepower', 'sparkxy', 'guard.dist', 'guard.dist.width', 'air.velocity', 'airguard.velocity',
+                            'ground.velocity', 'guard.velocity', 'down.velocity', 'mindist', 'maxdist', 'snap')}
+HIT_WIDTH.update({'palfx.add': 3, 'palfx.mul': 3, 'palfx.sinadd': 4})
+SOUND_ORDER = ('value', 'channel', 'lowpriority', 'pan', 'abspan', 'volume', 'volumescale',
+               'freqmul', 'loop', 'priority')
+MASK = r'[SCA]*(?:,(?:[NSH][ATP]|A[ATP]|[NSHA]))*'
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def literal(raw, low, high):
+    need(re.fullmatch(r'[+-]?[0-9]{1,10}', raw) and low <= int(raw) <= high,
+         'expected bounded integer')
+    return int(raw)
+
+
+def variable(family, raw):
+    return f'{family}({literal(raw, 0, 59 if family == "var" else 39)})'
+
+
+def lower(node, depth=0):
+    """One validated, bounded operand tree for headers, predicates and writes."""
+    need(depth < 40, 'expression depth')
+    kind, op, args = node.kind, node.value, node.args
+    if kind == 'number':
+        if '.' in op:
+            need(abs(float(op)) <= 1e8, 'float literal outside supported range')
+        else:
+            literal(op, -2147483648, 2147483647)
+    elif kind == 'symbol':
+        if op in ('numhelper', 'numtarget', 'numexplod'):
+            return Expr('call', op, (Expr('number', '-1'),))
+        if op == 'numproj':
+            return node
+        need(op in SYMBOLS, 'unresolved positive read ' + op)
+    elif kind == 'string':
+        need(op in ('S', 'C', 'A', 'I', 'H', 'L', 'N'), 'unknown string operand')
+    elif kind == 'call':
+        if op == 'const' and len(args) == 1 and args[0].kind == 'symbol':
+            key = args[0].value
+            need(key in VELOCITY_FIELDS or key in PROFILE_FIELDS or key.startswith('movement.') and key[9:] in MOVEMENT,
+                 'unresolved constant ' + key)
+            return Expr('symbol', key)
+        need(op in CALLS and len(args) == CALLS[op], 'unresolved function ' + op)
+        if op in ('var', 'fvar'):
+            need(args[0].kind == 'number', 'dynamic register')
+            return Expr('symbol', variable(op, args[0].value))
+    elif is_attr_comparison(node):
+        need(args[0] == Expr('symbol', 'hitdefattr') and op in ('=', '!='), 'unresolved HitDefAttr subject')
+        states, classes = _attr_masks(args[1].value.split(','))
+        check = Expr('hitdefattr', str(states | classes))
+        return check if op == '=' else Expr('unary', '!', (check,))
+    elif kind == 'redirect' and len(args) == 2:
+        target, member = args
+        need(target.kind in ('call', 'symbol') and target.value in ('enemynear', 'enemy', 'helper')
+             and len(target.args) <= 1, 'unresolved positive redirect')
+        need(member.kind == 'symbol' and member.value in READABLE_PEER
+             or member.kind == 'call' and member.value in ('var', 'fvar'), 'unresolved redirected read')
+        index = target.args[0] if target.args else Expr('number', '0')
+        return Expr('subject', target.value, (lower(index, depth+1), lower(member, depth+1)))
+    elif kind == 'legacy-animelem':
+        return lower(Expr('binary', op, (Expr('call', 'animelemtime', args[:1]), args[1])), depth + 1)
+    elif kind == 'binary' and args[0] == Expr('symbol', 'command'):
+        need(op in ('=', '!=') and args[1].kind == 'string' and 0 < len(args[1].value) <= 1024,
+             'nonliteral command comparison')
+        cmd = Expr('command', args[1].value)
+        return cmd if op == '=' else Expr('unary', '!', (cmd,))
+    elif kind == 'assign':
+        need(args[0].kind == 'call' and args[0].value in ('var', 'fvar'), 'nonlocal assignment')
+    else:
+        need(kind in ('binary', 'unary', 'interval', 'group') and op != '**', 'unresolved expression ' + kind)
+    return Expr(kind, op, tuple(lower(a, depth + 1) for a in args))
+
+
+def expression(value):
+    return lower(parse_expression(value)).document()
+
+
+def _condition(node, depth=0):
+    """An unresolved later line is safe only when an earlier line skips it.
+
+    A legacy inline boolean is eager, so the indivisible unit here is the
+    complete trigger line. Structural group errors still reject the body.
+    """
+    need(depth < 40, 'trigger nesting')
+    if node.kind != 'group':
+        return lower(node, depth)
+    left = _condition(node.args[0], depth+1)
+    try:
+        right = _condition(node.args[1], depth+1)
+    except ValueError as exc:
+        need(depth < 39, 'trigger nesting')
+        right = Expr('unresolved', str(exc)[:1024])
+    return Expr('group', node.value, (left, right))
+
+
+def _guarded(node):
+    return node['kind'] == 'unresolved' or any(_guarded(arg) for arg in node['args'])
+
+
+def token(value, pattern):
+    value = re.sub(r'\s+', '', value).upper()
+    need(re.fullmatch(pattern, value), 'unsupported literal flag ' + value[:64])
+    return Expr('string', value).document()
+
+
+def vector(out, key, raw, maximum=2, names=None):
+    values = split_values(raw)
+    need(1 <= len(values) <= maximum and all(values), 'unsupported ' + key + ' arity')
+    for i, part in enumerate(values):
+        name = names[i] if names else key + ('.' + str(i + 1) if i else '')
+        out[name] = expression(part)
+
+
+def sound(out, key, raw):
+    values = split_values(raw)
+    need(len(values) == 2, 'sound group and sample required')
+    match = re.fullmatch(r'([sSfF]?)(.+)', values[0])
+    need(match is not None, 'sound source prefix')
+    prefix = match[1].upper() or ('S' if key == 'value' else 'F')
+    out[key + '.bank'] = token(prefix, '[SF]')
+    out[key + '.group'] = expression(match[2])
+    out[key + '.number'] = expression(values[1])
+
+
+def hit(values):
+    need('attr' in values, 'HitDef missing attr')
+    out = {}
+    for key in HIT_ORDER:
+        if key not in values:
+            continue
+        raw = values.pop(key)
+        if key == 'attr':
+            out[key] = token(raw, r'(?:[SCA]+,[NSH][ATP])?')
+        elif key in ('hitflag', 'guardflag'):
+            out[key] = token(raw, r'[HAMLFDP]*[+-]?')
+        elif key in ('ground.type', 'air.type'):
+            out[key] = token(raw, 'HIGH|LOW|TRIP|NONE')
+        elif key.endswith('animtype'):
+            out[key] = token(raw, 'LIGHT|MEDIUM|HARD|HEAVY|BACK|UP|DIAGUP')
+        elif key == 'priority':
+            parts = split_values(raw)
+            need(1 <= len(parts) <= 2, 'priority arity')
+            out[key] = expression(parts[0])
+            out['priority.type'] = token(parts[1] if len(parts) == 2 else 'HIT', 'HIT|MISS|DODGE')
+        elif key in ('hitsound', 'guardsound'):
+            sound(out, key, raw)
+        elif key in ('sparkno', 'guard.sparkno'):
+            match = re.fullmatch(r'([sSfF]?)(.+)', raw)
+            need(match, 'spark number')
+            out[key + '.bank'] = token(match[1] or 'F', '[SF]')
+            out[key] = expression(match[2])
+        elif key in HIT_PAIRS:
+            vector(out, key, raw, names=HIT_PAIRS[key])
+        elif key in HIT_WIDTH:
+            vector(out, key, raw, HIT_WIDTH[key])
+        else:
+            out[key] = expression(raw)
+    return out
+
+
+def unique(entries):
+    fields = dict(entries)
+    need(len(fields) == len(entries), 'duplicate controller or header field')
+    return fields
+
+
+def finish(fields):
+    if fields:
+        raise ValueError('unimplemented fields ' + ', '.join(sorted(fields)[:12]))
+
+
+def header(entries):
+    fields = unique(entries)
+    out = {key: token(fields.pop(key, DEFAULTS[key]), '[' + chars + ']') for key, chars in AXES.items()}
+    for key in HEADER_ORDER:
+        if key == 'velset' and key in fields:
+            vector(out, key, fields.pop(key), names=('x', 'y'))
+        elif key in fields:
+            out[key] = expression(fields.pop(key))
+    finish(fields)
+    return out
+
+
+def operands(kind, fields):
+    out = {}
+
+    def take(keys, required=()):
+        need(set(required) <= fields.keys(), 'missing ' + kind + ' field')
+        for key in keys:
+            if key in fields:
+                out[key] = expression(fields.pop(key))
+
+    if kind == 'hitdef':
+        out = hit(fields)
+    elif kind in MOTION:
+        take(('x', 'y'))
+        need(out, 'missing motion axes')
+    elif kind == 'varrandom':
+        take(('v',), ('v',))
+        if 'range' in fields:
+            vector(out, 'range', fields.pop('range'))
+    elif kind == 'varrangeset':
+        need(('value' in fields) != ('fvalue' in fields), 'expected one variable range family')
+        take(('first', 'last', 'value', 'fvalue'))
+    elif kind in ('varset', 'varadd'):
+        if 'value' in fields:
+            index = 'v' if 'v' in fields else 'fv'
+            need(index in fields, 'missing variable slot')
+            out[variable('var' if index == 'v' else 'fvar', fields.pop(index))] = expression(fields.pop('value'))
+        else:
+            need(len(fields) == 1, 'expected a single variable')
+            key, raw = fields.popitem()
+            match = re.fullmatch(r'(f?var)\s*\(\s*([0-9]+)\s*\)', key)
+            need(match, 'nonlocal variable write')
+            out[variable(*match.groups())] = expression(raw)
+    elif kind in ('changestate', 'selfstate'):
+        take(('value', 'ctrl', 'anim'), ('value',))
+    elif kind == 'changeanim':
+        take(('elem', 'elemtime', 'value'), ('value',))
+    elif kind == 'statetypeset':
+        for key, chars in AXES.items():
+            param = 'statetype' if key == 'type' else key
+            if param in fields:
+                out[param] = token(fields.pop(param), '[' + chars.replace('U', '') + ']')
+        need(out, 'missing StateTypeSet axes')
+    elif kind in ('ctrlset', 'poweradd', 'powerset', 'sprpriority', 'posfreeze'):
+        take(('value',), ('value',))
+    elif kind == 'attackdist':
+        for key in ('value', 'width'):
+            if key in fields:
+                vector(out, key, fields.pop(key))
+        need(out, 'missing AttackDist width')
+    elif kind == 'playsnd':
+        need('value' in fields, 'missing sound')
+        sound(out, 'value', fields.pop('value'))
+        take(SOUND_ORDER[1:])
+    elif kind == 'width':
+        need('value' not in fields or not {'edge', 'player'}.intersection(fields), 'ambiguous Width operand')
+        for key in ('edge', 'player', 'value'):
+            if key in fields:
+                vector(out, key, fields.pop(key))
+        need(out, 'missing Width operand')
+    elif kind == 'makedust':
+        take(('spacing',))
+        for key in ('pos', 'pos2'):
+            if key in fields:
+                vector(out, key, fields.pop(key))
+    elif kind in ('hitby', 'nothitby'):
+        values = [k for k in ('value', 'value2') if k in fields]
+        need(len(values) == 1, 'unresolved HitBy slot')
+        key, = values
+        out[key] = token(fields.pop(key), MASK)
+        take(('time',))
+    elif kind == 'assertspecial':
+        for key in ('flag', 'flag2', 'flag3'):
+            if key in fields:
+                out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK')
+        need('flag' in out, 'missing assertion')
+    else:
+        need(kind in ('null', 'turn', 'movehitreset', 'gravity'), 'unimplemented controller ' + kind)
+    finish(fields)
+    return out
+
+
+def compile_site(site):
+    fields = unique([(k, v) for k, v in site['entries'] if not k.startswith('trigger')])
+    kind = fields.pop('type', '').lower()
+    need(kind and kind == site['type'], 'missing or ambiguous controller')
+    # triggerall, repeated numbered clauses and the OR between groups must
+    # retain their distinct short-circuit behavior and original site order.
+    condition = _condition(trigger_expression(site['entries'])).document()
+    persistent = literal(fields.pop('persistent', '1'), 0, 128)
+    ignore = bool(literal(fields.pop('ignorehitpause', '0'), 0, 1))
+    try:
+        values = operands(kind, fields)
+        barrier = None
+    except ValueError as exc:
+        # Preserve the entire competing condition. If it wins, the runtime
+        # stops before committing a partial tick or examining a later route.
+        values = {}
+        barrier = str(exc)
+    return dict(line=site['line'], kind=kind, condition=condition, persistent=persistent,
+                ignoreHitPause=ignore, values=values, barrier=barrier)
+
+
+def _common_rows(text):
+    """Lower pinned ground ZSS. Only branch conditions invariant under each
+    earlier arm are included (clock, command or velocity across ChangeAnim)."""
+    lines = source_lines(text)
+    starts = [(i, m) for i, line in enumerate(lines)
+              if (m := re.fullmatch(r'\[StateDef (\d+);(.*)\]', line.strip(), re.I))]
+    for (i, match), (end, _) in zip(starts, starts[1:]):
+        number = int(match[1])
+        if number not in (0, 10, 11, 12, 20, 52, 100, 105, 106):
+            continue
+
+        def parse_fields(raw):
+            return [(k.strip().lower(), v.strip()) for part in raw.split(';') if part.strip()
+                    for k, v in (part.split(':', 1),)]
+
+        row = dict(file=FILE, line=i+1, number=number, entries=parse_fields(match[2]), controllers=[])
+        branches = []
+        for line, raw in enumerate(lines[i+1:end], i+2):
+            code = raw.partition('#')[0].strip()
+            if not code:
+                continue
+            if code == '}':
+                need(branches, 'unbalanced common state')
+                branches.pop()
+            elif m := re.fullmatch(r'if (.+) \{', code):
+                branches.append([m[1]])
+            elif m := re.fullmatch(r'} else if (.+) \{', code):
+                need(branches and number in (20, 52, 105, 106), 'unknown ZSS else')
+                branches[-1].append(m[1])
+            else:
+                m = re.fullmatch(r'(\w+)\{(.+)\}', code)
+                need(m and (branches or number == 100), 'unsupported common state')
+                kind = m[1].lower()
+                guards = []
+                for group in branches:
+                    guards.extend(('trigger1', '!(' + prior + ')') for prior in group[:-1])
+                    guards.append(('trigger1', group[-1]))
+                row['controllers'].append(dict(type=kind, line=line,
+                    entries=[('type', kind), *(guards or [('trigger1', '1')]), *parse_fields(m[2])]))
+        need(not branches and row['controllers'], 'incomplete common state')
+        yield row
+
+
+def _constants(source, owner):
+    sections = read_sections(source[owner])
+
+    def section(name):
+        found = [s for s in sections if s.title == name or s.title.endswith('.'+name)]
+        need(not found or len(found) == 1 and found[0].title == name, 'ambiguous ['+name+']')
+
+        def get(key, default):
+            rows = found[0].values(key) if found else []
+            need(len(rows) <= 1, 'duplicate constant ' + key)
+            return rows[0] if rows else default
+        return get
+
+    return dict(profile=_profile(section('data'), section('size')),
+                movement=_movement(section('movement')), velocity=_velocity(section('velocity')))
+
+
+def _scalar(raw, bound):
+    need(len(raw) <= 128 and re.fullmatch(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)', raw)
+         and abs(float(raw)) <= bound, 'unproved binary32 constant')
+    return struct.unpack('<I', struct.pack('<f', float(raw)))[0]
+
+
+def _profile(data, size):
+    # Char.load first reads the legacy boxes, clones stand to crouch, then
+    # applies optional per-posture sizebox values in the actor's local units.
+    def scalar(raw):
+        return _scalar(raw, 65536)
+
+    legacy_top = scalar(size('height', '60')) ^ 0x80000000
+
+    def legacy(prefix, default):
+        return [scalar(size(prefix+'.'+k, default)) for k in ('front', 'back')] + [legacy_top, 0]
+
+    def override(prefix, base):
+        raw = size(prefix+'.sizebox', None)
+        if raw is None:
+            return base
+        parts = split_values(raw)
+        need(len(parts) == 4 and all(parts), 'unproved sizebox')
+        left, top, right, bottom = map(scalar, parts)
+        return [right, left ^ 0x80000000, top, bottom]
+
+    ground = legacy('ground', '16')
+    stand = override('stand', ground)
+    crouch = override('crouch', ground)
+    air = override('air', legacy('air', '12'))
+    attack = [scalar(size('attack.dist', '160')), 0]
+    width = size('attack.dist.width', None)
+    if width is not None:
+        parts = split_values(width)
+        need(1 <= len(parts) <= 2 and all(parts), 'unproved attack width')
+        attack[:len(parts)] = map(scalar, parts)
+    return dict(life=literal(data('life', '1000'), 1, 2147483647),
+                power=literal(data('power', '3000'), 0, 2147483647),
+                scaleX=scalar(size('xscale', '1')), scaleY=scalar(size('yscale', '1')),
+                height=stand[2] ^ 0x80000000,
+                standing=stand, crouching=crouch, airborne=air, attackDistance=attack)
+
+
+def _movement(get):
+    result = {}
+    for name, default in MOVEMENT.items():
+        raw = get(name, default)
+        result[name] = bits(raw, {}, name)
+        need(0 <= float(raw) <= (1 if name.endswith('friction') else 256), 'movement constant range')
+    return result
+
+
+def _velocity(get):
+    result = {}
+    for name, axes in VELOCITY.items():
+        value = get(name, None)
+        parts = split_values(value) if value is not None else []
+        for i, axis in enumerate(axes):
+            raw = parts[i] if i < len(parts) and parts[i] else '0'
+            result['velocity.' + name + '.' + axis] = bits(raw, {}, name)
+    return result
+
+
+def _legacy_distance(version):
+    # ParseMugenVersion only retains 1.0 and 1.1. A bare major has minor zero.
+    parts = [v.strip() for v in version.split('.')[:2]]
+    if not all(re.fullmatch(r'[0-9]{1,5}', v) for v in parts):
+        return True
+    return [int(v) for v in parts] not in ([1], [1, 0], [1, 1])
+
+
+def _compiler_source(name, text):
+    """Keep the physical line numbers. A non-State section ends the CNS body.
+
+    The shared inventory intentionally retains loose sections for diagnostics.
+    Never let a later orphan, malformed heading or StateDef +1 become another
+    positive controller of an earlier state in that permissive representation.
+    """
+    lines = source_lines(text)
+    active = False
+    for i, raw in enumerate(lines):
+        line = raw.partition(';')[0].strip().lower()
+        if not line.startswith('['):
+            continue
+        location = f'{name}:{i+1}: '
+        if line.startswith('[statedef '):
+            m = re.fullmatch(r'\[statedef\s+([+-]?[0-9]{1,10})\s*(?:,[^\]]*)?\]', line)
+            need(m is not None, location + 'unresolved StateDef header')
+            number = -10 if m[1] == '+1' else literal(m[1], -2147483648, 2147483647)
+            lines[i] = f'[Statedef {number}]'
+            active = True
+        elif line.startswith('[state '):
+            need(line.endswith(']') and active, location + 'unbound state controller')
+        else:
+            need(not re.match(r'^\[\s*state(?:def)?\b', line), location + 'ambiguous state heading')
+            if line.endswith(']'):
+                active = False
+    return '\n'.join(lines)
+
+
+def _appearance(line):
+    """Native ReadAnimFrame flags and authored binary32 draw parameters."""
+    parts = [p.strip().upper() for p in line.split(',')]
+    need(5 <= len(parts) <= 10 and all(re.fullmatch(r'-?[0-9]{1,10}', p)
+         and -2147483647 <= int(p) <= 2147483647 for p in parts[:5]), 'unsupported AIR element')
+    parts += [''] * (10 - len(parts))
+    need(parts[5] in ('', 'H', 'V', 'HV', 'VH'), 'unknown flip')
+    blends = {'': (0, 255, 0), 'A': (1, 255, 255), 'A1': (1, 255, 128), 'S': (2, 255, 255), 'SA': (3, 255, 255)}
+    if parts[6] in blends:
+        mode, src, dst = blends[parts[6]]
+    else:
+        m = re.fullmatch(r'(AS|SS|SAS)([0-9]{1,4})(?:D([0-9]{1,4}))?', parts[6])
+        need(m, 'unknown AIR blend')
+        mode = {'AS': 1, 'SS': 2, 'SAS': 3}[m[1]]
+        src, dst = min(255, int(m[2])), min(255, int(m[3])) if m[3] else (0 if mode == 1 else 255)
+    params = [mode, src, dst]
+    for raw, default in zip(parts[7:], ('1', '1', '0'), strict=True):
+        params.append(_scalar(raw or default, 3600))
+    return params
+
+
+def _air(ir, raw):
+    """Reject incomplete selected blocks locally, including syntax omitted by parse_air."""
+    by_id = defaultdict(list)
+    styles = defaultdict(list)
+    bad = set()
+    action = None
+    for raw_line in source_lines(raw):
+        line = raw_line.partition(';')[0].strip()
+        if not line:
+            continue
+        if line.startswith('['):
+            m = re.fullmatch(r'\[\s*begin\s+action\s+(-?[0-9]+)\s*\]', line, re.I)
+            action = int(m[1]) if m else None
+            loops = 0
+        elif action is not None:
+            if line.lower() == 'loopstart':
+                loops += 1
+                if loops > 1:
+                    bad.add(action)
+            elif not (re.fullmatch(r'clsn[12](?:default)?\s*:\s*\d+', line, re.I)
+                      or re.fullmatch(r'clsn[12]\[\s*\d+\s*\]\s*=\s*-?\d+(?:\s*,\s*-?\d+){3}', line, re.I)):
+                try:
+                    styles[action].append(_appearance(line))
+                except ValueError:
+                    bad.add(action)
+    for action in ir['actions']:
+        if action['action'] >= 0:
+            by_id[action['action']].append(action)
+    animations, rejected = [], []
+    for number, actions in sorted(by_id.items()):
+        try:
+            need(len(actions) == 1 and number not in bad and number <= 9_999_999,
+                 'ambiguous or unsupported AIR rows')
+            action, = actions
+            frames = action['frames']
+            loop = action['loop_start'] or 0
+            need(0 <= loop < len(frames) <= 512, 'missing AIR or invalid loop')
+            # Retain zero-time indices. The visible element at a given clock
+            # depends on whether it was reached by reset, loop or explicit seek.
+            need(all(0 <= f['time'] <= 3600 or i == len(frames)-1 and f['time'] == -1
+                     for i, f in enumerate(frames)), 'unsupported AIR duration')
+            need(any(f['time'] != 0 for f in frames[loop:]), 'AIR loop does not advance')
+            attack, hurt = (collision_boxes(action, i, normalize_edges=True, allow_degenerate=True)
+                            for i in (1, 2))
+            need(all(len(row) <= 128 for row in attack + hurt), 'collision budget')
+            def element(frame, hit, body, style):
+                # Native AIR stores offsets after applying horizontal / vertical flags.
+                cell = dict(frame, attack=hit, hurt=body, appearance=style)
+                for flag, key in (('H', 'x'), ('V', 'y')):
+                    if flag in frame['flip']:
+                        cell[key] *= -1
+                return cell
+            animations.append(dict(id=number, loop=loop,
+                elements=[element(f, a, h, style) for f, a, h, style in
+                          zip(frames, attack, hurt, styles[number], strict=True)]))
+        except ValueError as exc:
+            rejected.append(dict(animation=number, reason=str(exc)))
+    return animations, rejected
+
+
+def _legacy_compiler_order(deps, source):
+    # Pinned compareNatural regards st and st0 (also st1/st01) as
+    # equal. The native Go map order is unspecified. For the bounded
+    # legacy positive bank, equal-rank distinct members are interchangeable
+    # only if their complete executable StateDef inventories are disjoint.
+    # Repeated identical members retain their first definition in legacy CNS.
+    ranks = defaultdict(set)
+    for key, member in deps.items():
+        if re.fullmatch(r'st[0-9]*', key):
+            ranks[literal(key[2:] or '0', 0, 2147483647)].add(member)
+    order = []
+    for rank, members in sorted(ranks.items()):
+        if len(members) > 1:
+            states = set()
+            for member in sorted(members):
+                inventory = {r['number'] for r in build_ir({member: _compiler_source(member, source[member])}, '')['states']}
+                need(states.isdisjoint(inventory), 'ambiguous st index: competing StateDef')
+                states.update(inventory)
+        order.extend(sorted(members))
+    order.append(deps['cmd'])
+    if 'stcommon' in deps:
+        order.append(deps['stcommon'])
+    order = list(dict.fromkeys(order))
+    need(not any(name.lower().endswith('.zss') for name in order), 'unsupported state compiler dialect')
+    return order
+
+
+def _sources(archive, engine, definition):
+    for member, pin in ENGINE_FILES.items():
+        path = engine / member
+        need(path.is_file() and path.resolve().is_relative_to(engine) and path.stat().st_size <= 4*1024*1024
+             and sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest() == pin,
+             'unproved action engine ' + member)
+    source, raw_air, gaps, meta = archive_inputs(archive, definition)
+    info, deps = source.source_info, meta['dependencies']
+    need(not info.get('coordinateScopeError') and 'commandMember' in info and 'characterCnsMember' in info,
+         'unproved DEF owner')
+    need(info.get('ikemenversion') in (None, '0.0') and
+         info.get('mugenversion') != 'ambiguous' and
+         info.get('localcoord', '320').replace(' ', '') in ('320', '320,240'), 'unproved dialect or localcoord')
+    # A missing declared sprite file isn't an alternate authority for state code.
+    missing = [g for g in gaps if g['field'] != 'sprite']
+    common = bool(missing)
+    with zipfile.ZipFile(archive) as z:
+        definitions = [n for n in z.namelist() if n.lower().endswith('.def')]
+        need(meta['definition'] in definitions, 'expected a DEF member')
+        meta['multipleDefinitions'] = len(definitions) > 1
+        if common:
+            need(not any(Path(name.replace('\\', '/')).name.lower() in ('common1.cns', 'common1.cns.zss')
+                         for name in z.namelist()), 'shadowed common state source')
+    if common:
+        need(len(missing) == 1 and missing[0]['field'] == 'stcommon' and
+             missing[0]['expression'].strip('"').lower() == 'common1.cns', 'unresolved DEF dependency')
+        need(not any((engine / name).exists() for name in ('common1.cns', 'common1.cns.zss', 'data/common1.cns')),
+             'shadowed common state source')
+    order = _legacy_compiler_order(deps, source)
+    air, air_receipt = select_equivalent_air_blocks(raw_air)
+    # cns declares movement constants. It can contain executable states only
+    # when explicitly included by the ordered CNS compiler as well.
+    ir = build_ir({name: _compiler_source(name, source[name]) for name in order}, air)
+    ir['sourceInfo'] = {**info, 'stateCompilerOrder': order, 'stateCompilerMembers': order}
+    ir, precedence = select_archive_positive_states(ir)
+    return source, ir, air, common, meta, precedence, air_receipt
+
+
+def compile_bank(archive, engine, definition=None):
+    archive, engine = Path(archive), Path(engine).resolve()
+    source, ir, raw_air, common, meta, precedence, equivalent_air = _sources(archive, engine, definition)
+    info = ir['sourceInfo']
+    by_number = defaultdict(list)
+    globals_ = []
+    for state in ir['states']:
+        if state['number'] < 0:
+            globals_.append(dict(state=state['number'], file=state['file'], line=state['line'],
+                                 controllers=[dict(line=c['line'], kind=c['type']) for c in state['controllers']]))
+        else:
+            by_number[state['number']].append(state)
+    if common:
+        for state in _common_rows((engine / FILE).read_text('utf-8-sig')):
+            by_number.setdefault(state['number'], [state])
+    need(0 < len(by_number) <= 4096, 'positive state budget')
+    air, air_rejections = _air(ir, raw_air)
+    available = {a['id'] for a in air}
+    states, rejected = [], []
+    for number, rows in sorted(by_number.items()):
+        row = rows[0]
+        problems = []
+        controllers = []
+
+        def reject(site, exc):
+            problems.append(dict(state=number, file=row['file'], line=site['line'],
+                                 kind=site.get('type', 'statedef'), reason=str(exc)))
+
+        try:
+            need(len(rows) == 1, 'unresolved duplicate positive definition')
+            need(number <= 9_999_999, 'state outside supported range')
+            entry = header(row['entries'])
+            anim = entry.get('anim')
+            if anim and anim['kind'] == 'number' and anim['value'].isdigit():
+                need(int(anim['value']) in available, 'missing or unsupported entry AIR ' + anim['value'])
+        except ValueError as exc:
+            reject(row, exc)
+        for site in row['controllers']:
+            try:
+                controllers.append(compile_site(site))
+            except ValueError as exc:
+                reject(site, exc)
+        motions = sum(c['kind'] in MOTION for c in controllers)
+        if motions > 16 or len(controllers)-motions > 128:
+            reject(row, 'source controller budget')
+        if problems:
+            rejected.extend(problems)
+        else:
+            states.append(dict(state=number, file=row['file'], line=row['line'],
+                               header=entry, controllers=controllers))
+    return dict(schema=SCHEMA, engine=ENGINE, engineFiles=ENGINE_FILES, archive=meta['zipSha256'],
+                definition=meta['definition'], definitionSource=meta['definitionSha256'],
+                multipleDefinitions=meta['multipleDefinitions'],
+                commandSource=sha256(source[info['commandMember']].encode()).hexdigest(), members=meta['memberSha256'],
+                order=info['stateCompilerOrder'], precedence=precedence, equivalentAir=equivalent_air,
+                commonReturns=common, truncateDistance=_legacy_distance(info.get('mugenversion', '')),
+                **_constants(source, info['characterCnsMember']),
+                states=states, animations=air,
+                rejected=rejected, rejectedAnimations=air_rejections, negativeStates=globals_,
+                scope='positive-root-only', globalEffectsLinked=False, battleAdmitted=False)
+
+
+def encode(bank):
+    # Values dictionaries have native parameter evaluation order.
+    wire = json.dumps(bank, ensure_ascii=True, separators=(',', ':'), allow_nan=False).encode()
+    need(0 < len(wire) <= 64*1024*1024, 'positive program wire budget')
+    return wire
+
+
+def summary(bank):
+    guarded = [(s['state'], c['kind']) for s in bank['states'] for c in s['controllers']
+               if c['barrier'] or _guarded(c['condition'])]
+    # Distinguish selection from unexecuted global effects. Keep all original
+    # source coordinates in the private product and only counts in the summary.
+    selection = 0
+    external = defaultdict(Counter)
+    for row in bank['negativeStates']:
+        if row['state'] == -1:
+            selection += len(row['controllers'])
+        else:
+            external[str(row['state'])].update(c['kind'] for c in row['controllers'])
+    return dict(archive=bank['archive'], multipleDefinitions=bank['multipleDefinitions'],
+                compiled=len(bank['states']), guarded=len({n for n, _ in guarded}),
+                guardedControllers=dict(Counter(k for _, k in guarded)),
+                rejected=len({r['state'] for r in bank['rejected']}), air=len(bank['animations']),
+                rejectedSites=dict(Counter(r['kind'] for r in bank['rejected'])),
+                rejectedAir=len(bank['rejectedAnimations']), negativeBlocks=len(bank['negativeStates']),
+                selectionControllers=selection, externalControllers={key: dict(v) for key, v in external.items()},
+                globalEffectsLinked=False, battleAdmitted=False)
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('zip_path', type=Path)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--action-bank', action='store_true', required=True)
+    parser.add_argument('--engine', required=True, type=Path)
+    parser.add_argument('--def-file')
+    args = parser.parse_args()
+    try:
+        need(not args.output.exists() and not args.output.resolve().is_relative_to(ROOT),
+             'fresh private output outside the repository required')
+        bank = compile_bank(args.zip_path, args.engine, args.def_file)
+        wire = encode(bank)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        with args.output.open('xb') as stream:
+            stream.write(wire)
+    except (KeyError, ValueError, OSError, zipfile.BadZipFile) as exc:
+        parser.exit(1, 'Action bank refused: ' + str(exc) + '\n')
+    print(json.dumps(dict(**summary(bank), sha256=sha256(wire).hexdigest())))
+
+
+if __name__ == '__main__':
+    main()

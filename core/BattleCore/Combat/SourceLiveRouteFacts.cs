@@ -20,7 +20,7 @@ public sealed record SourceLiveRouteBody(string StateType,string MoveType,float?
     public int? MoveReversed {get;init;}
 }
 // CurrentTime is native AIR curtime rather than state elapsed time.
-public sealed record SourceLiveRouteAir(IReadOnlyList<int> OwnActions,IReadOnlyList<int> Durations,int CurrentTime,int TotalTime);
+public sealed record SourceLiveRouteAir(IReadOnlyList<int>? OwnActions,IReadOnlyList<int> Durations,int CurrentTime,int TotalTime);
 // Native root keeps the latest projectile contact, independent of whether the
 // projectile still exists. A null history means unknown; a known all-null
 // record means no previous contact, not an age of zero.
@@ -55,7 +55,7 @@ public static class SourceLiveRouteFacts
              r.Variables.Count==60&&r.ContactFreeze>=0&&SourceFloat32.Finite(r.PositionX)&&SourceFloat32.Finite(r.VelocityX)&&r.Power>=0&&
              b.StateType is "S" or "C" or "A" or "L"&&b.MoveType is "I" or "A" or "H"&&b.Scale>0&&float.IsFinite(b.Scale)&&Finite(b.Front)&&Finite(b.Back)&&b.Front is not <0&&b.Back is not >0&&
              Finite(b.PositionY)&&Finite(b.VelocityY)&&Finite(b.CameraX)&&b.PowerMax>=r.Power&&b.LifeMax>0&&d.Damage>=0&&b.Palette>0,"Invalid source live actor boundary.");
-        if(air!=null)Need(air.OwnActions.Distinct().Count()==air.OwnActions.Count&&air.OwnActions.All(x=>x>=0)&&air.Durations.Count>0&&air.Durations.All(t=>t>=-1)&&air.CurrentTime>=0&&air.TotalTime>=-1,"Invalid live AIR cursor.");
+        if(air!=null)Need((air.OwnActions is null||air.OwnActions.Distinct().Count()==air.OwnActions.Count&&air.OwnActions.All(x=>x>=0))&&air.Durations.Count>0&&air.Durations.All(t=>t>=-1)&&air.CurrentTime>=0&&air.TotalTime>=-1,"Invalid live AIR cursor.");
         if(a.Helpers!=null)Need(a.Helpers.All(h=>h.OwnerSeat==a.Seat&&h.RootFighterId==a.Seat&&h.SourceId>=0)&&a.Helpers.Select(h=>h.InstanceId).Distinct().Count()==a.Helpers.Count&&a.Helpers.SequenceEqual(a.Helpers.OrderBy(h=>h.InstanceId)),"Invalid helper inventory.");
         if(a.ProjectileSourceIds!=null)Need(a.ProjectileSourceIds.All(i=>i>=0),"Invalid projectile source ID.");
         if(a.ProjectileHistory is {} history)Need(history is {Id:null,Time:null,Kind:null}||
@@ -66,7 +66,7 @@ public static class SourceLiveRouteFacts
     public static SourceRouteFacts Build(SourceCommandBank bank,SourceLiveRouteActor actor,SourceLiveRouteActor enemy,int roundState,bool globalPaused)
     {
         Validate(actor);Validate(enemy);
-        SourceLiveRouteActor Freeze(SourceLiveRouteActor a)=>a with{Helpers=a.Helpers?.ToArray(),ProjectileSourceIds=a.ProjectileSourceIds?.ToArray(),IntegerSlots=a.IntegerSlots?.ToArray(),FloatVariables=a.FloatVariables?.ToDictionary(p=>p.Key,p=>p.Value),Air=a.Air is {} air?air with{OwnActions=air.OwnActions.ToArray(),Durations=air.Durations.ToArray()}:null};
+        SourceLiveRouteActor Freeze(SourceLiveRouteActor a)=>a with{Helpers=a.Helpers?.ToArray(),ProjectileSourceIds=a.ProjectileSourceIds?.ToArray(),IntegerSlots=a.IntegerSlots?.ToArray(),FloatVariables=a.FloatVariables?.ToDictionary(p=>p.Key,p=>p.Value),Air=a.Air is {} air?air with{OwnActions=air.OwnActions?.ToArray(),Durations=air.Durations.ToArray()}:null};
         actor=Freeze(actor);enemy=Freeze(enemy);
         Need(actor.BoundaryTick==enemy.BoundaryTick&&actor.Seat!=enemy.Seat&&actor.Archive==bank.Archive&&roundState is >=0 and <=4,"Mixed boundary or wrong command archive.");
         var ints=new Dictionary<string,int>(StringComparer.Ordinal);var floats=new Dictionary<string,float>(StringComparer.Ordinal);var strings=new Dictionary<string,string>(StringComparer.Ordinal);
@@ -119,7 +119,7 @@ public static class SourceLiveRouteFacts
             int? Index(string name)=>key.StartsWith(name+"(",StringComparison.Ordinal)&&key.EndsWith(')')&&int.TryParse(key.AsSpan(name.Length+1,key.Length-name.Length-2),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int n)?n:null;
             if(Index("numhelper") is int h&&a.Helpers!=null)return a.Helpers.Count(o=>h<=0||o.SourceId==h);
             if(Index("numprojid") is int p&&a.ProjectileSourceIds!=null)return a.ProjectileSourceIds.Count(id=>id==Math.Max(0,p));
-            if(Index("selfanimexist") is int z&&a.Air!=null)return a.Air.OwnActions.Contains(z)?1:0;
+            if(Index("selfanimexist") is int z&&a.Air?.OwnActions is {} own)return own.Contains(z)?1:0;
             if(Index("numexplod") is int e&&a.Explods!=null)return a.Explods.Count(new SourceExplodOwner(a.Seat,a.Seat),e);
             if(a.ProjectileHistory is {} history)
             {
