@@ -8,7 +8,7 @@ using static NewKOF.BattleCore.Netplay.DuelChannels;
 
 namespace NewKOF.BattleCore.Tests;
 
-public sealed class DuelVerificationTests(ITestOutputHelper output)
+public sealed partial class DuelVerificationTests(ITestOutputHelper output)
 {
     private static DuelPacket Open(int round = 1) => new(DuelOp.Open, round, Digest: new byte[32]);
 

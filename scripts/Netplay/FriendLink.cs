@@ -78,9 +78,8 @@ internal sealed class FriendLink : IDisposable
 
     public void Poll(Action connected, Func<DuelPacket, bool> received)
     {
-        const int eventLimit = 256;
-        int reconciled = 0;
-        for (int count = 0; count < eventLimit; count++)
+        var batch = new FriendPollBatch(_channels, received);
+        while (batch.Next())
         {
             using var ev = _host.Service(0);
             var kind = (ENetConnection.EventType)ev[0].AsInt32();
@@ -102,20 +101,12 @@ internal sealed class FriendLink : IDisposable
                 int channel = ev[3].AsInt32();
                 var packet = DuelPacket.Decode(peer.GetPacket());
                 Trace?.Invoke(false, channel, packet);
-                bool alreadyVerified = packet.Op == DuelOp.Hash && packet.Frame <= _channels.VerifiedHashFrame;
-                if (!_channels.Receive(channel, packet, received)) return;
-                // A reliable gap may release both 128 verified originals and a full
-                // live window at once. Yield after matching half a ledger. ENet
-                // retains the rest in order. The hard event limit still applies.
-                if (alreadyVerified && ++reconciled == RollbackSession.History / 2 && count + 1 < eventLimit)
-                {
-                    ReconciliationYields++;
-                    return;
-                }
+                if (!batch.Receive(channel, packet)) return;
             }
             else throw new InvalidDataException("Unexpected ENet event.");
         }
-        throw new InvalidDataException("Packet budget exceeded.");
+        // ENet retains the rest in order until the next update.
+        ReconciliationYields++;
     }
 
     public int ReliableHashFrame => _channels.ReliableHashFrame;
