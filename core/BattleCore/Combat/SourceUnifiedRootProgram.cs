@@ -89,6 +89,10 @@ public sealed class SourceUnifiedRootProgram
         Need((facts.Win is null||facts.Win==b.Win)&&(facts.WinKo is null||facts.WinKo==b.WinKo)&&(facts.Lose is null||facts.Lose==b.Lose)&&(facts.MatchOver is null||facts.MatchOver==b.MatchOver)&&(facts.HitOver is null||facts.HitOver==b.HitOver)&&(facts.TeamSide is null||facts.TeamSide==b.TeamSide)&&(facts.NumPartner is null||
             b.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns&&facts.NumPartner==0),"Contradictory native team facts.");
         Need(self.Labels==Labels,"Contradictory own DEF labels.");
+        bool singleEnemy=b.P2RootAuthority&&peer.Body.P2RootAuthority&&b.TeamMode==SourceRouteTeamMode.Single&&peer.Body.TeamMode==SourceRouteTeamMode.Single;
+        Need(facts.TeamMode is null||facts.TeamMode==b.TeamMode,"Contradictory positive TeamMode.");
+        Need(facts.NumEnemy is null||facts.NumEnemy>=0&&(!singleEnemy||facts.NumEnemy==1),"Contradictory positive NumEnemy.");
+        Need(facts.DrawGame is null||facts.DrawGame==(facts.RoundState is >=0 and <3?false:b.DrawGame),"Contradictory positive DrawGame.");
         Need(cursor.NativeActorId==self.NativeActorId&&(facts.NativeActorId is null||facts.NativeActorId==self.NativeActorId),"Contradictory native actor ID.");
         Need(r.Variables.Count==60&&self.IntegerSlots is {} slots&&slots.All(i=>i is >=0 and <60)&&
             slots.Count==a.Execution.Variables.Count&&slots.Distinct().Count()==slots.Count&&
@@ -179,7 +183,7 @@ public sealed class SourceUnifiedRootProgram
         try
         {
             var result=Actions.Step(cursor.Action,facts with{Commands=Commands.ActiveNames(clock).ToArray(),
-                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,TeamSide=self.Body.TeamSide,NumPartner=self.Body.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns?0:null,HitOver=self.Body.HitOver,Win=self.Body.Win,WinKo=self.Body.WinKo,Lose=self.Body.Lose,MatchOver=self.Body.MatchOver,ExplodContext=transaction,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds,Helpers=helperTransaction?.Subjects(self.Seat)??facts.Subjects?.Helpers}},selected);
+                PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,TeamSide=self.Body.TeamSide,TeamMode=self.Body.TeamMode,DrawGame=facts.RoundState is >=0 and <3?false:self.Body.DrawGame,NumEnemy=self.Body.P2RootAuthority&&peer.Body.P2RootAuthority&&self.Body.TeamMode==SourceRouteTeamMode.Single&&peer.Body.TeamMode==SourceRouteTeamMode.Single?1:facts.NumEnemy,NumPartner=self.Body.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns?0:null,HitOver=self.Body.HitOver,Win=self.Body.Win,WinKo=self.Body.WinKo,Lose=self.Body.Lose,MatchOver=self.Body.MatchOver,ExplodContext=transaction,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds,Helpers=helperTransaction?.Subjects(self.Seat)??facts.Subjects?.Helpers}},selected);
             var assertions=negative.Assertions|choice.Assertions;
             return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,choice.DefenseWrite??negative.DefenseWrite??cursor.Defense){Attack=choice.AttackWrite??negative.AttackWrite??cursor.Attack},Positive:result,Selection:choice,Negative:negative){ExplodsAfterControllers=transaction?.Snapshot()};
         }

@@ -156,12 +156,12 @@ internal sealed class SourceRootHelperTransaction
         if(!birth.Valid)throw new InvalidOperationException("Unproved native helper birth.");
         _live.Add(new(birth,null,birth.KeyControl?_programs[seat].Commands.Begin():null));
     }
-    private static SourceActionSubject RootSubject(SourceUnifiedRootCursor c,SourceLiveRouteActor actor,SourceCommandBank commands,float cameraX)
+    private static SourceActionSubject RootSubject(SourceUnifiedRootCursor c,SourceLiveRouteActor actor,SourceCommandBank commands,float cameraX,int? roundState)
     {
         var a=c.Action;
         return new(c.NativeActorId!.Value,a.State,a.Time,a.Animation,a.Execution.MoveType,a.Execution.StateType,
             a.Control,a.Facing,Math.Max(0,actor.Body.LifeMax-actor.Round.Damage),Ints(a),a.Floats)
-            {NativeId=c.NativeActorId,Power=a.Power,HitOver=actor.Body.HitOver,Win=actor.Body.Win,Palette=actor.Body.Palette,Alive=actor.Body.Alive,LifeMax=actor.Body.LifeMax,PositionX=a.X-cameraX,PositionY=a.Y,Commands=actor.Body.KeyControl?commands.ActiveNames(c.Commands).ToArray():[]};
+            {NativeId=c.NativeActorId,Power=a.Power,HitOver=actor.Body.HitOver,Win=actor.Body.Win,Lose=actor.Body.Lose,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,DrawGame=roundState is >=0 and <3?false:actor.Body.DrawGame,Palette=actor.Body.Palette,Alive=actor.Body.Alive,LifeMax=actor.Body.LifeMax,PositionX=a.X-cameraX,PositionY=a.Y,Commands=actor.Body.KeyControl?commands.ActiveNames(c.Commands).ToArray():[]};
     }
     private static SourceActionCursor Write(SourceActionCursor a,string slot,SourceActionValue value,bool add)
     {
@@ -198,7 +198,7 @@ internal sealed class SourceRootHelperTransaction
         I("roundstate",host.RoundState);I("gametime",host.GameTime);I("roundno",actor.Body.RoundNo);
         I("roundsexisted",actor.Body.RoundsExisted);I("teamside",actor.Body.TeamSide);
         I("life",b.LifeMax);I("lifemax",b.LifeMax);I("power",root.Action.Power);I("powermax",b.PowerMax);
-        I("palno",actor.Body.Palette);I("alive",1);I("numenemy",1);I("numpartner",0);
+        I("palno",actor.Body.Palette);I("alive",1);I("numenemy",enemy!=null?1:null);I("numpartner",0);
         // No committed contacts, targets or projectiles in this bounded idle host.
         foreach(string key in new[]{"hitpausetime","movecontact","movehit","moveguarded","movereversed","numproj","numtarget"})I(key,0);
         I("hitover",1);I("gethitvar(hittime)",-1);I("gethitvar(damage)",0);I("win",actor.Body.Win is bool win?win?1:0:null);
@@ -278,7 +278,7 @@ internal sealed class SourceRootHelperTransaction
             var peer=roots[1-seat].Action;var peerBody=_actors[1-seat];var box=_programs[1-seat].Actions.PlayerBox(peer.Execution.StateType);
             SourceActionSubject RootAt(int target)
             {
-                var subject=RootSubject(roots[target],_actors[target],_programs[target].Commands,host.CameraX);
+                var subject=RootSubject(roots[target],_actors[target],_programs[target].Commands,host.CameraX,host.RoundState);
                 return subject with{Commands=_rootCommands?[target]??subject.Commands};
             }
             SourceActionSubject Root()=>RootAt(seat);
@@ -289,7 +289,7 @@ internal sealed class SourceRootHelperTransaction
                 if(b.ParentNativeId==null)return Root();
                 var p=ParentHelper();var pc=p.Cursor??throw new InvalidOperationException("Unproved pending native helper parent.");
                 return Subject(p) with{PositionX=pc.X-host.CameraX,PositionY=pc.Y,Power=roots[seat].Action.Power,
-                    Alive=true,LifeMax=p.Birth.LifeMax,Palette=actor.Body.Palette,
+                    Alive=true,LifeMax=p.Birth.LifeMax,Palette=actor.Body.Palette,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,Win=actor.Body.Win,Lose=actor.Body.Lose,DrawGame=host.RoundState is >=0 and <3?false:actor.Body.DrawGame,
                     Commands=p.Commands is {} clock?_programs[seat].Commands.ActiveNames(clock).ToArray():[]};
             }
             void ParentWrite(string slot,SourceActionValue value,bool add)
@@ -315,7 +315,7 @@ internal sealed class SourceRootHelperTransaction
                 Math.Max(0,peerBody.Body.LifeMax-peerBody.Round.Damage),box.Right,-box.Left),commandNames,b.LifeMax,b.LifeMax,
                 host.RoundState,actor.Body.Palette,host.GameTime,AutoTurn:false,CameraX:host.CameraX,SharedRandom:rng,Alive:true,
                 Subjects:new(Helpers:Subjects(seat),Enemies:enemies,NearestEnemies:enemies,TargetHitIds:[],ProjectileIds:[],ExplodIds:effectContext.Ids()),
-                HitCounts:new(0,0,0),NativeActorId:b.NativeId){HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,NumPartner=0,HitOver=true,Win=actor.Body.Win,WinKo=actor.Body.WinKo,Lose=actor.Body.Lose,MatchOver=actor.Body.MatchOver};
+                HitCounts:new(0,0,0),NativeActorId:b.NativeId){HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,NumPartner=0,NumEnemy=enemies?.Count,DrawGame=host.RoundState is >=0 and <3?false:actor.Body.DrawGame,HitOver=true,Win=actor.Body.Win,WinKo=actor.Body.WinKo,Lose=actor.Body.Lose,MatchOver=actor.Body.MatchOver};
             SourceActionSelection? selected=null;
             if(h.Commands is {} commandClock)
             {

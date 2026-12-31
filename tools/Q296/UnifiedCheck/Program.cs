@@ -72,6 +72,27 @@ if(args.Length>1&&args[1] is "actualpair" or "actualhelpers")
                 Console.WriteLine($"{keys}: {count} frames, next refused seat {step.RefusedSeat} {step.RefusedPhase} line {step.RefusedLine}: {step.Reason}");break;
             }
             current=step.After;count++;
+            if(args.Length>4&&args[4]=="member"&&count>=2)
+            {
+                var members=current.Helpers!.Instances.Where(h=>h.Birth.SourceId==9900).OrderBy(h=>h.Birth.Seat).ToArray();
+                Check(members.Length==2,"actual two Member helpers");
+                foreach(var member in members)
+                {
+                    int seat=member.Birth.Seat;
+                    int value(int index)=>member.Cursor.Execution.Variables[$"var({index})"];
+                    Check(member.Birth.ParentNativeId==null&&member.Birth.RootNativeId==(seat==0?17:64)&&member.Cursor.State==9900,"actual Member ownership and state");
+                    Check(value(33)==1&&value(22)==1&&value(41)==(seat==0?4:0)&&value(43)==(seat==0?5:6)&&value(42)==0&&value(44)==0,"actual Member configuration and team side");
+                    Check(value(10)==b.Profile.Life&&value(11)==b.Profile.Life,"Member reads live enemy and parent life");
+                    Check(member.Cursor.X==member.Birth.X-180*member.Birth.Facing&&member.Cursor.Y==-10&&member.Cursor.Facing==(seat==0?-member.Birth.Facing:member.Birth.Facing),"actual Member movement and turn");
+                    var owned=current.Explods.Instances.Where(e=>e.Owner.HelperId==member.Birth.InstanceId&&e.SourceId==30000).ToArray();
+                    Check(owned.Length==2&&owned.Select(e=>e.Animation).Order().SequenceEqual(seat==0?new[]{30040,30050}:new[]{30000,30060}),"actual two distinct Member Explod animations");
+                    if(count==2)
+                    {
+                        var owner=seat==0?current.Left.Action:current.Right.Action;
+                        Check(owner.Floats[38]==1f&&owner.Floats[39]==1f,"Member ParentVarSet visible");
+                    }
+                }
+            }
         }
         if(count==horizon)Console.WriteLine($"{keys}: {count} controlled dual-root frames, end {current.Left.Action.State}/{current.Right.Action.State}, Explods={current.Explods.Instances.Count}, Helpers={current.Helpers?.Instances.Count}, helper clocks={string.Join(",",(current.Helpers?.Instances??[]).Select(h=>$"{h.Birth.Seat}/{h.Birth.SourceId}/{h.Cursor.State}/{h.Commands?.Frame}"))}, helper effect scales={string.Join(",",current.Explods.Instances.Where(e=>e.Owner.HelperId!=null).Select(e=>$"{e.Owner.Seat}/{e.Owner.HelperId}/{e.SourceId}/{e.RootVisual?.ScaleX:R}"))}");
     }

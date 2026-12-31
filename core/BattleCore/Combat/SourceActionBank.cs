@@ -47,7 +47,11 @@ public sealed record SourceActionSubject(int Id, int? State = null, int? Time = 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? NativeId {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? HitOver {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Win {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? DrawGame {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRouteTeamMode? TeamMode {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? Palette {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? TeamSide {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Lose {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Alive {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? LifeMax {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public float? PositionX {get;init;}
@@ -74,8 +78,11 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal SourceRootExplodTransaction? ExplodContext {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? TeamSide {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? NumPartner {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? NumEnemy {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? HitOver {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Win {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? DrawGame {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRouteTeamMode? TeamMode {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? WinKo {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Lose {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? MatchOver {get;init;}

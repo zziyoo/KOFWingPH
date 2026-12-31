@@ -40,6 +40,7 @@ public sealed record SourceLiveRouteBody(string StateType,string MoveType,float?
     public bool? MatchOver {get;init;} // Native system matchOver, distinct from round state.
     public bool? Win {get;init;}
     public bool? Lose {get;init;}
+    public bool? DrawGame {get;init;}
     // Native widthEdge modifiers are separate from Clsn3 player widths.
     public float? EdgeFront {get;init;}
     public float? EdgeBack {get;init;}

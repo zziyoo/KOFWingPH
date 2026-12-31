@@ -22,7 +22,7 @@ public sealed partial class SourceActionBank
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
         "hitpausetime" or "random" or "power" or "powermax" or "alive" or
         "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
-        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "hitover" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
+        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
         "movement.crouch.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
@@ -84,7 +84,7 @@ public sealed partial class SourceActionBank
             ValidateExpression(a[i], depth + 1, kind == "group" ? guarded : null, kind == "group" && i == 1);
     }
 
-    private static bool PeerField(string key) => key is "time" or "ctrl" or "facing" or "life" or "power" or "id" or "hitover" or "win" or
+    private static bool PeerField(string key) => key is "time" or "ctrl" or "facing" or "life" or "power" or "id" or "hitover" or "win" or "lose" or "drawgame" or "teamside" or "teammode" or
         "stateno" or "statetype" or "movetype" or "anim" || Register(key, out _, out _);
 
     private static readonly string[] HitFields = ("""
@@ -216,6 +216,10 @@ public sealed partial class SourceActionBank
                 "pos y" => SourceActionValue.Number(actor.PositionY??throw Unknown()),
                 "hitover" => SourceActionValue.Flag(actor.HitOver??throw Unknown()),
                 "win" => SourceActionValue.Flag(actor.Win??throw Unknown()),
+                "lose" => SourceActionValue.Flag(actor.Lose??throw Unknown()),
+                "drawgame" => SourceActionValue.Flag(actor.DrawGame??throw Unknown()),
+                "teamside" => new(actor.TeamSide is >=0 and <=2?actor.TeamSide.Value:throw Unknown()),
+                "teammode" => SourceActionValue.Literal(actor.TeamMode is {} mode&&Enum.IsDefined(mode)?mode.ToString().ToLowerInvariant():throw Unknown()),
                 "id" => new(actor.NativeId ?? throw Unknown()),
                 "stateno" => new(actor.State ?? throw Unknown()),
                 "anim" => new(actor.Animation ?? throw Unknown()),
@@ -301,6 +305,9 @@ public sealed partial class SourceActionBank
                 "ishelper" => SourceActionValue.Flag(_facts.HelperContext!=null),
                 "teamside" => new(_facts.TeamSide is >=0 and <=2 ?_facts.TeamSide.Value:throw Missing(op)),
                 "numpartner" => new(_facts.NumPartner is >=0 ?_facts.NumPartner.Value:throw Missing(op)),
+                "numenemy" => new(_facts.NumEnemy is >=0?_facts.NumEnemy.Value:throw Missing(op)),
+                "teammode" => SourceActionValue.Literal(_facts.TeamMode is {} mode&&Enum.IsDefined(mode)?mode.ToString().ToLowerInvariant():throw Missing(op)),
+                "drawgame" => SourceActionValue.Flag(_facts.RoundState is >=0 and <3?false:_facts.DrawGame??throw Missing(op)),
                 "hitover" => SourceActionValue.Flag(_facts.HitOver??throw Missing(op)),
                 "win" => SourceActionValue.Flag(_facts.Win??throw Missing(op)),
                 "winko" => SourceActionValue.Flag(_facts.WinKo??throw Missing(op)),
