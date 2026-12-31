@@ -638,7 +638,13 @@ def _constants(source, owner):
             return rows[0] if rows else default
         return get
 
-    return dict(profile=_profile(section('data'), section('size')),
+    profile = _profile(section('data'), section('size'))
+    try:
+        legacy = section('constants')('legacy.cornerpushdefaults', '-1')
+        profile['legacyCornerPush'] = _scalar(legacy, 65536) not in (0, 0x80000000)
+    except ValueError:
+        pass  # Do not admit unknown cornerpush defaults, but retain the older action bank.
+    return dict(profile=profile,
                 movement=_movement(section('movement')), velocity=_velocity(section('velocity')))
 
 
@@ -1001,6 +1007,8 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
     power=_contact_power(source, info['characterCnsMember'], engine)
     if power is not None:
         constants['profile']['contactPower']=power
+    else:
+        constants['profile'].pop('legacyCornerPush', None)
     hitpause=_hitpause_input(source,info['characterCnsMember'],engine)
     if hitpause is not None:
         constants['profile']['hitPauseInput']=dict(commonSha256=CONST,enabled=hitpause)

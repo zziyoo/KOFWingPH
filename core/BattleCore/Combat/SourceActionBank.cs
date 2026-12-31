@@ -40,6 +40,7 @@ public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, f
     public SourceContactPowerDefaults? ContactPower {get;init;}
     public bool? HitPauseInput {get;init;}
     public SourceBodyPushProfile? BodyPush {get;init;}
+    public bool? LegacyCornerPush {get;init;}
 }
 
 /// <summary>Read-only observations. Helpers are living owned helpers in creation order.
@@ -92,6 +93,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionReactionFacts? Reaction {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionGuardFacts? GroundGuard {get;init;}
     [JsonIgnore] internal int? PreparedGroundDirection {get;init;}
+    [JsonIgnore] internal float CornerPushOffset {get;init;}
     [JsonIgnore] internal SourceActionHelperContext? HelperContext {get;init;}
     [JsonIgnore] internal SourceRootExplodTransaction? ExplodContext {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? TeamSide {get;init;}
@@ -228,6 +230,7 @@ public sealed partial class SourceActionBank
     public bool MultipleDefinitions { get; }
     public SourceActionProfile Profile { get; }
     internal float Gravity=>_movement["yaccel"];
+    internal float GroundFriction(string posture)=>_movement[posture=="C"?"crouch.friction":"stand.friction"];
     internal bool UsesMugen1HitPause=>!_truncateDistance;
     // Same-scale caller binding only. Attack/defence are raw data, not runtime multipliers.
     internal void BindRouteConstants(Dictionary<string,int> ints,Dictionary<string,float> floats,string prefix="")
@@ -357,7 +360,10 @@ public sealed partial class SourceActionBank
         if(hasHitPause)keys=[..keys,"hitPauseInput"];
         bool hasPush=row.TryGetProperty("bodyPush",out var push);
         if(hasPush)keys=[..keys,"bodyPush"];
+        bool hasCorner=row.TryGetProperty("legacyCornerPush",out var legacyCorner);
+        if(hasCorner)keys=[..keys,"legacyCornerPush"];
         Shape(row,keys);
+        Need(!hasCorner||hasPower,"Unproved common cornerpush constants.");
         if(hasHitPause){Shape(pauseInput,"commonSha256","enabled");Need(Text(pauseInput,"commonSha256")=="bc05f649e5403c28754ad06880c2cae18ba7354063e02f3d1e2b1234c48b5081","Unproved hitpause input constant.");}
         int life = row.GetProperty("life").GetInt32(), power = row.GetProperty("power").GetInt32();
         Need(life > 0 && power >= 0, "Invalid profile limits.");
@@ -396,7 +402,7 @@ public sealed partial class SourceActionBank
         }
         return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
             new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])))
-            {DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
+            {DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,BodyPush=bodyPush,LegacyCornerPush=hasCorner?legacyCorner.GetBoolean():null,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
     }
 
     private SourceActionBank(JsonElement root, string digest)

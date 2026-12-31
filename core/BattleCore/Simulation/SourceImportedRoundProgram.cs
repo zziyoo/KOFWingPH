@@ -14,12 +14,19 @@ public sealed record SourceImportedContact(int Frame,int AttackerSeat,int Receiv
     string ReceiverOwner,int AttackerState,int AttackerElement,int ReceiverElement,int AttackIndex,int HurtIndex,
     SourceActionLocalBox Attack,SourceActionLocalBox Hurt,SourceActionEffect Activation,SourceActionReceiverState? Proposal,
     IReadOnlyList<SourceCandidateHitBySlot>? ReceiverHitBy);
+public sealed record SourceImportedCornerPush(float Initial,float Remaining,float Multiplier)
+{
+    internal bool Valid=>float.IsFinite(Initial)&&float.IsFinite(Remaining)&&float.IsFinite(Multiplier)&&
+        Math.Abs(Initial)<=65536&&Math.Abs(Remaining)<=Math.Abs(Initial)&&
+        (Remaining==0||Math.Sign(Initial)==Math.Sign(Remaining))&&Multiplier<=1;
+}
 /// <summary>The latest admitted ordinary grounded exchange. The continuous host retains the paid history separately.</summary>
 public sealed record SourceImportedGroundExchange(SourceImportedContactReceipt Receipt,SourceActionReactionFacts Reaction,
     int AttackerFreeze,int ContactAge,int ActivationState,int ActivationSite,int ActivationTime,int ActivationStarted,
     bool Paid,bool Recovered,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ComboHit=false)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedCornerPush? CornerPush {get;init;}
     [JsonIgnore] public int ReceiverLife=>Paid?Receipt.ReceiverLifeAfter:Receipt.ReceiverLifeBefore;
     internal bool SameActivation(int seat,SourceActionCursor actor,SourceActionEffect effect)=>seat==Receipt.AttackerSeat&&
         actor.Execution.StartedFrame==ActivationStarted&&effect.State==ActivationState&&effect.Site==ActivationSite&&effect.Time==ActivationTime;
@@ -50,20 +57,21 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedGuardPair? Guard=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedRoundContinuity? Continuity=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Directional=false,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Pushing=false)
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Pushing=false,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool CornerPushing=false)
 {
     [JsonIgnore] public SourceUnifiedRootCursor Left=>Pair.Left;
     [JsonIgnore] public SourceUnifiedRootCursor Right=>Pair.Right;
     internal void Validate()
     {
         if(Left.Action.GuardEntryPending||Right.Action.GuardEntryPending||Left.Action.DirectionEntryPending||Right.Action.DirectionEntryPending||
-           Pushing&&!Directional||Directional&&(Continuity==null||Guard==null)||!Stage.Valid||Stage.XMin!=-Stage.XMax||!SourceCandidateHitBySlot.ValidSlots(LeftHitBy)||!SourceCandidateHitBySlot.ValidSlots(RightHitBy))
+           CornerPushing&&!Pushing||Pushing&&!Directional||Directional&&(Continuity==null||Guard==null)||!Stage.Valid||Stage.XMin!=-Stage.XMax||!SourceCandidateHitBySlot.ValidSlots(LeftHitBy)||!SourceCandidateHitBySlot.ValidSlots(RightHitBy))
             throw new ArgumentException("Unproved imported round checkpoint.");
         Guard?.Validate(Pair);
         if(Ground is {} g)
         {
             var receipt=g.Receipt??throw new ArgumentException("Missing ground exchange receipt.");
-            if(g.Reaction==null||receipt.Frame<0||receipt.AttackerFreeze<0||receipt.ReceiverShake<0||receipt.HitTime<0)
+            if(CornerPushing!=(g.CornerPush!=null)||g.CornerPush is {Valid:false}||g.CornerPush is {} cp&&!g.Paid&&cp.Initial!=cp.Remaining||g.Reaction==null||receipt.Frame<0||receipt.AttackerFreeze<0||receipt.ReceiverShake<0||receipt.HitTime<0)
                 throw new ArgumentException("Invalid ground exchange clocks.");
             var receiver=receipt.ReceiverSeat==0?Left.Action:Right.Action;
             var attacker=receipt.AttackerSeat==0?Left.Action:Right.Action;
@@ -100,12 +108,13 @@ public static class SourceImportedRoundCheckpoint
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedGuardPair? Guard=null,
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedRoundContinuity? Continuity=null,
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Directional=false,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Pushing=false);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Pushing=false,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool CornerPushing=false);
     private static readonly JsonSerializerOptions Options=new(){UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     public static byte[] Capture(SourceImportedRoundCursor state)
     {
         state.Validate();
-        return JsonSerializer.SerializeToUtf8Bytes(new Wire(1,SourceUnifiedRootPairCheckpoint.Capture(state.Pair),state.Stage,state.LeftHitBy,state.RightHitBy,state.Ground,state.Guard,state.Continuity,state.Directional,state.Pushing),Options);
+        return JsonSerializer.SerializeToUtf8Bytes(new Wire(1,SourceUnifiedRootPairCheckpoint.Capture(state.Pair),state.Stage,state.LeftHitBy,state.RightHitBy,state.Ground,state.Guard,state.Continuity,state.Directional,state.Pushing,state.CornerPushing),Options);
     }
     public static SourceImportedRoundCursor Restore(byte[] bytes)
     {
@@ -114,7 +123,7 @@ public static class SourceImportedRoundCheckpoint
         {
             var w=JsonSerializer.Deserialize<Wire>(bytes,Options)??throw new ArgumentException("Missing imported round checkpoint.");
             if(w.Format!=1||w.Pair==null)throw new ArgumentException("Wrong imported round checkpoint version.");
-            var result=new SourceImportedRoundCursor(SourceUnifiedRootPairCheckpoint.Restore(w.Pair),w.Stage,w.LeftHitBy,w.RightHitBy,w.Ground,w.Guard,w.Continuity,w.Directional,w.Pushing);
+            var result=new SourceImportedRoundCursor(SourceUnifiedRootPairCheckpoint.Restore(w.Pair),w.Stage,w.LeftHitBy,w.RightHitBy,w.Ground,w.Guard,w.Continuity,w.Directional,w.Pushing,w.CornerPushing);
             result.Validate();return result;
         }
         catch(JsonException e){throw new ArgumentException("Invalid imported round checkpoint.",e);}
@@ -264,6 +273,50 @@ public sealed class SourceImportedRoundProgram
     public SourceImportedRoundStep StepPushingCombat(SourceImportedRoundCursor before,SourceImportedRoundInput input)
         =>StepCore(before,input,true,true,true,true,true,true);
 
+    /// <summary>Opt-in sourced ground hit and guard corner recoil, distinct from body displacement.</summary>
+    public SourceImportedRoundStep StepCornerCombat(SourceImportedRoundCursor before,SourceImportedRoundInput input)
+        =>StepCore(before,input,true,true,true,true,true,true,true);
+
+    private SourceImportedCornerPush NewCornerPush(SourceImportedContact contact,SourceActionCursor attacker,bool guarded)
+    {
+        var profile=_programs[contact.AttackerSeat].Actions.Profile;
+        bool legacy=profile.LegacyCornerPush??throw new InvalidOperationException("Unknown native cornerpush default.");
+        var values=contact.Activation.Values;
+        float Read(string key,float fallback)=>values.TryGetValue(key,out var val)?val.AsFloat:fallback;
+        string attr=values["attr"].Text!.Split(',')[0];
+        float ground=Read("ground.velocity",0),guard=Read("guard.velocity",ground);
+        float initial=Read("ground.cornerpush.veloff",legacy?(attr.Contains('A')?0:guard*1.3f):ground);
+        float multiplier=Read("ground.cornerpush.velmul",legacy ? .7f : -1f);
+        if(guarded){initial=Read("guard.cornerpush.veloff",initial);multiplier=Read("guard.cornerpush.velmul",multiplier);}
+        initial*=attacker.Facing;
+        var corner=new SourceImportedCornerPush(initial,initial,multiplier);
+        if(!corner.Valid)throw new InvalidOperationException("Unlinked native cornerpush operands.");
+        return corner;
+    }
+
+    private (float Offset,SourceImportedCornerPush? Next) PrepareCornerPush(SourceImportedRoundCursor round)
+    {
+        if(round.Ground is not {} g||g.CornerPush is not {} corner)return (0,null);
+        if(corner.Remaining==0||g.AttackerFreeze!=0)return (0,corner);
+        var receiver=g.Receipt.ReceiverSeat==0?round.Left.Action:round.Right.Action;
+        if(g.Recovered||receiver.Execution.MoveType!="H")return (0,corner with{Remaining=0});
+        if(receiver.Execution.StateType is not ("S" or "C")||receiver.Y!=0)
+            throw new InvalidOperationException("Unlinked cornerpush receiver posture.");
+        // Native attacking/idle root runs before the sole receiving H root.
+        // The prediction uses that receiver's preceding position/velocity, not its post-action cursor.
+        float multiplier=corner.Multiplier<0?_programs[g.Receipt.ReceiverSeat].Actions.GroundFriction(receiver.Execution.StateType):corner.Multiplier;
+        float predicted=receiver.X+receiver.VelocityX*receiver.Facing;
+        float displacement=0;
+        if(predicted<=_bounds.XMin||predicted>=_bounds.XMax)
+        {
+            float targetMove=Math.Clamp(predicted,_bounds.XMin,_bounds.XMax)-receiver.X;
+            if(Math.Abs(targetMove)<Math.Abs(corner.Remaining))
+                displacement=corner.Remaining-Math.Sign(corner.Remaining)*Math.Abs(targetMove);
+        }
+        float next=corner.Remaining*multiplier;
+        return (displacement,corner with{Remaining=Math.Abs(next)<1?0:next});
+    }
+
     private float ClampGround(SourceActionCursor actor,float x)
     {
         var min=actor.Facing==1?actor.Width.EdgeBack:actor.Width.EdgeFront;
@@ -318,9 +371,12 @@ public sealed class SourceImportedRoundProgram
         return new(keys,facing,hpbuf,false,hpbuf?(bank.UsesMugen1HitPause?1:2):0);
     }
 
-    private SourceImportedRoundStep StepCore(SourceImportedRoundCursor before,SourceImportedRoundInput input,bool resolve,bool live=false,bool guardMode=false,bool continuousMode=false,bool directionalMode=false,bool pushingMode=false)
+    private SourceImportedRoundStep StepCore(SourceImportedRoundCursor before,SourceImportedRoundInput input,bool resolve,bool live=false,bool guardMode=false,bool continuousMode=false,bool directionalMode=false,bool pushingMode=false,bool cornerMode=false)
     {
         before.Validate();
+        Need(cornerMode||!before.CornerPushing,"Cornerpush checkpoint requires its native host.");
+        Need(!cornerMode||before.CornerPushing||before.Continuity==null&&before.Left.Action.Frame==1,"Cannot replace a live cornerpush host.");
+        Need(!cornerMode||_programs.All(p=>p.Actions.Profile.LegacyCornerPush!=null),"Unbound native cornerpush defaults.");
         Need(pushingMode||!before.Pushing,"Pushing checkpoint requires its native host.");
         Need(!pushingMode||before.Pushing||before.Continuity==null&&before.Left.Action.Frame==1,"Cannot replace a live pushing host.");
         Need(!pushingMode||_programs.All(p=>p.Actions.Profile.BodyPush!=null),"Unproved native body push profile.");
@@ -434,8 +490,15 @@ public sealed class SourceImportedRoundProgram
         var left=Actor(0,scan.Left,scan.Pair.Explods,scan.Ground,previousGuard?.Left,continuity);
         var right=Actor(1,scan.Right,scan.Pair.Explods,scan.Ground,previousGuard?.Right,continuity);
         SourceActionGuardFacts? GuardFacts(int seat)=>guardMode?new(previousGuard!.At(seat).InGuardDistance,backs[seat]):null;
+        float cornerOffset=0;SourceImportedCornerPush? nextCorner=null;
+        if(cornerMode)
+        {
+            try{(cornerOffset,nextCorner)=PrepareCornerPush(scan);}
+            catch(InvalidOperationException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message);}
+        }
+        SourceActionFacts Live(int seat)=>LiveFacts(seat,scan,GuardFacts(seat)) with{CornerPushOffset=scan.Ground?.Receipt.AttackerSeat==seat?cornerOffset:0};
         var result=_pair.Step(scan.Pair,left,right,Sample(0,input.Left,l.Facing,scan.Ground),Sample(1,input.Right,r.Facing,scan.Ground),
-            live?LiveFacts(0,scan,GuardFacts(0)):Facts(0,l,Opponent(1,r)),live?LiveFacts(1,scan,GuardFacts(1)):Facts(1,r,Opponent(0,l)),admitGroundReaction:scan.Ground!=null);
+            live?Live(0):Facts(0,l,Opponent(1,r)),live?Live(1):Facts(1,r,Opponent(0,l)),admitGroundReaction:scan.Ground!=null);
         if(result.Status!=SourceUnifiedRootStatus.Advanced)
             return Stop(SourceImportedRoundStatus.SourceRefused,$"seat {result.RefusedSeat}, {result.RefusedPhase}:{result.RefusedLine}: {result.Reason}");
         var next=result.After;var acts=new[]{result.Left!.Positive!,result.Right!.Positive!};
@@ -473,7 +536,7 @@ public sealed class SourceImportedRoundProgram
             var contact=acts[attackerSeat].Contact;
             int age=prior.Receipt.Guarded?contact.Guarded:contact.Hit;
             if(age>0&&prior.AttackerFreeze==0)age++;
-            ground=prior with{Paid=true,Reaction=react with{Damage=0,ShakeTime=shake,HitTime=hit},
+            ground=prior with{CornerPush=nextCorner,Paid=true,Reaction=react with{Damage=0,ShakeTime=shake,HitTime=hit},
                 AttackerFreeze=Math.Max(0,prior.AttackerFreeze-1),ContactAge=age,Recovered=prior.Recovered||defense.Action.Execution.MoveType=="I"&&(prior.Receipt.Guarded||defense.Action.Control)};
         }
         if(pushingMode)
@@ -566,7 +629,8 @@ public sealed class SourceImportedRoundProgram
                     next=next with{Left=roots[0],Right=roots[1]};
                     ground=new(receipt,new(receipt.ReceiverShake,receipt.HitTime,receipt.SlideTime,receipt.ControlTime,receipt.Damage,
                         receipt.AnimType,receipt.GroundType,receipt.XVelocity,receipt.YVelocity,receipt.XAcceleration,receipt.YAcceleration,receipt.Guarded,receipt.Fall),
-                        receipt.AttackerFreeze,1,c.Activation.State,c.Activation.Site,c.Activation.Time,attacker.Action.Execution.StartedFrame,false,false,continued&&!receipt.Guarded&&!ground!.Receipt.Guarded);
+                        receipt.AttackerFreeze,1,c.Activation.State,c.Activation.Site,c.Activation.Time,attacker.Action.Execution.StartedFrame,false,false,continued&&!receipt.Guarded&&!ground!.Receipt.Guarded)
+                        {CornerPush=cornerMode?NewCornerPush(c,attacker.Action,receipt.Guarded):null};
                     if(continuity!=null)continuity=continuity.WithContact(c.AttackerSeat,receipt.Guarded?new(0,1,0):new(1,0,0));
                 }
                 catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException)
@@ -579,7 +643,7 @@ public sealed class SourceImportedRoundProgram
         var a=World(acts[0].Local.Player,next.Left.Action);var b=World(acts[1].Local.Player,next.Right.Action);
         if(next.Left.Action.X>=next.Right.Action.X||!pushingMode&&(!InStage(a)||!InStage(b)||Penetrates(a,b)))
             return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked wall, crossover or player push.") with{Decisions=decisions};
-        var committed=new SourceImportedRoundCursor(next,_bounds,masks[0],masks[1],ground,nextGuard,continuity,directionalMode,pushingMode);
+        var committed=new SourceImportedRoundCursor(next,_bounds,masks[0],masks[1],ground,nextGuard,continuity,directionalMode,pushingMode,cornerMode);
         try{committed.Validate();}
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
         var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))

@@ -645,6 +645,7 @@ public sealed partial class SourceActionBank
                 _x += _vx * _facing;
                 _y += _vy;
             }
+            if(_facts.CornerPushOffset!=0)_x+=_facts.CornerPushOffset;
             switch (_physics)
             {
                 case "S":

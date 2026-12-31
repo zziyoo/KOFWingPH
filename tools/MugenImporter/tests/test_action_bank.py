@@ -132,6 +132,12 @@ class ActionBankUnitTests(unittest.TestCase):
         for version in ('', '04,14,2002', '1.2', '1.x', '1,0'):
             self.assertTrue(_legacy_distance(version))
 
+    def test_legacy_corner_push_default(self):
+        default = _constants({'base': '[Data]\nlife=1000\n'}, 'base')['profile']
+        self.assertTrue(default['legacyCornerPush'])
+        modern = _constants({'base': '[Data]\nlife=1000\n[Constants]\nlegacy.cornerpushdefaults=0\n'}, 'base')['profile']
+        self.assertFalse(modern['legacyCornerPush'])
+
     def test_native_push_profile(self):
         profile = _constants({'base': '[Data]\nlife=1000\n[Size]\nweight=75\npushfactor=.5\n'}, 'base')['profile']
         self.assertEqual({'weight': 75, 'factor': 0x3f000000}, profile['bodyPush'])
