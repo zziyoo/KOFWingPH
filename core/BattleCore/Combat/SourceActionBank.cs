@@ -189,6 +189,7 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ReactionEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool GuardEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool DirectionEntryPending {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PushDisabled {get;init;}
     // Execution binds only controllers of this state. An inherited activation
     // never aliases an unrelated (or absent) slot in the new controller list.
     [JsonIgnore] public EvaluatedSourceHitDef? CurrentHit => InheritedHit ?? Execution.EvaluatedHitDef;
@@ -243,6 +244,7 @@ public sealed partial class SourceActionBank
     public SourceActionProfile Profile { get; }
     internal float DownBounceOffsetY=>_movement["down.bounce.offset.y"];
     internal float DownBounceGroundLevel=>_movement["down.bounce.groundlevel"];
+    internal float GroundRecoverLevel=>_movement["air.gethit.groundrecover.groundlevel"];
     internal float AirGetHitGroundLevel=>_movement["air.gethit.groundlevel"];
     internal float Gravity=>_movement["yaccel"];
     internal float GroundFriction(string posture)=>_movement[posture=="C"?"crouch.friction":"stand.friction"];
@@ -455,6 +457,7 @@ public sealed partial class SourceActionBank
         string[] movementFields=["stand.friction", "crouch.friction", "yaccel", "stand.friction.threshold", "crouch.friction.threshold"];
         if(movement.TryGetProperty("air.gethit.groundlevel",out _))movementFields=[..movementFields,"air.gethit.groundlevel"];
         if(movement.TryGetProperty("down.bounce.offset.x",out _))movementFields=[..movementFields,"air.gethit.groundrecover.ground.threshold","air.gethit.airrecover.threshold","down.bounce.offset.x","down.bounce.offset.y","down.bounce.yaccel","down.bounce.groundlevel","down.friction.threshold"];
+        if(movement.TryGetProperty("air.gethit.airrecover.yaccel",out _))movementFields=[..movementFields,"air.gethit.groundrecover.groundlevel","air.gethit.airrecover.yaccel"];
         Shape(movement,movementFields);
         foreach (var p in movement.EnumerateObject())
         {
@@ -466,7 +469,9 @@ public sealed partial class SourceActionBank
         var velocity = root.GetProperty("velocity");
         string[] baseVelocity=["velocity.walk.fwd.x","velocity.walk.back.x","velocity.run.fwd.x","velocity.run.fwd.y","velocity.run.back.x","velocity.run.back.y"];
         string[] jumpVelocity=["velocity.jump.neu.x","velocity.jump.y","velocity.jump.back.x","velocity.jump.fwd.x","velocity.runjump.back.x","velocity.runjump.fwd.x","velocity.runjump.y"];
-        Shape(velocity,velocity.TryGetProperty("velocity.jump.y",out _)?baseVelocity.Concat(jumpVelocity).ToArray():baseVelocity);
+        if(velocity.TryGetProperty("velocity.jump.y",out _))baseVelocity=[..baseVelocity,..jumpVelocity];
+        if(velocity.TryGetProperty("velocity.air.gethit.groundrecover.x",out _))baseVelocity=[..baseVelocity,"velocity.air.gethit.groundrecover.x","velocity.air.gethit.groundrecover.y","velocity.air.gethit.airrecover.mul.x","velocity.air.gethit.airrecover.mul.y","velocity.air.gethit.airrecover.add.x","velocity.air.gethit.airrecover.add.y","velocity.air.gethit.airrecover.up","velocity.air.gethit.airrecover.down","velocity.air.gethit.airrecover.fwd","velocity.air.gethit.airrecover.back"];
+        Shape(velocity,baseVelocity);
         foreach (var p in velocity.EnumerateObject())
         {
             float value = BitConverter.UInt32BitsToSingle(p.Value.GetUInt32());

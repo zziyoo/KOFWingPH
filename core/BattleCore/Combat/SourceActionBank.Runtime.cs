@@ -211,6 +211,7 @@ public sealed partial class SourceActionBank
         private int[]? _repeats, _motionRepeats;
         private bool _reactionEntryPending,_guardEntryPending,_directionEntryPending;
         private SourceActionValue? _fallLocal;
+        private bool _pushDisabled;
         private bool Frozen => _facts.HitPause > 0;
         private ActionAir Air => _bank._air.TryGetValue(_animation, out var a) ? a :
             throw new InvalidOperationException("Missing AIR " + _animation + ": " +
@@ -288,6 +289,7 @@ public sealed partial class SourceActionBank
             _random = Prepare(facts, c.Random);
             _counts = facts.HitCounts ?? c.HitCounts;
             (_bank, _facts, _contact) = (bank, facts, facts.Contact);
+            _pushDisabled=Frozen&&c.PushDisabled;
             (_frame, _state, _stateType, _moveType) = (c.Frame, c.State, c.Execution.StateType, c.Execution.MoveType);
             (_physics, _ctrl, _facing) = (c.Physics, c.Control, c.Facing);
             (_x, _y, _vx, _vy) = (c.X, c.Y, c.VelocityX, c.VelocityY);
@@ -594,6 +596,15 @@ public sealed partial class SourceActionBank
                     if(_state!=5120||_moveType!="I"||Value().AsInt!=1||Reaction().FallFacts==null)
                         throw Missing("native get-up fallflag reset");
                     Effect(index,site);break;
+                case "playerpush":
+                    if(_state!=5201||_facts.HelperContext!=null||!_facts.AirAwareGroundGuard)throw Missing("recovery player push scope");
+                    _pushDisabled=!Value().Truth;break;
+                case "palfx":
+                    if(_state is not (5201 or 5210))throw Missing("recovery PalFX scope");
+                    Effect(index,site);break;
+                case "recoveryimpactfx":
+                    if(_file!=Common||_state!=5201)throw Missing("pinned recovery impact scope");
+                    Effect(index,site);break;
                 case "groundimpactfx":
                     if(_file!=Common||_state is not (5100 or 5110))throw Missing("pinned ground impact scope");
                     goto case "fallenvshake";
@@ -775,7 +786,7 @@ public sealed partial class SourceActionBank
                     if(!Frozen&&NativeGuardState(_state))guarding=true;
                     }
                 }
-                if(_moveType=="H"&&(_stateType is "A" or "L")&&(!_facts.AirAwareGroundGuard||_state is not (5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110)||_facts.Reaction?.Fall==true&&_facts.Reaction.FallFacts==null))throw new InvalidOperationException("Unlinked airborne reaction motion.");
+                if(_moveType=="H"&&(_stateType is "A" or "L")&&(!_facts.AirAwareGroundGuard||_state is not (5000 or 5010 or 5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110 or 5200 or 5201)||_facts.Reaction?.Fall==true&&_facts.Reaction.FallFacts==null))throw new InvalidOperationException("Unlinked airborne reaction motion.");
                 if (!Frozen&&!_destroyed) Integrate();
                 var pose = Air.Pose(_airTime, _airElement);
                 int nextClock = Frozen ? _airTime : Air.Advance(_airTime);
@@ -790,7 +801,7 @@ public sealed partial class SourceActionBank
                     _ctrl, _facing, _physics, _x, _y, _vx, _vy,
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
                     _active, _counts, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats),
-                    _inherited ? _captured : null);
+                    _inherited ? _captured : null){PushDisabled=_pushDisabled};
                 _bank.ValidateCursor(after);
                 var local = new SourceActionCollision(_bank.LocalBoxes(pose.Frame.Attack), _bank.LocalBoxes(pose.Frame.Hurt),
                     _bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));

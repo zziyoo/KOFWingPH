@@ -33,15 +33,17 @@ _POWER_LEGACY = ContextVar('source_positive_power_legacy', default=None)
 _REACTION = ContextVar('source_ground_reaction', default=False)
 MOTION = {'posadd', 'posset', 'velset', 'veladd', 'velmul'}
 AXES = {'type': 'SCAU', 'movetype': 'IAU', 'physics': 'SCANU'}
-GROUND_REACTION_STATES = {150, 151, 152, 153, 5000, 5001, 5010, 5011, 5020, 5030, 5035, 5040, 5050, 5100, 5101, 5110, 5120}
+GROUND_REACTION_STATES = {150, 151, 152, 153, 5000, 5001, 5010, 5011, 5020, 5030, 5035, 5040, 5050, 5100, 5101, 5110, 5120, 5200, 5201, 5210}
 GROUND_GUARD_STATES = {120, 130, 131, 140}
 GETHIT_FIELDS = {'animtype','groundtype','airtype','damage','hitshaketime','hittime','slidetime','ctrltime','xvel','yvel','xaccel','yaccel','guarded','fall','fall.yvel'}
 DEFAULTS = {'type': 'S', 'movetype': 'I', 'physics': 'N'}
 MOVEMENT = {'stand.friction': '.85', 'crouch.friction': '.82', 'yaccel': '.44',
-            'stand.friction.threshold': '2', 'crouch.friction.threshold': '0', 'air.gethit.groundlevel': '25', 'air.gethit.groundrecover.ground.threshold': '-20', 'air.gethit.airrecover.threshold': '-1', 'down.bounce.offset.x': '0', 'down.bounce.offset.y': '20', 'down.bounce.yaccel': '.4', 'down.bounce.groundlevel': '12', 'down.friction.threshold': '.05'}
+            'stand.friction.threshold': '2', 'crouch.friction.threshold': '0', 'air.gethit.groundlevel': '25', 'air.gethit.groundrecover.ground.threshold': '-20', 'air.gethit.airrecover.threshold': '-1', 'air.gethit.groundrecover.groundlevel': '10', 'air.gethit.airrecover.yaccel': '.35', 'down.bounce.offset.x': '0', 'down.bounce.offset.y': '20', 'down.bounce.yaccel': '.4', 'down.bounce.groundlevel': '12', 'down.friction.threshold': '.05'}
 VELOCITY = {'walk.fwd': 'x', 'walk.back': 'x', 'run.fwd': 'xy', 'run.back': 'xy'}
 JUMP_FIELDS={'velocity.jump.neu.x','velocity.jump.y','velocity.jump.back.x','velocity.jump.fwd.x','velocity.runjump.back.x','velocity.runjump.fwd.x','velocity.runjump.y'}
-VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}|JUMP_FIELDS
+RECOVERY_VELOCITY={'air.gethit.groundrecover': ('-0.15','-3.5'), 'air.gethit.airrecover.mul': ('0.5','0.2'), 'air.gethit.airrecover.add': ('0','-4.5'), 'air.gethit.airrecover.back': ('-1',), 'air.gethit.airrecover.fwd': ('0',), 'air.gethit.airrecover.up': ('-2',), 'air.gethit.airrecover.down': ('1.5',)}
+RECOVERY_FIELDS={'velocity.'+key+('.'+axis if len(default)==2 else '') for key,default in RECOVERY_VELOCITY.items() for axis in 'xy'[:len(default)]}
+VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.items() for axis in axes}|JUMP_FIELDS|RECOVERY_FIELDS
 PROFILE_FIELDS = set('''data.life data.power data.attack data.defence size.xscale size.yscale size.height size.ground.front size.ground.back
     size.air.front size.air.back size.attack.dist size.attack.dist.width.front size.attack.dist.width.back'''.split())
 SYMBOLS = set('''id time animtime anim stateno prevstateno statetype movetype ctrl facing
@@ -395,9 +397,17 @@ def operands(kind, fields, legacy_cns=True):
             if param in fields:
                 out[param] = token(fields.pop(param), '[' + chars.replace('U', '') + ']')
         need(out, 'missing StateTypeSet axes')
+    elif kind=='playerpush' and _REACTION.get():
+        take(('value',),('value',))
     elif kind in ('fallenvshake','hitfalldamage','hitfallvel') and _REACTION.get():
         need(not fields, 'unproved fall controller operands')
-    elif kind in ('hitfallset','groundimpactfx','localset') and _REACTION.get():
+    elif kind=='palfx' and _REACTION.get():
+        # Native PalFX compiler ignores the authored Krizalid misspelling.
+        if fields.get('coler')=='0':fields.pop('coler')
+        take(('time',),('time',))
+        for key in ('add','sinadd'):
+            if key in fields:vector(out,key,fields.pop(key),4 if key=='sinadd' else 3)
+    elif kind in ('hitfallset','groundimpactfx','recoveryimpactfx','localset') and _REACTION.get():
         take(('value',), ('value',))
     elif kind in ('ctrlset', 'poweradd', 'powerset', 'sprpriority', 'posfreeze'):
         if kind=='posfreeze' and _REACTION.get():fields.setdefault('value','1')
@@ -592,13 +602,24 @@ def _common_ground_rows(text):
                 for k, v in (part.split(':', 1),)]
 
     def expand(start, end, arguments, path=(), ancestor=()):
-        branch, pending, local_a = [], None, None
+        branch, pending, local_a, multiline = [], None, None, None
         def substitute(code):
             return re.sub(r'\$(\w+)', lambda m: '(' + arguments[m[1]] + ')', code)
         for ix in range(start, end):
             code = lines[ix].partition('#')[0].strip()
             if not code: continue
             line = ix+1
+            if multiline:
+                first,name,parts=multiline
+                if code!='}':
+                    parts.append(code)
+                    continue
+                multiline=None
+                line=first
+                code=name+'{'+(';'.join(p.rstrip(';') for p in parts))+'}'
+            elif m:=re.fullmatch(r'(\w+)\{',code):
+                multiline=(line,m[1],[])
+                continue
             if pending:
                 line, old = pending
                 code = old + ' ' + code
@@ -613,7 +634,7 @@ def _common_ground_rows(text):
                 local_a=f'cond(({condition}) && selfAnimExist({base} + anim % 10), {base} + anim % 10, {base})'
                 continue
             code=code.replace('$atEq0OrSv0','local.ateq0orsv0').replace('$a',local_a or '$a')
-            code=code.replace('mugenVersion(major)','mugenversionmajor').replace('const240p(1)','1').replace('const240p(-2)','-2')
+            code=code.replace('mugenVersion(major)','mugenversionmajor').replace('const240p(1)','1').replace('const240p(-2)','-2').replace('const240p(-5)','-5').replace('const240p(-20)','-20')
             code=substitute(code)
             if code == '}':
                 need(branch, 'unbalanced ground ZSS')
@@ -656,12 +677,17 @@ def _common_ground_rows(text):
             m = re.fullmatch(r'(\w+)\{(.*)\}', code)
             need(m, 'unsupported ground ZSS statement ' + code)
             kind = m[1].lower()
+            operands=m[2]
+            # Shared fightfx presentation only; preserve its exact source site
+            # and ID as a receipt, not an invented own-animation Explod.
+            if kind=='explod' and operands.startswith('anim: F60;') or kind=='gamemakeanim' and operands=='value: 60; pos: 0, 0; under: 1':
+                kind='recoveryimpactfx';operands='value: 60'
             row = dict(type=kind,line=path[0] if path else line,
-                       entries=[('type',kind),*(guards or [('trigger1','1')]),*fields(m[2])])
+                       entries=[('type',kind),*(guards or [('trigger1','1')]),*fields(operands)])
             if path:
                 row.update(originLine=line,callPath=list(path))
             yield row
-        need(not branch and not pending, 'incomplete ground ZSS branch')
+        need(not branch and not pending and not multiline, 'incomplete ground ZSS branch')
 
     for i,end,n,raw in states:
         result=dict(file=FILE,line=i+1,number=n,entries=fields(raw),controllers=[])
@@ -822,6 +848,12 @@ def _velocity(get):
             rf=split_values(get('runjump.fwd',fwd+','+pair[1]))
             for key,raw in [('velocity.jump.neu.x',pair[0]),('velocity.jump.y',pair[1]),('velocity.jump.back.x',back),('velocity.jump.fwd.x',fwd),('velocity.runjump.back.x',rb[0]),('velocity.runjump.fwd.x',rf[0]),('velocity.runjump.y',rf[1] if len(rf)>1 else pair[1])]:
                 result[key]=bits(raw,{},key)
+    for key,defaults in RECOVERY_VELOCITY.items():
+        raw=get(key,None)
+        parts=split_values(raw) if raw is not None else []
+        for index,default in enumerate(defaults):
+            field='velocity.'+key+('.'+'xy'[index] if len(defaults)==2 else '')
+            result[field]=bits(parts[index] if index<len(parts) and parts[index] else default,{},field)
     return result
 
 

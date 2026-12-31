@@ -117,6 +117,17 @@ class ActionBankUnitTests(unittest.TestCase):
         self.assertEqual('1',site['values']['id']['args'][0]['value'])
         self.assertEqual('1',site['values']['bindtime']['value'])
 
+    @unittest.skipUnless(ENGINE, 'pinned common source unavailable')
+    def test_pinned_recovery_lowering_keeps_velocity_and_presentation_sites(self):
+        raw=(Path(ENGINE)/'data/common1.cns.zss').read_text('utf-8-sig')
+        rows={r['number']:r for r in _common_rows(raw)}
+        for state in (5200,5201,5210):
+            sites=[compile_site(c,False,True) for c in rows[state]['controllers']]
+            self.assertTrue(all(c['barrier'] is None for c in sites),(state,sites))
+            self.assertTrue(any(c['kind'] in ('veladd','velset') for c in sites))
+        self.assertIn('recoveryimpactfx',[c['type'] for c in rows[5201]['controllers']])
+        self.assertIn('palfx',[c['type'] for c in rows[5210]['controllers']])
+
     def test_source_axes_and_typed_parameter_order(self):
         h = header([('type', 'U'), ('poweradd', 'var(1)'), ('velset', '-2,0'), ('anim', '234')])
         self.assertEqual(['type', 'movetype', 'physics', 'x', 'y', 'anim', 'poweradd'], list(h))
@@ -286,17 +297,17 @@ class ActionArchiveTests(unittest.TestCase):
             self.assertFalse(bank['globalEffectsLinked'] or bank['battleAdmitted'])
             self.assertIn(-1, [s['state'] for s in bank['negativeStates']])
             self.assertFalse(any(k in bank for k in ('ticks', 'snapshots', 'trajectory')))
-        self.assertEqual(33, summary(first)['compiled'])
+        self.assertEqual(34, summary(first)['compiled'])
         self.assertTrue({5020,5030,5035,5040,5050,5100,5101,5110,5120}.issubset({s['state'] for s in first['states']}))
         self.assertFalse(second['truncateDistance'])
         self.assertTrue(third['truncateDistance'])
-        self.assertEqual([92,151,153], [r['state'] for r in second['rejected']])
-        self.assertTrue(all('missing or unsupported entry AIR' in r['reason'] for r in second['rejected'] if r['state'] in (151,153)))
+        self.assertEqual([92,151,153,5201,5210], [r['state'] for r in second['rejected']])
+        self.assertTrue(all('missing or unsupported entry AIR' in r['reason'] for r in second['rejected'] if r['state'] in (151,153,5201,5210)))
         self.assertIn(-2, [s['state'] for s in second['negativeStates']])
         self.assertEqual([91], [s['state'] for s in second['states'] if any(c['barrier'] for c in s['controllers'])])
         self.assertEqual(2, summary(second)['guarded'])
         self.assertEqual({'helper': 1, 'changestate': 1}, summary(second)['guardedControllers'])
-        self.assertEqual({'changestate': 1,'statedef':2}, summary(second)['rejectedSites'])
+        self.assertEqual({'changestate': 1,'statedef':4}, summary(second)['rejectedSites'])
         self.assertEqual({'-2': {'varadd': 1}}, summary(second)['externalControllers'])
         self.assertEqual(8, summary(second)['selectionControllers'])
         self.assertEqual([901, 401, 401], [int(next(s for s in b['states'] if s['state'] == 73)

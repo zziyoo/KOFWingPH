@@ -1,5 +1,5 @@
 # 独立通用导入实机测试入口（实验版）
-不修改正式 Boot/main 场景，不替换正式客户端。Godot 4.7.2 .NET + .NET 8。该入口直接运行 SourceImportedRoundProgram.StepAirCombat；键盘事件进入原始 CMD 通用执行路径，真实源 AIR/SFF 动画通过单独私有素材目录显示。尚非完整对战：地面及已验证普通跳跃、空中攻击地面路径可推进，已验证非倒地空中受击及原生倒地弹地起身路径可推进；受身、空防、交叉换边、飞行道具、KO、复杂状态等遇到未支持条件时停止（R 重置）。没有音频、完整 HUD 或正式地图；画面使用源坐标、原始贴图和临时画布。部分原包存在未解析的其他 AIR/SFF 引用，测试到时按原生缺失贴图行为显示为空白并记录来源；其余角色不承诺全招式可用。
+不修改正式 Boot/main 场景，不替换正式客户端。Godot 4.7.2 .NET + .NET 8。该入口直接运行 SourceImportedRoundProgram.StepAirCombat；键盘事件进入原始 CMD 通用执行路径，真实源 AIR/SFF 动画通过单独私有素材目录显示。尚非完整对战：地面及已验证普通跳跃、空中攻击地面路径可推进，已验证普通空中受击、倒地弹地起身及部分地面/空中受身路径可推进；空防、交叉换边、飞行道具、KO、复杂状态等遇到未支持条件时停止（R 重置）。没有音频、完整 HUD 或正式地图；画面使用源坐标、原始贴图和临时画布。部分原包存在未解析的其他 AIR/SFF 引用，测试到时按原生缺失贴图行为显示为空白并记录来源；其余角色不承诺全招式可用。
 运行：在 Godot .NET 编辑器导入该 project.godot 并运行；默认 data 在 private-data，或通过 `-- --data /absolute/path --left 3 --right 0` 指定数据。private-data/banks/<role> 放同一归档生成的五个 source-*.json，art/<role> 放同归档 prepare_visuals.py 生成的 manifest/atlas 文件。真实源包、贴图和编译产品均不得提交公开仓库。编号 0 古利查力度、1 草薙京、2 卢卡尔、3 克隆零、4 特瑞。本入口默认 3 对 0。
 P1 WASD + J K L / U I O；P2 方向键 + 数字小键盘 1 2 3 / 4 5 6；F1 判定框；R 重置。键值对应源 CMD a,b,c,x,y,z，不假定 Wing 的 A/B/C/D。
 测试：`Godot --headless --path tools/ImportedRoundLab -- --data ... --smoke`，注入真的 InputEventKey 并经过同一 _Input 路径，核查 50 帧移动、近身攻击、一次命中付费、对手恢复、回滚检查点；可见图形仍需有窗口的实机验证。不能将 headless 的绘图调用称作已实机画面验收。另可用 `--startup-smoke` 验证角色原始资源载入和 12 帧中立状态；原生缺失贴图按 anim.go UpdateSprite/isBlank 记为透明空白并报告，不能用其他图替代。
@@ -10,4 +10,6 @@ Q326：`--jump-smoke` 双方原地跳；`--jump-smoke --forward` 单方前跳；
 
 Q327：`--air-receiver --left 0 --right 1 --spacing 28 --button x` 令 P2 原地跳、P1 在其下降时以地面普通拳脚命中。核查 5020→5030/5035→5040→52→0、单次伤害和完整恢复，每一帧从检查点重执行并逐字节比较。特瑞自定义受击转移、倒地及空防仍会停止。
 
-Q328：`--air-receiver --left 3 --right 4 --anonymous-smoke --spacing 28 --button x` 验证克隆零攻击特瑞并执行其原生状态53匿名落地特效（ID -1，只绑定一帧，不参与 NumExplod/RemoveExplod/ModifyExplod）。`--air-receiver --fall-smoke --left 2 --right 0 --spacing 28 --air-trigger -75` 令卢卡尔使用实际 B+Y 攻击跳跃中的古利查力度，进入 5020→5030/5035→5050→5100→5101→5110→5120→0；右角色改 1 可测试草薙京。逐帧重执行、单次扣血及原包躺地时长均受检。共通落地音效/地面冲击表现仅有回执，尚未显示；受身、倒地追加伤害、自定义借用状态、其余角色倒地路径仍明确未验收。
+Q328：`--air-receiver --left 3 --right 4 --anonymous-smoke --spacing 28 --button x` 验证克隆零攻击特瑞并执行其原生状态53匿名落地特效（ID -1，只绑定一帧，不参与 NumExplod/RemoveExplod/ModifyExplod）。`--air-receiver --fall-smoke --left 2 --right 0 --spacing 28 --air-trigger -75` 令卢卡尔使用实际 B+Y 攻击跳跃中的古利查力度，进入 5020→5030/5035→5050→5100→5101→5110→5120→0；右角色改 1 可测试草薙京。逐帧重执行、单次扣血及原包躺地时长均受检。共通落地音效/地面冲击表现仅有回执，尚未显示；倒地追加伤害、自定义借用状态、其余角色倒地路径仍明确未验收。
+
+Q329：`--air-receiver --left 1 --right 0 --ukemi-ground --spacing 28 --attack-frame 15`，改 `--ukemi-air` 测空中受身；右角色 1 加 `--push-smoke` 验证原生地面受身关闭推挤；`--ground-launch --fall-smoke --attack-frame 1` 验证地面击飞；卢卡尔左角色2、右0、`--deny-ukemi --air-trigger -75` 验证不可受身攻击。受身使用原包 X+A 指令。
