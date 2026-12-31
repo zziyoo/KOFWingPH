@@ -7,6 +7,7 @@ RUGAL='1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390'
 BODY='82a9757a0c9413402898f9f7de08ce9757ac344e00f44f59b1485e35f5098d93'
 CAPTURE='6b5a9f0dd1e4aceb2def515c9569b4d88a97b4de7850ae616418cb6aae02e6cc'
 FALL='b8e556e647582743370a7ba3d7c24e80dac753337a6362b76dd0628b2b142644'
+ENTRY='39c39f9bf3e387e512a90ec93398afb92297731491d291f9c49115a027f82001'
 
 @unittest.skipUnless(os.environ.get('Q288_ARCHIVES') and os.environ.get('Q288_ENGINE'),'private fixtures unavailable')
 class CapturePackageTests(unittest.TestCase):
@@ -31,6 +32,16 @@ class CapturePackageTests(unittest.TestCase):
             for n in ('body.json','capture.json'):self.assertEqual((out/n).read_bytes(),(extended/n).read_bytes())
             self.assertNotEqual(0,run(paths[RUGAL],paths[KYO],p/'reversed-fall','--include-fall').returncode)
             self.assertFalse((p/'reversed-fall').exists())
+            full=p/'physical'
+            r=run(paths[KYO],paths[RUGAL],full,'--include-entry');self.assertEqual(0,r.returncode,r.stderr)
+            v3=json.loads((full/'manifest.json').read_bytes())
+            self.assertEqual('source-partial-capture-v3',v3['schema'])
+            self.assertTrue(v3['verifiedPhysicalEntry']);self.assertTrue(v3['verifiedOwnedFall'])
+            self.assertFalse(v3['battleAdmitted']);self.assertFalse(v3['wholeRole'])
+            self.assertEqual(ENTRY,archive_digest(full/'entry.json'))
+            for n in ('body.json','capture.json','fall.json'):self.assertEqual((extended/n).read_bytes(),(full/n).read_bytes())
+            self.assertNotEqual(0,run(paths[RUGAL],paths[KYO],p/'reversed-entry','--include-entry').returncode)
+            self.assertFalse((p/'reversed-entry').exists())
             fix=ROOT/'tests/fixtures'
             result=subprocess.run([sys.executable,'-m','mugen_importer.combat','--archive',str(paths[KYO]),'--receiver-archive',str(paths[RUGAL]),'--policy',str(fix/'generic-import/policy.json'),'--source-domain',str(fix/'whole-import/domain.json'),'--fighter-id','Kyo','--visual-id','kyo','--output',str(p/'audit'),'--admitted-routes','diagnose'],cwd=ROOT/'tools/MugenImporter',capture_output=True,text=True)
             self.assertEqual(0,result.returncode,result.stderr)
