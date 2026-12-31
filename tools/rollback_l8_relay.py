@@ -6,6 +6,10 @@ By default isolate P1 -> P2 R1 F2 ch0 reliable Hash until 2265 ms after
 first observation. Drop earlier copies and release the newest original
 command with its original ENet timestamp. --once drops only the first copy.
 --delay-ms adds fixed delay to both directions, including the release.
+--requests-after F drops reverse HashRequest commands until observing the
+ordered Hash for frame F. Other commands in the same datagram still pass.
+--partial-reply [F] clips HashCopy from F115 until observing ordered
+F200 (in flight) or F244 (the overlapping F114 has left the sender).
 Times are local perf_counter seconds. A relay send is not a peer receipt.
 """
 import argparse
@@ -81,12 +85,34 @@ class Relay:
             other = self.targets.get(3 - seat)
             if cmd[:2] == b'\x01\x00' and other and other.get('sequence') == int.from_bytes(cmd[4:6], 'big'):
                 other.setdefault('ackS', now)
-            # Negative control: suppress only unsequenced HashCopy, never inputs.
-            if (self.a.drop_copies and seat in self.targets and len(cmd) == 25 and
+            if self.a.requests_after is not None:
+                if (seat in self.targets and len(cmd) == 23 and cmd[:2] == b'\x86\x00'
+                        and cmd[6:10] == b'NK\x03\x06' and cmd[10] == self.a.round
+                        and int.from_bytes(cmd[11:15], 'little') == self.a.requests_after):
+                    self.targets[seat].setdefault('gateS', now)
+                if (other and len(cmd) == 17 and cmd[:2] == b'\x49\x01'
+                        and cmd[8:12] == b'NK\x03\x0a' and cmd[12] == self.a.round):
+                    if 'gateS' not in other:
+                        other['requestsDropped'] = other.get('requestsDropped', 0) + 1
+                        continue
+                    other.setdefault('requestS', now)
+            if (self.a.partial_reply and seat in self.targets and len(cmd) == 23 and
+                    cmd[:2] == b'\x86\x00' and cmd[6:10] == b'NK\x03\x06' and cmd[10] == self.a.round and
+                    int.from_bytes(cmd[11:15], 'little') == self.a.partial_reply):
+                self.targets[seat].setdefault('resumeS', now)
+            # Suppress only unsequenced HashCopy, never inputs. For the
+            # partial-reply control deliver through F114, then resume on
+            # observing the selected ordered command from this sender.
+            if (seat in self.targets and len(cmd) == 25 and
                     cmd[:2] == b'\x49\x01' and cmd[8:12] == b'NK\x03\x0b' and cmd[12] == self.a.round):
                 target = self.targets[seat]
-                target['copiesDropped'] = target.get('copiesDropped', 0) + 1
-                continue
+                if self.a.drop_copies:
+                    target['copiesDropped'] = target.get('copiesDropped', 0) + 1
+                    continue
+                if self.a.partial_reply and 'resumeS' not in target and int.from_bytes(cmd[13:17], 'little') >= 115:
+                    target['clipped'] = target.get('clipped', 0) + 1
+                    target.setdefault('clipS', now)
+                    continue
             # Match only SEND_RELIABLE | ACKNOWLEDGE, ch0, 17-byte NK Hash.
             if (seat not in self.targets or len(cmd) != 23 or cmd[:2] != b'\x86\x00'
                     or cmd[6:8] != b'NK' or cmd[8] not in (2, 3) or cmd[9] != 6
@@ -138,12 +164,20 @@ class Relay:
         a = self.a
         verified = all('ackS' in t and ('passS' in t or any(e['action'] == 'release' for e in t['attempts']))
                        for t in self.targets.values())
-        info = dict(profile='hash-once' if a.once else 'hash-hold', round=a.round, frame=a.frame,
+        info = dict(profile='hash-once' if a.once else 'hash-hold', round=a.round, frame=a.frame, requestsAfter=a.requests_after,
+                    partialReply=bool(a.partial_reply), resumeFrame=a.partial_reply,
                     holdMs=0 if a.once else a.hold_ms, delayMs=a.delay_ms, targets=self.targets,
                     toHost=self.counts[1], toGuest=self.counts[2], done=done, ackObserved=verified)
         (a.folder / 'shaper.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf8')
         if done and a.drop_copies and not all(t.get('copiesDropped') for t in self.targets.values()):
             raise ValueError('No fallback copies dropped')
+        if done and a.partial_reply and not all(t.get('clipped') and 'resumeS' in t and
+                                               t['firstS'] <= t['clipS'] < t['resumeS'] for t in self.targets.values()):
+            raise ValueError('Incomplete partial reply intervention')
+        if done and a.requests_after is not None and not all(
+                t.get('requestsDropped') and 'requestS' in t and t['firstS'] <= t['gateS'] <= t['requestS']
+                for t in self.targets.values()):
+            raise ValueError('Request gate did not both block and admit requests')
         if done and not verified:
             raise ValueError('Target or corresponding ENet ACK missing. See shaper.json')
 
@@ -193,7 +227,8 @@ def self_test():
         hashed = bytes.fromhex('860000100011') + body
         backup = bytes.fromhex('860100100011') + body
         other = bytes.fromhex('4901000000060012') + b'0' + body
-        args = argparse.Namespace(to='both', frame=2, round=1, hold_ms=2400, delay_ms=0, once=False, drop_copies=False)
+        args = argparse.Namespace(to='both', frame=2, round=1, hold_ms=2400, delay_ms=0, once=False,
+                                  drop_copies=False, requests_after=None, partial_reply=False)
         r, sent = Relay(args), []
         def send(seat, data):
             sent.append((seat, data))
@@ -219,7 +254,38 @@ def self_test():
     r.receive(2, h + copy + ack + other, .1)
     r.drain(.2, send)
     assert sent == [(2, h + ack + other)] and r.targets[2]['copiesDropped'] == 1
-    print('PASS v2/v3 direction, aggregation, ACK, retry, backup and one-shot controls')
+    # Do not drop the input or the ACK bundled with the blocked request.
+    # A same-frame hash on the wrong channel cannot open the gate.
+    args.to, args.once, args.drop_copies, args.requests_after = '2', False, False, 131
+    r, sent = Relay(args), []
+    request = bytes.fromhex('4901000000060009') + struct.pack('<2sBBBI', b'NK', 3, 10, 1, 2)
+    bundle = bytes.fromhex('4901000000070011') + body[:3] + bytes([9]) + body[4:]
+    gate = bytes.fromhex('860000920011') + struct.pack('<2sBBBIQ', b'NK', 3, 6, 1, 131, 123)
+    r.receive(2, h + hashed, 0.)
+    r.receive(1, h + ack + request + bundle, .1)
+    r.receive(2, h + gate[:1] + b'\x01' + gate[2:], .2)
+    r.receive(1, h + request, .3)
+    r.receive(2, h + gate, .4)
+    r.receive(1, h + request + bundle, .5)
+    r.drain(.6, send)
+    assert [data for seat, data in sent if seat == 1] == [h + ack + bundle, h + request + bundle]
+    assert r.targets[2]['requestsDropped'] == 2 and r.targets[2]['gateS'] == .4
+    assert r.targets[2]['requestS'] == .5
+    args.requests_after = None
+    def at(command, f):
+        return command[:-12] + f.to_bytes(4, 'little') + command[-8:]
+    partial = at(copy, 114) + at(copy, 115) + at(copy, 129)
+    for resume in (200, 244):
+        args.partial_reply = resume
+        r, sent = Relay(args), []
+        r.receive(2, h + partial + bundle + ack, .1)
+        r.receive(2, h + at(hashed, resume-1) + at(copy, 115), .2)
+        r.receive(2, h + at(hashed, resume) + at(copy, 115), .3)
+        r.drain(.4, send)
+        assert sent == [(2, h + at(copy, 114) + bundle + ack), (2, h + at(hashed, resume-1)),
+                        (2, h + at(hashed, resume) + at(copy, 115))]
+        assert r.targets[2]['clipped'] == 3 and r.targets[2]['resumeS'] == .3
+    print('PASS v2/v3 direction, aggregation, ACK, retry, backup, one-shot, delayed request and partial reply controls')
 
 
 if __name__ == '__main__':
@@ -234,6 +300,8 @@ if __name__ == '__main__':
         p.add_argument('--to', choices=['1', '2', 'both'], default='2')
         p.add_argument('--delay-ms', type=float, default=0)
         p.add_argument('--drop-copies', action='store_true')
+        p.add_argument('--requests-after', type=int)
+        p.add_argument('--partial-reply', type=int, nargs='?', choices=(200, 244), const=200)
         mode = p.add_mutually_exclusive_group()
         mode.add_argument('--hold-ms', type=float, default=2265)
         mode.add_argument('--once', action='store_true')
@@ -241,4 +309,11 @@ if __name__ == '__main__':
         if not (1024 <= args.port < 65535 and 1 <= args.round <= 250 and 0 <= args.frame <= 1000000
                 and 0 <= args.hold_ms <= 8000 and 0 <= args.delay_ms <= 500):
             p.error('Invalid loopback fixture settings')
+        if args.requests_after is not None and (args.once or args.drop_copies or args.to == 'both'
+                or not args.frame < args.requests_after <= 1000000):
+            p.error('Use the request gate with a single direction, later frame and held originals')
+        if args.partial_reply and (args.once or args.drop_copies or args.requests_after is not None or
+                (args.to, args.round, args.frame, args.delay_ms) != ('2', 1, 2, 0) or
+                args.hold_ms != {200: 4500, 244: 5000}[args.partial_reply]):
+            p.error('Use a one-way R1 F2 hold of 4500 ms (F200) or 5000 ms (F244)')
         run(args)

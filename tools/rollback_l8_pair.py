@@ -1,5 +1,8 @@
 """Launch a Linux loopback pair on a fresh evidence directory. Optional X11 on an isolated Xvfb display."""
 import argparse
+import csv
+from contextlib import ExitStack
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -14,6 +17,59 @@ def cpu():
     return {k: int(fields[k]) for k in ('usage_usec', 'throttled_usec', 'nr_throttled') if k in fields}
 
 
+def assemblies(project):
+    binary = project / '.godot/mono/temp/bin/Debug'
+    return {name: sha256((binary/name).read_bytes()).hexdigest()
+            for name in ('NewKOF.dll', 'NewKOF.BattleCore.dll')}
+
+
+def observe(peers, folder, interval, until):
+    """Sample only our two child tasks. Observer timestamps use Linux CLOCK_MONOTONIC like Stopwatch."""
+    paths = [Path(f'/proc/{p.pid}/task/{p.pid}/schedstat') for p in peers]
+    # This optional run has its own same-host reference outside Godot. Time
+    # fixed, deterministic work separately from both /proc reads and sleep.
+    items = range(4096)
+    expected = sum(items)
+    def sched(file):
+        try:
+            runtime, wait, slices = map(int, os.pread(file.fileno(), 4096, 0).split())
+            return runtime, wait, slices
+        except (FileNotFoundError, ProcessLookupError):
+            return None, None, None
+    start = time.thread_time_ns()
+    n = 0
+    with ExitStack() as stack:
+        tasks = [stack.enter_context(p.open('rb', buffering=0)) for p in paths]
+        stat = Path('/sys/fs/cgroup/cpu.stat')
+        group = stack.enter_context(stat.open('rb', buffering=0)) if stat.exists() else None
+        f = stack.enter_context((folder/'observer.csv').open('x', encoding='ascii', newline='', buffering=65536))
+        writer = csv.writer(f)
+        writer.writerow(('wakeNs', 'sampledNs', 'observerCpuNs', 'throttledUs',
+                         'p1RunNs', 'p1WaitNs', 'p1Slices', 'p2RunNs', 'p2WaitNs', 'p2Slices',
+                         'workStartNs', 'workEndNs', 'workCpuNs'))
+        while all(p.poll() is None for p in peers):
+            wake = time.monotonic_ns()
+            if wake > until * 1e9:
+                raise TimeoutError('Pair deadline exceeded')
+            a, b = map(sched, tasks)
+            throttle = None
+            if group:
+                data = os.pread(group.fileno(), 4096, 0)
+                throttle = next((int(r.split()[1]) for r in data.splitlines() if r.startswith(b'throttled_usec ')), None)
+            cpu_at = time.thread_time_ns()
+            before = time.monotonic_ns()
+            value = sum(items)
+            after = time.monotonic_ns()
+            cpu_end = time.thread_time_ns()
+            if value != expected:
+                raise RuntimeError('Unexpected observer result')
+            writer.writerow((wake, time.monotonic_ns(), cpu_end-start, throttle, *a, *b,
+                             before, after, cpu_end-cpu_at))
+            n += 1
+            time.sleep(interval / 1000)
+    return dict(samples=n, intervalMs=interval, cpuSeconds=(time.thread_time_ns()-start)/1e9, workItems=len(items))
+
+
 def run(args):
     display = ['--headless']
     if args.virtual_display:
@@ -23,61 +79,105 @@ def run(args):
                    '--rendering-driver', 'opengl3', '--resolution', '480x270', '--disable-vsync']
     if args.drop_copies and args.profile != 'hold':
         raise ValueError('Use --drop-copies with --profile hold')
+    if args.requests_after is not None and args.profile != 'hold':
+        raise ValueError('Use --requests-after with --profile hold')
+    if args.background_jitter and args.profile != 'hold':
+        raise ValueError('Use --background-jitter with --profile hold')
+    if args.partial_reply and (args.profile != 'hold' or args.background_jitter or args.delay != 2 or args.matches != 1):
+        raise ValueError('Use --partial-reply with D2 and one isolated hold')
+    if not 1 <= args.round <= 2*args.matches or (args.round != 1 and args.profile not in ('once', 'hold')):
+        raise ValueError('Select a round in the requested matches for --profile hold/once')
+    if not 1024 <= args.port <= 65534 - int(args.background_jitter):
+        raise ValueError('Expected space for the private loopback relays')
+    source = assemblies(args.project)
     folder = args.out.resolve()
     folder.mkdir(parents=True, exist_ok=False)
     initial = cpu()
     start = time.monotonic()
-    relay = None
+    relays = []
     peers = []
+    observer = None
+
+    def launch_relay(cmd, evidence):
+        relay = subprocess.Popen(cmd)
+        relays.append((relay, evidence))
+        while not (evidence/'shaper.json').exists():
+            if relay.poll() is not None or time.monotonic() - start > 10:
+                raise RuntimeError('Relay not ready')
+            time.sleep(.05)
+
     try:
         if args.profile != 'clean':
             cmd = [sys.executable, '-B', Path(__file__).with_name('rollback_l8_relay.py'), str(args.port), folder,
-                   '--to', args.to, '--frame', str(args.frame), '--hold-ms', str(args.hold_ms),
+                   '--to', args.to, '--round', str(args.round), '--frame', str(args.frame), '--hold-ms', str(args.hold_ms),
                    '--delay-ms', str(args.delay_ms)]
             if args.drop_copies:
                 cmd.append('--drop-copies')
+            if args.partial_reply:
+                cmd += ['--partial-reply', str(args.partial_reply)]
+            if args.requests_after is not None:
+                cmd += ['--requests-after', str(args.requests_after)]
             if args.profile == 'once':
                 cmd[cmd.index('--hold-ms'):cmd.index('--hold-ms')+2] = ['--once']
-            elif args.profile == 'burst':
+            elif args.profile in ('burst', 'loss', 'jitter'):
                 cmd = [sys.executable, '-B', Path(__file__).with_name('rollback_loopback.py'),
-                       str(args.port), 'burst', folder]
-            relay = subprocess.Popen(cmd)
-            while not (folder / 'shaper.json').exists():
-                if relay.poll() is not None or time.monotonic() - start > 10:
-                    raise RuntimeError('Relay not ready')
-                time.sleep(.05)
+                       str(args.port), args.profile, folder]
+            launch_relay(cmd, folder)
+            if args.background_jitter:
+                # P1 <-> hash relay <-> original L7 jitter relay <-> P2.
+                # Keep the original datagram impairment and its counters intact.
+                network = folder/'background'
+                network.mkdir()
+                launch_relay([sys.executable, '-B', Path(__file__).with_name('rollback_loopback.py'),
+                              str(args.port+1), 'jitter', network], network)
         for index, role in enumerate(('host', 'join')):
-            port = args.port + int(index == 1 and relay is not None)
+            port = args.port + index*len(relays)
             cmd = [args.godot, *display, '--path', args.project.resolve(), '--audio-driver', 'Dummy',
                    '--max-fps', '60', '--log-file', folder / f'{role}.log', '--', '--netplay', '--net-auto',
                    f'--net-role={role}', '--net-ip=127.0.0.1', f'--net-port={port}', '--net-trace',
+                   f'--net-matches={args.matches}', f'--net-delay={args.delay}', '--net-window=8',
+                   f'--net-transport={args.transport}',
                    '--net-no-shots', f'--net-proof={folder}']
-            if index == 1:
+            if args.key_probe:
+                cmd.append('--net-key-probe')
+            if index == 1 and not args.no_witness:
                 cmd.append('--net-witness')
+            env = None
+            if args.jit_dump:
+                env = dict(os.environ, DOTNET_PerfMapEnabled='1', DOTNET_PerfMapJitDumpPath=str(folder))
             with (folder / f'{role}.txt').open('wb') as log:
-                peers.append(subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT))
+                peers.append(subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env))
+            if args.jit_dump:
+                (folder/f'{role}.pid').write_text(str(peers[-1].pid), encoding='ascii')
             if index == 0:
                 time.sleep(1)
+        deadline = time.monotonic() + 90 * args.matches + 60
+        if args.sample_ms:
+            observer = observe(peers, folder, args.sample_ms, deadline)
         for peer in peers:
-            if peer.wait(timeout=150):
+            if peer.wait(timeout=max(0, deadline-time.monotonic())):
                 raise RuntimeError('Failed peer, see host.txt and join.txt')
     finally:
         for peer in peers:
             if peer.poll() is None:
                 peer.terminate()
                 peer.wait(timeout=10)
-        status = 0
-        if relay:
-            (folder/'finish').touch()
-            status = relay.wait(timeout=5)
+        for _, evidence in relays:
+            (evidence/'finish').touch()
+        exits = [relay.wait(timeout=5) for relay, _ in relays]
+        status = next((code for code in exits if code), 0)
         elapsed = time.monotonic() - start
         delta = {k: v - initial[k] for k, v in cpu().items() if k in initial}
         load = dict(elapsed=elapsed, cgroup=delta, profile=args.profile, relayExit=status,
+                    backgroundJitter=args.background_jitter, relayExits=exits,
+                    delay=args.delay, matches=args.matches, keyProbe=args.key_probe, assemblies=source,
+                    observer=observer, jitDump=args.jit_dump, transport=args.transport.title(), witness=not args.no_witness,
+                    sameAssemblies=source == assemblies(args.project),
                     display="x11" if args.virtual_display else "headless",
                     meanCores=delta.get('usage_usec', 0)/(elapsed*1e6) if delta else None)
         (folder/'load.json').write_text(json.dumps(load, indent=2) + '\n')
         print(load)
-    if status or not all((folder/seat/'report.json').is_file() for seat in ('p1', 'p2')):
+    if status or not load['sameAssemblies'] or not all((folder/seat/'report.json').is_file() for seat in ('p1', 'p2')):
         raise RuntimeError('Missing proof or relay failure')
 
 
@@ -86,10 +186,23 @@ if __name__ == '__main__':
     p.add_argument('godot', type=Path)
     p.add_argument('project', type=Path)
     p.add_argument('out', type=Path)
-    p.add_argument('--profile', choices=('clean', 'once', 'hold', 'burst'), default='hold')
+    p.add_argument('--profile', choices=('clean', 'once', 'hold', 'burst', 'loss', 'jitter'), default='hold')
+    p.add_argument('--delay', type=int, choices=(0, 2, 4, 8), default=2)
+    p.add_argument('--matches', type=int, choices=range(1, 51), metavar='1..50', default=1)
+    p.add_argument('--key-probe', action='store_true')
+    p.add_argument('--transport', choices=('redundant', 'reliable'), default='redundant')
+    p.add_argument('--no-witness', action='store_true', help='Let both seats publish from their own rollback session')
+    p.add_argument('--jit-dump', action='store_true', help='Linux .NET code-load diagnostic, exclude from timings')
+    p.add_argument('--sample-ms', type=int, default=0, choices=range(21), metavar='0..20',
+                   help='Optional Linux observer sleep in ms (0 disables). Records gaps, a fixed sum, schedstat and throttling.')
     p.add_argument('--to', choices=('1', '2', 'both'), default='2')
     p.add_argument('--virtual-display', action='store_true')
     p.add_argument('--drop-copies', action='store_true')
+    p.add_argument('--requests-after', type=int)
+    p.add_argument('--partial-reply', type=int, nargs='?', choices=(200, 244), const=200,
+                   help='Drop copies F115+ until ordered F200 (4500 ms hold) or F244 (5000 ms hold)')
+    p.add_argument('--round', type=int, default=1, help='Round in the uninterrupted session (hold or once)')
+    p.add_argument('--background-jitter', action='store_true', help='Chain the L7 datagram jitter schedule after the hash relay')
     p.add_argument('--frame', type=int, default=2)
     p.add_argument('--port', type=int, default=27863)
     p.add_argument('--hold-ms', type=int, default=2265)
