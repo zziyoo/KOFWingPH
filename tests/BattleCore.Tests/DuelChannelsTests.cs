@@ -15,8 +15,8 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
 {
     private static readonly byte[] Digest = new byte[32];
     private static DuelPacket Open(int round = 1) => new(DuelOp.Open, round, Digest: Digest);
-    private static DuelPacket Hello(DuelTransport transport, int delay = 0) =>
-        DuelPacket.Hello(0, 0, 0, delay, 8, transport);
+    private static DuelPacket Hello(DuelTransport transport, int delay = 0, int window = 8) =>
+        DuelPacket.Hello(0, 0, 0, delay, window, transport);
 
     private sealed class Endpoint
     {
@@ -24,11 +24,11 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
         public readonly List<DuelPacket> Delivered = [];
         public readonly DuelChannels Link;
 
-        public Endpoint(DuelTransport mode = DuelTransport.Redundant, int delay = 0, bool opened = true)
+        public Endpoint(DuelTransport mode = DuelTransport.Redundant, int delay = 0, bool opened = true, int window = 8)
         {
             Link = new DuelChannels(mode, (channel, packet) =>
                 Sent.Add((channel, DuelPacket.Decode(packet.Encode()))));
-            Link.Send(Hello(mode, delay), 0);
+            Link.Send(Hello(mode, delay, window), 0);
             Link.Send(Open(), 0);
             if (opened) Receive(Control, Open());
             Sent.Clear();
@@ -445,6 +445,133 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
         Assert.Empty(sender.Sent);
         sender.Link.Repair(235, 300);
         Assert.Equal(15, Assert.Single(sender.Sent).Packet.Frame);
+    }
+
+    [Theory]
+    [InlineData(885, 889)]
+    [InlineData(877, 889)]
+    [InlineData(886, 905)]
+    public void StoppedSweepCanReachF886BeforeReliableFallback(int ack, int expected)
+    {
+        // Native D2 jitter R4. F886 is missing on the far side at next=894.
+        // The sender eventually stops at next=904, with inputs through F905.
+        var sender = new Endpoint(delay: 2);
+        void Ack(int through) => sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, through));
+        int f = 2;
+        void SampleThrough(int last, int now)
+        {
+            for (; f <= last; f++) sender.Sample(f, (ushort)(f & 255), now);
+        }
+        void Flush(int at, int? end, int through = -1)
+        {
+            SampleThrough(through, at);
+            sender.Sent.Clear();
+            sender.Link.Repair(at, 300);
+            var refreshes = sender.Sent.Where(p => p.Channel == Inputs).ToArray();
+            if (!end.HasValue) { Assert.Empty(refreshes); return; }
+            var copy = Assert.Single(refreshes).Packet;
+            Assert.Equal(end.Value, copy.Frame);
+            for (int age = 0; age < 4; age++)
+                Assert.Equal((ushort)((copy.Frame - age) & 255), (ushort)(copy.Value >> (16 * age)));
+        }
+
+        // The oldest outstanding interleaves are F871, F873 and F875.
+        for (; f <= 870; f++) { sender.Sample(f, (ushort)(f & 255)); Ack(f); }
+        SampleThrough(881, 400);
+        SampleThrough(882, 499);
+        Flush(500, 871);
+        Flush(501, 873);
+        Flush(502, 875);
+        Flush(600, 877, 888);
+        Flush(601, 879, 890);
+        Flush(616, 881, 891);
+        Flush(635, 883, 893);
+        Flush(649, 885, 894);
+        Flush(666, 887, 895);
+        Ack(877);
+        Flush(683, 889, 896);
+        Flush(699, 891, 897);
+        Flush(716, 893, 898);
+        Flush(733, 895, 899);
+        Flush(750, 881, 900);
+        Flush(766, 897, 901);
+        Flush(783, null, 902);
+        Flush(799, 899, 903);
+        Flush(815, null, 904);
+        Flush(833, 901, 905);
+        Flush(849, null);
+
+        // All six early covers lost. The next interleave is no longer due.
+        // A stale ACK cannot move the retry behind the first possible gap.
+        // Once F886 itself is ACKed, keep the regular newest-first order.
+        Ack(ack);
+        Flush(866, expected);
+        Flush(890, null);
+        Flush(891, expected == 889 ? 905 : 901);
+        Flush(916, expected == 889 ? 901 : 897);
+        Flush(1016, expected == 889 ? 897 : 893);
+        Assert.Equal(ack == 877 ? 4 : 0, sender.Link.RepairsSent);
+    }
+
+    [Fact]
+    public void StoppedSweepRespectsBothNegotiatedWindowsAndTheUnacknowledgedRing()
+    {
+        foreach (int window in new[] { 1, 4, 6, 8, 13, 24 })
+        foreach (int delay in new[] { 0, 1, 2, 4, 8 })
+        {
+            var sender = new Endpoint(delay: delay, window: window);
+            const int gap = 287;
+            int span = 2 * (window + delay);
+            int last = gap + span - 1;
+            for (int frame = delay; frame <= last; frame++)
+            {
+                sender.Sample(frame, (ushort)(frame & 255), frame * 17L);
+                if (frame < gap) sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, frame));
+                sender.Link.Repair(frame * 17L, 300);
+            }
+
+            void Check(int ms, int end)
+            {
+                sender.Sent.Clear();
+                sender.Link.Repair(last * 17L + ms, 300);
+                var copy = Assert.Single(sender.Sent, item => item.Channel == Inputs).Packet;
+                Assert.Equal(end, copy.Frame);
+                for (int age = 0; age < 4; age++)
+                    Assert.Equal((ushort)((end - age) & 255), (ushort)(copy.Value >> (age * 16)));
+            }
+
+            // The first eligible turn must not move the sweep or imply an ACK.
+            Check(100, span > 8 ? gap + 3 : last);
+            Check(125, span > 8 || span <= 4 ? last : last - 4);
+            Check(1200, span > 8 ? last - 4 : last);
+            for (int i = 1; i <= 8; i++)
+            {
+                sender.Sent.Clear();
+                sender.Link.Repair(last * 17L + 1200 + i, 300);
+                Assert.DoesNotContain(sender.Sent, item => item.Channel == Inputs);
+                Assert.InRange(sender.Sent.Count, 0, 8);
+            }
+            Assert.Equal(span, sender.Link.RepairsSent);
+        }
+    }
+
+
+    [Fact]
+    public void StoppedSweepCanBorrowALaterTurnAfterTheOldestCooldown()
+    {
+        var sender = new Endpoint(delay: 1);
+        for (int f = 1; f <= 18; f++)
+        {
+            sender.Sample(f, (ulong)f, f * 17);
+            sender.Link.Repair(f * 17, 300);
+        }
+
+        // F17 already covered F1. After another 17+25 ms the retry is
+        // still rate-limited. At 17+50 ms it can displace the second turn.
+        sender.Sent.Clear();
+        for (int i = 1; i <= 6; i++) sender.Link.Repair(18 * 17 + i * 25, 300);
+        Assert.Equal(new[] { 18, 4, 14, 10, 6, 2 }, sender.Sent.Select(p => p.Packet.Frame));
+        Assert.Equal(0, sender.Link.RepairsSent);
     }
 
     [Fact]

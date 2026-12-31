@@ -115,7 +115,7 @@ public sealed class DuelChannels
     private DuelVerification? _verification;
     public int VerifiedHashFrame => _verification?.VerifiedFrame ?? -1;
     public int ReliableHashFrame => _verification?.ReliableFrame ?? -1;
-    private int _round, _delay, _nextInput, _nextRepair;
+    private int _round, _delay, _pairedSpan, _nextInput, _nextRepair;
     private bool _opened, _sealed, _retriedAtRest;
     private int _unacknowledged, _lastRefresh, _sweep, _copyEnd;
     private long _refreshAt, _oldestRetryAt;
@@ -155,6 +155,7 @@ public sealed class DuelChannels
             case DuelOp.Hello:
                 if (message.Transport != Transport) throw new InvalidOperationException("Local transport mismatch.");
                 _delay = message.Delay;
+                _pairedSpan = 2 * (message.Window + _delay);
                 break;
             case DuelOp.Open:
                 if (message.Round != _round + 1 || message.Round > DuelPacket.MaxRound)
@@ -247,16 +248,24 @@ public sealed class DuelChannels
             nowMs - _samples[_copyEnd % _samples.Length].SentAt >= 32;
         bool retry = newest - _unacknowledged >= 2 * DuelPacket.BundleSize &&
             nowMs >= _oldestRetryAt && _unacknowledged >= _nextInput - _samples.Length;
-        // Both seats can reach W8 while several interleaved copies still
-        // precede the newest-first sweep. If none of them can cover the
-        // oldest gap, lend it one turn per stop. Preserve the displaced
-        // cursor, normal sweep, per-flush budget and reliable fallback.
-        // Measure the stop from the last sample. After a slow update,
-        // ordinary interleaves can arrive every 16 ms and keep moving
-        // the idle sweep deadline forward until the queue empties.
-        bool atRest = !advanced && interleave && retry && !_retriedAtRest &&
+        // Lend at most one already-due refresh per stop. An interleave
+        // that has passed the oldest gap cannot cover it again. Measure
+        // the stop from sampling, not the sliding idle sweep deadline.
+        bool stopped = !advanced && retry && !_retriedAtRest;
+        bool lendCopy = stopped && interleave &&
             _copyEnd >= _unacknowledged + DuelPacket.BundleSize &&
             nowMs - _samples[newest % _samples.Length].SentAt >= 25;
+
+        // If we sampled N times, we needed their inputs through N-W-1.
+        // They have thus sampled at least N-W-D times and needed our
+        // inputs through N-2W-D-1. With _nextInput=N+D, both windows
+        // can be full at the gap below, even if hashes still lag behind.
+        // Reorder a sweep only while its next block is well ahead of
+        // this gap. This bound is never an ACK or a reason to skip work.
+        int gap = _nextInput - _pairedSpan;
+        bool lendSweep = stopped && !interleave && nowMs >= _refreshAt &&
+            gap >= _unacknowledged && _sweep >= gap + 2 * DuelPacket.BundleSize - 1;
+        bool atRest = lendCopy || lendSweep;
         if (interleave && !atRest)
         {
             SendHistory(_copyEnd);
@@ -267,7 +276,7 @@ public sealed class DuelChannels
         {
             _retriedAtRest = atRest;
             _refreshAt = nowMs + 25;
-            SendHistory(_unacknowledged + DuelPacket.BundleSize - 1);
+            SendHistory((lendSweep ? gap : _unacknowledged) + DuelPacket.BundleSize - 1);
             _oldestRetryAt = nowMs + 1000L * DuelPacket.BundleSize / BattleCoreInfo.LogicFrameRate;
         }
         else
