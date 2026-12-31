@@ -171,8 +171,8 @@ public sealed partial class FriendRoom
         _begin = Now;
         _cpuStart = _process.TotalProcessorTime.TotalSeconds;
         if (Arg("--net-proof") is not { } path) return;
-        if (!Path.IsPathFullyQualified(path) || !path.StartsWith("D:\\", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("Use an absolute D drive evidence path.");
+        if (!Path.IsPathFullyQualified(path) || OperatingSystem.IsWindows() && !path.StartsWith("D:\\", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Use an absolute evidence path (drive D on Windows).");
         _out = Path.Combine(path, "p" + (Seat + 1));
         Directory.CreateDirectory(_out);
         if (File.Exists(Path.Combine(_out, "frames.csv")))
@@ -236,7 +236,8 @@ public sealed partial class FriendRoom
         long start = Stopwatch.GetTimestamp();
         var result = new
         {
-            match = _matchNumber, round = _round, verified = _session.VerifiedFrame + 1, hash = _lastHash.ToString("X16"),
+            match = _matchNumber, round = _round, verified = _session.VerifiedFrame + 1, reliable = _link!.ReliableHashFrame + 1,
+            hash = _lastHash.ToString("X16"),
             Match.P1Wins, Match.P2Wins, reason = Match.CurrentRoundReason.ToString(), events = _roundEvents,
             _session.RollbackCount, _session.ReplayedFrames, _session.MaxRollbackLength,
             _session.ReplayMilliseconds, _session.MaxReplayFrameMilliseconds
@@ -259,7 +260,7 @@ public sealed partial class FriendRoom
             items.Count == 0 ? 0 : items[(int)Math.Ceiling(items.Count * q) - 1];
         string report = JsonSerializer.Serialize(new
         {
-            Seat, snapshotProtocol = RollbackCheckpoint.ProtocolVersion, _local.Delay, _local.Window, elapsed, confirmed = _confirmed, events = _events.Count,
+            Seat, wireVersion = DuelPacket.WireVersion, snapshotProtocol = RollbackCheckpoint.ProtocolVersion, _local.Delay, _local.Window, elapsed, confirmed = _confirmed, events = _events.Count,
             debugBuild = OS.IsDebugBuild(), screenshots = !_noShots, trace = _trace != null,
             feedback = FeedbackStats(),
             transport = _transport.ToString(), witness = _witness, matches = _matches,
@@ -272,7 +273,7 @@ public sealed partial class FriendRoom
                 gen0 = GC.CollectionCount(0) - _gc0, gen1 = GC.CollectionCount(1) - _gc1, gen2 = GC.CollectionCount(2) - _gc2 },
             poses = _scene.NetworkPoseStats, corrections = new { position = _positionCorrections,
                 action = _actionCorrections, differentFrames = _truncations, worldUnits = Stats(_distance, false) },
-            channels = new { _link!.UnreliableSent, _link.RefreshSent, _link.RepairsSent, _link.RepairsReceived, _link.RedundantReceived,
+            channels = new { _link!.UnreliableSent, _link.RefreshSent, _link.ReconciliationYields, _link.RepairsSent, _link.RepairsReceived, _link.RedundantReceived,
                 _link.StaleBundles, _link.BufferedBundles, _link.Delivery },
             stalls = _stalls, rounds = _results, samples = _rtt.Count, rttMeanMs = _rtt.DefaultIfEmpty().Average(),
             rttP95Ms = Percentile(_rtt, 0.95), rttMaxMs = Percentile(_rtt, 1),

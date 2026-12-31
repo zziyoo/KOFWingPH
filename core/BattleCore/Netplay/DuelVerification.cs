@@ -1,0 +1,88 @@
+namespace NewKOF.BattleCore.Netplay;
+
+/// <summary>
+/// Recover a stalled ordered Hash stream, one round at a time. A requested
+/// copy is the exact original ulong, submitted through the same Hash callback.
+/// This transport never advances the simulation or confirms an input.
+/// </summary>
+internal sealed class DuelVerification(int round, RollbackSession session, Action<int, DuelPacket> send)
+{
+    private const int Capacity = RollbackSession.History;
+    private const int Batch = 16;
+    private const int IntervalMs = 100;
+    private readonly ulong[] _sent = new ulong[Capacity];
+    // The session can retire a verified frame before ENet delivers the
+    // original. Retain an independent receipt for that exact comparison.
+    private readonly bool[] _requested = new bool[Capacity];
+    private readonly ulong?[] _copies = new ulong?[Capacity];
+    private int _next, _reply = -1;
+    private long _requestAt, _replyAt;
+
+    public int ReliableFrame { get; private set; } = -1;
+    public int VerifiedFrame => session.VerifiedFrame;
+
+    public void Sent(DuelPacket message)
+    {
+        if (message.Round != round || message.Frame != _next || message.Frame > session.ConfirmedFrame)
+            throw new InvalidOperationException("Expected the next confirmed hash.");
+        _sent[_next++ % Capacity] = message.Value;
+    }
+
+    public void Original(DuelPacket message)
+    {
+        int frame = message.Frame;
+        if (message.Round != round || frame != ReliableFrame + 1)
+            throw new InvalidDataException("Discontinuous reliable hashes.");
+        int slot = frame % Capacity;
+        if (_copies[slot] is ulong copy && copy != message.Value)
+            throw new InvalidDataException($"Reliable hash differs from copy at frame {frame}.");
+        _copies[slot] = null;
+        _requested[slot] = false;
+        // The callback can seal and the same poll can already contain the peer's Seal.
+        ReliableFrame = frame;
+    }
+
+    public bool Receive(DuelPacket packet, Func<DuelPacket, bool> deliver)
+    {
+        int frame = packet.Frame;
+        if (packet.Op == DuelOp.HashRequest)
+        {
+            // Requests cannot advance input ACKs. Coalesce repeats until flush.
+            if (frame >= _next - Capacity && frame < _next) _reply = Math.Max(_reply, frame);
+            return true;
+        }
+        if (frame > ReliableFrame)
+        {
+            int slot = frame % Capacity;
+            if (frame - ReliableFrame > Capacity || !_requested[slot])
+                throw new InvalidDataException("Unrequested hash copy.");
+            if (_copies[slot] is ulong previous && previous != packet.Value)
+                throw new InvalidDataException($"Conflicting hash copies at frame {frame}.");
+            _copies[slot] = packet.Value;
+        }
+        // Copies behind the original still enter the usual live receipt check.
+        return deliver(packet with { Op = DuelOp.Hash });
+    }
+
+    public void Flush(long nowMs)
+    {
+        if (_reply >= 0 && nowMs >= _replyAt)
+        {
+            // Check again after this tick's commitments to avoid a wrapped slot.
+            if (_reply >= _next - Capacity)
+                for (int f = _reply; f < Math.Min(_reply + Batch, _next); f++)
+                    send(DuelChannels.Inputs, new(DuelOp.HashCopy, round, f, _sent[f % Capacity]));
+            _reply = -1;
+            _replyAt = nowMs + IntervalMs;
+        }
+
+        int first = VerifiedFrame + 1;
+        // Only request already confirmed frames. Never recycle an outstanding
+        // copy slot: when full, the original 128-frame guard remains authoritative.
+        if (nowMs < _requestAt || session.ConfirmedFrame - VerifiedFrame < Batch ||
+            first <= ReliableFrame || first + Batch - 1 > ReliableFrame + Capacity) return;
+        for (int f = first; f < first + Batch; f++) _requested[f % Capacity] = true;
+        send(DuelChannels.Inputs, new(DuelOp.HashRequest, round, first));
+        _requestAt = nowMs + IntervalMs;
+    }
+}

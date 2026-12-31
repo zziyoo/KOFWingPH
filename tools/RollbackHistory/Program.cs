@@ -17,7 +17,12 @@ if (args is ["--probe-frame-writes", var sourceFolder, var outputFolder])
 }
 // Project the exact L2 script through the new Core offline. Never replace a
 // golden or accept frames from the L7 run under test as the source of truth.
+// Mirror a public checkout where ReadAutomaticAirTechFrames returns null.
+// This lane must never project or re-label a private archived replay.
+bool noManifest = args is ["--no-manifest", ..];
+if (noManifest) args = args[1..];
 bool project = args is ["--project-l2", _];
+if (noManifest && project) throw new ArgumentException("Projection requires the original AIR manifest.");
 if (project) args = [args[1]];
 int traceRound = 0, from = 0, to = 0;
 if (args is ["--inspect", var roundArg, var firstArg, var lastArg, var pair])
@@ -52,7 +57,9 @@ int ReadAirTechDuration()
         loop, clip.Loop, clip.FirstFrame, clip.LastFrame);
     return clip.FirstPassFrames(timeline);
 }
-int airTech = ReadAirTechDuration();
+if (noManifest && File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "manifest.json")))
+    throw new InvalidOperationException("The room has a manifest. Use the original AIR reader.");
+int? airTech = noManifest ? null : ReadAirTechDuration();
 var roster = new FightRoster(def, def, usePlayerRecoveryRules: true,
     p1AirTechAnimationFrames: airTech, p2AirTechAnimationFrames: airTech);
 Console.WriteLine($"airTech={roster.AirTechAnimationFramesFor(0)} buffer={roster.ActionBufferFramesFor(0)}");
