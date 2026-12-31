@@ -42,6 +42,8 @@ var interrupted = actions.Step(next.After, laterFacts, laterSelection);
 - `Transfers` 按实际顺序列出选招、动作内转移和落地。动作内转移附源控制器序号与行号。`Contact` 是执行完所有重置和转移后的接触计时，不含后续碰撞裁决。
 - `Display` 是本阶段结束、推进 AIR 之前的源元素，含源组号、图号、偏移、翻转、混合、缩放、角度和原始局部碰撞框。`After` 保存供下一帧读取的状态与 AIR 时钟。`After.Execution` 使用已有的 `SourceActionState`，包含触发记录、寄存器和已求值的伤害与停顿参数。`SourceControllerProgram` 的共用判断、整数运算、变量写入和命中参数捕获保持既有认证接口。
 - `AirTime` 与从 1 开始的 `AirElement` 共同确定帧。零时长元素可能在首次进入、循环边界和直接定位时与另一元素共用同一时钟。若入口继承了显式定位的动画，应同时传入元素号。未指定时按自然播放解析。无穷保持只允许末元素为 -1，有限循环必须至少有一个正时长元素。
+- `ReadAir(animation, clock, element)` 给出该时刻的元素、原始时长序列、总时长和循环起点。存在被拒绝的 AIR 时，`OwnActions` 返回空引用，宿主不能用残缺列表判断动画不存在。
+- `Local.Attack` 和 `Local.Hurt` 是按角色尺寸缩放后的局部 Clsn1 和 Clsn2，`Local.Player` 是按姿态与 Width 计算的局部 Clsn3。它们未作世界坐标或屏幕转换。`PlayerBox` 可以在宿主指定的时序边界重新计算身体框。Clsn3 的 `Left` 和 `Right` 是有符号边界，构造 `SourceActionOpponent` 时用 `Front = box.Right` 和 `Back = -box.Left`。
 - 命中暂停时不推进动作时钟或物理，只允许 `ignorehitpause` 控制器运行。普通控制器和位移控制器各自保留触发索引及周期计数。全局暂停、借用状态以及命中暂停中需要延迟初始化的新转移，交还宿主处理。
 - `Effects` 按触发顺序记录本帧请求。命中参数只在激活时求值一次。Width 和 AttackDist 的局部数值可随游标恢复。支付伤害、守卫、击退、接收者状态、碰撞裁决、生成对象、播放声音与绘制仍由宿主负责。
 
@@ -55,6 +57,8 @@ var interrupted = actions.Step(next.After, laterFacts, laterSelection);
 
 ## 私有原生回归
 
+常规 Core 测试不需要原包或原生引擎。可单独运行 `dotnet test tests/BattleCore.Tests -c Release --filter FullyQualifiedName~SourceActionBankTests`。
+
 ```sh
 python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/check"
 python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/selected" \
@@ -67,7 +71,7 @@ python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/sel
 
 外部选招文件为数组，每项需要 `archive`、`commandSource` 两个小写 SHA-256 及非空 `cases`。多 DEF 时同时提供 `definition` 和 `definitionSource`。每个 case 至少含 `name` 与实际选中的 `state`，可携带 `animation`、`control`、`variableWrites`，以及 `previous`（0 或 11）、`facing`（1 或 -1）、`gap`、`ticks`、`seed`、`power`、初速度、初始高度、初始完整寄存器和 `tape`。具体字段见 [cases.py](cases.py)。测试默认起点为零寄存器、静止站立、20 帧，使用原包时应按实际选招前提提供输入。事件只允许按 `tickNo` 递增的接触、命中计数、命中暂停和命令名，不接受逐帧目标状态或坐标。
 
-私有 `summary.json` 分开列出内置样例和外部选招。只有完整比较的轨迹计入 `matched`。拒绝前成功执行的前缀仍逐帧比较，另记 `refused` 和 `issues`。`observedNeutral` 仅表示观察到 0 或 11 且可控。加 `--strict` 时，任何外部选招拒绝也导致非零退出。
+私有 `summary.json` 分开列出内置样例、同包双 DEF 和外部选招。只有完整比较的轨迹计入 `matched`。拒绝前成功执行的前缀仍逐帧比较，另记 `refused` 和 `issues`。`observedNeutral` 仅表示观察到 0 或 11 且可控。加 `--strict` 时，任何外部选招拒绝也导致非零退出。
 
 ## 已验证范围
 

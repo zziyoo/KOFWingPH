@@ -218,10 +218,7 @@ public sealed partial class SourceActionBank
                 if (Math.Abs(d) < .0001f) d = 0;
                 if (body)
                 {
-                    var sizes = _facts.Sizes ?? _bank.Profile.Sizes;
-                    var size = _stateType switch { "C" => sizes.Crouching, "A" => sizes.Airborne, _ => sizes.Standing };
-                    float front = _facts.Sizes == null ? _facts.Front ?? size.Front : size.Front;
-                    float ownWidth = Math.Max(front + _width.PlayerFront, -size.Back - _width.PlayerBack);
+                    float ownWidth = _bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front).Right;
                     float otherWidth = (d * _facing >= 0) == (other.Facing != _facing)
                         ? other.Front ?? throw Missing("opponent front") : -(other.Back ?? throw Missing("opponent back"));
                     d = d - ownWidth * _facing + otherWidth * other.Facing;

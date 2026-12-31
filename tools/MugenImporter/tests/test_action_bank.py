@@ -93,8 +93,8 @@ class ActionBankUnitTests(unittest.TestCase):
         src += 'stand.sizebox=-10,-45,15,0\nattack.dist=85\nattack.dist.width=72,5\n'
         profile = _constants({'base': src}, 'base')['profile']
         self.assertEqual((878, 4270), (profile['life'], profile['power']))
-        self.assertEqual([0x41700000, 0x41200000], profile['standing'])
-        self.assertEqual([0x41a00000, 0x41900000], profile['crouching'])
+        self.assertEqual([0x41700000, 0x41200000, 0xc2340000, 0], profile['standing'])
+        self.assertEqual([0x41a00000, 0x41900000, 0xc2700000, 0], profile['crouching'])
         self.assertEqual([0x42900000, 0x40a00000], profile['attackDistance'])
         self.assertEqual(0x42340000, profile['height'])
         self.assertEqual('size.ground.front', expression('const(size.ground.front)')['value'])

@@ -175,6 +175,17 @@ func actionObserve(c *Char) map[string]any {
 	row["ivars"], row["fvars"] = ints, floats
 	row["contact"] = []int32{c.moveHit(), c.moveGuarded(), c.moveReversed()}
 	row["counts"] = []int32{c.hitCount, c.uniqHitCount, c.guardCount}
+	local := func(group int32) [][4]uint32 {
+		boxes := c.getClsnLocal(group)
+		result := make([][4]uint32, len(boxes))
+		for i, b := range boxes {
+			for j, v := range b.rect {
+				result[i][j] = math.Float32bits(v)
+			}
+		}
+		return result
+	}
+	row["localAttack"], row["localHurt"], row["player"] = local(1), local(2), local(3)[0]
 	h := c.hitdef
 	row["attackDistance"] = [2]uint32{math.Float32bits(h.guard_dist_x[0]), math.Float32bits(h.guard_dist_x[1])}
 	if h.attr != 0 {
@@ -224,7 +235,9 @@ func TestSourceActionPhase(t *testing.T) {
 	}
 	defer out.Close()
 	enc := json.NewEncoder(out)
-	size := func(b [4]float32) [2]uint32 { return [2]uint32{math.Float32bits(b[2]), math.Float32bits(-b[0])} }
+	size := func(b [4]float32) [4]uint32 {
+		return [4]uint32{math.Float32bits(b[2]), math.Float32bits(-b[0]), math.Float32bits(b[1]), math.Float32bits(b[3])}
+	}
 	dist := c.size.attack.dist.width
 	if err = enc.Encode(map[string]any{"life": c.lifeMax, "power": c.powerMax,
 		"scaleX": math.Float32bits(c.size.xscale), "scaleY": math.Float32bits(c.size.yscale), "height": math.Float32bits(-c.size.standbox[1]),

@@ -169,7 +169,7 @@ def compare(exe, out, archive, trials, index, source, core, *, owner=None):
     # The Core receives no engine measurements. Use the authored standing
     # size for the other, stationary copy of this root.
     authored = bank['profile']
-    front, back = [struct.unpack('<f', struct.pack('<I', n))[0] for n in authored['standing']]
+    front, back = [struct.unpack('<f', struct.pack('<I', n))[0] for n in authored['standing'][:2]]
     profile = dict(life=authored['life'], maxPower=authored['power'], front=max(front, -back), back=max(back, -front))
     cases = [trial(t, profile) for t in trials]
     if not cases:

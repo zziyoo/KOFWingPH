@@ -426,22 +426,24 @@ def _profile(data, size):
     def scalar(raw):
         return _scalar(raw, 65536)
 
+    legacy_top = scalar(size('height', '60')) ^ 0x80000000
+
     def legacy(prefix, default):
-        return [scalar(size(prefix+'.'+k, default)) for k in ('front', 'back')]
+        return [scalar(size(prefix+'.'+k, default)) for k in ('front', 'back')] + [legacy_top, 0]
 
     def override(prefix, base):
         raw = size(prefix+'.sizebox', None)
         if raw is None:
-            return base, None
+            return base
         parts = split_values(raw)
         need(len(parts) == 4 and all(parts), 'unproved sizebox')
-        left, top, right, _ = map(scalar, parts)
-        return [right, left ^ 0x80000000], top ^ 0x80000000
+        left, top, right, bottom = map(scalar, parts)
+        return [right, left ^ 0x80000000, top, bottom]
 
     ground = legacy('ground', '16')
-    stand, height = override('stand', ground)
-    crouch, _ = override('crouch', ground)
-    air, _ = override('air', legacy('air', '12'))
+    stand = override('stand', ground)
+    crouch = override('crouch', ground)
+    air = override('air', legacy('air', '12'))
     attack = [scalar(size('attack.dist', '160')), 0]
     width = size('attack.dist.width', None)
     if width is not None:
@@ -451,7 +453,7 @@ def _profile(data, size):
     return dict(life=literal(data('life', '1000'), 1, 2147483647),
                 power=literal(data('power', '3000'), 0, 2147483647),
                 scaleX=scalar(size('xscale', '1')), scaleY=scalar(size('yscale', '1')),
-                height=height if height is not None else scalar(size('height', '60')),
+                height=stand[2] ^ 0x80000000,
                 standing=stand, crouching=crouch, airborne=air, attackDistance=attack)
 
 

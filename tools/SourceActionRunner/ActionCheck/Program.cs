@@ -44,6 +44,7 @@ static class Program
         var x = a.Execution;
         static uint Bits(float v) => BitConverter.SingleToUInt32Bits(v);
         static int[] Box(SourceActionBox v) => [v.Left, v.Top, v.Right, v.Bottom];
+        static uint[] Local(SourceActionLocalBox v) => [Bits(v.Left), Bits(v.Top), Bits(v.Right), Bits(v.Bottom)];
         return new
         {
             state = a.State, prev = a.PreviousState, time = a.Time, air = p.Animation, clock = p.AirTime,
@@ -54,6 +55,7 @@ static class Program
             appearance = new uint[] { (uint)f.Appearance.Blend, f.Appearance.SourceAlpha, f.Appearance.DestinationAlpha,
                 Bits(f.Appearance.ScaleX), Bits(f.Appearance.ScaleY), Bits(f.Appearance.Angle) },
             attack = f.Attack.Select(Box), hurt = f.Hurt.Select(Box),
+            localAttack = step.Local.Attack.Select(Local), localHurt = step.Local.Hurt.Select(Local), player = Local(step.Local.Player),
             face = a.Facing, ctrl = a.Control, physics = a.Physics, st = x.StateType, mt = x.MoveType,
             power = a.Power, priority = a.SpritePriority, juggle = a.Juggle,
             width = new[] { Bits(a.Width.PlayerFront), Bits(a.Width.PlayerBack), Bits(a.Width.EdgeFront), Bits(a.Width.EdgeBack) },
@@ -81,6 +83,9 @@ static class Program
             try
             {
                 var step = before == null ? b.BeginSelected(selection, origin, facts) : b.Step(before, facts);
+                var air = b.ReadAir(step.Display.Animation, step.Display.AirTime, step.Display.Element);
+                Check(air.Pose == step.Display && air.TotalTime == air.Pose.AirTime - air.Pose.AnimTime &&
+                    air.Durations[air.Pose.Element - 1] == air.Pose.Frame.Time, "Live AIR and display disagree.");
                 var saved = JsonSerializer.SerializeToUtf8Bytes(step.After, Json);
                 var restored = JsonSerializer.Deserialize<SourceActionCursor>(saved, Json)!;
                 b.ValidateCursor(restored);
@@ -152,6 +157,7 @@ static class Program
         Reject(n => n["animations"]![0]!["elements"]![0]!["appearance"]![3] = uint.MaxValue);
         Reject(n => n["movement"]!["yaccel"] = uint.MaxValue);
         Reject(n => n["profile"]!["standing"]![0] = uint.MaxValue);
+        Reject(n => n["profile"]!["standing"]![2] = 0);
         Reject(n => n["engineFiles"]!["src/char.go"] = new string('1', 64));
 
         var c = new Case("test", 73, 20, 1, 40, 9191, 0, 100, 3000, 1000, 17, 13,
@@ -161,6 +167,11 @@ static class Program
         var select = Selection(b, c);
         SourceActionStep Start(int state) => b.BeginSelected(select with { State = state }, origin, facts);
         var first = Start(73);
+        Check(b.OwnActions!.Contains(401) && b.ReadAir(401, 0).LoopElement == 2 &&
+            b.ReadAir(402, 5).TotalTime == -1, "Missing host AIR inventory or duration.");
+        Check(b.PlayerBox("C") == new SourceActionLocalBox(-11, -33, 15, 0), "Incorrect signed Clsn3.");
+        Throws<ArgumentException>(() => b.ReadAir(401, 1, 3));
+        Throws<ArgumentException>(() => b.ReadAir(999997, 0));
         Check(first.After.Time == 1 && first.After.Power == 112 && first.Display.Animation == 401 &&
             first.After.Execution.Variables["var(5)"] == 6, "Missing live header or distance.");
         Check(other.BeginSelected(Selection(other, c), origin, facts).Display.Animation == 901, "Cross-owner alias.");
@@ -246,7 +257,7 @@ static class Program
         var again = b.Step(paused.After, facts with { HitPause = 1, Contact = new(1, 0, 0) });
         Check(again.After.Time == hit.After.Time && again.After.AirTime == hit.After.AirTime &&
             again.After.Execution.Variables["var(2)"] == 5, "HitPause or once-only controller.");
-        var sized = facts with { Sizes = new(new(17, 13), new(17, 13), new(16, 12)) };
+        var sized = facts with { Sizes = new(new(17, 13, -56, 0), new(17, 13, -33, 0), new(16, 12, -56, 0)) };
         var sequence = b.BeginSelected(select with { State = 96, VariableWrites = new Dictionary<int, int> { [6] = 1, [21] = 3 } },
             origin, sized with { PriorWrites = new(Floats: new Dictionary<int, float> { [7] = .75f }) });
         Check(sequence.Effects.Single().Kind == "nothitby", "Missing NotHitBy request.");

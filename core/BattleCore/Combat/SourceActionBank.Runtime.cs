@@ -122,7 +122,7 @@ public sealed partial class SourceActionBank
         private string _kind = "selection", _file = "external", _stateType, _moveType, _physics;
         private float _x, _y, _vx, _vy;
         private SourceActionWidth _width;
-        private SourceActionSize _attackDistance;
+        private SourceActionRange _attackDistance;
         private bool _ctrl, _freezePosition, _noFaceP2, _noAutoTurn;
         private SourceActionContact _contact;
         private SourceActionHitCounts? _counts;
@@ -151,7 +151,8 @@ public sealed partial class SourceActionBank
                     "Invalid opposing root.");
             if (facts.Sizes is { } sizes)
             {
-                static bool Valid(SourceActionSize size) => float.IsFinite(size.Front) && float.IsFinite(size.Back);
+                static bool Valid(SourceActionSize size) => float.IsFinite(size.Front) && float.IsFinite(size.Back)
+                    && float.IsFinite(size.Top) && float.IsFinite(size.Bottom);
                 Need(Valid(sizes.Standing) && Valid(sizes.Crouching) && Valid(sizes.Airborne), "Invalid root sizes.");
             }
             if (facts.SharedRandom is { } shared && random is { } prior)
@@ -545,7 +546,9 @@ public sealed partial class SourceActionBank
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
                     _active, _counts, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats));
                 _bank.ValidateCursor(after);
-                return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly());
+                var local = new SourceActionCollision(_bank.LocalBoxes(pose.Frame.Attack), _bank.LocalBoxes(pose.Frame.Hurt),
+                    _bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));
+                return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly(), local);
             }
             catch (SourceActionRefusedException) { throw; }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or ArithmeticException or KeyNotFoundException)

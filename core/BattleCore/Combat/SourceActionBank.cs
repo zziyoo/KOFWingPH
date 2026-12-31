@@ -24,11 +24,13 @@ public sealed record SourceActionOpponent(float X, float Y, int Facing, int Stat
     int Life, float? Front = null, float? Back = null);
 public readonly record struct SourceActionContact(int Hit, int Guarded, int Reversed);
 public readonly record struct SourceActionHitCounts(int Hits, int UniqueHits, int Guards);
-public readonly record struct SourceActionSize(float Front, float Back);
+/// <summary>Distances outward from the actor axis. Back is the negation of the local left edge.</summary>
+public readonly record struct SourceActionRange(float Front, float Back);
+public readonly record struct SourceActionSize(float Front, float Back, float Top, float Bottom);
 public sealed record SourceActionSizes(SourceActionSize Standing, SourceActionSize Crouching, SourceActionSize Airborne);
 public readonly record struct SourceActionWidth(float PlayerFront, float PlayerBack, float EdgeFront, float EdgeBack);
 public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, float ScaleY, float Height,
-    SourceActionSizes Sizes, SourceActionSize AttackDistance);
+    SourceActionSizes Sizes, SourceActionRange AttackDistance);
 
 /// <summary>Read-only observations. Helpers are living owned helpers in creation order.
 /// Enemy and EnemyNear order are separate from the P2 reference. Null means unobserved.</summary>
@@ -59,6 +61,10 @@ public sealed record SourceActionElement(int Group, int Image, int X, int Y, int
     IReadOnlyList<SourceActionBox> Attack, IReadOnlyList<SourceActionBox> Hurt, SourceActionAppearance Appearance);
 public sealed record SourceActionPose(int Animation, int AirTime, int AnimTime, int Element, int ElementTime,
     SourceActionElement Frame);
+public sealed record SourceActionAirView(SourceActionPose Pose, IReadOnlyList<int> Durations, int TotalTime, int LoopElement);
+public readonly record struct SourceActionLocalBox(float Left, float Top, float Right, float Bottom);
+public sealed record SourceActionCollision(IReadOnlyList<SourceActionLocalBox> Attack,
+    IReadOnlyList<SourceActionLocalBox> Hurt, SourceActionLocalBox Player);
 
 /// <summary>One parameter value captured when the controller fired. Exactly one of integer, real and text.</summary>
 public readonly record struct SourceActionValue(int Integer, float? Real = null, string? Text = null)
@@ -83,14 +89,14 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     float VelocityX, float VelocityY, int Power, int PowerMax, int SpritePriority, int Juggle,
     SourceActionState Execution, IReadOnlyDictionary<int, float> Floats, SourceRandomState? Random,
     SourceActionEffect? ActiveHit, SourceActionHitCounts? HitCounts,
-    SourceActionWidth Width = default, SourceActionSize AttackDistance = default,
+    SourceActionWidth Width = default, SourceActionRange AttackDistance = default,
     IReadOnlyList<int>? MotionRepeatCounters = null);
 public enum SourceActionTransferKind { Selection, ChangeState, SelfState, Landing }
 public sealed record SourceActionTransfer(int From, int To, SourceActionTransferKind Kind,
     int? ControllerIndex, int? SourceLine, bool KeepHitCounts, bool KeepContact);
 public sealed record SourceActionStep(SourceActionCursor After, SourceActionPose Display,
     IReadOnlyList<SourceActionEffect> Effects, int Visits, SourceActionContact Contact,
-    IReadOnlyList<SourceActionTransfer> Transfers);
+    IReadOnlyList<SourceActionTransfer> Transfers, SourceActionCollision Local);
 
 public sealed class SourceActionRefusedException(SourceActionIssue issue)
     : InvalidOperationException($"State {issue.State}, {issue.File}:{issue.Line} ({issue.Kind}): {issue.Reason}")
@@ -101,9 +107,10 @@ public sealed class SourceActionRefusedException(SourceActionIssue issue)
 /// <summary>Digest-bound, reusable own-root positive state phase for one DEF. No roster route is installed.</summary>
 public sealed partial class SourceActionBank
 {
-    private const string Engine = "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0";
+    internal const string Engine = "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0";
     private const string Common = "data/common1.cns.zss";
-    private static readonly Dictionary<string, string> EngineFiles = new(StringComparer.Ordinal)
+    internal static readonly IReadOnlyDictionary<string, string> EngineFiles =
+        new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(StringComparer.Ordinal)
     {
         [Common] = "d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0",
         ["src/common.go"] = "1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b",
@@ -112,7 +119,7 @@ public sealed partial class SourceActionBank
         ["src/char.go"] = "57f7da76316ab4afa926a1ead4236679b7425838e9c8716cda2c24fc13e77fed",
         ["src/anim.go"] = "6ad177a0286b2b432af76c08f688e7747e1ac53548a0dff70887d959defa7bd2",
         ["src/bytecode.go"] = "919cedce3dcd2ca81bdf7da261873ecffecfe7bc2727ed5bb7024fb0d78a25b8"
-    };
+    });
     private sealed record Site(int Line, Controller Code, int Slot, string? Barrier);
     private sealed record Body(int State, string File, int Line, Dictionary<string, JsonElement> Header,
         Site[] Sites, int Ordinary, int Motion, bool Repeats, bool RepeatsMotion);
@@ -134,6 +141,53 @@ public sealed partial class SourceActionBank
     public IReadOnlyList<SourceActionIssue> Guarded { get; }
     public IReadOnlyList<SourceActionIssue> ExternalControllers { get; }
     public IReadOnlyDictionary<int, string> RejectedAnimations { get; }
+    /// <summary>Own AIR inventory for the host. Null if a partial list could yield a false SelfAnimExist.</summary>
+    public IReadOnlyList<int>? OwnActions { get; }
+
+    public SourceActionAirView ReadAir(int animation, int clock, int? element = null)
+    {
+        if (!_air.TryGetValue(animation, out var air))
+            throw new ArgumentException("Missing or unsupported own animation.", nameof(animation));
+        int actual = element ?? air.ElementAt(clock);
+        air.Check(clock, actual);
+        return air.View(clock, actual);
+    }
+
+    private static SourceActionLocalBox LocalRect(float left, float top, float right, float bottom)
+    {
+        Need(float.IsFinite(left) && float.IsFinite(top) && float.IsFinite(right) && float.IsFinite(bottom),
+            "Nonfinite local collision rectangle.");
+        if (left > right) (left, right) = (right, left);
+        if (top > bottom) (top, bottom) = (bottom, top);
+        return new(left, top, right, bottom);
+    }
+
+    /// <summary>Signed local Clsn3 after the supplied Width modifiers. The host chooses its scheduling boundary.</summary>
+    public SourceActionLocalBox PlayerBox(string stateType, SourceActionWidth width = default,
+        SourceActionSizes? sizes = null, float? front = null)
+    {
+        var source = sizes ?? Profile.Sizes;
+        var size = stateType switch
+        {
+            "S" => source.Standing, "C" => source.Crouching, "A" => source.Airborne,
+            _ => throw new ArgumentException("Unsupported player posture.", nameof(stateType))
+        };
+        return LocalRect(-size.Back - width.PlayerBack, size.Top,
+            (sizes == null ? front ?? size.Front : size.Front) + width.PlayerFront, size.Bottom);
+    }
+
+    private IReadOnlyList<SourceActionLocalBox> LocalBoxes(IReadOnlyList<SourceActionBox> raw)
+    {
+        if (raw.Count == 0) return Array.Empty<SourceActionLocalBox>();
+        var boxes = new SourceActionLocalBox[raw.Count];
+        for (int i = 0; i < boxes.Length; i++)
+        {
+            var box = raw[i];
+            boxes[i] = LocalRect(box.Left * Profile.ScaleX, box.Top * Profile.ScaleY,
+                box.Right * Profile.ScaleX, box.Bottom * Profile.ScaleY);
+        }
+        return Array.AsReadOnly(boxes);
+    }
 
     public static SourceActionBank Parse(byte[] wire, string digest)
     {
@@ -192,12 +246,16 @@ public sealed partial class SourceActionBank
         }
         SourceActionSize Size(string name)
         {
-            var pair = row.GetProperty(name);
-            Need(pair.GetArrayLength() == 2, "Invalid size pair.");
-            return new(Read(pair[0]), Read(pair[1]));
+            var box = row.GetProperty(name);
+            Need(box.GetArrayLength() == 4, "Invalid player size box.");
+            return new(Read(box[0]), Read(box[1]), Read(box[2]), Read(box[3]));
         }
-        return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), Read(row.GetProperty("height")),
-            new(Size("standing"), Size("crouching"), Size("airborne")), Size("attackDistance"));
+        var stand = Size("standing");
+        var range = row.GetProperty("attackDistance");
+        float height = Read(row.GetProperty("height"));
+        Need(range.GetArrayLength() == 2 && height == -stand.Top, "Invalid player height or attack distance.");
+        return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
+            new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])));
     }
 
     private SourceActionBank(JsonElement root, string digest)
@@ -331,6 +389,7 @@ public sealed partial class SourceActionBank
         Guarded = guarded.AsReadOnly();
         ExternalControllers = external.AsReadOnly();
         RejectedAnimations = new ReadOnlyDictionary<int, string>(badAir);
+        OwnActions = badAir.Count == 0 ? Array.AsReadOnly(_air.Keys.Order().ToArray()) : null;
         ValidatePrecedence(root, order);
     }
 
@@ -398,6 +457,7 @@ public sealed partial class SourceActionBank
     {
         public readonly int Id;
         private readonly SourceActionElement[] _elements;
+        private readonly IReadOnlyList<int> _durations;
         private readonly int[] _starts;
         private readonly int _loop, _total;
 
@@ -441,7 +501,11 @@ public sealed partial class SourceActionBank
                 _total = duration == -1 ? -1 : checked(_total + duration);
             }
             Need(_total < 0 || _total > _starts[_loop], "AIR loop does not advance.");
+            _durations = Array.AsReadOnly(_elements.Select(e => e.Time).ToArray());
         }
+
+        public SourceActionAirView View(int clock, int element) =>
+            new(Pose(clock, element), _durations, _total, _loop + 1);
 
         private static SourceActionAppearance Appearance(JsonElement a)
         {
