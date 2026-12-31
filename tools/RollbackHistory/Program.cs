@@ -27,17 +27,17 @@ List<(int Pass, int Round, int Frame, long StepTicks, long HashTicks)>? timings 
 if (args is ["--time-steps", ..])
 {
     if (args.Length != 4 || !int.TryParse(args[1], out int count) || count is < 1 or > 101)
-        throw new ArgumentException("Expected --time-steps 1..101 NEW_CSV SINGLE_MATCH_FOLDER");
+        throw new ArgumentException("Expected --time-steps 1..101 NEW_CSV PAIR_FOLDER");
     timingPath = args[2];
     if (File.Exists(timingPath)) throw new IOException("Use a fresh timing path.");
-    timings = new(2300 * count);
+    timings = [];
     args = Enumerable.Repeat(args[3], count).ToArray();
 }
-bool project = args is ["--project-l2", _];
+bool project = timings == null && args is ["--project-l2", _];
 if (noManifest && project) throw new ArgumentException("Projection requires the original AIR manifest.");
 if (project) args = [args[1]];
 int traceRound = 0, from = 0, to = 0;
-if (args is ["--inspect", var roundArg, var firstArg, var lastArg, var pair])
+if (timings == null && args is ["--inspect", var roundArg, var firstArg, var lastArg, var pair])
 {
     (traceRound, from, to) = (int.Parse(roundArg), int.Parse(firstArg), int.Parse(lastArg));
     if (traceRound <= 0 || from < 0 || to < from) throw new ArgumentException("Invalid inspection range.");
@@ -90,8 +90,15 @@ foreach (var folder in args)
     if (project) writer.WriteLine(File.ReadLines(csv).First());
     if (digest != Digest(Path.Combine(folder, "p2/frames.csv"))) throw new InvalidDataException("Seats differ.");
     using var report = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "p1/report.json")));
-    if (timings != null && report.RootElement.GetProperty("matches").GetInt32() != 1)
-        throw new InvalidDataException("Use one match for repeat timings.");
+    int expectedFrames = report.RootElement.GetProperty("confirmed").GetInt32();
+    if (timings != null)
+    {
+        // Time a whole series, including the actual match boundaries. Reserve
+        // once before Step, even when using the ten-match trace for 101 passes.
+        if (expectedFrames < 1 || expectedFrames > 2_500_000 / args.Length)
+            throw new InvalidDataException("Timing sample limit exceeded. Reduce the pass count.");
+        if (pass == 1) timings.EnsureCapacity(expectedFrames * args.Length);
+    }
     var rounds = report.RootElement.GetProperty("rounds");
     var match = NewMatch();
     int round = 0, frames = 0, events = 0, roundEvents = 0, matches = 0;
@@ -124,6 +131,8 @@ foreach (var folder in args)
         if (state == null || sim == null || rd != round || f != state.Frame || state.Round.IsFinished)
             throw new InvalidDataException($"Unexpected R{rd} F{f}.");
         var input = new FrameInput(f, (InputBits)ushort.Parse(r[2]), (InputBits)ushort.Parse(r[3]));
+        if (timings != null && frames >= expectedFrames)
+            throw new InvalidDataException("Timing sample count exceeds the declared number of frames.");
         long start = timings == null ? 0 : Stopwatch.GetTimestamp();
         var step = sim.Step(state, input);
         state = step.State;
@@ -160,7 +169,7 @@ foreach (var folder in args)
         if (match.Phase == MatchPhase.MatchFinished) matches++;
     }
     if (match.Phase != MatchPhase.MatchFinished || rounds.GetArrayLength() != round ||
-        report.RootElement.GetProperty("confirmed").GetInt32() != frames ||
+        expectedFrames != frames ||
         report.RootElement.GetProperty("matches").GetInt32() != matches ||
         report.RootElement.GetProperty("events").GetInt32() != events)
         throw new InvalidDataException("Incomplete trace.");
@@ -173,7 +182,7 @@ foreach (var folder in args)
 }
 
 // Keep CSV formatting, I/O and comparison outside both measured intervals.
-// Write nothing until every pass has verified the complete match.
+// Write nothing until every pass has verified all matches.
 if (timings != null)
 {
     using var stream = new FileStream(timingPath!, FileMode.CreateNew, FileAccess.Write);
