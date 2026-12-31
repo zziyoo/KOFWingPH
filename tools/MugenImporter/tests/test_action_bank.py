@@ -16,13 +16,13 @@ from mugen_importer.command_bank import compile_bank as command_bank
 from mugen_importer.source_ir import build_ir
 
 ROOT = Path(__file__).resolve().parents[3]
-SPEC = importlib.util.spec_from_file_location('action_examples', ROOT/'tools/Q294/fixtures.py')
+SPEC = importlib.util.spec_from_file_location('action_examples', ROOT/'tools/SourceActionRunner/fixtures.py')
 samples = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(samples)
-CASE_SPEC = importlib.util.spec_from_file_location('action_cases', ROOT/'tools/Q294/cases.py')
+CASE_SPEC = importlib.util.spec_from_file_location('action_cases', ROOT/'tools/SourceActionRunner/cases.py')
 cases = importlib.util.module_from_spec(CASE_SPEC)
 CASE_SPEC.loader.exec_module(cases)
-ENGINE = os.getenv('Q294_ENGINE') or os.getenv('Q292_ENGINE')
+ENGINE = os.getenv('SOURCE_ACTION_ENGINE') or os.getenv('Q292_ENGINE')
 
 
 def site(text):
@@ -158,7 +158,7 @@ class ActionBankUnitTests(unittest.TestCase):
                     cases.selection_cases(path)
 
 
-@unittest.skipUnless(ENGINE, 'select a pinned private engine with Q294_ENGINE')
+@unittest.skipUnless(ENGINE, 'select a pinned private engine with SOURCE_ACTION_ENGINE')
 class ActionArchiveTests(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
@@ -186,6 +186,22 @@ class ActionArchiveTests(unittest.TestCase):
         self.assertEqual(2, summary(second)['guarded'])
         self.assertEqual([901, 401, 401], [int(next(s for s in b['states'] if s['state'] == 73)
                                                       ['header']['anim']['value']) for b in banks])
+
+    def test_shared_def_and_command_bytes_do_not_identify_the_owner(self):
+        path = samples.paired_definitions(self.root/'two.zip')
+        with self.assertRaisesRegex(ValueError, 'unambiguous DEF'):
+            compile_bank(path, self.engine)
+        banks = [compile_bank(path, self.engine, s+'/actor.def') for s in ('left', 'right')]
+        self.assertTrue(all(b['multipleDefinitions'] for b in banks))
+        self.assertEqual(1, len({(b['archive'], b['definitionSource'], b['commandSource']) for b in banks}))
+        self.assertNotEqual(banks[0]['definition'], banks[1]['definition'])
+        self.assertEqual([401, 404], [int(next(s for s in b['states'] if s['state'] == 73)
+                                               ['header']['anim']['value']) for b in banks])
+        for b in banks:
+            cmd = command_bank(path, self.engine, True, b['definition'])
+            self.assertEqual(cmd['commandSource'], b['commandSource'])
+            self.assertEqual(73, b['precedence']['suppressedDefinitions'][0]['state'])
+            self.assertEqual(0, b['equivalentAir']['actions'][0]['action'])
 
     def test_native_first_definition_and_duplicate_boundaries(self):
         second = '[Statedef 73]\ntype=S\nanim=402\n'
@@ -238,6 +254,8 @@ class ActionArchiveTests(unittest.TestCase):
         self.assertTrue(report['gaps'])
         record = report['sourceActionBank']
         self.assertEqual(sha256(private.read_bytes()).hexdigest(), record['sha256'])
+        self.assertEqual(json.loads(private.read_bytes())['definitionSource'], record['definitionSource'])
+        self.assertFalse(record['multipleDefinitions'])
         self.assertFalse(record['battleAdmitted'] or record['globalEffectsLinked'] or record['selectionLinked'])
 
 

@@ -1,4 +1,5 @@
 """Small, source-only test subjects. Write archives solely to the caller's private temporary directory."""
+from io import BytesIO
 from pathlib import Path
 from struct import pack_into
 from zipfile import ZipFile
@@ -670,6 +671,20 @@ def owned(directory):
     start = text.index('[Statedef 73]')
     return [archive(directory/'combined.zip', text[:start], text[start:], (combined/'owned.air').read_text()),
             archive(directory/'different.zip'), archive(directory/'legacy.zip', version='04,14,2002')]
+
+
+def paired_definitions(path):
+    """Same archive and byte-identical DEF/CMD, different relative CNS."""
+    payload = archive(BytesIO(), air=EXTRA_AIR+'[Begin Action 0]\n200,0,0,0,3\n',
+                      additional='[Statedef 73]\ntype = S\nanim = 403\n')
+    with ZipFile(payload) as source, ZipFile(path, 'x') as target:
+        for prefix in ('left', 'right'):
+            for name in source.namelist():
+                data = source.read(name)
+                if prefix == 'right' and name == 'actor.cns':
+                    data = data.replace(b'anim = 401', b'anim = 404', 1)
+                target.writestr(prefix+'/'+name, data)
+    return path
 
 
 def repository_samples(directory):

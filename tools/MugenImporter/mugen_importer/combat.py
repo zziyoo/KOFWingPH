@@ -832,6 +832,7 @@ def main():
         except (ValueError,KeyError,OSError) as error:p.error(str(error))
         if actions['archive']!=provenance.get('zipSha256'):p.error('archive changed during action bank compilation')
         r['sourceActionBank']=dict(product='source-action-bank.json',sha256=hashlib.sha256(action_bank_wire).hexdigest(),
+            definition=actions['definition'],definitionSource=actions['definitionSource'],
             runtime='SourceActionBank',commandSource=actions['commandSource'],selectionLinked=False,**action_summary(actions))
     from .source_ir import build_ir, summarize_gaps
     command_bank_wire=None

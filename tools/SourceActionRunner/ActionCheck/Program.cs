@@ -34,7 +34,7 @@ static class Program
     }
 
     private static SourceActionSelection Selection(SourceActionBank b, Case c) =>
-        new(b.Archive, b.CommandSource, c.State, c.Animation, c.Control, c.VariableWrites);
+        new(b.Archive, b.CommandSource, c.State, c.Animation, c.Control, c.VariableWrites, b.Definition, b.DefinitionSource);
 
     private static object Project(SourceActionStep step)
     {
@@ -114,19 +114,21 @@ static class Program
         throw new InvalidOperationException("Expected " + typeof(T).Name);
     }
 
+    private static void RejectWire(byte[] bytes, Action<JsonNode> mutate)
+    {
+        JsonNode node = JsonNode.Parse(bytes)!;
+        mutate(node);
+        byte[] wire = JsonSerializer.SerializeToUtf8Bytes(node);
+        Throws<ArgumentException>(() => SourceActionBank.Parse(wire, Digest(wire)));
+    }
+
     private static void Verify(byte[] bytes, SourceActionBank b, SourceActionBank other)
     {
         Check(!b.BattleAdmitted && !b.GlobalEffectsLinked && b.ExternalControllers.Any(r => r.State == -2) &&
             b.Guarded.Any(r => r.State == 91 && r.Kind == "helper") && b.Rejected.Any(r => r.State == 92),
             "An incomplete source was advertised as linked.");
         Throws<ArgumentException>(() => SourceActionBank.Parse(bytes, new string('0', 64)));
-        void Reject(Action<JsonNode> mutate)
-        {
-            JsonNode node = JsonNode.Parse(bytes)!;
-            mutate(node);
-            byte[] wire = JsonSerializer.SerializeToUtf8Bytes(node);
-            Throws<ArgumentException>(() => SourceActionBank.Parse(wire, Digest(wire)));
-        }
+        void Reject(Action<JsonNode> mutate) => RejectWire(bytes, mutate);
         Reject(n => n["battleAdmitted"] = true);
         Reject(n => n["globalEffectsLinked"] = true);
         Reject(n => n["states"]![0]!["state"] = -1);
@@ -272,14 +274,41 @@ static class Program
         Console.WriteLine("Binding, mutation, replay, refusal, competing transitions and pause checks passed.");
     }
 
+    private static void VerifyOwners(byte[] bytes, SourceActionBank a, SourceActionBank b)
+    {
+        Check(a.MultipleDefinitions && b.MultipleDefinitions && a.Archive == b.Archive &&
+            a.CommandSource == b.CommandSource && a.DefinitionSource == b.DefinitionSource &&
+            a.Definition != b.Definition && a.Identity != b.Identity, "Expected sibling DEFs sharing command bytes.");
+        var c = new Case("sibling", 73, 20, 1, 40, 1, 0, 100, 3000, 1000, 17, 13);
+        var selected = Selection(a, c);
+        var facts = Facts(c, 0);
+        var first = a.BeginSelected(selected, Origin(c), facts);
+        var second = b.BeginSelected(Selection(b, c), Origin(c), facts);
+        Check(first.Display.Animation == 401 && second.Display.Animation == 404, "DEF-relative state shadowed.");
+        Throws<ArgumentException>(() => b.BeginSelected(selected, Origin(c), facts));
+        Throws<ArgumentException>(() => a.BeginSelected(selected with { Definition = null }, Origin(c), facts));
+        Throws<ArgumentException>(() => a.BeginSelected(selected with { DefinitionSource = null }, Origin(c), facts));
+        Throws<ArgumentException>(() => a.BeginSelected(selected with { DefinitionSource = new string('0', 64) }, Origin(c), facts));
+        Throws<ArgumentException>(() => b.Step(first.After, facts));
+        Throws<ArgumentException>(() => a.Step(first.After, facts, Selection(b, c)));
+        RejectWire(bytes, n => n["precedence"]!["suppressedDefinitions"]![0]!["selected"]!["line"] = 1);
+        RejectWire(bytes, n => n["precedence"]!["compilerOrder"]![0] = "unknown");
+        RejectWire(bytes, n => n["equivalentAir"]!["actions"]![0]!["suppressedLines"]![0] = 1);
+        RejectWire(bytes, n => n["equivalentAir"]!["actions"]![0]!["action"] = 87654);
+        Console.WriteLine("Sibling DEF path, source, dispatch and resume checks passed.");
+    }
+
     public static void Main(string[] args)
     {
-        if (args.Length < 3) throw new ArgumentException("Expected --run BANK DIGEST CASES OUT or --verify DIFFERENT COMBINED");
+        if (args.Length < 3) throw new ArgumentException("Expected --run BANK DIGEST CASES OUT, --verify DIFFERENT COMBINED or --owners A B");
         byte[] wire = File.ReadAllBytes(args[1]);
-        if (args[0] == "--verify")
+        if (args[0] is "--verify" or "--owners")
         {
             byte[] other = File.ReadAllBytes(args[2]);
-            Verify(wire, SourceActionBank.Parse(wire, Digest(wire)), SourceActionBank.Parse(other, Digest(other)));
+            var a = SourceActionBank.Parse(wire, Digest(wire));
+            var b = SourceActionBank.Parse(other, Digest(other));
+            if (args[0] == "--verify") Verify(wire, a, b);
+            else VerifyOwners(wire, a, b);
             return;
         }
         if (args.Length != 5 || args[0] != "--run") throw new ArgumentException("Bad arguments");

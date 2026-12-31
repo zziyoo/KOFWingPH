@@ -28,7 +28,7 @@ type actionCase struct {
 
 func actionRoot(t *testing.T, def string) (*Char, *Char) {
 	t.Helper()
-	cfg, err := loadConfig("q294-headless.ini")
+	cfg, err := loadConfig("source-action-headless.ini")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func actionObserve(c *Char) map[string]any {
 	return row
 }
 
-func TestQ294(t *testing.T) {
+func TestSourceActionPhase(t *testing.T) {
 	data, err := os.ReadFile(os.Getenv("ACTION_CASE"))
 	if err != nil {
 		t.Fatal(err)

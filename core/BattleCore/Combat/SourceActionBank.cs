@@ -10,7 +10,8 @@ namespace NewKOF.BattleCore.Combat;
 
 /// <summary>The result of an already resolved own-state ChangeState. Apply -1 writes before the header.</summary>
 public sealed record SourceActionSelection(string Archive, string CommandSource, int State,
-    int? Animation = null, bool? Control = null, IReadOnlyDictionary<int, int>? VariableWrites = null);
+    int? Animation = null, bool? Control = null, IReadOnlyDictionary<int, int>? VariableWrites = null,
+    string? Definition = null, string? DefinitionSource = null);
 
 /// <summary>Root immediately before selection. Missing register slots are unknown, never implicitly zero.</summary>
 public sealed record SourceActionOrigin(int Frame, int State, string StateType, string MoveType, string Physics,
@@ -124,6 +125,7 @@ public sealed partial class SourceActionBank
     public string CommandSource { get; }
     public string Definition { get; }
     public string DefinitionSource { get; }
+    public bool MultipleDefinitions { get; }
     public SourceActionProfile Profile { get; }
     public bool GlobalEffectsLinked => false;
     public bool BattleAdmitted => false;
@@ -200,7 +202,7 @@ public sealed partial class SourceActionBank
 
     private SourceActionBank(JsonElement root, string digest)
     {
-        Shape(root, "schema", "engine", "engineFiles", "archive", "definition", "definitionSource", "commandSource",
+        Shape(root, "schema", "engine", "engineFiles", "archive", "definition", "definitionSource", "multipleDefinitions", "commandSource",
             "members", "order", "precedence", "equivalentAir", "commonReturns", "truncateDistance", "profile", "movement", "velocity",
             "states", "animations", "rejected", "rejectedAnimations", "negativeStates", "scope", "globalEffectsLinked", "battleAdmitted");
         Need(Text(root, "schema") == "source-action-bank-v1" && Text(root, "engine") == Engine &&
@@ -213,6 +215,8 @@ public sealed partial class SourceActionBank
         Archive = Text(root, "archive");
         Definition = Text(root, "definition");
         DefinitionSource = Text(root, "definitionSource");
+        MultipleDefinitions = root.GetProperty("multipleDefinitions").GetBoolean();
+        Need(Definition.EndsWith(".def", StringComparison.OrdinalIgnoreCase), "Invalid definition member.");
         CommandSource = Text(root, "commandSource");
         Need(Hex(Archive) && Hex(DefinitionSource) && Hex(CommandSource), "Invalid DEF identity.");
         var members = root.GetProperty("members").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString());
@@ -327,8 +331,68 @@ public sealed partial class SourceActionBank
         Guarded = guarded.AsReadOnly();
         ExternalControllers = external.AsReadOnly();
         RejectedAnimations = new ReadOnlyDictionary<int, string>(badAir);
+        ValidatePrecedence(root, order);
     }
 
+    // A suppressed definition never authorizes a second body. Tie the chosen
+    // source site to the compiled state (or its rejection) and DEF load order.
+    private void ValidatePrecedence(JsonElement root, string[] order)
+    {
+        var receipt = root.GetProperty("precedence");
+        if (receipt.ValueKind != JsonValueKind.Null)
+        {
+            Shape(receipt, "rule", "compilerOrder", "suppressedDefinitions");
+            Need(Text(receipt, "rule") == "CNS-cross-file-nonnegative-first-definition" &&
+                 receipt.GetProperty("compilerOrder").EnumerateArray().Select(e => e.GetString()).SequenceEqual(order),
+                 "Unverified CNS precedence.");
+            var seen = new HashSet<int>();
+            foreach (var row in receipt.GetProperty("suppressedDefinitions").EnumerateArray())
+            {
+                Shape(row, "state", "selected", "suppressed");
+                int state = row.GetProperty("state").GetInt32();
+                var selected = row.GetProperty("selected");
+                Shape(selected, "file", "line");
+                string file = Text(selected, "file");
+                int line = selected.GetProperty("line").GetInt32();
+                int prior = Array.IndexOf(order, file);
+                Need(prior >= 0 && line > 0 && seen.Add(state) &&
+                     (_states.TryGetValue(state, out var body) ? body.File == file && body.Line == line :
+                         Rejected.Any(r => r.State == state && r.File == file && r.Line >= line)),
+                     "Unbound first CNS definition.");
+                var later = row.GetProperty("suppressed");
+                Need(later.GetArrayLength() > 0, "Empty CNS precedence.");
+                foreach (var site in later.EnumerateArray())
+                {
+                    Shape(site, "file", "line");
+                    int rank = Array.IndexOf(order, Text(site, "file"));
+                    Need(rank > prior && site.GetProperty("line").GetInt32() > 0, "Nonsequential CNS precedence.");
+                    prior = rank;
+                }
+            }
+            Need(seen.Count > 0, "Empty CNS precedence receipt.");
+        }
+        var equivalent = root.GetProperty("equivalentAir");
+        if (equivalent.ValueKind == JsonValueKind.Null) return;
+        Shape(equivalent, "rule", "actions");
+        Need(Text(equivalent, "rule") == "equivalent-first-air-definition", "Unverified AIR precedence.");
+        var ids = new HashSet<int>();
+        foreach (var row in equivalent.GetProperty("actions").EnumerateArray())
+        {
+            Shape(row, "action", "selectedLine", "suppressedLines");
+            int id = row.GetProperty("action").GetInt32();
+            int line = row.GetProperty("selectedLine").GetInt32();
+            var later = row.GetProperty("suppressedLines");
+            Need(ids.Add(id) && (_air.ContainsKey(id) || RejectedAnimations.ContainsKey(id)) &&
+                 line > 0 && later.GetArrayLength() > 0, "Unbound first AIR definition.");
+            foreach (var n in later.EnumerateArray())
+            {
+                int next = n.GetInt32();
+                Need(next > line, "Nonsequential AIR precedence.");
+                line = next;
+            }
+        }
+        Need(ids.Count > 0, "Empty AIR precedence receipt.");
+    }
 
     private sealed class ActionAir
     {

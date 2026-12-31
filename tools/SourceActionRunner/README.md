@@ -1,4 +1,4 @@
-# Q294　通用正状态运行器
+# 通用正状态运行器
 
 `SourceActionBank` 只执行自己的根角色在选招之后的正状态阶段。每个 DEF 编译一次。同一个 `BeginSelected` 和 `Step` 入口接收任意已绑定的非负状态号。入口不选择招式，不装入全局角色表。现有认证路由仍按原有入口运行。
 
@@ -12,11 +12,11 @@ python3 -m mugen_importer "$ARCHIVE" "$PRIVATE/actions.json" --engine "$ENGINE" 
 python3 -m mugen_importer.combat --archive "$ARCHIVE" --source-domain "$DOMAIN" --policy "$POLICY" \
   --fighter-id Role --visual-id role --output "$PRIVATE/ordinary" \
   --command-bank-engine "$ENGINE" --command-bank-common --action-bank-engine "$ENGINE"
-Q294_ENGINE="$ENGINE" python3 -m unittest discover -s tests -p test_action_bank.py
+SOURCE_ACTION_ENGINE="$ENGINE" python3 -m unittest discover -s tests -p test_action_bank.py
 cd ../..
 ```
 
-多 DEF 的包使用 `--def-file` 选择。独立导入会输出摘要和 SHA-256。常规导入写出相同的 `source-action-bank.json`，并在 `import-report.json` 的 `sourceActionBank` 下记录摘要。保留导入器输出的原始字节和可信摘要。参数字典使用原生编译器的求值顺序，重排 JSON 键可能改变随机数或赋值的顺序。
+多 DEF 的包使用 `--def-file` 选择。独立导入会输出摘要和 SHA-256。常规导入写出相同的 `source-action-bank.json`，并在 `import-report.json` 的 `sourceActionBank` 下记录 DEF 成员路径和摘要。保留导入器输出的原始字节和可信摘要。参数字典使用原生编译器的求值顺序，重排 JSON 键可能改变随机数或赋值的顺序。
 
 导入器按 DEF 读取 CNS 常量、AIR 和指令文件。状态源按自然数顺序编译 `st/stN`、`cmd`、`stcommon`。仅作为 `cns` 引入的文件不提供可执行状态。跨文件的同号状态按有证据的首定义优先处理，同一文件的重复状态拒绝。外部 `common1.cns` 仅在未被遮蔽时使用固定版本的 `data/common1.cns.zss`，当前支持其中的 0、10、11、12、20、52、100、105、106。原包自带的自定义正状态优先。
 
@@ -27,13 +27,14 @@ cd ../..
 ```csharp
 var actions = SourceActionBank.Parse(bankBytes, expectedSha256);
 var selected = new SourceActionSelection(commands.Archive, commands.CommandSource,
-    choice.State!.Value, choice.Animation, choice.Control, choice.VariableWrites);
+    choice.State!.Value, choice.Animation, choice.Control, choice.VariableWrites,
+    selectedDefMember, selectedDefSha256);
 var tick = actions.BeginSelected(selected, origin, facts);
 var next = actions.Step(tick.After, nextFacts);
 var interrupted = actions.Step(next.After, laterFacts, laterSelection);
 ```
 
-- 每个角色保留独立的动作库、指令时钟和正状态游标。宿主按导入记录匹配具体 DEF 和库摘要。跨包或跨 CMD 的选择、跨库恢复均拒绝。
+- 每个角色保留独立的动作库、指令时钟和正状态游标。宿主从本次选定角色的导入记录提供对应的 `selectedDefMember` 和 `selectedDefSha256`。同包的同名 DEF 及 CMD 内容都相同时，相对路径仍可能绑定到不同 CNS。仅单 DEF 包可以同时省略这两个参数。跨包、跨 DEF 或跨 CMD 的选择、跨库恢复均拒绝。
 - `origin` 是正状态入口前的真实根角色，含绝对帧、前状态、姿态、朝向、坐标、速度、能量、整数与浮点寄存器、可继承的 AIR 和共享随机数游标。初始寄存器缺项只在读取时拒绝。静态 `Profile` 来自 DEF 指向的 CNS，含生命、能量上限、尺寸、缩放与攻击距离。
 - 每帧由 `SourceActionFacts` 提供本帧的实际指令名、接触计时、命中暂停、对手、可见主体及其他依赖。观察到的空集合和未提供的集合含义不同。先应用 `PriorWrites`，再应用胜出选招的 `VariableWrites`。无新选招时，宿主可通过 `PriorWrites` 提供先前阶段产生的增量。
 - 宿主在外部裁决改变命中次数时传入 `HitCounts`。没有新裁决时沿用游标，入口尚无计数且保留旧值时不会猜测零值。`HitCountPersist` 先决定是否重置三项计数，`MoveHitPersist` 再决定是否保留接触计时。后者的表达式可以读取已经更新的计数。当前无法跨状态继承生效中的判定，`HitDefPersist = 1` 会明确拒绝。
@@ -55,8 +56,8 @@ var interrupted = actions.Step(next.After, laterFacts, laterSelection);
 ## 私有原生回归
 
 ```sh
-python3 tools/Q294/check.py --engine "$ENGINE" --out "$PRIVATE/check"
-python3 tools/Q294/check.py --engine "$ENGINE" --out "$PRIVATE/selected" \
+python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/check"
+python3 tools/SourceActionRunner/check.py --engine "$ENGINE" --out "$PRIVATE/selected" \
   --archives "$ARCHIVES" --selections "$PRIVATE/selections.json" --strict
 ```
 
@@ -64,7 +65,7 @@ python3 tools/Q294/check.py --engine "$ENGINE" --out "$PRIVATE/selected" \
 
 默认样例来自仓库自有的四组源文件、额外自编的测试角色及其旧版本变体。每条轨迹逐帧比较状态、前状态、控制权、姿态、当前及下个元素、碰撞框、二进制浮点位移与宽度、能量、60 个整数及 40 个浮点寄存器、随机种子、接触与命中计数、当前 HitDef 的伤害和停顿。游标逐帧序列化后重新执行。这里测的是静止对手条件下的正状态阶段，不包含完整战斗调度。
 
-外部选招文件为数组，每项需要 `archive`、`commandSource` 两个小写 SHA-256 及非空 `cases`。可以同时提供 `definition` 和 `definitionSource`。每个 case 至少含 `name` 与实际选中的 `state`，可携带 `animation`、`control`、`variableWrites`，以及 `previous`（0 或 11）、`facing`（1 或 -1）、`gap`、`ticks`、`seed`、`power`、初速度、初始高度、初始完整寄存器和 `tape`。具体字段见 [cases.py](cases.py)。测试默认起点为零寄存器、静止站立、20 帧，使用原包时应按实际选招前提提供输入。事件只允许按 `tickNo` 递增的接触、命中暂停和命令名，不接受逐帧目标状态或坐标。
+外部选招文件为数组，每项需要 `archive`、`commandSource` 两个小写 SHA-256 及非空 `cases`。多 DEF 时同时提供 `definition` 和 `definitionSource`。每个 case 至少含 `name` 与实际选中的 `state`，可携带 `animation`、`control`、`variableWrites`，以及 `previous`（0 或 11）、`facing`（1 或 -1）、`gap`、`ticks`、`seed`、`power`、初速度、初始高度、初始完整寄存器和 `tape`。具体字段见 [cases.py](cases.py)。测试默认起点为零寄存器、静止站立、20 帧，使用原包时应按实际选招前提提供输入。事件只允许按 `tickNo` 递增的接触、命中计数、命中暂停和命令名，不接受逐帧目标状态或坐标。
 
 私有 `summary.json` 分开列出内置样例和外部选招。只有完整比较的轨迹计入 `matched`。拒绝前成功执行的前缀仍逐帧比较，另记 `refused` 和 `issues`。`observedNeutral` 仅表示观察到 0 或 11 且可控。加 `--strict` 时，任何外部选招拒绝也导致非零退出。
 
@@ -73,6 +74,7 @@ python3 tools/Q294/check.py --engine "$ENGINE" --out "$PRIVATE/selected" \
 | 输入 | 原生逐帧一致 | 比较帧 | 观察到可控的 0 或 11 |
 | --- | ---: | ---: | ---: |
 | 六份自有样例包，包含旧版本变体 | 192 / 192 | 3,456 | 178 |
+| 另一个自有包，两个同名 DEF 共用相同指令 | 8 / 8 | 160 | 8 |
 | 同一批样例，经 Q293 首次物理选招后执行 20 帧 | 18 / 18 | 360 | 16 |
 
-第二行在独立临时工作区中使用 Q293 的 `fe19d65c`，由两侧物理按钮和方向产生选招结果，后续只推进指令和正状态。两条轨迹在观察期内进入 0 时仍不可控，符合源行为。两行都不涉及用户原包。全局副作用、完整对局及角色准入仍待单独验证。
+第三行在独立临时工作区中使用 Q293 的 `fe19d65c`，由两侧物理按钮和方向产生选招结果，后续只推进指令和正状态。两条轨迹在观察期内进入 0 时仍不可控，符合源行为。以上均不涉及用户原包。全局副作用、完整对局及角色准入仍待单独验证。

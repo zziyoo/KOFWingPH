@@ -500,8 +500,15 @@ public sealed partial class SourceActionBank
         public SourceActionStep Run(SourceActionSelection? selected)
         {
             if (selected != null)
+            {
                 Need(selected.Archive == _bank.Archive && selected.CommandSource == _bank.CommandSource,
                     "Selection belongs to another source.");
+                // Identical DEF and CMD bytes can name different relative CNS or
+                // AIR members in sibling directories of the same archive.
+                if (_bank.MultipleDefinitions || selected.Definition != null || selected.DefinitionSource != null)
+                    Need(selected.Definition == _bank.Definition && selected.DefinitionSource == _bank.DefinitionSource,
+                        "Missing or mismatched selected DEF binding.");
+            }
             try
             {
                 if (!_facts.OwnState || _facts.GlobalPaused)

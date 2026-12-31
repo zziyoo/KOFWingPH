@@ -609,12 +609,16 @@ def _sources(archive, engine, definition):
     # A missing declared sprite file isn't an alternate authority for state code.
     missing = [g for g in gaps if g['field'] != 'sprite']
     common = bool(missing)
+    with zipfile.ZipFile(archive) as z:
+        definitions = [n for n in z.namelist() if n.lower().endswith('.def')]
+        need(meta['definition'] in definitions, 'expected a DEF member')
+        meta['multipleDefinitions'] = len(definitions) > 1
+        if common:
+            need(not any(Path(name.replace('\\', '/')).name.lower() in ('common1.cns', 'common1.cns.zss')
+                         for name in z.namelist()), 'shadowed common state source')
     if common:
         need(len(missing) == 1 and missing[0]['field'] == 'stcommon' and
              missing[0]['expression'].strip('"').lower() == 'common1.cns', 'unresolved DEF dependency')
-        with zipfile.ZipFile(archive) as z:
-            need(not any(Path(name.replace('\\', '/')).name.lower() in ('common1.cns', 'common1.cns.zss')
-                         for name in z.namelist()), 'shadowed common state source')
         need(not any((engine / name).exists() for name in ('common1.cns', 'common1.cns.zss', 'data/common1.cns')),
              'shadowed common state source')
     ranked = [(literal(k[2:] or '0', 0, 2147483647), member) for k, member in deps.items()
@@ -686,6 +690,7 @@ def compile_bank(archive, engine, definition=None):
                                header=entry, controllers=controllers))
     return dict(schema=SCHEMA, engine=ENGINE, engineFiles=ENGINE_FILES, archive=meta['zipSha256'],
                 definition=meta['definition'], definitionSource=meta['definitionSha256'],
+                multipleDefinitions=meta['multipleDefinitions'],
                 commandSource=sha256(source[info['commandMember']].encode()).hexdigest(), members=meta['memberSha256'],
                 order=info['stateCompilerOrder'], precedence=precedence, equivalentAir=equivalent_air,
                 commonReturns=common, truncateDistance=_legacy_distance(info.get('mugenversion', '')),
@@ -704,7 +709,8 @@ def encode(bank):
 
 def summary(bank):
     guarded = [s for s in bank['states'] if any(c['barrier'] or _guarded(c['condition']) for c in s['controllers'])]
-    return dict(archive=bank['archive'], compiled=len(bank['states']), guarded=len(guarded),
+    return dict(archive=bank['archive'], multipleDefinitions=bank['multipleDefinitions'],
+                compiled=len(bank['states']), guarded=len(guarded),
                 rejected=len({r['state'] for r in bank['rejected']}), air=len(bank['animations']),
                 rejectedAir=len(bank['rejectedAnimations']), negativeBlocks=len(bank['negativeStates']),
                 globalEffectsLinked=False, battleAdmitted=False)

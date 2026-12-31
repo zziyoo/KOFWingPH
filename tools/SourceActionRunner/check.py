@@ -12,7 +12,7 @@ import sys
 from zipfile import ZipFile
 
 from cases import selection_cases, trial
-from fixtures import ROOT, owned, repository_samples
+from fixtures import ROOT, owned, paired_definitions, repository_samples
 
 sys.path.insert(0, str(ROOT/'tools/MugenImporter'))
 from mugen_importer.action_bank import compile_bank, encode, summary
@@ -46,7 +46,7 @@ def build(engine, out):
 func Logcat(s string) {}
 func selectRenderer(string) (Renderer, FontRenderer) { panic("headless") }
 ''')
-    shutil.copyfile(HERE/'q294_test.go', out/'src/q294_test.go')
+    shutil.copyfile(HERE/'action_phase_test.go', out/'src/action_phase_test.go')
     exe = out/'action.test'
     subprocess.run(['go', 'test', '-tags', 'raw', '-buildvcs=false', '-vet=off', '-c', '-o', exe, './src'],
                    cwd=out, check=True)
@@ -79,7 +79,7 @@ def observe(engine, path, request, prefix):
     case.write_text(json.dumps(request))
     env = dict(os.environ, ACTION_DEF=path.relative_to(engine).as_posix(), ACTION_CASE=str(case), ACTION_OUT=str(trace))
     with prefix.with_suffix('.native.log').open('xb') as log:
-        subprocess.run([engine/'action.test', '-test.run', '^TestQ294$', '-test.timeout', '45s'], cwd=engine,
+        subprocess.run([engine/'action.test', '-test.run', '^TestSourceActionPhase$', '-test.timeout', '45s'], cwd=engine,
                        env=env, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=55)
     with trace.open() as reader:
         profile = json.loads(next(reader))
@@ -158,7 +158,10 @@ def compare(exe, out, archive, trials, index, source, core, *, owner=None):
     own = out/f'owner-{index}'
     own.mkdir()
     bank = compile_bank(archive, source, owner.get('definition') if owner else None)
-    if owner and any(owner[k] != bank[k] for k in ('archive', 'commandSource', 'definitionSource') if k in owner):
+    if owner and bank['multipleDefinitions'] and (
+            owner.get('definition') != bank['definition'] or owner.get('definitionSource') != bank['definitionSource']):
+        raise ValueError('multiple DEF members require the exact selected DEF path and digest')
+    if owner and any(owner[k] != bank[k] for k in ('archive', 'commandSource', 'definitionSource', 'definition') if k in owner):
         raise ValueError('selection does not belong to this DEF or command source')
     digest = sha256(wire := encode(bank)).hexdigest()
     (own/'bank.json').write_bytes(wire)
@@ -232,14 +235,27 @@ def main():
     if any(r['refused'] for r in reports):
         raise ValueError('unexpected refusal in owned samples')
     subprocess.run(['dotnet', core, '--verify', out/'owner-1/bank.json', out/'owner-0/bank.json'], check=True)
+    twin = paired_definitions(out/'paired.zip')
+    paired, paths = [], []
+    for i, folder in enumerate(('left', 'right'), len(samples)):
+        bank = compile_bank(twin, engine, folder + '/actor.def')
+        owner = {k: bank[k] for k in ('archive', 'commandSource', 'definition', 'definitionSource')}
+        trials = [dict(name='shared-def', state=73, facing=face, gap=gap)
+                  for face in (1, -1) for gap in (45.25, 95.5)]
+        paired.append(compare(exe, out, twin, trials, i, engine, core, owner=owner))
+        paths.append(out/f'owner-{i}/bank.json')
+    if any(r['refused'] for r in paired):
+        raise ValueError('unexpected refusal in sibling DEFs')
+    subprocess.run(['dotnet', core, '--owners', *paths], check=True)
+    selected = []
     if args.archives:
         by_hash = {sha256(a.read_bytes()).hexdigest(): a for a in args.archives.iterdir() if a.suffix.lower() == '.zip'}
-        for i, owner in enumerate(owners, len(samples)):
+        for i, owner in enumerate(owners, len(samples) + len(paired)):
             archive = by_hash[owner['archive']]
-            reports.append(compare(exe, out, archive, owner['cases'], i, engine, core, owner=owner))
-    (out/'summary.json').write_text(json.dumps(dict(samples=reports[:len(samples)], selected=reports[len(samples):]),
+            selected.append(compare(exe, out, archive, owner['cases'], i, engine, core, owner=owner))
+    (out/'summary.json').write_text(json.dumps(dict(samples=reports, paired=paired, selected=selected),
                                                indent=2))
-    if args.strict and any(r['refused'] for r in reports):
+    if args.strict and any(r['refused'] for r in selected):
         raise SystemExit('at least one selected trial refused, see the private summary')
 
 
