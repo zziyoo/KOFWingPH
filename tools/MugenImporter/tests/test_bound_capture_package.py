@@ -8,6 +8,7 @@ BODY='82a9757a0c9413402898f9f7de08ce9757ac344e00f44f59b1485e35f5098d93'
 CAPTURE='6b5a9f0dd1e4aceb2def515c9569b4d88a97b4de7850ae616418cb6aae02e6cc'
 FALL='b8e556e647582743370a7ba3d7c24e80dac753337a6362b76dd0628b2b142644'
 ENTRY='39c39f9bf3e387e512a90ec93398afb92297731491d291f9c49115a027f82001'
+GUARD='cf3ed68c890b6a4c0e13b234044cddb21c498295909cd55ef25b0c23292a046b'
 
 @unittest.skipUnless(os.environ.get('Q288_ARCHIVES') and os.environ.get('Q288_ENGINE'),'private fixtures unavailable')
 class CapturePackageTests(unittest.TestCase):
@@ -36,17 +37,30 @@ class CapturePackageTests(unittest.TestCase):
             r=run(paths[KYO],paths[RUGAL],full,'--include-entry');self.assertEqual(0,r.returncode,r.stderr)
             v3=json.loads((full/'manifest.json').read_bytes())
             self.assertEqual('source-partial-capture-v3',v3['schema'])
+            self.assertEqual('61143b01bd361c906b0d7ba9bfc30d41da4e15d4b010a460db7bbcf2caea7f4a',archive_digest(full/'manifest.json'))
             self.assertTrue(v3['verifiedPhysicalEntry']);self.assertTrue(v3['verifiedOwnedFall'])
             self.assertFalse(v3['battleAdmitted']);self.assertFalse(v3['wholeRole'])
             self.assertEqual(ENTRY,archive_digest(full/'entry.json'))
             for n in ('body.json','capture.json','fall.json'):self.assertEqual((extended/n).read_bytes(),(full/n).read_bytes())
             self.assertNotEqual(0,run(paths[RUGAL],paths[KYO],p/'reversed-entry','--include-entry').returncode)
             self.assertFalse((p/'reversed-entry').exists())
+            guarded=p/'guarded'
+            r=run(paths[KYO],paths[RUGAL],guarded,'--include-guard');self.assertEqual(0,r.returncode,r.stderr)
+            v4=json.loads((guarded/'manifest.json').read_bytes())
+            self.assertEqual('source-partial-capture-v4',v4['schema'])
+            self.assertEqual('4dfafb690a21f6239fdf777e1cf0572c4f74345b980e56140bc9eb594d06fd78',archive_digest(guarded/'manifest.json'))
+            self.assertTrue(v4['verifiedStandingGuard']);self.assertFalse(v4['battleAdmitted'])
+            self.assertFalse(v4['wholeRole']);self.assertEqual(GUARD,archive_digest(guarded/'guard.json'))
+            for n in ('body.json','capture.json','fall.json','entry.json'):self.assertEqual((full/n).read_bytes(),(guarded/n).read_bytes())
+            self.assertNotEqual(0,run(paths[RUGAL],paths[KYO],p/'reversed-guard','--include-guard').returncode)
+            self.assertFalse((p/'reversed-guard').exists())
             fix=ROOT/'tests/fixtures'
             result=subprocess.run([sys.executable,'-m','mugen_importer.combat','--archive',str(paths[KYO]),'--receiver-archive',str(paths[RUGAL]),'--policy',str(fix/'generic-import/policy.json'),'--source-domain',str(fix/'whole-import/domain.json'),'--fighter-id','Kyo','--visual-id','kyo','--output',str(p/'audit'),'--admitted-routes','diagnose'],cwd=ROOT/'tools/MugenImporter',capture_output=True,text=True)
             self.assertEqual(0,result.returncode,result.stderr)
             audit=json.loads((p/'audit'/'import-report.json').read_bytes())['sourceRouteAudit']['runtime']
             self.assertEqual(0,audit['matchedProfileCount']);self.assertEqual('no-certified-route',audit['packageStatus'])
             self.assertEqual('kyo-rugal-bound-capture',audit['partialCaptureProfiles'][0]['profile']);self.assertFalse(audit['wholeRoleCertified'])
+            self.assertEqual('bound-physical-session-v4',audit['partialCaptureProfiles'][0]['runtimeHost'])
+            self.assertEqual('Q291',audit['partialCaptureProfiles'][0]['verifiedGuardEntryStage'])
 
 if __name__=='__main__':unittest.main()

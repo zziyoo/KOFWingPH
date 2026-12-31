@@ -16,6 +16,11 @@ public static class SourceAdmittedMixedRouteProgram
     private static string Digest(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
     private static void Need(bool okay,string reason){if(!okay)throw new ArgumentException(reason);}
 
+    // The separate return type keeps partial physical sessions out of the
+    // certified battle-host path. Both loaders enforce ordered bank identity.
+    public static SourceBoundMixedSessionProgram LoadPartialBoundSession(string directory,string expectedIssuer,string expectedReceiver)
+        => SourceBoundMixedSessionProgram.Load(directory,expectedIssuer,expectedReceiver);
+
     public static SourceActualNeutralProgram Load(string directory,string expectedIssuer,string expectedReceiver)
     {
         Need(!string.IsNullOrWhiteSpace(directory)&&expectedIssuer==Issuer&&expectedReceiver==Receiver,"Unproved ordered source owners.");

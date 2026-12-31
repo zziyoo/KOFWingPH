@@ -9,7 +9,8 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceBoundEntryRoot(uint IssuerX,uint ReceiverX,int Facing,int ReceiverIdleAge,int ReceiverLife);
 public sealed record SourceBoundEntryCursor(string Identity,SourceBoundEntryRoot Root,string Inputs,
     int State,int Time,uint IssuerX,uint ReceiverX,uint VX,uint ReceiverVX,int ReceiverState,int ReceiverAnimation,
-    int ReceiverAge,int ReceiverLife,int HitPause,int Shake,int ReleaseAge,int BackAge,InputBits Held,bool Captured);
+    int ReceiverAge,int ReceiverLife,int HitPause,int Shake,int ReleaseAge,int BackAge,InputBits Held,bool Captured,
+    bool GuardRoute=false,int ReceiverTime=0,int GuardMask=0,bool GuardBlockedCapture=false,bool GuardReturned=false);
 
 public sealed class SourceBoundEntryProgram
 {
@@ -20,6 +21,8 @@ public sealed class SourceBoundEntryProgram
     private readonly float _approach,_advance,_hitVelocity;
     private readonly int _distance,_window,_damage,_p1Pause,_p2Pause,_crouchStart,_crouchReturn;
     private readonly int[] _firstOffsets,_captureOffsets;
+    private GuardProfile? _guard;
+    private sealed record GuardProfile(float Back,float Velocity,float Stop,int Distance,int Time,int Chip,int Mask,int CaptureMask,int MinState,int MaxState,int GapMin,int GapMax);
 
     private sealed record Track(int[] Times,int? Loop,SourcePushRect[][] Hurt,SourcePushRect[][] Strike)
     {
@@ -76,6 +79,25 @@ public sealed class SourceBoundEntryProgram
             S(d,"issuer")==S(c,"issuer")&&S(d,"receiver")==S(c,"receiver")&&I(c,"entry")==1410,"Entry/capture source mismatch.");
         return new(d,pin.ToUpperInvariant());
     }
+    public static SourceBoundEntryProgram Parse(byte[] wire,string pin,byte[] capture,string capturePin,byte[] guard,string guardPin)
+    {
+        var p=Parse(wire,pin,capture,capturePin);
+        Need(Convert.ToHexString(SHA256.HashData(guard)).Equals(guardPin,StringComparison.OrdinalIgnoreCase),"Wrong guard source digest.");
+        using var doc=JsonDocument.Parse(guard);using var ep=JsonDocument.Parse(wire);var d=doc.RootElement;var e=ep.RootElement;
+        Need(S(d,"schema")=="source-bound-guard-v1"&&S(d,"entry").Equals(pin,StringComparison.OrdinalIgnoreCase)&&
+            S(d,"issuer")==S(e,"issuer")&&S(d,"receiver")==S(e,"receiver")&&S(d,"captureAttribute")=="ST","Guard/entry source mismatch.");
+        foreach(var k in d.GetProperty("tracks").EnumerateObject())
+        {
+            var t=k.Value;SourcePushRect[][] Read(string key)=>t.GetProperty(key).EnumerateArray().Select(a=>a.EnumerateArray().Select(Rect).ToArray()).ToArray();
+            p._tracks.Add(int.Parse(k.Name),new(t.GetProperty("times").Deserialize<int[]>()!,t.GetProperty("loop").Deserialize<int?>(),Read("hurt"),Read("strike")));
+        }
+        var range=d.GetProperty("throwBlockRange");p._guard=new(V(d,"backVelocity"),V(d,"guardVelocity"),V(d,"stopThreshold"),I(d,"guardDistance"),I(d,"guardTime"),
+            checked((int)Math.Round((double)I(d,"guardDamage")*I(e,"attack")/I(e,"defense"),MidpointRounding.AwayFromZero)),
+            I(d,"throwMask"),I(d,"captureMask"),range[0].GetInt32(),range[1].GetInt32(),I(d,"gapMin"),I(d,"gapMax"));
+        Need(p._guard.Chip>0&&p._guard.Time>0&&(p._guard.Mask&p._guard.CaptureMask)!=0&&
+            new[]{21,125,135,145,155}.All(p._tracks.ContainsKey),"Unproved standing guard profile.");
+        return p;
+    }
     public SourceBoundEntryCursor Start(SourceBoundEntryRoot r)
     {
         ArgumentNullException.ThrowIfNull(r);
@@ -89,17 +111,16 @@ public sealed class SourceBoundEntryProgram
         var q=Start(c.Root);
         for(int i=0;i<c.Inputs.Length;i+=2)
         {
-            Need(!q.Captured,"Entry already captured.");
-            q=Advance(q,(InputBits)Convert.ToByte(c.Inputs.Substring(i,2),16));
+            Need(!q.Captured&&!q.GuardReturned,"Entry already terminal.");
+            q=Advance(q,(InputBits)Convert.ToByte(c.Inputs.Substring(i,2),16),c.GuardRoute?(c.Root.Facing==1?InputBits.Right:InputBits.Left):0);
         }
         Need(q==c,"Unreachable entry cursor.");
         return q;
     }
     public SourceBoundEntryCursor Step(SourceBoundEntryCursor c,InputBits issuer,InputBits receiver)
     {
-        Need(receiver==0,"Guard, counterattack and movement are not admitted by the neutral receiver entry gate.");
-        Need(!c.Captured,"Entry already captured.");
-        return Advance(Replay(c),issuer);
+        Need(!c.Captured&&!c.GuardReturned,"Entry already terminal.");
+        return Advance(Replay(c),issuer,receiver);
     }
     public SourceBoundCaptureRoot CaptureRoot(SourceBoundEntryCursor c)
     {
@@ -112,13 +133,45 @@ public sealed class SourceBoundEntryProgram
         float dl=dx+(facing==-1?d.Left:-d.Right),dr=dx+(facing==-1?d.Right:-d.Left);
         return MathF.Min(ar,dr)>=MathF.Max(al,dl)&&Math.Min(a.Bottom,d.Bottom)>=Math.Max(a.Top,d.Top);
     }
-    private SourceBoundEntryCursor Advance(SourceBoundEntryCursor c,InputBits key)
+    private SourceBoundEntryCursor AdvanceGuard(SourceBoundEntryCursor c,int oldState)
+    {
+        var p=_guard!;int st=c.ReceiverState,t=c.ReceiverTime,anim=c.ReceiverAnimation,age=c.ReceiverAge;
+        float x=F(c.ReceiverX),v=F(c.ReceiverVX);int life=c.ReceiverLife;
+        int mask=st>=p.MinState&&st<=p.MaxState?p.Mask:0;
+        bool inDist=oldState is >=1400 and <=1410&&(x-F(c.IssuerX))*c.Root.Facing<=p.Distance;
+        void Change(int state,int action){st=state;t=0;anim=action;age=0;}
+        if(st==0)Change(20,21);
+        if(st==20&&inDist)Change(120,125);
+        if(st==120&&t>=_tracks[125].Times.Sum())Change(130,135);
+        if(st==150)
+        {
+            if(t==0){life-=p.Chip;anim=155;age=0;}
+            if(c.Shake==0){Change(151,155);v=p.Velocity;}
+        }
+        if(st==151&&t>=p.Time){Change(130,135);v=0;}
+        if(st==130&&!inDist)Change(140,145);
+        if(st==20)v=p.Back;
+        if(st!=150)
+        {
+            x=Math.Clamp(x-v*c.Root.Facing,-160,160);v*=_friction[1];
+            if(MathF.Abs(v)<p.Stop)v=0;
+        }
+        return c with{ReceiverState=st,ReceiverTime=t+1,ReceiverAnimation=anim,ReceiverAge=age+1,
+            ReceiverX=B(x),ReceiverVX=B(v),ReceiverLife=life,GuardMask=mask};
+    }
+    private SourceBoundEntryCursor Advance(SourceBoundEntryCursor c,InputBits key,InputBits receiver)
     {
         var facing=c.Root.Facing;var back=facing==1?InputBits.Left:InputBits.Right;
         int age=c.Inputs.Length/2;
+        bool guard=receiver!=0;
+        Need((age==0||guard==c.GuardRoute)&&(!guard||_guard!=null&&receiver==(facing==1?InputBits.Right:InputBits.Left)&&
+            (F(c.Root.ReceiverX)-F(c.Root.IssuerX))*facing>=_guard.GapMin&&(F(c.Root.ReceiverX)-F(c.Root.IssuerX))*facing<=_guard.GapMax),"Unproved receiver input for entry.");
+        int oldState=c.State;float initialReceiverX=F(c.ReceiverX);
+        if(guard)c=AdvanceGuard(c,oldState);
+        c=c with{GuardRoute=guard};
         Need(age<120&&(key==0||key==InputBits.Down||key==back||key==(back|InputBits.LightPunch)||key==InputBits.LightPunch),"Unsupported entry input sample.");
         c=c with{Inputs=c.Inputs+((byte)key).ToString("X2")};
-        if(c.State is 0 or 10 or 11 or 12)
+        if(c.State is 0 or 10 or 11 or 12&&!(guard&&age>0&&c.State==0))
         {
             int release=c.ReleaseAge,away=c.BackAge;
             if(release>=0&&age-release>=_window)release=away=-1;
@@ -132,7 +185,7 @@ public sealed class SourceBoundEntryProgram
                 Need(key==InputBits.Down&&(c.State is 0 or 10 or 11)||c.State is 10 or 11&&key==back||
                     c.State==12&&key==0&&c.Time<_crouchReturn,"Outside neutral command prefix.");
                 int state=key==InputBits.Down?(c.State==11||c.State==10&&c.Time>=_crouchStart?11:10):12;
-                return c with{State=state,Time=c.State==state?c.Time+1:1,ReceiverAge=c.ReceiverAge+1};
+                return c with{State=state,Time=c.State==state?c.Time+1:1,ReceiverAge=guard?c.ReceiverAge:c.ReceiverAge+1};
             }
         }
         else Need(key==0,"Additional inputs during this entry are not admitted.");
@@ -141,15 +194,20 @@ public sealed class SourceBoundEntryProgram
         float ax=F(c.IssuerX),dx=F(c.ReceiverX),vx=F(c.VX),dv=F(c.ReceiverVX);
         int life=c.ReceiverLife,shake=c.Shake,pause=c.HitPause;
         bool active=pause==0,hitWasPending=ds==5000&&shake==_p2Pause;
+        if(!guard)
+        {
         if(hitWasPending){life-=_damage;da=5012;dt=0;}
         else if(ds==0)dt++;
         else if(ds==5000&&shake==0){ds=5001;dv=_hitVelocity;dt=0;}
         if(ds==5001&&da==5012&&dt>=_tracks[5012].Times.Sum()){da=5017;dt=0;}
+        }
         if(active)
         {
             if(s==1400&&t>=_tracks[1400].Start(1)&&t<=_tracks[1400].Start(5)&&
-                (dx-ax)*facing-_size[0].Right-_size[1].Right<_distance){s=1405;t=0;vx=0;}
-            if(s==1405&&c.ReceiverState==5000){s=1410;t=0;vx=0;}
+                (initialReceiverX-ax)*facing-_size[0].Right-_size[1].Right<_distance){s=1405;t=0;vx=0;}
+            if(s==1405&&(c.ReceiverState==5000||c.ReceiverState==150)){s=1410;t=0;vx=0;}
+            if(guard&&s==1410&&t>=_tracks[s].Times.Sum()){s=0;t=0;vx=0;}
+            if(s==0)return c with{State=0,Time=t+1,VX=0,GuardReturned=c.ReceiverState==140&&c.GuardBlockedCapture};
             var tr=_tracks[s];
             Need(t<tr.Times.Sum(),"Entry missed its controlled contact window.");
             if(s==1400&&t>=tr.Start(1)&&t<=tr.Start(6))vx=_approach;
@@ -181,6 +239,16 @@ public sealed class SourceBoundEntryProgram
         if(contact&&s==1405&&ds==0)
         {
             ds=5000;shake=_p2Pause;pause=_p1Pause-1;
+        }
+        else if(guard&&contact&&s==1405&&ds is 120 or 130)
+        {
+            ds=150;dv=0;shake=_p2Pause;pause=_p1Pause-1;
+            c=c with{ReceiverTime=0};
+        }
+        else if(guard&&contact&&s==1410)
+        {
+            Need((c.GuardMask&_guard!.CaptureMask)!=0,"Unguarded capture on a guarded route.");
+            c=c with{GuardBlockedCapture=true};
         }
         else if(contact&&s==1410&&ds==5001&&t==attackTrack.Start(2))
         {s=1415;ds=1420;captured=true;}
