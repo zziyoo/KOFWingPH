@@ -64,12 +64,16 @@ def trial(template, profile):
     at = -1
     for row in q.get('tape', []):
         require(type(row) is dict and {'tickNo'} <= row.keys() <=
-                {'tickNo', 'hitPause', 'hit', 'guarded', 'reversed', 'commands'}, 'unknown external input field')
+                {'tickNo', 'hitPause', 'hit', 'guarded', 'reversed', 'commands', 'counts'}, 'unknown external input field')
         require(integer(row['tickNo']) and at < row['tickNo'] < q['ticks'], 'unordered or repeated external input')
         at = row['tickNo']
         for k in ('hitPause', 'hit', 'guarded', 'reversed'):
             require(integer(row.get(k, 0)) and row.get(k, 0) >= 0, 'invalid contact or pause time')
         require(sum(row.get(k, 0) > 0 for k in ('hit', 'guarded', 'reversed')) <= 1, 'competing contact types')
+        if 'counts' in row:
+            counts = row['counts']
+            require(type(counts) is dict and counts.keys() == {'hits', 'uniqueHits', 'guards'} and
+                    all(integer(v) and v >= 0 for v in counts.values()), 'invalid external hit counters')
         commands = row.get('commands', [])
         require(type(commands) is list and all(isinstance(c, str) and c for c in commands), 'invalid commands')
     return q

@@ -12,6 +12,7 @@ import (
 type actionTick struct {
 	TickNo, HitPause, Hit, Guarded, Reversed int32
 	Commands                                 []string
+	Counts                                   *struct{ Hits, UniqueHits, Guards int32 }
 }
 
 type actionCase struct {
@@ -115,6 +116,9 @@ func actionSample(c *Char, q actionCase, tick int32) {
 		}
 	}
 	c.hitPauseTime = sample.HitPause
+	if sample.Counts != nil {
+		c.hitCount, c.uniqHitCount, c.guardCount = sample.Counts.Hits, sample.Counts.UniqueHits, sample.Counts.Guards
+	}
 	if !c.hitPause() {
 		c.widthPlayer, c.widthEdge = [2]float32{}, [2]float32{}
 		c.unsetCSF(CSF_posfreeze)
@@ -169,6 +173,8 @@ func actionObserve(c *Char) map[string]any {
 		floats[i] = math.Float32bits(c.fvarGet(int32(i)).ToF())
 	}
 	row["ivars"], row["fvars"] = ints, floats
+	row["contact"] = []int32{c.moveHit(), c.moveGuarded(), c.moveReversed()}
+	row["counts"] = []int32{c.hitCount, c.uniqHitCount, c.guardCount}
 	h := c.hitdef
 	row["attackDistance"] = [2]uint32{math.Float32bits(h.guard_dist_x[0]), math.Float32bits(h.guard_dist_x[1])}
 	if h.attr != 0 {
@@ -179,6 +185,7 @@ func actionObserve(c *Char) map[string]any {
 		anim.Action()
 	}
 	row["nextClock"] = anim.curtime
+	row["nextElem"] = anim.curelem + 1
 	return row
 }
 

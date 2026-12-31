@@ -19,7 +19,8 @@ public sealed partial class SourceActionBank
 
     private static bool SymbolKnown(string key) => key is "time" or "animtime" or "anim" or "stateno" or
         "prevstateno" or "statetype" or "movetype" or "ctrl" or "facing" or "movecontact" or "movehit" or
-        "moveguarded" or "movereversed" or "hitpausetime" or "random" or "power" or "powermax" or "alive" or
+        "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
+        "hitpausetime" or "random" or "power" or "powermax" or "alive" or
         "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
         "palno" or "gametime" or "ishelper" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
@@ -118,7 +119,8 @@ public sealed partial class SourceActionBank
             Text(value, "kind") == "string" && Text(value, "value") is { Length: 1 } flag && allowed.Contains(flag[0]);
         bool ok = kind switch
         {
-            "statedef" => Ordered("type", "movetype", "physics", "sprpriority", "facep2", "juggle", "x", "y", "anim", "ctrl", "poweradd") &&
+            "statedef" => Ordered("type", "movetype", "physics", "hitcountpersist", "movehitpersist",
+                "sprpriority", "facep2", "juggle", "x", "y", "anim", "ctrl", "poweradd") &&
                 Axis("type", "SCAU") && Axis("movetype", "IAU") && Axis("physics", "SCANU") && (!Has("y") || Has("x")),
             "statetypeset" => Ordered("statetype", "movetype", "physics") && values.Count > 0 &&
                 (!Has("statetype") || Axis("statetype", "SCA")) && (!Has("movetype") || Axis("movetype", "IA")) &&
@@ -247,6 +249,9 @@ public sealed partial class SourceActionBank
                 "ctrl" => SourceActionValue.Flag(_ctrl), "facing" => new(_facing),
                 "movecontact" => new(Math.Max(_contact.Hit, _contact.Guarded)),
                 "movehit" => new(_contact.Hit), "moveguarded" => new(_contact.Guarded),
+                "hitcount" => new(_counts?.Hits ?? throw Missing(op)),
+                "uniqhitcount" => new(_counts?.UniqueHits ?? throw Missing(op)),
+                "guardcount" => new(_counts?.Guards ?? throw Missing(op)),
                 "movereversed" => new(_contact.Reversed), "hitpausetime" => new(_facts.HitPause),
                 "random" => new((_random ?? throw Missing("shared RNG")).Next()),
                 "numproj" => new(Projectiles.Count),

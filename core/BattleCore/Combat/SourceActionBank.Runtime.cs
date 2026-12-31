@@ -61,6 +61,9 @@ public sealed partial class SourceActionBank
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
         _air[cursor.Animation].Check(cursor.AirTime, cursor.AirElement);
+        CheckCounts(cursor.HitCounts);
+        Need(cursor.HitCounts.HasValue || _states[cursor.State].Header.ContainsKey("hitcountpersist"),
+            "Missing locally reset hit counters.");
         Need(float.IsFinite(cursor.Width.PlayerFront) && float.IsFinite(cursor.Width.PlayerBack) &&
              float.IsFinite(cursor.Width.EdgeFront) && float.IsFinite(cursor.Width.EdgeBack), "Invalid Width modifier.");
         Need(float.IsFinite(cursor.AttackDistance.Front) && float.IsFinite(cursor.AttackDistance.Back), "Invalid AttackDist.");
@@ -101,6 +104,9 @@ public sealed partial class SourceActionBank
         else Need(e.ActiveHitDef == -1 && e.EvaluatedHitDef == null, "Missing active HitDef.");
     }
 
+    private static void CheckCounts(SourceActionHitCounts? counts) =>
+        Need(counts is null or { Hits: >= 0, UniqueHits: >= 0, Guards: >= 0 }, "Invalid source hit counters.");
+
     private sealed partial class Transaction
     {
         private readonly SourceActionBank _bank;
@@ -109,6 +115,7 @@ public sealed partial class SourceActionBank
         private readonly Dictionary<string, int> _variables;
         private readonly Dictionary<int, float> _floats;
         private readonly List<SourceActionEffect> _effects = [];
+        private readonly List<SourceActionTransfer> _transfers = [];
         private readonly int _frame, _powerMax;
         private int _state, _previous, _started, _time, _facing, _airTime, _animation, _power, _priority, _juggle, _epoch;
         private int _visits, _line, _airElement;
@@ -118,6 +125,7 @@ public sealed partial class SourceActionBank
         private SourceActionSize _attackDistance;
         private bool _ctrl, _freezePosition, _noFaceP2, _noAutoTurn;
         private SourceActionContact _contact;
+        private SourceActionHitCounts? _counts;
         private SourceActionEffect? _active;
         private EvaluatedSourceHitDef? _captured;
         private int[] _fired = [], _motion = [];
@@ -130,6 +138,7 @@ public sealed partial class SourceActionBank
         private static SourceRandomFrame? Prepare(SourceActionFacts facts, SourceRandomState? random)
         {
             ArgumentNullException.ThrowIfNull(facts);
+            CheckCounts(facts.HitCounts);
             var (hit, guarded, reversed) = facts.Contact;
             Need(hit >= 0 && guarded >= 0 && reversed >= 0 &&
                 (hit == 0 || guarded == 0) && (reversed == 0 || hit == 0 && guarded == 0) &&
@@ -160,6 +169,7 @@ public sealed partial class SourceActionBank
             ArgumentNullException.ThrowIfNull(o.Variables);
             Need(o.Variables.Keys.All(i => i is >= 0 and < 60), "Unbound initial variable.");
             _random = Prepare(facts, o.Random);
+            _counts = facts.HitCounts;
             (_bank, _facts, _contact) = (bank, facts, facts.Contact);
             _frame = o.Frame;
             _state = o.State;
@@ -187,6 +197,7 @@ public sealed partial class SourceActionBank
         public Transaction(SourceActionBank bank, SourceActionCursor c, SourceActionFacts facts)
         {
             _random = Prepare(facts, c.Random);
+            _counts = facts.HitCounts ?? c.HitCounts;
             (_bank, _facts, _contact) = (bank, facts, facts.Contact);
             (_frame, _state, _stateType, _moveType) = (c.Frame, c.State, c.Execution.StateType, c.Execution.MoveType);
             (_physics, _ctrl, _facing) = (c.Physics, c.Control, c.Facing);
@@ -224,8 +235,9 @@ public sealed partial class SourceActionBank
 
         private void Power(int value, bool add) => _power = Math.Clamp(add ? checked(_power + value) : value, 0, _powerMax);
 
-        private void Enter(int state, int? animation, bool? control)
+        private void Enter(int state, int? animation, bool? control, SourceActionTransferKind kind, int? site = null)
         {
+            int? sourceLine = site.HasValue ? _line : null;
             if (Frozen) throw new InvalidOperationException("Deferred HitPause state initialization requires the host.");
             if (!_bank._states.TryGetValue(state, out var body))
                 throw new SourceActionRefusedException(_bank.Rejected.FirstOrDefault(r => r.State == state)
@@ -246,16 +258,22 @@ public sealed partial class SourceActionBank
             _motion = Enumerable.Repeat(-1, body.Motion).ToArray();
             _repeats = body.Repeats ? new int[body.Ordinary] : null;
             _motionRepeats = body.RepeatsMotion ? new int[body.Motion] : null;
-            _contact = default;
-            _active = null;
-            _captured = null;
-            _attackDistance = _bank.Profile.AttackDistance;
             var h = body.Header;
             string Axis(string key, string inherited) => Text(h[key], "value") is var flag && flag != "U" ? flag : inherited;
             _stateType = Axis("type", _stateType);
             _moveType = Axis("movetype", _moveType);
             _physics = Axis("physics", _physics);
             if (_moveType != "A") _juggle = 0;
+            // Header expressions can observe earlier effects. In particular
+            // MoveHitPersist sees the counts after HitCountPersist ran.
+            bool keepCounts = h.TryGetValue("hitcountpersist", out var hits) && Eval(hits).Truth;
+            if (!keepCounts) _counts = new(0, 0, 0);
+            bool keepContact = h.TryGetValue("movehitpersist", out var contact) && Eval(contact).Truth;
+            if (!keepContact) _contact = default;
+            _active = null;
+            _captured = null;
+            _attackDistance = _bank.Profile.AttackDistance;
+            _transfers.Add(new(_previous, _state, kind, site, sourceLine, keepCounts, keepContact));
             if (h.TryGetValue("sprpriority", out var priority)) _priority = Eval(priority).AsInt;
             if (h.TryGetValue("facep2", out var face) && Eval(face).Truth && !_noFaceP2 && Distance(true) < 0) Turn();
             if (h.TryGetValue("juggle", out var juggle)) _juggle = Eval(juggle).AsInt;
@@ -370,7 +388,8 @@ public sealed partial class SourceActionBank
                     int state = Value().AsInt;
                     int ctrl = fields.TryGetValue("ctrl", out var c) ? Eval(c).AsInt : -1;
                     int? animation = fields.TryGetValue("anim", out var a) ? Eval(a).AsInt : null;
-                    Enter(state, animation, ctrl < 0 ? null : ctrl != 0);
+                    Enter(state, animation, ctrl < 0 ? null : ctrl != 0,
+                        _kind == "changestate" ? SourceActionTransferKind.ChangeState : SourceActionTransferKind.SelfState, index);
                     return true;
                 case "changeanim":
                     int? elem = fields.TryGetValue("elem", out var e) ? Eval(e).AsInt :
@@ -473,7 +492,7 @@ public sealed partial class SourceActionBank
             CheckMotion();
             if (_physics == "A" && _vy > 0 && _y >= 0 && _state != 105)
             {
-                Enter(52, null, null);
+                Enter(52, null, null, SourceActionTransferKind.Landing);
                 Controllers();
             }
         }
@@ -502,7 +521,7 @@ public sealed partial class SourceActionBank
                 {
                     if (selected.VariableWrites != null)
                         foreach (var (index, value) in selected.VariableWrites) Write(Slot(index), new(value), false);
-                    Enter(selected.State, selected.Animation, selected.Control);
+                    Enter(selected.State, selected.Animation, selected.Control, SourceActionTransferKind.Selection);
                 }
                 Controllers();
                 if (!Frozen) Integrate();
@@ -517,9 +536,9 @@ public sealed partial class SourceActionBank
                     _animation, nextClock, Frozen ? _airElement : Air.ElementAt(nextClock),
                     _ctrl, _facing, _physics, _x, _y, _vx, _vy,
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
-                    _active, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats));
+                    _active, _counts, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats));
                 _bank.ValidateCursor(after);
-                return new(after, pose, _effects.AsReadOnly(), _visits);
+                return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly());
             }
             catch (SourceActionRefusedException) { throw; }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or ArithmeticException or KeyNotFoundException)

@@ -38,7 +38,7 @@ VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.it
 PROFILE_FIELDS = set('''data.life data.power size.xscale size.yscale size.height size.ground.front size.ground.back
     size.air.front size.air.back size.attack.dist size.attack.dist.width.front size.attack.dist.width.back'''.split())
 SYMBOLS = set('''time animtime anim stateno prevstateno statetype movetype ctrl facing
-    movecontact movehit moveguarded movereversed hitpausetime random power powermax
+    movecontact movehit moveguarded movereversed hitcount uniqhitcount guardcount hitpausetime random power powermax
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life palno
     gametime ishelper'''.split()) | {
     'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
@@ -46,7 +46,7 @@ CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max
          'animelemtime': 1, 'animelemno': 1, 'animexist': 1, 'selfanimexist': 1, 'var': 1, 'fvar': 1,
          'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1}
 READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'stateno', 'statetype', 'movetype', 'anim'}
-HEADER_ORDER = ('sprpriority', 'facep2', 'juggle', 'velset', 'anim', 'ctrl', 'poweradd')
+HEADER_ORDER = ('hitcountpersist', 'movehitpersist', 'sprpriority', 'facep2', 'juggle', 'velset', 'anim', 'ctrl', 'poweradd')
 # Keep the native parameter order (including potential RNG draws), independent
 # of the order of the key/value lines in the CNS. No receiver is executed here.
 HIT_ORDER = '''attr guardflag hitflag ground.type air.type animtype air.animtype fall.animtype
@@ -242,8 +242,7 @@ def finish(fields):
 def header(entries):
     fields = unique(entries)
     out = {key: token(fields.pop(key, DEFAULTS[key]), '[' + chars + ']') for key, chars in AXES.items()}
-    for key in ('hitdefpersist', 'hitcountpersist', 'movehitpersist'):
-        need(literal(fields.pop(key, '0'), 0, 1) == 0, 'unsupported ' + key)
+    need(literal(fields.pop('hitdefpersist', '0'), 0, 1) == 0, 'unsupported hitdefpersist')
     for key in HEADER_ORDER:
         if key == 'velset' and key in fields:
             vector(out, key, fields.pop(key), names=('x', 'y'))

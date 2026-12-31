@@ -62,7 +62,9 @@ class ActionBankUnitTests(unittest.TestCase):
         self.assertEqual('S', out['hitsound.bank']['value'])
         self.assertEqual('var(2)', expression('var(02)')['value'])
         self.assertEqual('movement.yaccel', expression('const(movement.yaccel)')['value'])
-        for fields in ([('anim', '1'), ('anim', '2')], [('movetype', 'H')], [('movehitpersist', '1')]):
+        self.assertEqual(['hitcountpersist', 'movehitpersist', 'anim'], list(header([
+            ('anim', '406'), ('movehitpersist', 'hitcount > 0'), ('hitcountpersist', 'var(3)')]))[3:])
+        for fields in ([('anim', '1'), ('anim', '2')], [('movetype', 'H')], [('hitdefpersist', '1')]):
             with self.assertRaises(ValueError):
                 header(fields)
         self.assertIn('unimplemented fields', site('type=HitDef\ntrigger1=1\nattr=S,NA\np2stateno=800')['barrier'])
@@ -139,7 +141,9 @@ class ActionBankUnitTests(unittest.TestCase):
         for extra in (dict(expected=[]), dict(positions=[]), dict(state=-1), dict(variables=[0]),
                       dict(variableWrites={'60': 1}), dict(facing=True), dict(velocity=float('nan')),
                       dict(tape=[dict(tickNo=2, state=0)]), dict(tape=[dict(tickNo=2)]*2),
-                      dict(tape=[dict(tickNo=2, hit=1, guarded=1)])):
+                      dict(tape=[dict(tickNo=2, hit=1, guarded=1)]),
+                      dict(tape=[dict(tickNo=2, counts={'hits': 1})]),
+                      dict(tape=[dict(tickNo=2, counts={'hits': 0, 'uniqueHits': 0, 'guards': -1})])):
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 cases.trial(trial | extra, profile)
         with TemporaryDirectory() as t:

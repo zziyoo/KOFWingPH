@@ -22,6 +22,7 @@ public sealed record SourceActionOrigin(int Frame, int State, string StateType, 
 public sealed record SourceActionOpponent(float X, float Y, int Facing, int State, string StateType, string MoveType,
     int Life, float? Front = null, float? Back = null);
 public readonly record struct SourceActionContact(int Hit, int Guarded, int Reversed);
+public readonly record struct SourceActionHitCounts(int Hits, int UniqueHits, int Guards);
 public readonly record struct SourceActionSize(float Front, float Back);
 public sealed record SourceActionSizes(SourceActionSize Standing, SourceActionSize Crouching, SourceActionSize Airborne);
 public readonly record struct SourceActionWidth(float PlayerFront, float PlayerBack, float EdgeFront, float EdgeBack);
@@ -46,7 +47,8 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     int? PalNo = null, int? GameTime = null, float? Front = null, bool AutoTurn = true,
     float CameraX = 0, SourceRandomState? SharedRandom = null, bool? Alive = null,
     SourceActionSubjects? Subjects = null, SourceActionRegisterWrites? PriorWrites = null,
-    SourceActionSizes? Sizes = null, bool OwnState = true, bool GlobalPaused = false);
+    SourceActionSizes? Sizes = null, bool OwnState = true, bool GlobalPaused = false,
+    SourceActionHitCounts? HitCounts = null);
 
 public readonly record struct SourceActionBox(int Left, int Top, int Right, int Bottom);
 public enum SourceActionBlend { None, Add, Subtract, SubtractAdd }
@@ -79,10 +81,15 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     int Animation, int AirTime, int AirElement, bool Control, int Facing, string Physics, float X, float Y,
     float VelocityX, float VelocityY, int Power, int PowerMax, int SpritePriority, int Juggle,
     SourceActionState Execution, IReadOnlyDictionary<int, float> Floats, SourceRandomState? Random,
-    SourceActionEffect? ActiveHit, SourceActionWidth Width = default, SourceActionSize AttackDistance = default,
+    SourceActionEffect? ActiveHit, SourceActionHitCounts? HitCounts,
+    SourceActionWidth Width = default, SourceActionSize AttackDistance = default,
     IReadOnlyList<int>? MotionRepeatCounters = null);
+public enum SourceActionTransferKind { Selection, ChangeState, SelfState, Landing }
+public sealed record SourceActionTransfer(int From, int To, SourceActionTransferKind Kind,
+    int? ControllerIndex, int? SourceLine, bool KeepHitCounts, bool KeepContact);
 public sealed record SourceActionStep(SourceActionCursor After, SourceActionPose Display,
-    IReadOnlyList<SourceActionEffect> Effects, int Visits);
+    IReadOnlyList<SourceActionEffect> Effects, int Visits, SourceActionContact Contact,
+    IReadOnlyList<SourceActionTransfer> Transfers);
 
 public sealed class SourceActionRefusedException(SourceActionIssue issue)
     : InvalidOperationException($"State {issue.State}, {issue.File}:{issue.Line} ({issue.Kind}): {issue.Reason}")

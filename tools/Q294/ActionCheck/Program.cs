@@ -9,7 +9,7 @@ static class Program
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static string Digest(byte[] b) => Convert.ToHexString(SHA256.HashData(b)).ToLowerInvariant();
     private sealed record Tick(int TickNo, int HitPause = 0, int Hit = 0, int Guarded = 0, int Reversed = 0,
-        string[]? Commands = null);
+        string[]? Commands = null, SourceActionHitCounts? Counts = null);
     private sealed record Case(string Name, int State, int Ticks, int Facing, float Gap, int Seed, int Previous,
         int Power, int MaxPower, int Life, float Front, float Back, int? Animation = null, bool? Control = null,
         Dictionary<int, int>? VariableWrites = null, Tick[]? Tape = null, int[]? Variables = null, float[]? Floats = null,
@@ -29,7 +29,8 @@ static class Program
         return new(tick.HitPause, new(tick.Hit, tick.Guarded, tick.Reversed),
             new(c.Gap * c.Facing, 0, -c.Facing, 0, "S", "I", c.Life, c.Front, c.Back),
             tick.Commands ?? [], c.Life, c.Life, 2, 1, t, Alive: true,
-            Subjects: new([], [peer], [peer], [], [], []));
+            Subjects: new([], [peer], [peer], [], [], []),
+            HitCounts: tick.Counts ?? (t == 0 ? new SourceActionHitCounts(0, 0, 0) : null));
     }
 
     private static SourceActionSelection Selection(SourceActionBank b, Case c) =>
@@ -46,7 +47,9 @@ static class Program
         return new
         {
             state = a.State, prev = a.PreviousState, time = a.Time, air = p.Animation, clock = p.AirTime,
-            animTime = p.AnimTime, elem = p.Element, elemTime = p.ElementTime, nextClock = a.AirTime,
+            animTime = p.AnimTime, elem = p.Element, elemTime = p.ElementTime, nextClock = a.AirTime, nextElem = a.AirElement,
+            contact = new[] { step.Contact.Hit, step.Contact.Guarded, step.Contact.Reversed },
+            counts = a.HitCounts is { } counts ? new[] { counts.Hits, counts.UniqueHits, counts.Guards } : null,
             frame = new[] { f.Group, f.Image, f.X, f.Y, f.Time, f.Flip.Contains('H') ? -1 : 1, f.Flip.Contains('V') ? -1 : 1 },
             appearance = new uint[] { (uint)f.Appearance.Blend, f.Appearance.SourceAlpha, f.Appearance.DestinationAlpha,
                 Bits(f.Appearance.ScaleX), Bits(f.Appearance.ScaleY), Bits(f.Appearance.Angle) },
@@ -164,6 +167,24 @@ static class Program
         Throws<ArgumentException>(() => b.Step(first.After with { AirTime = 100 }, facts));
         Throws<ArgumentException>(() => b.Step(first.After with { AirElement = 2 }, facts));
         Throws<ArgumentException>(() => b.Step(first.After with { AirElement = 0 }, facts));
+        Throws<ArgumentException>(() => b.ValidateCursor(first.After with { HitCounts = null }));
+        Throws<ArgumentException>(() => b.Step(first.After, facts with { HitCounts = new(-1, 1, 1) }));
+        Check(first.Transfers is [{ From: 0, To: 73, Kind: SourceActionTransferKind.Selection, ControllerIndex: null }],
+            "Missing selection transfer.");
+        var carry = select with { State = 102, VariableWrites = new Dictionary<int, int> { [6] = 1, [7] = 1 } };
+        var beforeCarry = b.BeginSelected(carry, origin, facts).After;
+        var observed = facts with { Contact = new(0, 1, 0), HitCounts = new(5, 2, 1) };
+        var kept = b.Step(beforeCarry, observed);
+        Check(kept.Transfers is [{ From: 102, To: 103, Kind: SourceActionTransferKind.ChangeState,
+            KeepHitCounts: true, KeepContact: true, ControllerIndex: 0, SourceLine: > 0 }] &&
+            kept.After.Execution.Variables["var(34)"] == 100 && kept.After.HitCounts == observed.HitCounts &&
+            kept.Contact == default, "StateDef order or MoveHitReset.");
+        var chained = b.Step(beforeCarry, observed with { Contact = new(0, 0, 1) });
+        Check(chained.Transfers is [{ From: 102, To: 103 }, { From: 103, To: 86, Kind: SourceActionTransferKind.SelfState }] &&
+            chained.After.HitCounts == new SourceActionHitCounts(0, 0, 0) &&
+            chained.After.Execution.Variables["var(34)"] == 10000, "Lost a same-tick transition or retained stale counts.");
+        Throws<SourceActionRefusedException>(() => b.BeginSelected(carry with { State = 103 }, origin,
+            facts with { HitCounts = null }));
         Throws<ArgumentException>(() => b.ValidateCursor(first.After with { Width = new(float.NaN, 0, 0, 0) }));
         Throws<ArgumentException>(() => b.Step(first.After with { Time = 8 }, facts));
         Throws<ArgumentException>(() => b.Step(first.After with { Time = 0 }, facts));

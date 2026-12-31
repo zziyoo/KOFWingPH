@@ -581,6 +581,59 @@ type = ChangeState
 trigger1 = time = 9
 value = 0
 ctrl = 1
+
+[Statedef 102]
+type = S
+movetype = A
+physics = N
+anim = 401
+ctrl = 0
+[State 102, branch on live contact]
+type = ChangeState
+triggerall = time = 1
+trigger1 = MoveContact
+trigger2 = MoveReversed
+value = 103
+[State 102, later alternative]
+type = ChangeState
+trigger1 = time >= 1
+value = 0
+ctrl = 1
+
+[Statedef 103]
+type = S
+movetype = A
+physics = N
+anim = 402
+ctrl = 0
+movehitpersist = hitcount > 0 && var(7)
+hitcountpersist = var(6)
+poweradd = hitcount + uniqhitcount + guardcount
+[State 103, current contact]
+type = VarSet
+trigger1 = time = 0
+var(34) = movehit + 100 * moveguarded + 10000 * movereversed
+[State 103, retained counts]
+type = VarSet
+trigger1 = 1
+var(35) = hitcount + 100 * uniqhitcount + 10000 * guardcount
+[State 103, clear guard contact only]
+type = MoveHitReset
+trigger1 = MoveGuarded
+[State 103, after reset]
+type = VarSet
+trigger1 = time = 0
+var(36) = movecontact
+[State 103, transfer again in the same tick]
+type = SelfState
+trigger1 = MoveReversed
+value = 86
+ctrl = 0
+[State 103, end]
+type = ChangeState
+trigger1 = time >= 3
+value = 0
+ctrl = 1
 '''
 
 
