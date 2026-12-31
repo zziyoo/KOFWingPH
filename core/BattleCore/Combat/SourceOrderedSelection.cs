@@ -210,8 +210,8 @@ public sealed class SourceOrderedSelection
                 if(facts.HitPause)
                 {
                     if(!row.GetProperty("ignoreHitPause").GetBoolean())continue;
-                    if(phase != -1)throw new Gap("unproved negative-phase hitpause controller history");
                     if(facts.HitPauseLastControllerIndex is not int previous)throw new Gap("missing live hitpause controller index");
+                    if(phase != -1&&previous!=-1)throw new Gap("unproved negative-phase hitpause controller history");
                     if(previous==i)continue;
                 }
                 if(row.GetProperty("gap").GetString() is {Length:>0} gap)throw new Gap(gap);

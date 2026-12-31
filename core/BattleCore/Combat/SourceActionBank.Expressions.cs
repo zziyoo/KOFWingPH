@@ -17,12 +17,15 @@ public sealed partial class SourceActionBank
             index >= 0 && index < (real ? 40 : 60);
     }
 
+    private static bool GroundReactionState(int state)=>state is >=150 and <=153 or 5000 or 5001 or 5010 or 5011;
+    private static bool ReactionSymbol(string key)=>key is "ghv.animtype" or "ghv.groundtype" or "ghv.damage" or "ghv.hitshaketime" or "ghv.hittime" or
+        "ghv.slidetime" or "ghv.ctrltime" or "ghv.xvel" or "ghv.yvel" or "ghv.xaccel" or "ghv.yaccel" or "ghv.guarded" or "ghv.fall";
     private static bool SymbolKnown(string key) => key is "id" or "time" or "animtime" or "anim" or "stateno" or
         "prevstateno" or "statetype" or "movetype" or "ctrl" or "facing" or "movecontact" or "movehit" or
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
         "hitpausetime" or "random" or "power" or "powermax" or "alive" or
         "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
-        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
+        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "hitshakeover" or "hitfall" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
         "movement.crouch.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
@@ -30,7 +33,7 @@ public sealed partial class SourceActionBank
         key is "data.life" or "data.power" or "data.attack" or "data.defence" or "size.xscale" or "size.yscale" or "size.height" or "size.ground.front" or
             "size.ground.back" or "size.air.front" or "size.air.back" or "size.attack.dist" or
             "size.attack.dist.width.front" or "size.attack.dist.width.back" ||
-        Register(key, out _, out _);
+        ReactionSymbol(key)||Register(key, out _, out _);
 
     private static SourceActionValue Numeric(string text)
     {
@@ -125,10 +128,14 @@ public sealed partial class SourceActionBank
         {
             "statedef" => Ordered("type", "movetype", "physics", "hitcountpersist", "movehitpersist", "hitdefpersist",
                 "sprpriority", "facep2", "juggle", "x", "y", "anim", "ctrl", "poweradd") &&
-                Axis("type", "SCAU") && Axis("movetype", "IAU") && Axis("physics", "SCANU") && (!Has("y") || Has("x")),
+                Axis("type", "SCAU") && Axis("movetype", "IAHU") && Axis("physics", "SCANU") && (!Has("y") || Has("x")),
             "statetypeset" => Ordered("statetype", "movetype", "physics") && values.Count > 0 &&
                 (!Has("statetype") || Axis("statetype", "SCA")) && (!Has("movetype") || Axis("movetype", "IA")) &&
                 (!Has("physics") || Axis("physics", "SCAN")),
+            "hitvelset" => values.Count>0&&Ordered("x","y"),
+            "forcefeedback" => Ordered("waveform","time","freq","freq.2","freq.3","freq.4","ampl","ampl.2","ampl.3","ampl.4","self")&&
+                (!Has("waveform")||Flag("waveform","SINE|SQUARE|SINESQUARE|OFF")),
+            "defencemulset" => Ordered("value")&&Has("value")&&Text(values["value"],"kind")=="number"&&Text(values["value"],"value")=="1",
             "veladd" or "velset" or "velmul" or "posadd" or "posset" => values.Count > 0 && Ordered("x", "y"),
             "varset" or "varadd" or "parentvarset" or "parentvaradd" => values.Count == 1 && Register(values.Keys.Single(), out _, out _),
             "varrandom" => Has("v") && Ordered("v", "range", "range.2"),
@@ -308,7 +315,16 @@ public sealed partial class SourceActionBank
                 "numenemy" => new(_facts.NumEnemy is >=0?_facts.NumEnemy.Value:throw Missing(op)),
                 "teammode" => SourceActionValue.Literal(_facts.TeamMode is {} mode&&Enum.IsDefined(mode)?mode.ToString().ToLowerInvariant():throw Missing(op)),
                 "drawgame" => SourceActionValue.Flag(_facts.RoundState is >=0 and <3?false:_facts.DrawGame??throw Missing(op)),
-                "hitover" => SourceActionValue.Flag(_facts.HitOver??throw Missing(op)),
+                "hitover" => SourceActionValue.Flag(_facts.Reaction is {} reaction ? reaction.HitTime<0 : _facts.HitOver??throw Missing(op)),
+                "hitshakeover" => SourceActionValue.Flag(Reaction().ShakeTime<=0),
+                "hitfall" => SourceActionValue.Flag(Reaction().Fall),
+                "ghv.animtype"=>new(Reaction().AnimType), "ghv.groundtype"=>new(Reaction().GroundType),
+                "ghv.damage"=>new(Reaction().Damage), "ghv.hitshaketime"=>new(Reaction().ShakeTime),
+                "ghv.hittime"=>new(Reaction().HitTime), "ghv.slidetime"=>new(Reaction().SlideTime),
+                "ghv.ctrltime"=>new(Reaction().ControlTime), "ghv.xvel"=>SourceActionValue.Number(Reaction().XVelocity),
+                "ghv.yvel"=>SourceActionValue.Number(Reaction().YVelocity), "ghv.xaccel"=>SourceActionValue.Number(Reaction().XAcceleration),
+                "ghv.yaccel"=>SourceActionValue.Number(Reaction().YAcceleration), "ghv.guarded"=>SourceActionValue.Flag(Reaction().Guarded),
+                "ghv.fall"=>SourceActionValue.Flag(Reaction().Fall),
                 "win" => SourceActionValue.Flag(_facts.Win??throw Missing(op)),
                 "winko" => SourceActionValue.Flag(_facts.WinKo??throw Missing(op)),
                 "lose" => SourceActionValue.Flag(_facts.Lose??throw Missing(op)),
@@ -319,6 +335,8 @@ public sealed partial class SourceActionBank
                 _ => throw Missing(op)
             };
         }
+
+        private SourceActionReactionFacts Reaction()=>_facts.Reaction??throw Missing("GetHitVar reaction clock");
 
         private SourceActionValue Write(string key, SourceActionValue value, bool add)
         {

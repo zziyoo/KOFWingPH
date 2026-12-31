@@ -23,6 +23,23 @@ public sealed partial class SourceActionBank
         return new Transaction(this, before, facts).Run(selected);
     }
 
+    internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target)
+    {
+        ValidateCursor(before);
+        Need(GroundReactionState(target)&&target is 150 or 152 or 5000 or 5010&&
+            before.Execution.MoveType=="I"&&before.Y==0&&_states.TryGetValue(target,out _),"Unproved ground receiver entry.");
+        var body=_states[target];
+        Need(Text(body.Header["movetype"],"value")=="H","Ground receiver state is not a reaction.");
+        var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
+            Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"H",target is 150 or 5000?"S":"C",0,Enumerable.Repeat(-1,body.Motion).ToArray())
+            {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
+        var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,ActiveHit=null,
+            InheritedHit=null,MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,HitCounts=new(0,0,0),
+            AttackDistance=Profile.AttackDistance,ReactionEntryPending=true};
+        ValidateCursor(prepared);
+        return prepared;
+    }
+
     private static string Move(int state) => "positive/" + state.ToString(CultureInfo.InvariantCulture);
     private static string Slot(int index) => "var(" + index.ToString(CultureInfo.InvariantCulture) + ")";
     private static EvaluatedSourceHitDef ActivePayload(SourceActionEffect receipt, int slot, int epoch)
@@ -42,7 +59,7 @@ public sealed partial class SourceActionBank
         string type, string move, string physics, int power, int maximum, IReadOnlyDictionary<int, float> floats)
     {
         Need(frame >= 0 && state >= 0 && facing is -1 or 1 && type is "S" or "C" or "A" &&
-            move is "A" or "I" && physics is "S" or "C" or "A" or "N" &&
+            (move is "A" or "I" || move=="H"&&GroundReactionState(state)) && physics is "S" or "C" or "A" or "N" &&
             float.IsFinite(x) && float.IsFinite(y) && float.IsFinite(vx) && float.IsFinite(vy) &&
             power >= 0 && power <= maximum && floats is not null &&
             floats.All(v => v.Key is >= 0 and < 40 && float.IsFinite(v.Value)), "Invalid own-root actor.");
@@ -56,7 +73,7 @@ public sealed partial class SourceActionBank
         CheckActor(cursor.Frame, cursor.State, cursor.Facing, cursor.X, cursor.Y, cursor.VelocityX, cursor.VelocityY,
             e.StateType, e.MoveType, cursor.Physics, cursor.Power, cursor.PowerMax, cursor.Floats);
         Need(cursor.Identity == Identity && _states.ContainsKey(cursor.State) && cursor.PreviousState >= 0 &&
-            _air.ContainsKey(cursor.Animation) && cursor.Time > 0 &&
+            _air.ContainsKey(cursor.Animation) && (cursor.Time>0&&!cursor.ReactionEntryPending||cursor.Time==0&&cursor.ReactionEntryPending&&GroundReactionState(cursor.State)&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null) &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
@@ -66,7 +83,7 @@ public sealed partial class SourceActionBank
             "Missing locally reset hit counters.");
         Need(float.IsFinite(cursor.Width.PlayerFront) && float.IsFinite(cursor.Width.PlayerBack) &&
              float.IsFinite(cursor.Width.EdgeFront) && float.IsFinite(cursor.Width.EdgeBack), "Invalid Width modifier.");
-        e.ValidatePositive(cursor.Time);
+        e.ValidatePositive(cursor.Time,GroundReactionState(cursor.State));
         cursor.Random?.Validate();
         var body = _states[cursor.State];
         Need(e.FiredTicks.Count == body.Ordinary && e.MotionFiredTicks.Count == body.Motion &&
@@ -145,6 +162,7 @@ public sealed partial class SourceActionBank
         private bool _hitKnown, _inherited, _destroyed;
         private int[] _fired = [], _motion = [];
         private int[]? _repeats, _motionRepeats;
+        private bool _reactionEntryPending;
         private bool Frozen => _facts.HitPause > 0;
         private ActionAir Air => _bank._air.TryGetValue(_animation, out var a) ? a :
             throw new InvalidOperationException("Missing AIR " + _animation + ": " +
@@ -154,6 +172,7 @@ public sealed partial class SourceActionBank
         {
             ArgumentNullException.ThrowIfNull(facts);
             CheckCounts(facts.HitCounts);
+            Need(facts.Reaction==null||facts.Reaction.Valid&&(facts.HitOver==null||facts.HitOver==(facts.Reaction.HitTime<0)),"Invalid reaction facts.");
             var (hit, guarded, reversed) = facts.Contact;
             Need(hit >= 0 && guarded >= 0 && reversed >= 0 &&
                 (hit == 0 || guarded == 0) && (reversed == 0 || hit == 0 && guarded == 0) &&
@@ -229,6 +248,7 @@ public sealed partial class SourceActionBank
             _airElement = c.AirElement;
             _variables = new(c.Execution.Variables, StringComparer.Ordinal);
             _floats = new(c.Floats);
+            _reactionEntryPending=c.ReactionEntryPending;
             _previous = c.PreviousState;
             _time = c.Time;
             _started = c.Execution.StartedFrame;
@@ -263,7 +283,7 @@ public sealed partial class SourceActionBank
             _power=Math.Clamp(add?checked(_power+value):value,0,_powerMax);
         }
 
-        private void Enter(int state, int? animation, bool? control, SourceActionTransferKind kind, int? site = null)
+        private void Enter(int state, int? animation, bool? control, SourceActionTransferKind kind, int? site = null,int? previousOverride=null)
         {
             int? sourceLine = site.HasValue ? _line : null;
             if (Frozen) throw new InvalidOperationException("Deferred HitPause state initialization requires the host.");
@@ -281,7 +301,7 @@ public sealed partial class SourceActionBank
             if (control.HasValue) _ctrl = control.Value;
 
             (_file, _line, _kind) = (body.File, body.Line, "statedef");
-            (_previous, _state, _started, _time, _epoch) = (_state, state, _frame, 0, 0);
+            (_previous, _state, _started, _time, _epoch) = (previousOverride??_state, state, _frame, 0, 0);
             _fired = Enumerable.Repeat(-1, body.Ordinary).ToArray();
             _motion = Enumerable.Repeat(-1, body.Motion).ToArray();
             _repeats = body.Repeats ? new int[body.Ordinary] : null;
@@ -290,6 +310,7 @@ public sealed partial class SourceActionBank
             string Axis(string key, string inherited) => Text(h[key], "value") is var flag && flag != "U" ? flag : inherited;
             _stateType = Axis("type", _stateType);
             _moveType = Axis("movetype", _moveType);
+            if(_moveType=="H"&&(!GroundReactionState(state)||_facts.Reaction==null))throw Missing("ground reaction state authority");
             _physics = Axis("physics", _physics);
             if (_moveType != "A") _juggle = 0;
             // Header expressions can observe earlier effects. In particular
@@ -501,6 +522,18 @@ public sealed partial class SourceActionBank
                     for (int i = first; i <= last; i++)
                         Write(real ? "f" + Slot(i) : Slot(i), fill, false);
                     break;
+                case "hitvelset":
+                    if(fields.TryGetValue("x",out var hx)&&Eval(hx).Truth)_vx=Reaction().XVelocity*_facing;
+                    if(fields.TryGetValue("y",out var hy)&&Eval(hy).Truth)_vy=Reaction().YVelocity;
+                    CheckMotion();
+                    break;
+                case "defencemulset":
+                    if(_facts.Reaction==null)throw Missing("reaction defense reset authority");
+                    Effect(index,site);
+                    break;
+                case "forcefeedback":
+                    Effect(index,site);
+                    break;
                 case "ctrlset": _ctrl = Value().Truth; break;
                 case "sprpriority": _priority = Value().AsInt; break;
                 case "poweradd": Power(Value().AsInt, true); break;
@@ -612,13 +645,20 @@ public sealed partial class SourceActionBank
                         Need(index is >= 0 and < 40 && float.IsFinite(value), "Invalid float write.");
                         _floats[index] = value;
                     }
+                if(_reactionEntryPending)
+                {
+                    if(selected!=null||_facts.Reaction==null||Frozen)throw new InvalidOperationException("Unlinked competing ground reception entry.");
+                    Enter(_state,null,false,SourceActionTransferKind.Selection,previousOverride:_previous);
+                }
                 if (selected != null)
                 {
                     if (selected.VariableWrites != null)
                         foreach (var (index, value) in selected.VariableWrites) Write(Slot(index), new(value), false);
                     Enter(selected.State, selected.Animation, selected.Control, SourceActionTransferKind.Selection);
                 }
+                if(_moveType=="H"&&_facts.Reaction==null)throw Missing("ground reaction state authority");
                 Controllers();
+                if(_moveType=="H"&&(_stateType=="A"||_facts.Reaction?.Fall==true))throw new InvalidOperationException("Unlinked airborne reaction motion.");
                 if (!Frozen&&!_destroyed) Integrate();
                 var pose = Air.Pose(_airTime, _airElement);
                 int nextClock = Frozen ? _airTime : Air.Advance(_airTime);

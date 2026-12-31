@@ -30,8 +30,11 @@ ENGINE_FILES = {**PIN, **PINS,
     'src/compiler_functions.go': '9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96'}
 SCHEMA = 'source-action-bank-v1'
 _POWER_LEGACY = ContextVar('source_positive_power_legacy', default=None)
+_REACTION = ContextVar('source_ground_reaction', default=False)
 MOTION = {'posadd', 'posset', 'velset', 'veladd', 'velmul'}
 AXES = {'type': 'SCAU', 'movetype': 'IAU', 'physics': 'SCANU'}
+GROUND_REACTION_STATES = {150, 151, 152, 153, 5000, 5001, 5010, 5011}
+GETHIT_FIELDS = {'animtype','groundtype','damage','hitshaketime','hittime','slidetime','ctrltime','xvel','yvel','xaccel','yaccel','guarded','fall'}
 DEFAULTS = {'type': 'S', 'movetype': 'I', 'physics': 'N'}
 MOVEMENT = {'stand.friction': '.85', 'crouch.friction': '.82', 'yaccel': '.44',
             'stand.friction.threshold': '2', 'crouch.friction.threshold': '0'}
@@ -118,10 +121,13 @@ def lower(node, depth=0):
             return Expr('call', op, (Expr('number', '-1'),))
         if op == 'numproj':
             return node
-        need(op in SYMBOLS, 'unresolved positive read ' + op)
+        need(op in SYMBOLS or _REACTION.get() and op in ('hitshakeover','hitfall'), 'unresolved positive read ' + op)
     elif kind == 'string':
         need(op in ('S', 'C', 'A', 'I', 'H', 'L', 'N'), 'unknown string operand')
     elif kind == 'call':
+        if _REACTION.get() and op == 'gethitvar' and len(args) == 1 and args[0].kind == 'symbol':
+            need(args[0].value in GETHIT_FIELDS, 'unproved positive GetHitVar ' + args[0].value)
+            return Expr('symbol', 'ghv.' + args[0].value)
         if op == 'const' and len(args) == 1 and args[0].kind == 'symbol':
             key = args[0].value
             need(key in VELOCITY_FIELDS or key in PROFILE_FIELDS or key.startswith('movement.') and key[9:] in MOVEMENT,
@@ -284,9 +290,9 @@ def finish(fields):
         raise ValueError('unimplemented fields ' + ', '.join(sorted(fields)[:12]))
 
 
-def header(entries):
+def header(entries, ground_reaction=False):
     fields = unique(entries)
-    out = {key: token(fields.pop(key, DEFAULTS[key]), '[' + chars + ']') for key, chars in AXES.items()}
+    out = {key: token(fields.pop(key, DEFAULTS[key]), '[' + (chars + 'H' if ground_reaction and key == 'movetype' else chars) + ']') for key, chars in AXES.items()}
     for key in HEADER_ORDER:
         if key == 'velset' and key in fields:
             vector(out, key, fields.pop(key), names=('x', 'y'))
@@ -324,6 +330,22 @@ def operands(kind, fields, legacy_cns=True):
 
     if kind == 'hitdef':
         out = hit(fields, legacy_cns)
+    elif kind == 'null' and _REACTION.get():
+        fields.clear()  # Native nullStateController ignores all non-trigger parameters.
+    elif kind == 'hitvelset' and _REACTION.get():
+        take(('x', 'y'))
+        need(out, 'missing HitVelSet axes')
+    elif kind == 'forcefeedback' and _REACTION.get():
+        if 'waveform' in fields:
+            out['waveform'] = token(fields.pop('waveform'), 'SINE|SQUARE|SINESQUARE|OFF')
+        take(('time',))
+        for key in ('freq', 'ampl'):
+            if key in fields:
+                vector(out, key, fields.pop(key), 4)
+        take(('self',))
+    elif kind == 'defencemulset' and _REACTION.get():
+        need(fields == {'value': '1'}, 'unproved positive DefenceMulSet; only native recovery reset')
+        take(('value',), ('value',))
     elif kind in MOTION:
         take(('x', 'y'))
         need(out, 'missing motion axes')
@@ -426,7 +448,15 @@ def operands(kind, fields, legacy_cns=True):
     return out
 
 
-def compile_site(site, legacy_cns=True):
+def compile_site(site, legacy_cns=True, ground_reaction=False):
+    token = _REACTION.set(ground_reaction)
+    try:
+        return _compile_site(site, legacy_cns)
+    finally:
+        _REACTION.reset(token)
+
+
+def _compile_site(site, legacy_cns=True):
     fields = unique([(k, v) for k, v in site['entries'] if not k.startswith('trigger')])
     kind = fields.pop('type', '').lower()
     need(kind and kind == site['type'], 'missing or ambiguous controller')
@@ -537,6 +567,22 @@ def _contact_power(source, owner, engine):
         except ValueError:
             return None
     return dict(commonSha256=CONST, **values)
+
+
+def _hitpause_input(source, owner, engine):
+    path=engine/'data/common.const'
+    if not path.is_file() or not path.resolve().is_relative_to(engine) or sha256(path.read_bytes()).hexdigest()!=CONST:
+        return None
+    rows=[s for s in read_sections(source[owner]) if s.title=='constants' or s.title.endswith('.constants')]
+    if rows and (len(rows)!=1 or rows[0].title!='constants'):
+        return None
+    values=rows[0].values('input.pauseonhitpause') if rows else []
+    if len(values)>1:return None
+    try:
+        raw=values[0] if values else str(const_value(path.read_text(),'input.pauseonhitpause'))
+        return _scalar(raw,1000) not in (0,0x80000000)
+    except ValueError:
+        return None
 
 
 def _scalar(raw, bound):
@@ -827,7 +873,7 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
         try:
             need(len(rows) == 1, 'unresolved duplicate positive definition')
             need(number <= 9_999_999, 'state outside supported range')
-            entry = header(row['entries'])
+            entry = header(row['entries'], number in GROUND_REACTION_STATES)
             anim = entry.get('anim')
             if anim and anim['kind'] == 'number' and anim['value'].isdigit():
                 need(int(anim['value']) in available, 'missing or unsupported entry AIR ' + anim['value'])
@@ -835,7 +881,7 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
             reject(row, exc)
         for site in row['controllers']:
             try:
-                controllers.append(compile_site(site, not row["file"].lower().endswith(".zss")))
+                controllers.append(compile_site(site, not row["file"].lower().endswith(".zss"), number in GROUND_REACTION_STATES))
             except ValueError as exc:
                 reject(site, exc)
         motions = sum(c['kind'] in MOTION for c in controllers)
@@ -850,6 +896,9 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
     power=_contact_power(source, info['characterCnsMember'], engine)
     if power is not None:
         constants['profile']['contactPower']=power
+    hitpause=_hitpause_input(source,info['characterCnsMember'],engine)
+    if hitpause is not None:
+        constants['profile']['hitPauseInput']=dict(commonSha256=CONST,enabled=hitpause)
     return dict(schema=SCHEMA, engine=ENGINE, engineFiles=ENGINE_FILES, archive=meta['zipSha256'],
                 definition=meta['definition'], definitionSource=meta['definitionSha256'],
                 multipleDefinitions=meta['multipleDefinitions'],

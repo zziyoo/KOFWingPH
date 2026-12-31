@@ -37,6 +37,7 @@ public sealed record SourceActionProfile(int Life, int PowerMax, float ScaleX, f
     public int? DataAttack {get;init;}
     public int? DataDefence {get;init;}
     public SourceContactPowerDefaults? ContactPower {get;init;}
+    public bool? HitPauseInput {get;init;}
 }
 
 /// <summary>Read-only observations. Helpers are living owned helpers in creation order.
@@ -68,6 +69,14 @@ public sealed record SourceActionRegisterWrites(IReadOnlyDictionary<int, int>? V
 
 /// <summary>Live observations before this positive phase. The host owns contact, negative states,
 /// stage bounds, push, command clocks, global pauses and inter-actor scheduling.</summary>
+/// <summary>Observed native GetHitVar values owned by the reception host; velocity X is world-signed.</summary>
+public sealed record SourceActionReactionFacts(int ShakeTime,int HitTime,int SlideTime,int ControlTime,int Damage,
+    int AnimType,int GroundType,float XVelocity,float YVelocity,float XAcceleration,float YAcceleration,bool Guarded,bool Fall)
+{
+    public bool Valid => ShakeTime>=0&&HitTime>=-1&&SlideTime>=0&&ControlTime>=0&&Damage>=0&&
+        AnimType is >=0 and <=5&&GroundType is >=0 and <=4&&
+        float.IsFinite(XVelocity)&&float.IsFinite(YVelocity)&&float.IsFinite(XAcceleration)&&float.IsFinite(YAcceleration);
+}
 public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact, SourceActionOpponent? Opponent = null,
     IReadOnlyCollection<string>? Commands = null, int? Life = null, int? LifeMax = null, int? RoundState = null,
     int? PalNo = null, int? GameTime = null, float? Front = null, bool AutoTurn = true,
@@ -76,6 +85,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     SourceActionSizes? Sizes = null, bool OwnState = true, bool GlobalPaused = false,
     SourceActionHitCounts? HitCounts = null,int? NativeActorId = null)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionReactionFacts? Reaction {get;init;}
     [JsonIgnore] internal SourceActionHelperContext? HelperContext {get;init;}
     [JsonIgnore] internal SourceRootExplodTransaction? ExplodContext {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? TeamSide {get;init;}
@@ -152,6 +162,7 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     SourceActionWidth Width = default, SourceActionRange AttackDistance = default,
     IReadOnlyList<int>? MotionRepeatCounters = null, EvaluatedSourceHitDef? InheritedHit = null)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ReactionEntryPending {get;init;}
     // Execution binds only controllers of this state. An inherited activation
     // never aliases an unrelated (or absent) slot in the new controller list.
     [JsonIgnore] public EvaluatedSourceHitDef? CurrentHit => InheritedHit ?? Execution.EvaluatedHitDef;
@@ -329,7 +340,10 @@ public sealed partial class SourceActionBank
         if(authoredData)keys=[..keys,"dataAttack","dataDefence"];
         bool hasPower=row.TryGetProperty("contactPower",out var powerDefaults);
         if(hasPower)keys=[..keys,"contactPower"];
+        bool hasHitPause=row.TryGetProperty("hitPauseInput",out var pauseInput);
+        if(hasHitPause)keys=[..keys,"hitPauseInput"];
         Shape(row,keys);
+        if(hasHitPause){Shape(pauseInput,"commonSha256","enabled");Need(Text(pauseInput,"commonSha256")=="bc05f649e5403c28754ad06880c2cae18ba7354063e02f3d1e2b1234c48b5081","Unproved hitpause input constant.");}
         int life = row.GetProperty("life").GetInt32(), power = row.GetProperty("power").GetInt32();
         Need(life > 0 && power >= 0, "Invalid profile limits.");
         static float Read(JsonElement raw)
@@ -358,7 +372,7 @@ public sealed partial class SourceActionBank
         }
         return new(life, power, Read(row.GetProperty("scaleX")), Read(row.GetProperty("scaleY")), height,
             new(stand, Size("crouching"), Size("airborne")), new(Read(range[0]), Read(range[1])))
-            {DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact};
+            {DataAttack=authoredData?attack.GetInt32():null,DataDefence=authoredData?row.GetProperty("dataDefence").GetInt32():null,ContactPower=contact,HitPauseInput=hasHitPause?pauseInput.GetProperty("enabled").GetBoolean():null};
     }
 
     private SourceActionBank(JsonElement root, string digest)
@@ -457,6 +471,7 @@ public sealed partial class SourceActionBank
                  "Invalid positive state definition.");
             var header = Values(row.GetProperty("header"));
             ValidateFields("statedef", header);
+            Need(Text(header["movetype"],"value")!="H"||GroundReactionState(n),"Unproved reaction state header.");
             if (header.TryGetValue("anim", out var entry) && Text(entry, "kind") == "number" &&
                 int.TryParse(Text(entry, "value"), NumberStyles.None, CultureInfo.InvariantCulture, out int id))
                 Need(_air.ContainsKey(id), "Missing StateDef AIR.");

@@ -29,7 +29,7 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
     private static bool Same(SourceExplodsState? a,SourceExplodsState b)=>a is not null&&
         a.NextInstanceId==b.NextInstanceId&&a.Instances.SequenceEqual(b.Instances)&&a.Removals.SequenceEqual(b.Removals);
     public SourceUnifiedRootPairStep Step(SourceUnifiedRootPairCursor before,SourceLiveRouteActor l,SourceLiveRouteActor r,
-        SourceCommandSample li,SourceCommandSample ri,SourceActionFacts lf,SourceActionFacts rf)
+        SourceCommandSample li,SourceCommandSample ri,SourceActionFacts lf,SourceActionFacts rf,bool admitGroundReaction=false)
     {
         int tick=before.Left.Action.Frame;
         if(l.Seat!=0||r.Seat!=1||l.BoundaryTick!=tick||r.BoundaryTick!=tick||before.Right.Action.Frame!=tick||
@@ -43,7 +43,7 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
         left.Validate(before.Left,li,l,r,lf);
         right.Validate(before.Right,ri,r,l,rf);
         SourceRootHelperTransaction? helpers;
-        try{helpers=before.Helpers is {} live?new(live,l,r,left,right,li,ri):null;}
+        try{helpers=before.Helpers is {} live?new(live,l,r,left,right,li,ri,admitGroundReaction):null;}
         catch(InvalidOperationException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message);}
         // Native updates both buffers before scanning either root. For legacy redirected
         // command-name resolution, only a shared exact CMD bank is admitted here.

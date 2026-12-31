@@ -50,6 +50,15 @@ class ActionBankUnitTests(unittest.TestCase):
             with self.subTest(condition=condition), self.assertRaises(ValueError):
                 site('type=ChangeState\nvalue=0\n' + condition)
 
+    def test_ground_reaction_compilation_is_scoped(self):
+        self.assertEqual('H', header([('movetype','H')], ground_reaction=True)['movetype']['value'])
+        row = dict(line=1, type='hitvelset', entries=[('type','hitvelset'), ('trigger1','gethitvar(xvel) != 0'), ('x','1')])
+        compiled = compile_site(row, ground_reaction=True)
+        self.assertIsNone(compiled['barrier'])
+        self.assertEqual('ghv.xvel',compiled['condition']['args'][0]['value'])
+        with self.assertRaises(ValueError):
+            compile_site(row)
+
     def test_source_axes_and_typed_parameter_order(self):
         h = header([('type', 'U'), ('poweradd', 'var(1)'), ('velset', '-2,0'), ('anim', '234')])
         self.assertEqual(['type', 'movetype', 'physics', 'x', 'y', 'anim', 'poweradd'], list(h))
