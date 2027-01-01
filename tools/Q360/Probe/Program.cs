@@ -10,7 +10,7 @@ static SourceUnifiedRootProgram Read(string dir){
 }
 var root=Path.Combine(args[0],args.Length>1?args[1]:"release-banks");
 var kyo=Read(Path.Combine(root,"1"));var kriz=Read(Path.Combine(root,"0"));var zero=Read(Path.Combine(args[0],"banks","3"));
-foreach(var route in new[]{(actor:kyo,key:K.Y),(actor:kriz,key:K.Y),(actor:kriz,key:K.B)}){
+foreach(var route in new[]{(actor:kriz,key:K.Y),(actor:kriz,key:K.B)}){
  foreach(bool swap in new[]{false,true}){
   var defender=ReferenceEquals(route.actor,kyo)?kriz:zero;int start=ReferenceEquals(route.actor,kyo)?24:18;var p=new SourceImportedRoundProgram(swap?defender:route.actor,swap?route.actor:defender,new(-160,160));var c=p.Begin(-start,start,1);
   bool stopped=false;
@@ -20,8 +20,7 @@ foreach(var route in new[]{(actor:kyo,key:K.Y),(actor:kriz,key:K.Y),(actor:kriz,
    if(i<4||r.Status!=SourceImportedRoundStatus.Advanced)Console.WriteLine($"route={route.actor.Actions.Definition} {route.key} swap={swap} i={i} status={r.Status} reason={r.Reason} states={r.After.Left.Action.State}/{r.After.Right.Action.State} contacts={r.Contacts.Count}");
    if(r.Status!=SourceImportedRoundStatus.Advanced){
     Need(SourceImportedRoundCheckpoint.Capture(c).SequenceEqual(SourceImportedRoundCheckpoint.Capture(r.After)),"source blocker did not stop atomically");
-    if(ReferenceEquals(route.actor,kyo))Need(i==2&&r.Status==SourceImportedRoundStatus.ContactPending&&c.ThrowCapture!=null&&r.Reason!.Contains("secondary activation"),"expected authored strike after captured Kyo throw");
-    else Need(i==46&&r.Status==SourceImportedRoundStatus.SourceRefused&&c.ThrowCapture!=null&&r.Reason!.Contains("targetstate",StringComparison.OrdinalIgnoreCase)&&c.Continuity!.ThrowPayments?.Count==1,"old bank missing actual TargetState");
+    Need(i==46&&r.Status==SourceImportedRoundStatus.SourceRefused&&c.ThrowCapture!=null&&r.Reason!.Contains("targetstate",StringComparison.OrdinalIgnoreCase)&&c.Continuity!.ThrowPayments?.Count==1,"old bank missing actual TargetState");
     stopped=true;break;
    }
    c=r.After;

@@ -56,7 +56,7 @@ internal static class SourceImportedContactResolver
 
     internal static SourceImportedContactDecision Resolve(SourceImportedContact contact,
         SourceUnifiedRootCursor attackRoot,SourceUnifiedRootCursor defenseRoot,
-        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false,bool airToGround=false,SourceImportedContactReceipt? prior=null,bool metered=false,bool suppressDizzy=false,bool reversedReceiver=false,SourceRootHelper? helper=null,SourceActionBank? projectileBank=null,SourceActionEffect? priorityDefeated=null)
+        SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false,bool airToGround=false,SourceImportedContactReceipt? prior=null,bool metered=false,bool suppressDizzy=false,bool reversedReceiver=false,SourceRootHelper? helper=null,SourceActionBank? projectileBank=null,SourceActionEffect? priorityDefeated=null,SourceImportedThrowCapture? captured=null)
     {
         if(contact.Layer==SourceImportedContactLayer.Throw)return Unlinked("Unlinked authored/native throw settlement.");
         var a=helper?.Cursor??attackRoot.Action;var d=defenseRoot.Action;var projectile=contact.Projectile;
@@ -72,8 +72,13 @@ internal static class SourceImportedContactResolver
         if(projectile==null&&a.Execution.MoveType!="A"||(contact.Layer!=SourceImportedContactLayer.GuardPoint&&d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H")&&!(reversedReceiver&&d.Execution.MoveType=="A"&&d.ActiveHit==null&&d.ActiveReversal==null)&&!contestedReceiver)||projectile==null&&!(a.Execution.StateType is "S" or "C"&&a.Y==0||helper!=null&&a.Execution.StateType=="A"&&a.Y==0||airToGround&&a.Execution.StateType=="A"&&(a.Y<0||SourceImportedRoundProgram.AuthoredAirMotion(a,attackerBank)))||
             !(d.Execution.StateType is "S" or "C"&&d.Y==0||airToGround&&d.Execution.StateType=="A"&&d.Y<=0)||face!=-d.Facing)
             return Unlinked("First grounded uncontested root contact only.");
+        bool capturedStrike=captured!=null&&captured.Valid&&captured.AttackerSeat==contact.AttackerSeat&&
+            captured.AttackerBefore.Identity==a.Identity&&captured.ReceiverBefore.Identity==d.Identity&&
+            a.State==captured.AttackerState&&d.State==captured.ReceiverState&&d.BorrowedStateOwner==a.Identity&&
+            d.BorrowedAnimation?.Owner==a.Identity&&a.ActiveHit==contact.Activation&&attackerBank.OwnsRootHit(contact.Activation);
+        if(captured!=null&&!capturedStrike)return Unlinked("Unbound captured secondary strike.");
         bool aerialReceiver=d.Execution.StateType=="A";
-        if(aerialReceiver&&activeReaction&&(!airToGround||prior?.Juggle==null))return Unlinked("Unlinked repeated airborne reception.");
+        if(aerialReceiver&&activeReaction&&(!airToGround||prior?.Juggle==null&&!capturedStrike))return Unlinked("Unlinked repeated airborne reception.");
         var v=contact.Activation.Values;
         string Text(string key,string fallback)=>v.TryGetValue(key,out var x)?x.Text??throw new InvalidOperationException("Expected native flag "+key):fallback;
         int Int(string key,int fallback)=>v.TryGetValue(key,out var x)?x.AsInt:fallback;
@@ -166,7 +171,7 @@ internal static class SourceImportedContactResolver
             int groundTime=Int("ground.hittime",0),slide=Int("ground.slidetime",0),ctrl=groundTime;
             float x=Real("ground.velocity",0),y=Real("ground.velocity.2",0);
             bool fall=Enabled("fall");
-            bool priorFall=activeReaction&&prior?.Fall==true;
+            bool priorFall=capturedStrike||activeReaction&&prior?.Fall==true;
             if(guarded)
             {
                 groundTime=Int("guard.hittime",slide);

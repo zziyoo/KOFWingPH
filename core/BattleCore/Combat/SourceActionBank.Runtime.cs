@@ -223,9 +223,10 @@ public sealed partial class SourceActionBank
         ValidateCursor(prepared,receiver?issuer:null);return prepared;
     }
 
-    internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target,bool continued=false,bool reversedReceiver=false,SourceActionEffect? priorityDefeated=null)
+    internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target,bool continued=false,bool reversedReceiver=false,SourceActionEffect? priorityDefeated=null,SourceActionBank? capturedIssuer=null)
     {
-        ValidateCursor(before);
+        ValidateCursor(before,capturedIssuer);
+        Need(capturedIssuer==null||continued&&before.BorrowedStateOwner==capturedIssuer.Identity&&before.BorrowedAnimation?.Owner==capturedIssuer.Identity&&target==5020,"Unproved capture-to-reaction entry.");
         bool lostPriority=priorityDefeated!=null&&before.ActiveHit==priorityDefeated&&OwnsRootHit(priorityDefeated)&&
             before.Execution.MoveType=="A"&&before.Execution.StateType is "S" or "C"&&before.CurrentHit is {Fault:SourceHitDefFault.None}&&
             before.InheritedHit==null&&before.ActiveReversal==null&&before.BorrowedAnimation==null&&before.BorrowedStateOwner==null&&target is 5000 or 5010;
@@ -238,8 +239,8 @@ public sealed partial class SourceActionBank
             {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
         var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,ActiveHit=null,ActiveReversal=null,
             InheritedHit=null,MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,HitCounts=new(0,0,0),
-            AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,ReactionEntryPending=true};
-        ValidateCursor(prepared);
+            AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,ReactionEntryPending=true,BorrowedStateOwner=null};
+        ValidateCursor(prepared,capturedIssuer);
         return prepared;
     }
 
