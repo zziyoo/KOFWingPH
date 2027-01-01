@@ -139,6 +139,20 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
            AirborneMovement&&!CornerPushing||CornerPushing&&!Pushing||Pushing&&!Directional||Directional&&(Continuity==null||Guard==null)||!Stage.Valid||Stage.XMin!=-Stage.XMax||!SourceCandidateHitBySlot.ValidSlots(LeftHitBy)||!SourceCandidateHitBySlot.ValidSlots(RightHitBy))
             throw new ArgumentException("Unproved imported round checkpoint.");
         if(Projectiles is {} ps&&(!AirborneMovement||!ps.Valid||ps.Instances.Any(p=>p.Owner!=(p.Seat==0?Left.Action.Identity:Right.Action.Identity)||p.DefinitionOwner!=(p.DefinitionSeat==0?Left.Action.Identity:Right.Action.Identity)||p.Birth.ProjectileOrigin!.Frame>=Left.Action.Frame)))throw new ArgumentException("Unproved imported projectile checkpoint.");
+        foreach(var h in Pair.Helpers?.Instances??[])
+            if(h.PendingOverrideInstance is int instance&&!(Projectiles?.HelperCatches?.Any(c=>c.Wave.Instance==instance&&c.Catcher==h.Birth&&
+                c.Frame+1==Left.Action.Frame&&h.HitOverride is {} o&&o.Time==c.Override.Time&&
+                o.Source.State==c.Override.Source.State&&o.Source.Site==c.Override.Source.Site&&o.Source.Line==c.Override.Source.Line&&
+                o.Source.Time==c.Override.Source.Time&&o.Source.Values.OrderBy(x=>x.Key).SequenceEqual(c.Override.Source.Values.OrderBy(x=>x.Key))&&
+                h.Cursor.X==c.X&&h.Cursor.Y==c.Y&&h.Cursor.Facing==c.Facing&&h.Cursor.Animation==c.Animation)==true))
+                throw new ArgumentException("Unbound pending helper projectile catch.");
+        if(Projectiles?.HelperCatches is {} catches&&catches.Any(c=>c.Frame>=Left.Action.Frame||
+            c.Wave.Owner!=(c.Wave.Seat==0?Left.Action.Identity:Right.Action.Identity)||
+            c.Catcher.ActionOwner!=(c.Catcher.Seat==0?Left.Action.Identity:Right.Action.Identity)||
+            (c.Frame+1==Left.Action.Frame&&(Pause!=null||Trade!=null||ThrowCapture!=null||Ground!=null||
+                !(Pair.Helpers?.Instances.Any(h=>h.Birth==c.Catcher&&h.PendingOverrideInstance==c.Wave.Instance)==true)))||
+            (c.Frame+2==Left.Action.Frame&&!(Projectiles?.Instances.Any(w=>w.HelperCatchInstance==c.Wave.Instance)==true))))
+            throw new ArgumentException("Unbound helper catch history.");
         if(Projectiles?.Reflections is {} reflects&&reflects.Any(x=>x.Frame>=Left.Action.Frame||
             x.SourceOwner!=(x.SourceSeat==0?Left.Action.Identity:Right.Action.Identity)||x.ReflectorOwner!=(x.SourceSeat==0?Right.Action.Identity:Left.Action.Identity)))
             throw new ArgumentException("Unbound reflection owner or frame.");
@@ -994,6 +1008,36 @@ public sealed partial class SourceImportedRoundProgram
         if(before.Continuity is {} history)Need((history.CompletedThrowTimeline?.Strike is not {} strikeProof||history.Paid.Contains(strikeProof)||
                 before.Ground is {Paid:false} pendingStrike&&SourceImportedPaidContact.From(pendingStrike,ActorId(pendingStrike.Receipt.ReceiverSeat))==strikeProof),
                 "Unbound completed throw payment history.");
+        if(before.Projectiles?.HelperCatches is {} priorCatches)
+            foreach(var x in priorCatches)
+                Need(BoundHelperCatch(x),"Unbound native helper projectile catch.");
+        bool BoundHelperCatch(SourceImportedHelperCatch x)
+        {
+            if(!x.Valid)return false;
+            var waveBank=_programs[x.Wave.Seat].Actions;var catcherBank=_programs[x.Catcher.Seat].Actions;
+            if(waveBank.Identity!=x.Wave.Owner||catcherBank.Identity!=x.Catcher.ActionOwner||
+               !waveBank.OwnsProjectileSite(x.Wave.Birth)||!catcherBank.OwnsPositiveHelperBirth(x.Catcher)||
+               !catcherBank.OwnsHelperOverride(x.Override.Source)||x.Wave.Animation!=x.Wave.Birth.Values["projanim"].AsInt||
+               x.Wave.Y!=x.Wave.Birth.ProjectileOrigin!.Y+x.Wave.Birth.Values.GetValueOrDefault("offset.2").AsFloat||
+               x.Wave.Facing!=x.Wave.Birth.ProjectileOrigin.Facing||x.Catcher.CreatedFrame>x.Frame)return false;
+            // Bounded catch uses an ordinary unpaused, unreflected source wave.
+            // Replay the exact movement and AIR clock from its authored birth.
+            int age=x.Frame-x.Wave.Birth.ProjectileOrigin.Frame;
+            if(age is <0 or >4096)return false;
+            var initial=SourceImportedProjectile.Spawn(x.Wave.Instance,x.Wave.Seat,waveBank,x.Wave.Birth,x.Wave.AttackMultiplier);
+            for(int i=0;i<=age;i++)
+            {
+                var moved=initial.Move(waveBank,_bounds);
+                if(moved is not {Phase:SourceImportedProjectilePhase.Active})return false;
+                initial=i==age?moved:moved.Tick(waveBank);
+            }
+            if(initial.X!=x.Wave.X||initial.Y!=x.Wave.Y||initial.Clock!=x.Wave.Clock||initial.Remaining!=x.Wave.Remaining||
+               initial.Priority!=x.Wave.Priority||initial.Animation!=x.Wave.Animation||initial.Vx!=x.Wave.Vx||initial.Vy!=x.Wave.Vy)return false;
+            var pose=catcherBank.ReadAir(x.Animation,x.Clock,x.Element).Pose;
+            if(pose.Frame.Appearance.Angle!=0||pose.Frame.Appearance.ScaleX!=1||pose.Frame.Appearance.ScaleY!=1)return false;
+            SourceActionLocalBox At(SourceActionLocalBox b)=>new(x.X+(x.Facing==1?b.Left:-b.Right),x.Y+b.Top,x.X+(x.Facing==1?b.Right:-b.Left),x.Y+b.Bottom);
+            return catcherBank.CollisionLayers(pose.Frame,default).Hurt.Any(b=>x.Wave.Boxes(waveBank,true).Any(a=>Touches(a,At(b))));
+        }
         if(before.Projectiles?.Reflections is {} priorReflections)
             foreach(var x in priorReflections)
                 Need(BoundReflection(x),"Unbound authored projectile reflection.");
@@ -1407,6 +1451,15 @@ public sealed partial class SourceImportedRoundProgram
             ground=prior with{CornerPush=nextCorner,Paid=true,Reaction=react with{Damage=0,ShakeTime=shake,HitTime=hit,FallFacts=fall},
                 AttackerFreeze=Math.Max(0,prior.AttackerFreeze-1),ContactAge=age,Recovered=prior.Recovered||prior.Complete(defense.Action)};
         }
+        var bufferedCatch=scan.Projectiles?.HelperCatches?.SingleOrDefault(c=>c.Frame+1==input.Frame);
+        if(bufferedCatch is {} paidCatch)
+        {
+            if(ground!=null||scan.Pause!=null||result.HelperSteps?.Count(h=>h.OverrideProjectileFrom==paidCatch.Wave.Instance)!=1)
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked native helper catch launch/payment phase.");
+            var recipient=paidCatch.Wave.Seat==0?next.Left:next.Right;
+            recipient=recipient with{Action=recipient.Action with{Power=(int)Math.Min(recipient.Action.PowerMax,(long)recipient.Action.Power+paidCatch.PowerAward)}};
+            next=paidCatch.Wave.Seat==0?next with{Left=recipient}:next with{Right=recipient};
+        }
         if(pushingMode)
         {
             bool airborne=acts.Any(a=>a.After.Execution.StateType is not ("S" or "C")||a.After.Y!=0);
@@ -1431,7 +1484,10 @@ public sealed partial class SourceImportedRoundProgram
         var projectiles=scan.Projectiles;
         try
         {
-            var births=acts.SelectMany((act,seat)=>act.Effects.Where(e=>e.Kind=="projectile").Select(e=>(Seat:seat,Effect:e))).ToArray();
+            var births=acts.SelectMany((act,seat)=>act.Effects.Where(e=>e.Kind=="projectile").Select(e=>(Seat:seat,Effect:e,HelperCatch:(int?)null)))
+                .Concat((result.HelperSteps??[]).SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="projectile")
+                    .Select(e=>(Seat:h.Birth.Seat,Effect:e,HelperCatch:(int?)(h.OverrideProjectileFrom??throw new InvalidOperationException("Unbound helper projectile birth."))))))
+                .ToArray();
             if(births.Length!=0||projectiles!=null)
             {
                 if(!airMode)throw new InvalidOperationException("Unlinked projectile host.");
@@ -1441,7 +1497,13 @@ public sealed partial class SourceImportedRoundProgram
                 foreach(var birth in births)
                 {
                     var root=birth.Seat==0?next.Left:next.Right;
-                    items.Add(SourceImportedProjectile.Spawn(nextId++,birth.Seat,_programs[birth.Seat].Actions,birth.Effect,root.Attack?.Value??1f));
+                    if(birth.HelperCatch is int id&&(bufferedCatch?.Wave.Instance!=id||bufferedCatch.Catcher.Seat!=birth.Seat||
+                        birth.Effect.State!=bufferedCatch.Target||birth.Effect.Time!=0))
+                        throw new InvalidOperationException("Unbound buffered helper launch source.");
+                    // Native spawnProjectile captures the creator's multiplier;
+                    // idle admitted helper has its own unmodified default 1.
+                    items.Add(SourceImportedProjectile.Spawn(nextId++,birth.Seat,_programs[birth.Seat].Actions,birth.Effect,
+                        birth.HelperCatch!=null?1f:root.Attack?.Value??1f) with{HelperCatchInstance=birth.HelperCatch});
                 }
                 if(items.Count>128||items.Any(p=>!p.Valid||!_programs[p.DefinitionSeat].Actions.OwnsProjectileSite(p.Birth)))throw new InvalidOperationException("Unbound projectile state.");
                 items=items.Select(p=>p.Move(_programs[p.DefinitionSeat].Actions,_bounds)).Where(p=>p!=null).Select(p=>p!).ToList();
@@ -1502,6 +1564,7 @@ public sealed partial class SourceImportedRoundProgram
             if(grounded&&guardMode&&nextGuard!.At(receiverSeat).Guarding)Scan(defender.Local.Guard,SourceImportedContactLayer.Guard);
             Scan(defender.Local.Hurt,defender.Local.Guard!=null?SourceImportedContactLayer.Body:null);
         }
+        SourceImportedHelperCatch? caughtWave=null;
         // A native projectile catcher has an independent vulnerable body,
         // even while idle. Never silently skip its matching projectile contact.
         foreach(var h in result.HelperSteps??[])
@@ -1512,9 +1575,47 @@ public sealed partial class SourceImportedRoundProgram
             int seat=h.Birth.Seat;
             if(Transformed(h.Action))return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked transformed helper HitOverride boxes.");
             bool TouchesHelper(SourceActionLocalBox box)=>h.Action.Local.Hurt.Any(b=>Touches(box,World(b,h.Action.After)));
-            if(projectiles?.Instances.Any(p=>p.Seat!=seat&&p.Phase==SourceImportedProjectilePhase.Active&&
-                p.Boxes(_programs[p.DefinitionSeat].Actions,true).Any(TouchesHelper))==true)
-                return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked projectile contact with helper HitOverride.");
+            var touching=projectiles?.Instances.Where(p=>p.Seat!=seat&&p.Phase==SourceImportedProjectilePhase.Active&&
+                p.Boxes(_programs[p.DefinitionSeat].Actions,true).Any(TouchesHelper)).ToArray()??[];
+            // NotHitBy may replace the original positive slot after transfer.
+            // A known absolute projectile exclusion is not a new catch.
+            var eligible=touching.Where(p=>
+            {
+                var attr=p.Birth.Values.GetValueOrDefault("attr").Text?.Split(',');
+                return attr is not {Length:2}||attr[0].Length!=1||attr[1].Length!=2||
+                    catcher.HitBy?.All(m=>m.Allows(attr[0],attr[1]))!=false;
+            }).ToArray();
+            if(eligible.Length!=0)
+            {
+                if(eligible.Length!=1||caughtWave!=null||!airMode||!continuousMode||ground!=null||bufferedCatch!=null||
+                    projectiles?.Instances.Count(p=>p.Phase==SourceImportedProjectilePhase.Active)!=1||
+                    catcher.Cursor.Execution.MoveType!="I"||catcher.Cursor.State!=catcher.Birth.EntryState||
+                    catcher.HitBy is not {Count:1}||catcher.HitBy[0] is not {Slot:0,Postures:7,Attacks:292,Exclusion:false}||
+                    catcher.PendingOverrideInstance!=null||projectiles==null||(projectiles.HelperCatches?.Count??0)>=1024)
+                    return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked competing helper projectile catch.");
+                var w=eligible[0];var defender=acts[seat];var waveBoxes=w.Boxes(_programs[w.DefinitionSeat].Actions,true);
+                if((result.HelperSteps??[]).Any(otherHelper=>otherHelper.Birth!=h.Birth&&otherHelper.Birth.Seat==seat&&!otherHelper.Action.Destroyed&&
+                    otherHelper.Action.Local.Hurt.Any(b=>waveBoxes.Any(a=>Touches(a,World(b,otherHelper.Action.After))))))
+                    return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked competing helper bodies at projectile catch.");
+                // The native root is tested before the helper. Do not spend a
+                // projectile on the helper if the root has a competing contact.
+                if(defender.Local.Hurt.Concat(defender.Local.Guard??[]).Concat(defender.Local.GuardPoint??[])
+                    .Any(b=>waveBoxes.Any(a=>Touches(a,World(b,defender.After))))||
+                    defender.After.ActiveHit is {} anti&&anti.Values.GetValueOrDefault("hitflag").Text?.Contains('P')==true&&
+                    defender.Local.RootProjectileCancelBoxes.Any(b=>w.RootCancelHurtBoxes(_programs[w.DefinitionSeat].Actions).Any(a=>Touches(a,World(b,defender.After)))))
+                    return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked root versus helper projectile priority.");
+                var proof=new SourceImportedHelperCatch(input.Frame,w,catcher.Birth,catcher.HitOverride,
+                    h.Action.Display.Animation,h.Action.Display.AirTime,h.Action.Display.Element,h.Action.After.X,h.Action.After.Y,h.Action.After.Facing);
+                if(!BoundHelperCatch(proof))
+                    return Stop(SourceImportedRoundStatus.ContactPending,"Unbound native helper projectile catch geometry or operands.");
+                caughtWave=proof;
+                var hs=next.Helpers!;
+                next=next with{Helpers=new SourceRootHelpersState(hs.NextInstanceId,hs.NextNativeId,hs.MaxPerSeat,
+                    hs.Instances.Select(x=>x.Birth==catcher.Birth?x with{PendingOverrideInstance=w.Instance}:x).ToArray())};
+                projectiles=projectiles.Contact(w.Seat,w.Id,SourceProjectileContactKind.Hit) with{
+                    Instances=projectiles.Instances.Select(p=>p.Instance==w.Instance?p with{Hits=0,Phase=SourceImportedProjectilePhase.Hit}:p).ToArray(),
+                    HelperCatches=(projectiles.HelperCatches??[]).Append(proof).ToArray()};
+            }
             var root=acts[1-seat];
             if(root.After.ActiveHit is {} incoming&&incoming.Values.TryGetValue("attr",out var incomingAttr)&&
                 incomingAttr.Text is {Length:4} attrText&&attrText[3]=='P'&&root.Local.HitAttackBoxes(incoming).Any(b=>TouchesHelper(World(b,root.After))))
@@ -1635,6 +1736,8 @@ public sealed partial class SourceImportedRoundProgram
                 Collect(projectile.Birth,boxes[i],1-projectile.Seat,defender,(j,hurt)=>new(input.Frame,projectile.Seat,1-projectile.Seat,projectile.Owner,defender.After.Identity,
                     projectile.Birth.State,_programs[projectile.DefinitionSeat].Actions.ReadAir(projectile.Animation,projectile.Clock).Pose.Element,defender.Display.Element,i,j,boxes[i],hurt,projectile.Birth,null,masks[1-projectile.Seat]){Projectile=projectile});
         }
+        if(caughtWave!=null&&(contacts.Count!=0||ground!=null||reversedNow))
+            return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked simultaneous helper catch and other reception.");
         IReadOnlyList<SourceImportedContactDecision>? decisions=null;
         SourceImportedThrowCapture? throwCapture=null;
         var throwContacts=contacts.Where(x=>x.Layer==SourceImportedContactLayer.Throw).ToArray();
@@ -1989,7 +2092,7 @@ public sealed partial class SourceImportedRoundProgram
         }
         if(pauses.Count!=0)
         {
-            if(pauses.Count!=1||!PauseDomain(committed))
+            if(caughtWave!=null||bufferedCatch!=null||pauses.Count!=1||!PauseDomain(committed))
                 return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked scripted Pause arbitration, actor, effect or reaction budget.");
             var (owner,request)=pauses[0];
             committed=committed with{Pause=new(input.Frame,owner,request,request.Duration)};

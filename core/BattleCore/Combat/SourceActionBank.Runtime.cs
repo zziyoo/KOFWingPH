@@ -1024,7 +1024,7 @@ public sealed partial class SourceActionBank
                         throw new InvalidOperationException("Unproved positive scripted Pause duration or operands.");
                     break;
                 case "projectile":
-                    if(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null)throw new InvalidOperationException("Unlinked projectile host.");
+                    if(!_facts.AirAwareGroundGuard||_facts.HelperContext is {} hc&&(hc.OverrideProjectileState!=_state||_time!=0||_borrowedState||Frozen))throw new InvalidOperationException("Unlinked projectile host.");
                     Effect(index,site);break;
                 case "hitoverride":
                     if(!_facts.AirAwareGroundGuard||_facts.HelperContext==null||_borrowedState||Frozen)

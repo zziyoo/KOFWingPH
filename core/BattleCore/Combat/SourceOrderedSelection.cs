@@ -222,6 +222,9 @@ public sealed class SourceOrderedSelection
             }
             if(effect.GetProperty("kind").GetString()=="afterimagetime-local")
                 Need(effect.EnumerateObject().Count()==2&&effect.GetProperty("time").GetInt32() is >=-1 and <=3600,"Invalid local AfterImageTime.");
+            if(effect.GetProperty("kind").GetString()=="envcolor-local")
+                Need(effect.EnumerateObject().Count()==6&&new[]{"red","green","blue"}.All(k=>effect.GetProperty(k).GetInt32()==255)&&
+                    effect.GetProperty("time").GetInt32()==1&&effect.GetProperty("under").GetInt32()==1,"Invalid local environment flash.");
             if(effect.GetProperty("kind").GetString()=="reaction-afterimage")
                 Need(effect.EnumerateObject().Count()==2&&effect.GetProperty("time").GetInt32()==1&&!row.GetProperty("ignoreHitPause").GetBoolean(),"Invalid reaction AfterImage.");
             if(effect.GetProperty("kind").GetString() is "guard-throw-mask" or "root-exclusion-mask")
@@ -317,6 +320,11 @@ public sealed class SourceOrderedSelection
                         if(!facts.AcceptRootPresentationVisual||phase==-1)throw new Gap("Unlinked root AfterImageTime presentation host.");
                         // Literal duration request only: native no-history branch does not evaluate dynamic operands.
                         visuals.Add(new(phase,0,i,row.GetProperty("line").GetInt32(),"afterimagetime",new Dictionary<string,SourceActionValue>{{"time",new(effect.GetProperty("time").GetInt32())}}));
+                        continue;
+                    case "envcolor-local":
+                        if(!facts.AcceptRootPresentationVisual||phase==-1)throw new Gap("Unlinked root environment flash presentation host.");
+                        visuals.Add(new(phase,0,i,row.GetProperty("line").GetInt32(),"envcolor",new Dictionary<string,SourceActionValue>
+                            {{"red",new(255)},{"green",new(255)},{"blue",new(255)},{"time",new(1)},{"under",new(1)}}));
                         continue;
                     case "reaction-afterimage":
                         if(!facts.AcceptRootReactionVisual||phase==-1)throw new Gap("Unlinked root reaction AfterImage host.");

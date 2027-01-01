@@ -14,6 +14,24 @@ public sealed record SourceImportedProjectileReflection(int Instance,int Frame,i
         float.IsFinite(WaveX)&&float.IsFinite(WaveY)&&float.IsFinite(ReflectorX)&&float.IsFinite(ReflectorY);
 }
 
+/// <summary>Native HitOverride contact, not an authored projectile-ownership swap.
+/// The incoming projectile is spent as a hit; the catcher buffers an own state
+/// and may create a distinct new projectile the following frame.</summary>
+public sealed record SourceImportedHelperCatch(int Frame,SourceImportedProjectile Wave,SourceRootHelperBirth Catcher,
+    SourceCandidateHelperOverride Override,int Animation,int Clock,int Element,float X,float Y,int Facing)
+{
+    [JsonIgnore] public int Target=>Override.Source.Values["stateno"].AsInt;
+    [JsonIgnore] public int PowerAward=>Wave.Birth.Values["getpower"].AsInt;
+    internal bool Valid=>Frame>0&&Wave is {Valid:true,Phase:SourceImportedProjectilePhase.Active,Hits:1,ReflectedFrame:null,HelperCatchInstance:null}&&
+        Catcher is {Valid:true,Phase:0,ParentNativeId:null,KeyControl:false}&&Wave.Seat!=Catcher.Seat&&
+        Wave.Birth.ProjectileOrigin!.Frame<=Frame&&Override is {Valid:true}&&Override.Source.State==Catcher.EntryState&&
+        Wave.Birth.Values.TryGetValue("getpower",out var power)&&power.AsInt is >=0 and <=100000&&
+        Wave.Birth.Values.GetValueOrDefault("attr").Text=="S,SP"&&Wave.Birth.Values.GetValueOrDefault("hitflag").Text is {} flag&&flag.Contains('M')&&!flag.Contains('+')&&
+        Wave.Birth.Values.GetValueOrDefault("ground.type").Text!="NONE"&&Wave.Birth.Values.GetValueOrDefault("air.juggle").AsInt==0&&
+        Wave.Birth.Values.GetValueOrDefault("hitpauseattacker").AsInt==0&&
+        Target!=Catcher.EntryState&&Animation>=0&&Clock>=0&&Element>0&&float.IsFinite(X)&&Y==0&&Facing==-Wave.Facing;
+}
+
 public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner,SourceActionEffect Birth,int Id,int Animation,int Clock,
     float X,float Y,int Facing,float Vx,float Vy,int Priority,int Hits,int Remaining,int HitAnim,int RemAnim,int CancelAnim,
     float EdgeBound,float StageBound,float AttackMultiplier,SourceActionRange GuardDistance,SourceActionRange GuardHeight,
@@ -25,6 +43,7 @@ public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner
     [JsonIgnore] public int PauseBudget=>PauseMoveTimeRemaining??0;
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? ReflectedFrame {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? OriginalOwner {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? HelperCatchInstance {get;init;}
     [JsonIgnore] public int DefinitionSeat=>ReflectedFrame==null?Seat:1-Seat;
     [JsonIgnore] public string DefinitionOwner=>OriginalOwner??Owner;
     [JsonIgnore] internal bool MovesDuringScriptedPause=>PauseBudget>0||PauseBudget==-1;
@@ -103,8 +122,27 @@ public sealed record SourceImportedProjectileState(int NextId,IReadOnlyList<Sour
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedRootProjectileCancel>? RootCancels {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedProjectileReflection>? Reflections {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedHelperCatch>? HelperCatches {get;init;}
     internal static SourceImportedProjectileState Empty=>new(1,[],new(null,null,null),new(null,null,null));
-    internal bool Valid=>NextId>0&&Instances is {Count:<=128}&&Instances.All(p=>p.Valid&&p.Instance<NextId)&&Instances.Select(p=>p.Instance).Distinct().Count()==Instances.Count&&Good(Left)&&Good(Right)&&ValidReflections()&&(RootCancels==null||RootCancels.Count is >0 and <=1024&&RootCancels.All(c=>c.Valid&&c.ProjectileInstance<NextId)&&RootCancels.Select(c=>c.ProjectileInstance).Distinct().Count()==RootCancels.Count);
+    internal bool Valid=>NextId>0&&Instances is {Count:<=128}&&Instances.All(p=>p.Valid&&p.Instance<NextId)&&Instances.Select(p=>p.Instance).Distinct().Count()==Instances.Count&&Good(Left)&&Good(Right)&&ValidReflections()&&ValidHelperCatches()&&(RootCancels==null||RootCancels.Count is >0 and <=1024&&RootCancels.All(c=>c.Valid&&c.ProjectileInstance<NextId)&&RootCancels.Select(c=>c.ProjectileInstance).Distinct().Count()==RootCancels.Count);
+    private bool ValidHelperCatches()
+    {
+        if(HelperCatches!=null&&(HelperCatches.Count is <=0 or >1024||HelperCatches.Any(r=>!r.Valid||r.Wave.Instance>=NextId)||
+            HelperCatches.Select(r=>r.Wave.Instance).Distinct().Count()!=HelperCatches.Count||
+            HelperCatches.Select(r=>r.Catcher.InstanceId).Distinct().Count()!=HelperCatches.Count||
+            HelperCatches.Select(r=>r.Frame).Distinct().Count()!=HelperCatches.Count))return false;
+        foreach(var p in Instances)
+        {
+            if(HelperCatches?.Any(r=>r.Wave.Instance==p.Instance)==true&&p.Phase==SourceImportedProjectilePhase.Active)return false;
+            if(p.HelperCatchInstance is not int id)continue;
+            var proof=HelperCatches?.SingleOrDefault(r=>r.Wave.Instance==id);
+            if(proof==null||p.Instance<=id||p.DefinitionSeat!=proof.Catcher.Seat||p.DefinitionOwner!=proof.Catcher.ActionOwner||
+                p.Birth.State!=proof.Target||p.Birth.Time!=0||p.Birth.ProjectileOrigin!.Frame!=proof.Frame+1||
+                p.Birth.ProjectileOrigin.X!=proof.X||p.Birth.ProjectileOrigin.Y!=proof.Y||p.Birth.ProjectileOrigin.Facing!=proof.Facing||
+                Instances.Count(w=>w.HelperCatchInstance==id)!=1)return false;
+        }
+        return true;
+    }
     private bool ValidReflections()
     {
         if(Reflections!=null&&(Reflections.Count is <=0 or >1024||Reflections.Any(r=>!r.Valid||r.Instance>=NextId)||

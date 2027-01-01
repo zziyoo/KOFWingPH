@@ -52,12 +52,18 @@ if(args.Contains("--wave-scan")){
     var z=Motion(t-zeroStart,forward);var r=Motion(t-otherStart,other);
     var input=new SourceImportedRoundInput(c.Left.Action.Frame,swap?r:z,swap?z:r);
     var step=p.StepMeteredCombat(c,input);
+    if(step.Status==SourceImportedRoundStatus.Advanced&&step.After.Projectiles?.HelperCatches?.Any(catchReceipt=>catchReceipt.Frame==input.Frame)==true)
+    {
+     var wire=SourceImportedRoundCheckpoint.Capture(c);var repeat=p.StepMeteredCombat(SourceImportedRoundCheckpoint.Restore(wire),input);
+     Need(repeat.Status==step.Status&&SourceImportedRoundCheckpoint.Capture(step.After).SequenceEqual(SourceImportedRoundCheckpoint.Capture(repeat.After)),"actual helper catch rollback");
+     touch=true;Console.WriteLine($"SCAN swap={swap} delay={delay} t={t} actual helper projectile catch");break;
+    }
     if(step.Status!=SourceImportedRoundStatus.Advanced){
      Console.WriteLine($"SCAN swap={swap} delay={delay} t={t} {step.Reason}");
      if(step.Reason?.Contains("projectile contact with helper HitOverride")==true){
       var wire=SourceImportedRoundCheckpoint.Capture(c);var repeat=p.StepMeteredCombat(SourceImportedRoundCheckpoint.Restore(wire),input);
       Need(wire.SequenceEqual(SourceImportedRoundCheckpoint.Capture(step.After))&&repeat.Reason==step.Reason&&wire.SequenceEqual(SourceImportedRoundCheckpoint.Capture(repeat.After)),"projectile boundary atomic");
-      touch=true;
+      throw new Exception("Actual native projectile catch must now commit.");
      }
      break;
     }

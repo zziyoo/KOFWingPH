@@ -70,6 +70,8 @@ def controller(sec, guard_masks=False):
             effect.update(index=expression(match[1]), value=expression(next(iter(attrs.values()))))
         else:
             effect = {'kind': 'unsupported', 'sourceKind': kind}
+    elif guard_masks and kind == 'envcolor' and set(attrs)=={'value','time','under'} and re.sub(r'\s+','',attrs['value'])=='255,255,255' and attrs['time']==attrs['under']=='1':
+        effect={'kind':'envcolor-local','red':255,'green':255,'blue':255,'time':1,'under':1}
     elif guard_masks and kind == 'afterimage' and attrs == {'time':'1'} and int(pause)==0:
         effect={'kind':'reaction-afterimage','time':1}
     elif guard_masks and kind == 'nothitby' and set(attrs) <= {'value','value2','time'}:

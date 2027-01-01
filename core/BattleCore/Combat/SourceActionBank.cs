@@ -155,6 +155,7 @@ internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Paren
     Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power,int ScriptId)
 {
     internal Func<int,SourceActionValue>? ParentAnimElem {get;init;}
+    internal int? OverrideProjectileState {get;init;}
 }
 
 
