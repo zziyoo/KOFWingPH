@@ -97,8 +97,13 @@ def run(args):
                 args.jit_dump or args.sample_ms or args.hold_ms != 2265):
             raise ValueError('Use --ack-losses with a single headless D2 redundant --profile once')
         settings(args)
-    if args.drop_copies and args.profile not in ('hold', 'retry') and not args.ack_losses:
-        raise ValueError('Use --drop-copies with --profile hold, retry or an ACK comparison')
+    if args.profile == 'outage' and (
+            (args.to, args.round, args.frame, args.matches, args.delay, args.delay_ms) != ('2', 1, 2, 1, 2, 0) or
+            args.hold_ms != 2265 or args.no_witness or args.transport != 'redundant' or args.key_probe or
+            args.virtual_display or args.jit_dump or args.sample_ms):
+        raise ValueError('Use outage only with a headless D2 redundant R1 F2 to P2')
+    if args.drop_copies and args.profile not in ('hold', 'retry', 'outage') and not args.ack_losses:
+        raise ValueError('Use --drop-copies with --profile hold, retry, outage or an ACK comparison')
     if args.requests_after is not None and args.profile != 'hold':
         raise ValueError('Use --requests-after with --profile hold')
     if args.background_jitter and args.profile not in ('hold', 'retry'):
@@ -163,8 +168,8 @@ def run(args):
                 cmd += ['--partial-reply', str(args.partial_reply)]
             if args.requests_after is not None:
                 cmd += ['--requests-after', str(args.requests_after)]
-            if args.profile in ('once', 'retry'):
-                mode = ['--once'] if args.profile == 'once' else ['--retry', str(args.retry_losses or 3)]
+            if args.profile in ('once', 'retry', 'outage'):
+                mode = ['--retry', str(args.retry_losses or 3)] if args.profile == 'retry' else ['--' + args.profile]
                 cmd[cmd.index('--hold-ms'):cmd.index('--hold-ms')+2] = mode
             elif args.profile in ('burst', 'loss', 'jitter', 'step'):
                 cmd = [sys.executable, '-B', Path(__file__).with_name('rollback_loopback.py'),
@@ -247,6 +252,8 @@ def run(args):
             load['deferStats'] = True
         if args.profile == 'retry':
             load['retryLosses'] = args.retry_losses or 3
+        if args.profile == 'outage':
+            load['outageDropCopies'] = args.drop_copies
         if args.ack_losses:
             load.update(ackLosses=args.ack_losses, ackDelayMs=args.delay_ms, ackDropCopies=args.drop_copies)
         (folder/'load.json').write_text(json.dumps(load, indent=2) + '\n')
@@ -260,7 +267,8 @@ if __name__ == '__main__':
     p.add_argument('godot', type=Path)
     p.add_argument('project', type=Path)
     p.add_argument('out', type=Path)
-    p.add_argument('--profile', choices=('clean', 'once', 'hold', 'retry', 'burst', 'loss', 'jitter', 'step'), default='hold')
+    p.add_argument('--profile', choices=('clean', 'once', 'hold', 'retry', 'outage', 'burst', 'loss', 'jitter', 'step'),
+                   default='hold', help='outage must exit unsuccessfully when verification times out')
     p.add_argument('--record-ordered', action='store_true',
                    help='Observe channel-0 Hash and Input attempts before jitter. Automatic for retry.')
     p.add_argument('--defer-stats', action='store_true',

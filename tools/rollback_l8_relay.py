@@ -7,6 +7,7 @@ first observation. Drop earlier copies and release the newest original
 command with its original ENet timestamp. --once drops only the first copy.
 --retry N drops the first N attempts. Only a real ENet retry can fill the gap.
 --ack-losses N also removes N F2 ACKs in the isolated R2 F178 --once comparison.
+--outage removes every reliable R1 F2 attempt to exercise an expected timeout.
 --delay-ms adds fixed delay to both directions, including the release.
 --requests-after F drops reverse HashRequest commands until observing the
 ordered Hash for frame F. Other commands in the same datagram still pass.
@@ -77,6 +78,7 @@ class Relay:
         self.pending = {}
         self.serial = 0
         self.early = None
+        self.outage = getattr(args, 'outage', False)
         if getattr(args, 'ack_losses', None):
             from rollback_l9_ack import EarlierHash
             self.early = EarlierHash(args.ack_losses)
@@ -166,7 +168,7 @@ class Relay:
             target['attempts'].append(event)
             deadline = target['firstS'] + self.a.hold_ms / 1000
             losses = self.a.retry or int(self.a.once)
-            if len(target['attempts']) <= losses:
+            if self.outage or len(target['attempts']) <= losses:
                 event['action'] = 'drop'
             elif not losses and now < deadline:
                 if seat not in self.pending:
@@ -210,6 +212,8 @@ class Relay:
         verified = all('ackS' in t and ('passS' in t or any(e['action'] == 'release' for e in t['attempts']))
                        for t in self.targets.values())
         mode = 'retry' if a.retry else 'once' if a.once else 'hold'
+        if self.outage:
+            mode = 'outage'
         info = dict(profile='hash-' + mode, round=a.round, frame=a.frame, requestsAfter=a.requests_after,
                     partialReply=bool(a.partial_reply), resumeFrame=a.partial_reply,
                     holdMs=a.hold_ms if mode == 'hold' else 0, delayMs=a.delay_ms, targets=self.targets,
@@ -232,7 +236,11 @@ class Relay:
                 t.get('requestsDropped') and 'requestS' in t and t['firstS'] <= t['gateS'] <= t['requestS']
                 for t in self.targets.values()):
             raise ValueError('Request gate did not both block and admit requests')
-        if done and not verified:
+        if done and self.outage:
+            t = self.targets[2]
+            if 'ackS' in t or len(t['attempts']) < 2 or any(e['action'] != 'drop' for e in t['attempts']):
+                raise ValueError('Expected an unacknowledged R1 F2 outage with retries')
+        elif done and not verified:
             raise ValueError('Target or corresponding ENet ACK missing. See shaper.json')
 
 
@@ -313,6 +321,17 @@ def self_test():
             assert sent == [(2, h + ack + other)]*losses + [(2, h + ack + hashed + other)]*2
             assert [a['action'] for a in r.targets[2]['attempts']] == ['drop']*losses+['pass']*2
             assert not r.pending and r.targets[2]['passS'] == times[losses]
+        # Long after the normal timed release, a permanent outage must
+        # still drop only the chosen command. Never drop its neighbours.
+        cfg = argparse.Namespace(**vars(args))
+        cfg.to, cfg.retry, cfg.outage = '2', False, True
+        r, sent = Relay(cfg), []
+        for i in range(10):
+            r.receive(2, h + hashed + other, float(i))
+            r.receive(1, h + hashed, float(i))
+            r.drain(i+.1, send)
+        assert sent == [(2, h + other), (1, h + hashed)] * 10
+        assert not r.pending and all(e['action'] == 'drop' for e in r.targets[2]['attempts'])
         # The earlier hash and unrelated ACKs must survive. One packet
         # may carry both the old command and the later command's retry.
         for losses in (4, 5):
@@ -393,7 +412,7 @@ def self_test():
     assert sent == [(1, h + ack), (2, h + last + gap), (1, h + last + copy), (1, h + gap + last)]
     assert r.targets[1]['sweepMarker']['datagram'] == 2
     assert [c['dropped'] for c in r.targets[1]['inputCovers']] == [True, True, True, False]
-    print('PASS v2/v3 direction, aggregation, ACK, retry, backup, 3/4 losses, 4/5 ACKs, request, reply and input controls')
+    print('PASS v2/v3 direction, aggregation, ACK, retry, backup, 3/4 losses, 4/5 ACKs, outage, request, reply and input controls')
 
 
 if __name__ == '__main__':
@@ -416,8 +435,12 @@ if __name__ == '__main__':
         mode = p.add_mutually_exclusive_group()
         mode.add_argument('--hold-ms', type=float, default=2265)
         mode.add_argument('--once', action='store_true')
+        mode.add_argument('--outage', action='store_true')
         mode.add_argument('--retry', type=int, choices=(3, 4))
         args = p.parse_args()
+        if args.outage and ((args.to, args.round, args.frame, args.delay_ms) != ('2', 1, 2, 0) or
+                            args.stall_input or args.sweep_input or args.requests_after is not None or args.partial_reply):
+            p.error('Use --outage only for P1 to P2 R1 F2')
         if args.ack_losses:
             from rollback_l9_ack import settings
             if not args.once:
