@@ -9,6 +9,7 @@ namespace NewKOF.BattleCore.Simulation;
 
 public readonly record struct SourceImportedRoundInput(int Frame,SourceCommandKeys Left,SourceCommandKeys Right);
 public enum SourceImportedRoundStatus { Advanced, SourceRefused, ContactPending, PhysicalBoundary, RoundComplete }
+public enum SourceImportedContactLayer { Body, Guard, Throw, GuardPoint }
 
 /// <summary>Geometric overlap of two live source-owned poses, not an admitted hit or guard.</summary>
 public sealed record SourceImportedContact(int Frame,int AttackerSeat,int ReceiverSeat,string AttackerOwner,
@@ -17,6 +18,7 @@ public sealed record SourceImportedContact(int Frame,int AttackerSeat,int Receiv
     IReadOnlyList<SourceCandidateHitBySlot>? ReceiverHitBy)
 {
     public SourceImportedProjectile? Projectile {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedContactLayer? Layer {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootHelperBirth? Helper {get;init;}
 }
 public sealed record SourceImportedCornerPush(float Initial,float Remaining,float Multiplier)
@@ -736,18 +738,23 @@ public sealed class SourceImportedRoundProgram
                     // ordinary history tick or payment is issued in this domain.
                     var moved=pausedProjectiles.Instances.Select(p=>p.MovesDuringScriptedPause?
                         p.Move(_programs[p.DefinitionSeat].Actions,_bounds):p).OfType<SourceImportedProjectile>().ToArray();
-                    var actors=new[]{(Seat:0,Action:fl.Action),(Seat:1,Action:fr.Action)}
-                        .Concat(before.Pair.Helpers!.Instances.Select(h=>(Seat:h.Birth.Seat,Action:h.Cursor)))
-                        .Concat(hs.Instances.Select(h=>(Seat:h.Birth.Seat,Action:h.Cursor))).ToArray();
+                    var actors=new[]{(Seat:0,Action:fl.Action,Root:true),(Seat:1,Action:fr.Action,Root:true)}
+                        .Concat(before.Pair.Helpers!.Instances.Select(h=>(Seat:h.Birth.Seat,Action:h.Cursor,Root:false)))
+                        .Concat(hs.Instances.Select(h=>(Seat:h.Birth.Seat,Action:h.Cursor,Root:false))).ToArray();
                     foreach(var wave in moved.Where(p=>p.Phase==SourceImportedProjectilePhase.Active))
                     {
                         var waveBank=_programs[wave.DefinitionSeat].Actions;
                         var attacks=wave.Boxes(waveBank,true);var hurts=wave.Boxes(waveBank,false);
-                        bool actorContact=actors.Any(actor=>actor.Seat!=wave.Seat&&(
-                            _programs[actor.Seat].Actions.ProjectileAirBoxes(actor.Action.Animation,actor.Action.AirTime,false)
-                            .Any(hurt=>attacks.Any(attack=>Touches(attack,World(hurt,actor.Action))))||
-                            actor.Action.ActiveHit!=null&&_programs[actor.Seat].Actions.ProjectileAirBoxes(actor.Action.Animation,actor.Action.AirTime,true)
-                            .Any(attack=>hurts.Any(hurt=>Touches(hurt,World(attack,actor.Action))))));
+                        bool actorContact=actors.Any(actor=>{
+                            if(actor.Seat==wave.Seat)return false;
+                            var bank=_programs[actor.Seat].Actions;
+                            var layer=bank.CollisionLayers(bank.ReadAir(actor.Action.Animation,actor.Action.AirTime).Pose.Frame,default);
+                            bool Contact(IReadOnlyList<SourceActionLocalBox>? boxes)=>boxes?.Any(hurt=>attacks.Any(attack=>Touches(attack,World(hurt,actor.Action))))==true;
+                            bool grounded=actor.Action.Y==0&&actor.Action.Execution.StateType is "S" or "C";
+                            bool guarded=actor.Root?before.Guard?.At(actor.Seat).Guarding==true:SourceActionBank.NativeGuardState(actor.Action.State);
+                            return Contact(layer.Hurt)||grounded&&(Contact(layer.GuardPoint)||guarded&&Contact(layer.Guard))||
+                                actor.Action.ActiveHit!=null&&layer.Attack.Any(attack=>hurts.Any(hurt=>Touches(hurt,World(attack,actor.Action))));
+                        });
                         if(actorContact||moved.Any(other=>other.Seat!=wave.Seat&&other.Phase==SourceImportedProjectilePhase.Active&&
                             other.ClashBoxes(_programs[other.DefinitionSeat].Actions).Any(o=>wave.ClashBoxes(waveBank).Any(box=>Touches(box,o)))))
                             return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked projectile contact during scripted Pause.");
@@ -1012,6 +1019,25 @@ public sealed class SourceImportedRoundProgram
             pose.Display.Frame.Appearance.ScaleX!=1f||pose.Display.Frame.Appearance.ScaleY!=1f;
         if((acts.Any(a=>a.After.ActiveHit!=null||a.After.ActiveReversal!=null))&&acts.Any(Transformed))
             return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked transformed source boxes.");
+        void Collect(SourceActionEffect hit,SourceActionLocalBox attack,int receiverSeat,SourceActionStep defender,
+            Func<int,SourceActionLocalBox,SourceImportedContact> create)
+        {
+            if(metered&&before.Meters?.At(receiverSeat).Phase==SourceImportedMeterPhase.DizzyPending)return;
+            void Scan(IReadOnlyList<SourceActionLocalBox>? boxes,SourceImportedContactLayer? layer)
+            {
+                if(boxes==null)return;
+                for(int j=0;j<boxes.Count;j++)
+                {
+                    var hurt=World(boxes[j],defender.After);
+                    if(Touches(attack,hurt))contacts.Add(create(j,hurt) with{Layer=layer});
+                }
+            }
+            if(SourceActionCollision.IsThrow(hit)){Scan(defender.Local.HitHurtBoxes(hit),SourceImportedContactLayer.Throw);return;}
+            bool grounded=defender.After.Y==0&&defender.After.Execution.StateType is "S" or "C";
+            if(grounded)Scan(defender.Local.GuardPoint,SourceImportedContactLayer.GuardPoint);
+            if(grounded&&guardMode&&nextGuard!.At(receiverSeat).Guarding)Scan(defender.Local.Guard,SourceImportedContactLayer.Guard);
+            Scan(defender.Local.Hurt,defender.Local.Guard!=null?SourceImportedContactLayer.Body:null);
+        }
         // A live helper owns its independent activation and AIR. Do not
         // alias it to the root HitDef or a projectile instance. Until its
         // contact settlement host is linked, report genuine contact atomically.
@@ -1022,15 +1048,12 @@ public sealed class SourceImportedRoundProgram
             if(continuity?.ConsumedHelper(h.Birth,h.Action.After,hit,ground)==true)continue;
             if(Transformed(h.Action)||acts.Any(Transformed))return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked transformed helper boxes.");
             var defender=acts[1-seat];
-            for(int i=0;i<h.Action.Local.Attack.Count;i++)
+            var attackBoxes=h.Action.Local.HitAttackBoxes(hit);
+            for(int i=0;i<attackBoxes.Count;i++)
             {
-                var box=World(h.Action.Local.Attack[i],h.Action.After);
-                for(int j=0;j<defender.Local.Hurt.Count;j++)
-                {
-                    var hurt=World(defender.Local.Hurt[j],defender.After);
-                    if(!(metered&&before.Meters?.At(1-seat).Phase==SourceImportedMeterPhase.DizzyPending)&&Touches(box,hurt))contacts.Add(new(input.Frame,seat,1-seat,h.Action.After.Identity,defender.After.Identity,
-                        h.Action.After.State,h.Action.Display.Element,defender.Display.Element,i,j,box,hurt,hit,h.Action.After.HitState.ReceiverState,masks[1-seat]){Helper=h.Birth});
-                }
+                var box=World(attackBoxes[i],h.Action.After);
+                Collect(hit,box,1-seat,defender,(j,hurt)=>new(input.Frame,seat,1-seat,h.Action.After.Identity,defender.After.Identity,
+                    h.Action.After.State,h.Action.Display.Element,defender.Display.Element,i,j,box,hurt,hit,h.Action.After.HitState.ReceiverState,masks[1-seat]){Helper=h.Birth});
                 if((result.HelperSteps??[]).Any(o=>o.Birth.Seat!=seat&&!o.Action.Destroyed&&o.Action.Local.Hurt.Any(b=>Touches(box,World(b,o.Action.After))))||
                    projectiles?.Instances.Any(p=>p.Seat!=seat&&p.Phase==SourceImportedProjectilePhase.Active&&p.Boxes(_programs[p.DefinitionSeat].Actions,false).Any(b=>Touches(box,b)))==true)
                     return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked helper/object contact.",contacts.AsReadOnly());
@@ -1045,7 +1068,7 @@ public sealed class SourceImportedRoundProgram
             var counter=acts[seat];var target=acts[1-seat];
             if(counter.After.ActiveReversal is not {} reversal||target.After.ActiveHit is not {} victim||
                 target.After.CurrentHit==null||!SourceImportedReversalReceipt.Matches(reversal,victim)||
-                !counter.Local.Attack.Any(x=>target.Local.Attack.Any(y=>Touches(World(x,counter.After),World(y,target.After)))))continue;
+                !(counter.Local.Reversal??counter.Local.Attack).Any(x=>target.Local.HitAttackBoxes(victim).Any(y=>Touches(World(x,counter.After),World(y,target.After)))))continue;
             if(!airMode||continuity==null||ground is {Recovered:false}||reversedNow||continuity.Freeze(0,input.Frame)>0||continuity.Freeze(1,input.Frame)>0||
                 counter.After.Execution.MoveType!="A"||target.After.Execution.MoveType!="A"||counter.After.Y!=0||target.After.Y!=0||
                 target.After.InheritedHit!=null||projectiles?.Instances.Any(p=>p.Phase==SourceImportedProjectilePhase.Active)==true)
@@ -1074,18 +1097,14 @@ public sealed class SourceImportedRoundProgram
             var attacker=acts[seat];var defender=acts[1-seat];
             if(attacker.After.ActiveHit is not {} hit||attacker.After.CurrentHit==null)continue;
             bool consumed=continuity?.Consumed(seat,ActorId(1-seat),attacker.After,hit,ground)??(ground?.SameActivation(seat,attacker.After,hit)==true);
-            for(int i=0;i<attacker.Local.Attack.Count;i++)
+            var attackBoxes=attacker.Local.HitAttackBoxes(hit);
+            for(int i=0;i<attackBoxes.Count;i++)
             {
-                var attack=World(attacker.Local.Attack[i],attacker.After);
-                for(int j=0;j<defender.Local.Hurt.Count;j++)
-                {
-                    var hurt=World(defender.Local.Hurt[j],defender.After);
-                    if(consumed||metered&&before.Meters?.At(1-seat).Phase==SourceImportedMeterPhase.DizzyPending||!Touches(attack,hurt))continue;
-                    contacts.Add(new(input.Frame,seat,1-seat,attacker.After.Identity,defender.After.Identity,
-                        attacker.After.State,attacker.Display.Element,defender.Display.Element,i,j,attack,hurt,hit,attacker.After.HitState.ReceiverState,masks[1-seat]));
-                }
+                var attack=World(attackBoxes[i],attacker.After);
+                if(!consumed)Collect(hit,attack,1-seat,defender,(j,hurt)=>new(input.Frame,seat,1-seat,attacker.After.Identity,defender.After.Identity,
+                    attacker.After.State,attacker.Display.Element,defender.Display.Element,i,j,attack,hurt,hit,attacker.After.HitState.ReceiverState,masks[1-seat]));
                 if(result.HelperSteps?.Any(h=>h.Birth.Seat!=seat&&
-                    h.Action.Local.Hurt.Any(box=>Touches(attack,World(box,h.Action.After))))==true)
+                    h.Action.Local.HitHurtBoxes(hit).Any(box=>Touches(attack,World(box,h.Action.After))))==true)
                     return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked helper contact.",contacts.AsReadOnly());
             }
         }
@@ -1126,24 +1145,22 @@ public sealed class SourceImportedRoundProgram
             if(projectile.Phase!=SourceImportedProjectilePhase.Active)continue;
             var defender=acts[1-projectile.Seat];
             var boxes=projectile.Boxes(_programs[projectile.DefinitionSeat].Actions,true);
-            for(int i=0;i<boxes.Count;i++)for(int j=0;j<defender.Local.Hurt.Count;j++)
-            {
-                var hurt=World(defender.Local.Hurt[j],defender.After);
-                if(metered&&before.Meters?.At(1-projectile.Seat).Phase==SourceImportedMeterPhase.DizzyPending||!Touches(boxes[i],hurt))continue;
-                contacts.Add(new(input.Frame,projectile.Seat,1-projectile.Seat,projectile.Owner,defender.After.Identity,
+            for(int i=0;i<boxes.Count;i++)
+                Collect(projectile.Birth,boxes[i],1-projectile.Seat,defender,(j,hurt)=>new(input.Frame,projectile.Seat,1-projectile.Seat,projectile.Owner,defender.After.Identity,
                     projectile.Birth.State,_programs[projectile.DefinitionSeat].Actions.ReadAir(projectile.Animation,projectile.Clock).Pose.Element,defender.Display.Element,i,j,boxes[i],hurt,projectile.Birth,null,masks[1-projectile.Seat]){Projectile=projectile});
-            }
         }
         IReadOnlyList<SourceImportedContactDecision>? decisions=null;
         if(contacts.Count!=0&&continuity?.WinnerSeat==null)
         {
             if(ground!=null&&!continuousMode)return Stop(SourceImportedRoundStatus.ContactPending,"Further contacts require native target history and continuation.",contacts.AsReadOnly());
             if(!resolve)return Stop(SourceImportedRoundStatus.ContactPending,"Source box overlap requires hit/guard and receiver settlement.",contacts.AsReadOnly());
-            var candidates=contacts.GroupBy(c=>(c.AttackerSeat,c.Projectile?.Instance,c.Helper?.InstanceId)).Select(g=>g.First()).ToArray();
+            var candidates=contacts.GroupBy(c=>(c.AttackerSeat,c.Projectile?.Instance,c.Helper?.InstanceId,c.Activation.State,c.Activation.Site,c.Activation.Time)).ToArray();
             if(candidates.Length!=1)
                 return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked simultaneous hit priority.",contacts.AsReadOnly())
                     with{Decisions=[new(SourceImportedContactKind.Unlinked,"Competing root attacks.")]};
-            var c=candidates[0];var roots=new[]{next.Left,next.Right};
+            var layers=candidates[0];
+            var c=layers.OrderBy(x=>x.Layer==SourceImportedContactLayer.GuardPoint?0:x.Layer==SourceImportedContactLayer.Guard?1:2).First();
+            var roots=new[]{next.Left,next.Right};
             bool continued=continuousMode&&ground is {Recovered:false};
             if((c.Projectile!=null||c.Helper!=null)&&continued)return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked projectile overlapping ongoing reaction.",contacts.AsReadOnly());
             if(continued&&(scan.Ground is not {Paid:true,AttackerFreeze:0}||ground!.Receipt.AttackerSeat!=c.AttackerSeat))
@@ -1155,9 +1172,12 @@ public sealed class SourceImportedRoundProgram
                 roots[c.ReceiverSeat].Action.ActiveHit==null&&roots[c.ReceiverSeat].Action.ActiveReversal==null;
             var helper=c.Helper==null?null:next.Helpers?.Instances.SingleOrDefault(h=>h.Birth==c.Helper);
             if(c.Helper!=null&&helper==null)return Stop(SourceImportedRoundStatus.ContactPending,"Unbound independent helper.",contacts.AsReadOnly());
-            var decision=SourceImportedContactResolver.Resolve(c,roots[c.AttackerSeat],roots[c.ReceiverSeat],
+            SourceImportedContactDecision ResolveLayer(SourceImportedContact c)=>SourceImportedContactResolver.Resolve(c,roots[c.AttackerSeat],roots[c.ReceiverSeat],
                 _programs[c.AttackerSeat].Actions,_programs[c.ReceiverSeat].Actions,c.ReceiverSeat==0?input.Left:input.Right,guardMode?nextGuard!.At(c.ReceiverSeat).Guarding:null,
                 continuity?.Life(c.ReceiverSeat),continued,continued&&ground!.Receipt.Guarded,airMode,continued?ground!.Receipt:null,metered,before.Meters?.At(c.ReceiverSeat) is {Phase:SourceImportedMeterPhase.Dizzy} or {DizzyRearm:true},reversedReceiver,helper,c.Projectile==null?null:_programs[c.Projectile.DefinitionSeat].Actions);
+            var decision=ResolveLayer(c);
+            if(c.Layer==SourceImportedContactLayer.Guard&&decision.Kind==SourceImportedContactKind.Miss&&layers.FirstOrDefault(x=>x.Layer==SourceImportedContactLayer.Body) is {} body)
+            {c=body;decision=ResolveLayer(c);}
             decisions=[decision];
             bool borrowed=airMode&&continued&&decision.Receipt is {} br&&SourceImportedGroundExchange.IsBorrowedAirReaction(br)&&
                 ground is {Paid:true,Recovered:false} previousHit&&!previousHit.Receipt.Guarded&&

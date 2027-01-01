@@ -157,13 +157,28 @@ public sealed record SourceActionElement(int Group, int Image, int X, int Y, int
     public IReadOnlyList<SourceActionBox>? ProjectileClash {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ProjectileReflect {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ProjectileReflectable {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? ThrowAttack {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? ThrowHurt {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? Guard {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? GuardPoint {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? Reversal {get;init;}
 }
 public sealed record SourceActionPose(int Animation, int AirTime, int AnimTime, int Element, int ElementTime,
     SourceActionElement Frame);
 public sealed record SourceActionAirView(SourceActionPose Pose, IReadOnlyList<int> Durations, int TotalTime, int LoopElement);
 public readonly record struct SourceActionLocalBox(float Left, float Top, float Right, float Bottom);
 public sealed record SourceActionCollision(IReadOnlyList<SourceActionLocalBox> Attack,
-    IReadOnlyList<SourceActionLocalBox> Hurt, SourceActionLocalBox Player);
+    IReadOnlyList<SourceActionLocalBox> Hurt, SourceActionLocalBox Player)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionLocalBox>? ThrowAttack {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionLocalBox>? ThrowHurt {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionLocalBox>? Guard {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionLocalBox>? GuardPoint {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionLocalBox>? Reversal {get;init;}
+    internal static bool IsThrow(SourceActionEffect hit)=>hit.Values.GetValueOrDefault("attr").Text?.Split(',').LastOrDefault() is "NT" or "ST" or "HT";
+    internal IReadOnlyList<SourceActionLocalBox> HitAttackBoxes(SourceActionEffect hit)=>IsThrow(hit)?ThrowAttack??Attack:Attack;
+    internal IReadOnlyList<SourceActionLocalBox> HitHurtBoxes(SourceActionEffect hit)=>IsThrow(hit)?ThrowHurt??Hurt:Hurt;
+}
 
 /// <summary>One parameter value captured when the controller fired. Exactly one of integer, real and text.</summary>
 public readonly record struct SourceActionValue(int Integer, float? Real = null, string? Text = null)
@@ -373,6 +388,11 @@ public sealed partial class SourceActionBank
             (sizes == null ? front ?? size.Front : size.Front) + width.PlayerFront, size.Bottom);
     }
 
+    private IReadOnlyList<SourceActionLocalBox>? OptionalLocalBoxes(IReadOnlyList<SourceActionBox>? raw)=>raw==null?null:LocalBoxes(raw);
+    internal SourceActionCollision CollisionLayers(SourceActionElement pose,SourceActionLocalBox player)=>
+        new(LocalBoxes(pose.Attack),LocalBoxes(pose.Hurt),player)
+        {ThrowAttack=OptionalLocalBoxes(pose.ThrowAttack),ThrowHurt=OptionalLocalBoxes(pose.ThrowHurt),Guard=OptionalLocalBoxes(pose.Guard),
+         GuardPoint=OptionalLocalBoxes(pose.GuardPoint),Reversal=OptionalLocalBoxes(pose.Reversal)};
     private IReadOnlyList<SourceActionLocalBox> LocalBoxes(IReadOnlyList<SourceActionBox> raw)
     {
         if (raw.Count == 0) return Array.Empty<SourceActionLocalBox>();
@@ -827,7 +847,9 @@ public sealed partial class SourceActionBank
                 bool authoredClash=cell.TryGetProperty("projectileClash",out var clash);
                 bool reflect=cell.TryGetProperty("projectileReflect",out var reflectNode),reflectable=cell.TryGetProperty("projectileReflectable",out var reflectableNode);
                 string[] fields=["group","image","x","y","time","flip","attack","hurt","appearance",..(authoredClash?new[]{"projectileClash"}:[]),..(reflect?new[]{"projectileReflect"}:[]),..(reflectable?new[]{"projectileReflectable"}:[])];
-                Shape(cell,fields);
+                string[] layers=["throwAttack","throwHurt","guard","guardPoint","reversal"];
+                Shape(cell,[..fields,..layers.Where(k=>cell.TryGetProperty(k,out _))]);
+                IReadOnlyList<SourceActionBox>? Optional(string k)=>cell.TryGetProperty(k,out var raw)?Boxes(raw):null;
                 Need((!reflect||reflectNode.ValueKind is JsonValueKind.True or JsonValueKind.False)&&(!reflectable||reflectableNode.ValueKind is JsonValueKind.True or JsonValueKind.False),"Invalid authored reflection flags.");
                 int duration = cell.GetProperty("time").GetInt32();
                 var flip = cell.GetProperty("flip").GetString();
@@ -836,7 +858,8 @@ public sealed partial class SourceActionBank
                 _elements[i] = new(cell.GetProperty("group").GetInt32(), cell.GetProperty("image").GetInt32(),
                     cell.GetProperty("x").GetInt32(), cell.GetProperty("y").GetInt32(), duration, flip!,
                     Boxes(cell.GetProperty("attack")), Boxes(cell.GetProperty("hurt")), Appearance(cell.GetProperty("appearance")))
-                    {ProjectileClash=authoredClash?Boxes(clash):null,ProjectileReflect=reflect&&reflectNode.GetBoolean(),ProjectileReflectable=reflectable&&reflectableNode.GetBoolean()};
+                    {ProjectileClash=authoredClash?Boxes(clash):null,ProjectileReflect=reflect&&reflectNode.GetBoolean(),ProjectileReflectable=reflectable&&reflectableNode.GetBoolean(),
+                     ThrowAttack=Optional("throwAttack"),ThrowHurt=Optional("throwHurt"),Guard=Optional("guard"),GuardPoint=Optional("guardPoint"),Reversal=Optional("reversal")};
                 _starts[i++] = _total;
                 _total = duration == -1 ? -1 : checked(_total + duration);
             }

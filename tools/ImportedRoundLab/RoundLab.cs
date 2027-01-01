@@ -514,6 +514,11 @@ public partial class RoundLab : Node2D
                 }
             }
             Boxes(a.Hurt,Colors.Cyan);Boxes(a.Attack,Colors.Red);
+            if(a.ThrowAttack!=null)Boxes(a.ThrowAttack,Colors.Magenta);
+            if(a.ThrowHurt!=null)Boxes(a.ThrowHurt,Colors.MediumPurple);
+            if(a.Guard!=null)Boxes(a.Guard,Colors.DodgerBlue);
+            if(a.GuardPoint!=null)Boxes(a.GuardPoint,Colors.Gold);
+            if(a.Reversal!=null)Boxes(a.Reversal,Colors.LimeGreen);
         }
     }
     public override void _Draw()

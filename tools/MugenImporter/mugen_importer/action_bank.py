@@ -1203,6 +1203,32 @@ def apply_projectile_reflection(bank, overlay):
     return result
 
 
+def apply_collision_layers(bank, overlay):
+    """Bind independent authored collision layers without rewriting native Clsn1/2."""
+    from copy import deepcopy
+    need(isinstance(overlay,dict) and set(overlay)=={'schema','archive','definitionSource','frames'} and
+         overlay['schema']=='source-collision-layers-v1' and overlay['archive']==bank['archive'] and
+         overlay['definitionSource']==bank['definitionSource'] and isinstance(overlay['frames'],list),'unbound collision layer overlay')
+    result=deepcopy(bank)
+    actions={a['id']:a['elements'] for a in result['animations']}
+    seen=set()
+    fields={'throwAttack','throwHurt','guard','guardPoint','reversal'}
+    for row in overlay['frames']:
+        need(isinstance(row,dict) and {'animation','element'}<=set(row)<=({'animation','element'}|fields) and
+             bool(set(row)&fields) and type(row['animation']) is int and type(row['element']) is int,'invalid collision layer frame')
+        a,i=row['animation'],row['element']
+        need(a in actions and 1<=i<=len(actions[a]) and (a,i) not in seen,'duplicate or unbound collision layer frame')
+        for k in sorted(fields&set(row)):
+            boxes=row[k]
+            need(isinstance(boxes,list) and len(boxes)<=128,'invalid collision layer rectangle count')
+            for b in boxes:
+                need(isinstance(b,list) and len(b)==4 and all(type(v) is int and -2**31<=v<2**31 for v in b) and
+                     b[0]<=b[2] and b[1]<=b[3],'invalid collision layer rectangle')
+            actions[a][i-1][k]=deepcopy(boxes)
+        seen.add((a,i))
+    return result
+
+
 def compile_bank(archive, engine, definition=None):
     archive, engine = Path(archive), Path(engine).resolve()
     source, ir, raw_air, common, meta, precedence, equivalent_air = _sources(archive, engine, definition)

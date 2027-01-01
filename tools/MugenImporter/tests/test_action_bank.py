@@ -590,3 +590,23 @@ class ProjectileReflectionAuthoringTests(unittest.TestCase):
                 apply_projectile_reflection(bank,{**overlay,'frames':[row]})
         with self.assertRaises(ValueError):apply_projectile_reflection(bank,{**overlay,'archive':'c'*64})
         with self.assertRaises(ValueError):apply_projectile_reflection(bank,{**overlay,'frames':[overlay['frames'][0]]*2})
+
+class CollisionLayerAuthoringTests(unittest.TestCase):
+    def test_frame_allows_independent_typed_layers_without_replacing_native_geometry(self):
+        from mugen_importer.action_bank import apply_collision_layers
+        from copy import deepcopy
+        bank={'archive':'a'*64,'definitionSource':'b'*64,'animations':[{'id':5,'elements':[{'attack':[[1,2,3,4]],'hurt':[[5,6,7,8]],'projectileClash':[]}]}]}
+        old=deepcopy(bank)
+        row={'animation':5,'element':1,'throwAttack':[[0,0,2,3]],'throwHurt':[],'guard':[[5,5,8,8]],'guardPoint':[[1,1,8,9]],'reversal':[]}
+        overlay={'schema':'source-collision-layers-v1','archive':bank['archive'],'definitionSource':bank['definitionSource'],'frames':[row]}
+        result=apply_collision_layers(bank,overlay)
+        self.assertEqual(bank,old)
+        frame=result['animations'][0]['elements'][0]
+        for k in ('throwAttack','throwHurt','guard','guardPoint','reversal'): self.assertEqual(frame[k],row[k])
+        for k in ('attack','hurt','projectileClash'): self.assertEqual(frame[k],old['animations'][0]['elements'][0][k])
+        for bad in [{'animation':5,'element':1,'guard':None},{'animation':5,'element':1,'guardPoint':[[2,0,1,3]]},
+                    {'animation':5,'element':1,'throwAttack':[[1,False,2,3]]},{'animation':5,'element':1,'attack':[]},
+                    {'animation':5,'element':2,'guard':[]}, {'animation':5,'element':1}]:
+            with self.assertRaises(ValueError): apply_collision_layers(bank,{**overlay,'frames':[bad]})
+        with self.assertRaises(ValueError): apply_collision_layers(bank,{**overlay,'archive':'x'*64})
+        with self.assertRaises(ValueError): apply_collision_layers(bank,{**overlay,'frames':[row,row]})

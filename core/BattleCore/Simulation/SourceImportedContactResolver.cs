@@ -58,6 +58,7 @@ internal static class SourceImportedContactResolver
         SourceUnifiedRootCursor attackRoot,SourceUnifiedRootCursor defenseRoot,
         SourceActionBank attackerBank,SourceActionBank receiverBank,SourceCommandKeys receiverHeld,bool? nativeGuardFlag=null,int? receiverLife=null,bool activeReaction=false,bool priorGuarded=false,bool airToGround=false,SourceImportedContactReceipt? prior=null,bool metered=false,bool suppressDizzy=false,bool reversedReceiver=false,SourceRootHelper? helper=null,SourceActionBank? projectileBank=null)
     {
+        if(contact.Layer==SourceImportedContactLayer.Throw)return Unlinked("Unlinked authored/native throw settlement.");
         var a=helper?.Cursor??attackRoot.Action;var d=defenseRoot.Action;var projectile=contact.Projectile;
         if(contact.Helper!=helper?.Birth||helper!=null&&(projectile!=null||!attackerBank.OwnsPositiveHelperBirth(helper.Birth)||!attackerBank.OwnsHelperHit(contact.Activation)))return Unlinked("Unbound helper contact.");
         int face=projectile?.Facing??a.Facing;
@@ -65,7 +66,7 @@ internal static class SourceImportedContactResolver
         if(a.Identity!=attackerBank.Identity||d.Identity!=receiverBank.Identity||contact.AttackerOwner!=a.Identity||
            contact.ReceiverOwner!=d.Identity||(projectile==null?(a.ActiveHit!=contact.Activation||a.CurrentHit is not {Fault:SourceHitDefFault.None}):projectile.Owner!=a.Identity||projectile.DefinitionOwner!=definition.Identity||!definition.OwnsProjectileSite(contact.Activation)))
             return Unlinked("Unbound captured HitDef.");
-        if(projectile==null&&a.Execution.MoveType!="A"||(d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H")&&!(reversedReceiver&&d.Execution.MoveType=="A"&&d.ActiveHit==null&&d.ActiveReversal==null))||projectile==null&&!(a.Execution.StateType is "S" or "C"&&a.Y==0||helper!=null&&a.Execution.StateType=="A"&&a.Y==0||airToGround&&a.Execution.StateType=="A"&&(a.Y<0||SourceImportedRoundProgram.AuthoredAirMotion(a,attackerBank)))||
+        if(projectile==null&&a.Execution.MoveType!="A"||(contact.Layer!=SourceImportedContactLayer.GuardPoint&&d.Execution.MoveType!="I"&&!(activeReaction&&d.Execution.MoveType=="H")&&!(reversedReceiver&&d.Execution.MoveType=="A"&&d.ActiveHit==null&&d.ActiveReversal==null))||projectile==null&&!(a.Execution.StateType is "S" or "C"&&a.Y==0||helper!=null&&a.Execution.StateType=="A"&&a.Y==0||airToGround&&a.Execution.StateType=="A"&&(a.Y<0||SourceImportedRoundProgram.AuthoredAirMotion(a,attackerBank)))||
             !(d.Execution.StateType is "S" or "C"&&d.Y==0||airToGround&&d.Execution.StateType=="A"&&d.Y<=0)||face!=-d.Facing)
             return Unlinked("First grounded uncontested root contact only.");
         bool aerialReceiver=d.Execution.StateType=="A";
@@ -87,6 +88,7 @@ internal static class SourceImportedContactResolver
             // the authored HitDef SCA bits for nonprojectile HitBy qualification.
             if(contact.ReceiverHitBy?.Any(x=>!x.Allows(projectile!=null?attr[0]:a.Execution.StateType,attr[1]))==true)
                 return Miss("Native receiver HitBy slot excludes attack.");
+            if(contact.Layer==SourceImportedContactLayer.GuardPoint)return Unlinked("Unlinked authored guard point response.");
             if(Text("priority.type","HIT")!="HIT"||Int("chainid",-1)!=-1||
                Enabled("keepstate")||v.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal))||
                Enabled("p1getp2facing")||Int("p1facing",0)<0)
@@ -119,7 +121,8 @@ internal static class SourceImportedContactResolver
             // does not block or veto an otherwise valid hit.
             if(!aerialReceiver&&nativeGuardFlag==null&&heldBack&&d.Control&&!GuardState(d.State))
                 return Unlinked("Guard input requires the native guard-entry pose.");
-            bool guarded=!aerialReceiver&&!(helper?.Unguardable??(projectile?.ReflectedFrame!=null?false:attackRoot.Assertions.HasFlag(SourceRootAssertions.Unguardable)))&&(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
+            bool guarded=contact.Layer!=SourceImportedContactLayer.Body&&!aerialReceiver&&!(helper?.Unguardable??(projectile?.ReflectedFrame!=null?false:attackRoot.Assertions.HasFlag(SourceRootAssertions.Unguardable)))&&(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
+            if(contact.Layer==SourceImportedContactLayer.Guard&&!guarded)return Miss("Independent guard geometry is not a legal guard or body hit.");
             bool guardKo=guarded&&Compute(guardDamage,Int("guard.kill",1)!=0)>=life;
             bool kill=Int(guarded?"guard.kill":"kill",1)!=0;
             if(guardKo)guarded=false;

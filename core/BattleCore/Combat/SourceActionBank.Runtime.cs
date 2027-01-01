@@ -1058,8 +1058,7 @@ public sealed partial class SourceActionBank
                     _active, _counts, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats),
                     _inherited ? _captured : null){ActiveReversal=_reversal,PushDisabled=_pushDisabled,GuardHeight=_guardHeight,BorrowedStateOwner=_borrowedState?StateBank.Identity:null,BorrowedAnimation=_borrowedAnimation};
                 _bank.ValidateCursor(after,_borrowedState||_borrowedAnimation!=null?_facts.BorrowedStateBank:null);
-                var local = new SourceActionCollision(_bank.LocalBoxes(pose.Frame.Attack), _bank.LocalBoxes(pose.Frame.Hurt),
-                    _bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));
+                var local = _bank.CollisionLayers(pose.Frame,_bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));
                 return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly(), local){Destroyed=_destroyed,Guarding=guarding};
             }
             catch (SourceActionRefusedException) { throw; }
