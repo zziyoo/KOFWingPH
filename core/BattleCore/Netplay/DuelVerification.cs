@@ -81,10 +81,12 @@ internal sealed class DuelVerification(int round, RollbackSession session, Actio
     {
         if (_replyEnd > 0 && nowMs >= _replyAt)
         {
-            // Check again after this tick's commitments to avoid a wrapped slot.
-            if (_reply >= _next - _sent.Length)
-                for (int f = _reply; f < Math.Min(_replyEnd, _next); f++)
-                    send(DuelChannels.Inputs, new(DuelOp.HashCopy, round, f, _sent[f % _sent.Length]));
+            // More confirmations can retire the prefix while the reply
+            // waits for its turn. Intersect again, keeping the original
+            // exclusive end. Never read a wrapped slot or extend the batch.
+            int live = Math.Max(_reply, _next - _sent.Length);
+            for (int f = live; f < Math.Min(_replyEnd, _next); f++)
+                send(DuelChannels.Inputs, new(DuelOp.HashCopy, round, f, _sent[f % _sent.Length]));
             _replyEnd = 0;
             _replyAt = nowMs + IntervalMs;
         }

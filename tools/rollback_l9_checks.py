@@ -297,6 +297,29 @@ def mutations(source):
         audit(target)
 
 
+def check_live_suffix():
+    from rollback_l8_audit import live_suffix
+
+    ask = ('rx', 'HashRequest', 114, 2)
+    wrap = ('tx', 'Hash', 244, 4)
+    later = ('rx', 'HashRequest', 114, 25)
+    reply = [('tx', 'HashCopy', f, f-110) for f in range(115, 130)]
+    after = [(d, op, f, at+30) for d, op, f, at in reply]
+    require(live_suffix([ask, wrap] + reply, 4) == (None, 2, [(f, at) for _, _, f, at in reply]),
+            'Lost the pending request')
+    require(live_suffix([wrap, later] + after, 4)[0:2] == (25, None), 'Lost a retry after eviction')
+    require(live_suffix([wrap, later], 4) == (25, None, []), 'Expected an unanswered control')
+    for bad in ([wrap] + reply + [later], [ask, ('tx', 'HashCopy', 129, 3), wrap] + reply,
+                [ask, wrap, ('tx', 'HashCopy', 114, 5)] + reply, [ask, wrap] + reply[1:],
+                [ask, wrap] + reply[:4] + reply[5:], [ask, wrap] + reply[:-1],
+                [ask, wrap] + reply + after, [ask, wrap] + reply + [('tx', 'HashCopy', 130, 20)]):
+        try:
+            live_suffix(bad, 4)
+        except ValueError:
+            continue
+        raise ValueError('Accepted malformed live suffix')
+
+
 def check_recovered():
     from rollback_l9_route import predicted_groups
 
@@ -517,6 +540,7 @@ if __name__ == '__main__':
     check_overlap()
     check_clock()
     check_wrap()
+    check_live_suffix()
     check_recovered()
     check_held_paths()
     check_checkpoints()

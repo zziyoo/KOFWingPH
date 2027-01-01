@@ -291,6 +291,39 @@ def check_burst(folder, burst, via, frame, hit, hz):
             'Expected all four initial F769 copies dropped and recovery via a later refresh')
 
 
+def live_suffix(trace, cutoff):
+    """D2, F244 releases the F115-129 suffix. A request can span that commit."""
+    post = pending = queued = None
+    latest = -1
+    replies = []
+    for direction, op, f, at in trace:
+        if (direction, op) == ('tx', 'Hash'):
+            latest = f
+        elif (direction, op) == ('rx', 'HashRequest'):
+            if f == 114:
+                pending = at
+                if at >= cutoff and post is None:
+                    post = at
+            elif f > 114:
+                pending = None
+        elif (direction, op) == ('tx', 'HashCopy'):
+            if at < cutoff:
+                pending = None
+                continue
+            if not replies or replies[-1][0] == 129:
+                require(pending is not None and pending <= at and latest >= 244 and f == latest-129,
+                        'Expected a fresh F114 request and the first live D2 slot')
+                if not replies and pending < cutoff:
+                    queued = pending
+                pending = None
+            require(115 <= f <= 129 and (not replies or replies[-1][0] == 129 or f == replies[-1][0]+1),
+                    'Invalid live suffix order')
+            replies.append((f, at))
+    require((post is not None or queued is not None) and (not replies or replies[-1][0] == 129),
+            'Missing retry or incomplete live suffix')
+    return post, queued, replies
+
+
 def audit(folder):
     load = read(folder/'load.json')
     delay, matches = load.get('delay', 2), load.get('matches', 1)
@@ -417,16 +450,14 @@ def audit(folder):
                 proof.update(clipped=target['clipped'], resumeFrame=gate_frame,
                              resumeMs=offset(opened), copy115Ms=offset(extra))
                 if gate_frame == 244:
-                    # First-ever tx of F115 can predate the clip. Inspect
-                    # actual retries received by P1 after it evicted F114.
+                    # Include a pending request that predates the commit.
+                    # A copy emitted earlier consumes its own request.
                     trace = [(r['dir'], r['op'], int(r['frame']), int(r['qpc']))
                              for r in rows(folder/SEATS[1-i]/'wire.csv')
-                             if int(r['round']) == rd and cutoff <= int(r['qpc']) < reliable]
-                    retry = next((at for d, op, f, at in trace
-                                  if (d, op, f) == ('rx', 'HashRequest', 114)), None)
-                    replies = [(f, at) for d, op, f, at in trace if (d, op) == ('tx', 'HashCopy')]
-                    require(retry and all(115 <= f <= 129 and at >= retry for f, at in replies),
-                            f'{base}: missing retry or invalid live suffix')
+                             if int(r['round']) == rd and int(r['qpc']) < reliable]
+                    retry, queued, replies = live_suffix(trace, cutoff)
+                    if queued is not None:
+                        proof.update(queuedRequestMs=offset(queued))
                     proof.update(retryMs=offset(retry), replied=[f for f, at in replies],
                                  replyMs=offset(replies[0][1]) if replies else None)
             gate = shaper.get('requestsAfter')
@@ -614,8 +645,9 @@ def check_partial(control, result):
             require(not copy or copy >= t['reliableMs'], 'Unexpected early F115 in the pre-fix control')
         if gate == 244:
             if case is result:
-                require(t['replied'][:15] == list(range(115, 130)) and
-                        t['retryMs'] <= t['replyMs'] <= copy, 'Missing the live F115-129 response')
+                request = t.get('queuedRequestMs', t['retryMs'])
+                require(request is not None and t['replied'][:15] == list(range(115, 130)) and
+                        request <= t['replyMs'] <= copy, 'Missing the live F115-129 response')
             else:
                 require(not t['replied'], 'Pre-fix control unexpectedly answered a retired start')
 

@@ -260,7 +260,7 @@ public sealed partial class DuelVerificationTests(ITestOutputHelper output)
         p.Advance(1);
         Assert.True(p.Original(n));
         p.Link.Repair(now + 100, 30);
-        Expect(oldest, 0);
+        Expect(oldest + 1, 15);
         Request(oldest - 15); // Entire batch already expired at receipt.
         p.Link.Repair(now + 200, 30);
         Expect(oldest, 0);
@@ -270,6 +270,53 @@ public sealed partial class DuelVerificationTests(ITestOutputHelper output)
         Request(n);
         p.Link.Repair(now + 400, 30);
         Expect(n, 1);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(8)]
+    public void PendingOverlapSurvivesExpiryBetweenReceiveAndFlush(int delay)
+    {
+        // With D2 the last full answer was at F238. Another request for
+        // F114-129 arrives at F241, while still rate limited. F244 replaces
+        // F114 before the next eligible flush, leaving F115-129 available.
+        const int first = 114;
+        int wrap = first + RollbackSession.History + delay;
+        var p = new Peer(delay: delay);
+        void Advance()
+        {
+            p.Advance(1);
+            Assert.True(p.Original(p.Session.NextFrame - 1));
+        }
+        void Repeat() => Assert.True(p.Receive(Inputs, new(DuelOp.HashRequest, 1, first)));
+        void CheckCopies(int start)
+        {
+            var copies = p.Sent.Where(x => x.Op == DuelOp.HashCopy).ToArray();
+            Assert.Equal(Enumerable.Range(start, first + 16 - start), copies.Select(x => x.Frame));
+            Assert.All(copies, x => Assert.Equal(p.Hashes[x.Frame], x.Value));
+            p.Sent.Clear();
+        }
+
+        for (int f = 0; f <= wrap - 6; f++) Advance();
+        int sentAt = (wrap - 6) * 17;
+        Repeat();
+        p.Link.Repair(sentAt, 30);
+        CheckCopies(first);
+        for (int f = 0; f < 3; f++) Advance();
+        Repeat();
+        Advance();
+        Advance();
+        p.Link.Repair(sentAt + 99, 30);
+        Assert.DoesNotContain(p.Sent, x => x.Op == DuelOp.HashCopy);
+        Advance(); // +102 ms. No new request arrived.
+        Assert.Equal(wrap, p.Session.ConfirmedFrame);
+        CheckCopies(first + 1);
+        Repeat();
+        p.Link.Repair(sentAt + 201, 30);
+        Assert.DoesNotContain(p.Sent, x => x.Op == DuelOp.HashCopy);
+        p.Link.Repair(sentAt + 202, 30);
+        CheckCopies(first + 1);
     }
 
     [Theory]
@@ -420,7 +467,10 @@ public sealed partial class DuelVerificationTests(ITestOutputHelper output)
             Assert.True(p.Receive(Inputs, new(DuelOp.HashRequest, 1, 0)));
         Assert.True(p.Original(0));
         p.Advance(1); // Slot 0 now contains F128, before the pending reply was flushed.
-        Assert.DoesNotContain(p.Sent, x => x.Op == DuelOp.HashCopy);
+        var live = p.Sent.Where(x => x.Op == DuelOp.HashCopy).ToArray();
+        Assert.Equal(Enumerable.Range(1, 15), live.Select(x => x.Frame));
+        Assert.All(live, x => Assert.Equal(p.Hashes[x.Frame], x.Value));
+        p.Sent.Clear();
         Assert.True(p.Receive(Inputs, new(DuelOp.HashRequest, 1, 1)));
         p.Link.Repair(2300, 30);
         for (int n = 0; n < 100; n++)
