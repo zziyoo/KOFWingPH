@@ -1172,13 +1172,38 @@ def _literal_state(operand):
     return None
 
 
+def _terminal_foreign_recovery(row):
+    # Foreign I is limited to a grounded, uncontrollable, side-effect-bounded
+    # get-up body which explicitly resets fall and returns to own neutral.
+    hd=row['header']; sites=row['controllers']
+    if set(hd)!={'type','movetype','physics'} or tuple(hd[k]['value'] for k in ('type','movetype','physics'))!=('L','I','N'):
+        return False
+    def equals(expr,key,value):
+        return expr==Expr('binary','=',(Expr('symbol',key),Expr('number',str(value)))).document()
+    def pure(expr):
+        return expr['kind'] not in ('assign','unresolved') and not (expr['kind']=='symbol' and expr['value']=='random') and all(pure(a) for a in expr['args'])
+    if not sites or any(c['barrier'] is not None or c['kind'] not in ('changeanim','velset','nothitby','hitfallset','selfstate') or
+        c['persistent']!=1 or c['ignoreHitPause'] or c.get('callPath') or not pure(c['condition']) or
+        not all(pure(v) for v in c['values'].values()) for c in sites): return False
+    terminal=sites[-1]
+    if terminal['kind']!='selfstate' or set(terminal['values'])!={'value','ctrl'} or _literal_state(terminal['values']['value'])!=0 or _literal_state(terminal['values']['ctrl'])!=1 or not equals(terminal['condition'],'animtime',0):
+        return False
+    if any(c['kind']=='selfstate' for c in sites[:-1]): return False
+    falls=[c for c in sites if c['kind']=='hitfallset']
+    if len(falls)!=1 or _literal_state(falls[0]['values'].get('value'))!=1 or not equals(falls[0]['condition'],'animtime',0):return False
+    if any(c['kind']=='velset' and (set(c['values'])!={'x'} or _literal_state(c['values']['x'])!=0 or not equals(c['condition'],'time',0)) or
+           c['kind']=='changeanim' and set(c['values'])!={'value'} for c in sites):return False
+    return any(c['kind']=='changeanim' for c in sites) and any(c['kind']=='nothitby' and c['condition']==Expr('number','1').document() and
+        c['values'].get('value')==Expr('string','SCA').document() for c in sites)
+
+
 def _foreign_reaction_closure(states):
-    """Follow only compiled literal foreign HitDef entries and H-to-H ChangeState.
-    Receiver-owned SelfState, unresolved/indirect destinations and non-H bodies
-    are not authority to import a foreign reaction."""
+    """Follow literal H entries and H-to-H edges, plus proven terminal L/I get-up.
+    A SelfState is an own-bank exit, never an extra foreign graph edge."""
     def destination(c,field):
         return None if c['barrier'] is not None else _literal_state(c['values'].get(field))
     h={n for n,r in states.items() if r['header']['movetype']['value']=='H'}
+    recover={n for n,r in states.items() if _terminal_foreign_recovery(r)}
     roots=set()
     for row in states.values():
         if row['header']['movetype']['value'] not in ('A','I','U'):continue
@@ -1196,6 +1221,7 @@ def _foreign_reaction_closure(states):
             dest=destination(c,'value')
             if dest in h and dest not in closure:
                 closure.add(dest);todo.append(dest)
+            elif dest in recover:closure.add(dest)
     return closure
 
 
@@ -1209,12 +1235,15 @@ def _borrowed_reaction_candidates(by_number):
         try:entry=header(row['entries'],True)
         except ValueError:continue
         move=entry['movetype']['value']
-        relevant=('changestate',) if move=='H' else ('hitdef',)
+        recovery=move=='I' and entry['type']['value']=='L' and entry['physics']['value']=='N'
+        relevant=None if recovery else ('changestate',) if move=='H' else ('hitdef',)
         controllers=[]
         for c in row['controllers']:
-            if c['type'] not in relevant:continue
-            try:controllers.append(compile_site(c,not row['file'].lower().endswith('.zss'),move=='H'))
-            except ValueError:continue
+            if relevant is not None and c['type'] not in relevant:continue
+            try:controllers.append(compile_site(c,not row['file'].lower().endswith('.zss'),move=='H' or recovery))
+            except ValueError:
+                if recovery:controllers=[];break
+                continue
         states[n]=dict(header=entry,controllers=controllers)
     return _foreign_reaction_closure(states)
 

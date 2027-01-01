@@ -115,6 +115,12 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
             pause.Request.NativeActorId!=(pause.OwnerSeat==0?Left.NativeActorId:Right.NativeActorId)||
             pause.Request.Positive is {} origin&&(origin.Frame!=pause.RequestedFrame||origin.ActionOwner!=(pause.OwnerSeat==0?Left.Action.Identity:Right.Action.Identity))))
             throw new ArgumentException("Unproved scripted Pause checkpoint.");
+        foreach(var root in new[]{Left.Action,Right.Action})
+            if(root.BorrowedStateOwner!=null&&root.Execution.MoveType=="I"&&
+                (Ground is not {Paid:true,Recovered:false} recovery||!SourceImportedGroundExchange.IsBorrowedAirReaction(recovery.Receipt)||
+                    recovery.Receipt.ReceiverSeat!=(ReferenceEquals(root,Left.Action)?0:1)||recovery.Receipt.AttackerOwner!=root.BorrowedStateOwner||
+                    root.Execution.StateType!="L"||root.Physics!="N"||root.Y!=0||root.Control||root.BorrowedAnimation!=null))
+                throw new ArgumentException("Unproved foreign get-up checkpoint.");
         if(Ground is {} g)
         {
             var receipt=g.Receipt??throw new ArgumentException("Missing ground exchange receipt.");
@@ -154,7 +160,8 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
                g.Reaction.XAcceleration!=receipt.XAcceleration||g.Reaction.YAcceleration!=receipt.YAcceleration||
                g.Reaction.SlideTime!=receipt.SlideTime||g.Reaction.ControlTime!=receipt.ControlTime||g.Recovered&&!g.Paid||g.ComboHit&&Continuity==null||
                !g.Paid&&(!receiver.ReactionEntryPending||receiver.Frame!=receipt.Frame+1)||
-               g.Paid&&receiver.ReactionEntryPending||!g.Recovered&&receiver.Execution.MoveType!="H"&&!(SourceImportedGroundExchange.IsAirReaction(receipt)&&receiver.State is 5040 or 52 or 53 or 5120 or 5201 or 5210)||
+               g.Paid&&receiver.ReactionEntryPending||!g.Recovered&&receiver.Execution.MoveType!="H"&&!(SourceImportedGroundExchange.IsAirReaction(receipt)&&receiver.State is 5040 or 52 or 53 or 5120 or 5201 or 5210)&&
+               !(SourceImportedGroundExchange.IsBorrowedAirReaction(receipt)&&receiver.BorrowedStateOwner==attacker.Identity&&receiver.Execution.MoveType=="I"&&receiver.Execution.StateType=="L"&&!receiver.Control&&receiver.Y==0)||
                receipt.ReceiverLifeAfter<0||receipt.ReceiverLifeAfter==0&&!AirborneMovement||receipt.GuardKo&&(receipt.Guarded||receipt.ReceiverLifeAfter!=0)||receipt.Juggle is {Valid:false}||receipt.ReceiverLifeBefore<receipt.ReceiverLifeAfter||receipt.ReceiverLifeBefore-receipt.ReceiverLifeAfter!=receipt.Damage)
                 throw new ArgumentException("Unproved ground exchange checkpoint.");
         }

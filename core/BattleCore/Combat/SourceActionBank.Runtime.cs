@@ -260,10 +260,15 @@ public sealed partial class SourceActionBank
         ArgumentNullException.ThrowIfNull(cursor.Execution);
         var e = cursor.Execution;
         bool foreign=cursor.BorrowedStateOwner!=null;
-        Need(!foreign||borrowed!=null&&cursor.BorrowedStateOwner==borrowed.Identity&&e.MoveType=="H"&&cursor.ActiveHit==null&&cursor.InheritedHit==null,"Unbound borrowed state owner.");
+        bool borrowedRecovery=foreign&&borrowed!=null&&borrowed.OwnsBorrowedRecoveryEdge(cursor.PreviousState,cursor.State)&&
+            e.MoveType=="I"&&e.StateType=="L"&&cursor.Physics=="N"&&!cursor.Control&&cursor.Y==0&&cursor.VelocityY==0&&
+            cursor.BorrowedAnimation==null&&cursor.ActiveReversal==null&&!cursor.ReactionEntryPending;
+        Need(!foreign||borrowed!=null&&cursor.BorrowedStateOwner==borrowed.Identity&&(e.MoveType=="H"||borrowedRecovery)&&
+            cursor.ActiveHit==null&&cursor.InheritedHit==null,"Unbound borrowed state owner.");
+        Need(foreign||!BorrowedRecoveryCandidates.Contains(cursor.State),"Foreign recovery cannot execute in own state.");
         var stateBank=foreign?borrowed!:this;
         bool borrowedReaction=foreign&&stateBank.BorrowedReactionCandidates.Contains(cursor.State);
-        bool reactionState=GroundReactionState(cursor.State)||borrowedReaction;
+        bool reactionState=GroundReactionState(cursor.State)||borrowedReaction||borrowedRecovery;
         var animationBank=AnimationBank(cursor,borrowed);
         Need(cursor.BorrowedAnimation==null||e.MoveType is "H" or "I"&&cursor.ActiveHit==null&&cursor.InheritedHit==null,
             "Borrowed AIR attack authority is unlinked.");
@@ -510,6 +515,11 @@ public sealed partial class SourceActionBank
             int? sourceLine = site.HasValue ? _line : null;
             if (Frozen) throw new InvalidOperationException("Deferred HitPause state initialization requires the host.");
             if(kind==SourceActionTransferKind.SelfState)_borrowedState=false;
+            bool foreignRecovery=_borrowedState&&StateBank.BorrowedRecoveryCandidates.Contains(state);
+            if(foreignRecovery&&(kind!=SourceActionTransferKind.ChangeState||_moveType!="H"||
+                !StateBank.OwnsBorrowedRecoveryEdge(_state,state)||_facts.Reaction?.FallFacts is not {Valid:true}||
+                _y!=0||_vy!=0||_ctrl||animation!=null||control!=null)||!_borrowedState&&_bank.BorrowedRecoveryCandidates.Contains(state))
+                throw Missing("borrowed terminal recovery authority");
             if (!StateBank._states.TryGetValue(state, out var body))
                 throw new SourceActionRefusedException(StateBank.Rejected.FirstOrDefault(r => r.State == state)
                     ?? new(state, _file, _line, _kind, "Missing positive state destination."));
@@ -796,7 +806,7 @@ public sealed partial class SourceActionBank
                     if(Reaction().FallFacts==null)throw Missing("fall damage authority");
                     Effect(index,site);break;
                 case "hitfallset":
-                    if(_state!=5120||_moveType!="I"||Value().AsInt!=1||Reaction().FallFacts==null)
+                    if((_state!=5120&&!(_borrowedState&&StateBank.OwnsBorrowedRecoveryEdge(_previous,_state)))||_moveType!="I"||Value().AsInt!=1||Reaction().FallFacts==null)
                         throw Missing("native get-up fallflag reset");
                     Effect(index,site);break;
                 case "playerpush":
@@ -988,7 +998,7 @@ public sealed partial class SourceActionBank
                         foreach (var (index, value) in selected.VariableWrites) Write(Slot(index), new(value), false);
                     Enter(selected.State, selected.Animation, selected.Control, SourceActionTransferKind.Selection);
                 }
-                if(_moveType=="H"&&_facts.Reaction==null)throw Missing("ground reaction state authority");
+                if((_moveType=="H"||_borrowedState&&StateBank.BorrowedRecoveryCandidates.Contains(_state))&&_facts.Reaction==null)throw Missing("ground reaction state authority");
                 int lockAir=_airTime,lockElement=_airElement;
                 bool keepLock=_facts.CommonLockAnimation==_animation&&_borrowedAnimation==null;
                 if(_facts.CommonLockAnimation!=null&&(selected!=null||_ctrl||Frozen||_state is not(0 or 11)||_moveType!="I"))

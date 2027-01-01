@@ -296,6 +296,7 @@ public sealed partial class SourceActionBank
     public IReadOnlyCollection<int> States => _states.Keys;
     /// <summary>Source-identified foreign reaction bodies; not live match admission.</summary>
     public IReadOnlyList<int> BorrowedReactionCandidates { get; }
+    public IReadOnlyList<int> BorrowedRecoveryCandidates { get; }
     public IReadOnlyList<SourceActionIssue> Rejected { get; }
     public IReadOnlyList<SourceActionIssue> Guarded { get; }
     public IReadOnlyList<SourceActionIssue> ExternalControllers { get; }
@@ -654,7 +655,7 @@ public sealed partial class SourceActionBank
                 sites.Any(s => s.Slot >= 0 && s.Code.Persistent > 1), sites.Any(s => s.Slot < 0 && s.Code.Persistent > 1)));
         }
         Need(failures.All(r => r.State >= 0 && !_states.ContainsKey(r.State)), "Rejected body was also installed.");
-        BorrowedReactionCandidates=ValidateBorrowedReactionCandidates();
+        (BorrowedReactionCandidates,BorrowedRecoveryCandidates)=ValidateBorrowedReactionCandidates();
         Rejected = failures.AsReadOnly();
         Guarded = guarded.AsReadOnly();
         ExternalControllers = external.AsReadOnly();
@@ -663,27 +664,57 @@ public sealed partial class SourceActionBank
         ValidatePrecedence(root, order);
     }
 
-    private IReadOnlyList<int> ValidateBorrowedReactionCandidates()
+    private static int? LiteralSite(Site s,string name)=>s.Barrier==null&&s.Code.Values.TryGetValue(name,out var v)&&Text(v,"kind")=="number"&&
+        int.TryParse(Text(v,"value"),NumberStyles.None,CultureInfo.InvariantCulture,out int id)?id:null;
+    private static bool RecoveryHeader(Body b)=>Text(b.Header["type"],"value")=="L"&&Text(b.Header["movetype"],"value")=="I"&&Text(b.Header["physics"],"value")=="N";
+    private static bool TerminalForeignRecovery(Body b)
     {
-        int? Literal(Site s,string name)=>s.Barrier==null&&s.Code.Values.TryGetValue(name,out var v)&&Text(v,"kind")=="number"&&
-            int.TryParse(Text(v,"value"),NumberStyles.None,CultureInfo.InvariantCulture,out int id)?id:null;
+        if(b.Header.Count!=3||!RecoveryHeader(b)||b.Sites.Length==0)return false;
+        static bool EqualZero(JsonElement e,string name)
+        {
+            if(Text(e,"kind")!="binary"||Text(e,"value")!="=")return false;
+            var a=e.GetProperty("args");
+            return a.GetArrayLength()==2&&Text(a[0],"kind")=="symbol"&&Text(a[0],"value")==name&&Text(a[1],"kind")=="number"&&Text(a[1],"value")=="0";
+        }
+        static bool Pure(JsonElement e)=>Text(e,"kind") is not ("assign" or "unresolved")&&
+            !(Text(e,"kind")=="symbol"&&Text(e,"value")=="random")&&e.GetProperty("args").EnumerateArray().All(Pure);
+        if(b.Sites.Any(s=>s.Barrier!=null||s.Code.Kind is not ("changeanim" or "velset" or "nothitby" or "hitfallset" or "selfstate")||
+            s.Code.Persistent!=1||s.Code.IgnoreHitPause||s.CallPath!=null||!Pure(s.Code.Condition)||!s.Code.Values.Values.All(Pure)))return false;
+        var exit=b.Sites[^1];
+        if(exit.Code.Kind!="selfstate"||exit.Code.Values.Count!=2||LiteralSite(exit,"value")!=0||LiteralSite(exit,"ctrl")!=1||!EqualZero(exit.Code.Condition,"animtime")||
+            b.Sites.Take(b.Sites.Length-1).Any(s=>s.Code.Kind=="selfstate"))return false;
+        var fall=b.Sites.Where(s=>s.Code.Kind=="hitfallset").ToArray();
+        if(fall.Length!=1||LiteralSite(fall[0],"value")!=1||!EqualZero(fall[0].Code.Condition,"animtime"))return false;
+        if(b.Sites.Any(s=>s.Code.Kind=="velset"&&(s.Code.Values.Count!=1||LiteralSite(s,"x")!=0||!EqualZero(s.Code.Condition,"time"))||
+            s.Code.Kind=="changeanim"&&(s.Code.Values.Count!=1||!s.Code.Values.ContainsKey("value"))))return false;
+        return b.Sites.Any(s=>s.Code.Kind=="changeanim")&&b.Sites.Any(s=>s.Code.Kind=="nothitby"&&
+            Text(s.Code.Condition,"kind")=="number"&&Text(s.Code.Condition,"value")=="1"&&s.Code.Values.TryGetValue("value",out var v)&&
+            Text(v,"kind")=="string"&&Text(v,"value")=="SCA");
+    }
+    internal bool OwnsBorrowedRecoveryEdge(int from,int target)=>
+        BorrowedReactionCandidates.Contains(from)&&BorrowedRecoveryCandidates.Contains(target)&&_states.TryGetValue(from,out var previous)&&
+        previous.Sites.Any(s=>s.Code.Kind=="changestate"&&LiteralSite(s,"value")==target);
+    private (IReadOnlyList<int>,IReadOnlyList<int>) ValidateBorrowedReactionCandidates()
+    {
         bool IsH(Body b)=>Text(b.Header["movetype"],"value")=="H";
-        var reached=new HashSet<int>();
-        var queue=new Queue<int>();
+        var reached=new HashSet<int>();var recovery=new HashSet<int>();var queue=new Queue<int>();
         void Add(int? n)
         {
             if(n is int id&&_states.TryGetValue(id,out var target)&&IsH(target)&&reached.Add(id))queue.Enqueue(id);
         }
         foreach(var b in _states.Values.Where(b=>Text(b.Header["movetype"],"value") is "A" or "I" or "U"))
             foreach(var site in b.Sites.Where(s=>s.Code.Kind=="hitdef"&&s.Barrier==null))
-                if(!site.Code.Values.ContainsKey("p2getp1state")||Literal(site,"p2getp1state")==1)
-                    Add(Literal(site,"p2stateno"));
+                if(!site.Code.Values.ContainsKey("p2getp1state")||LiteralSite(site,"p2getp1state")==1)
+                    Add(LiteralSite(site,"p2stateno"));
         while(queue.TryDequeue(out int state))
             foreach(var site in _states[state].Sites.Where(s=>s.Code.Kind=="changestate"))
-                Add(Literal(site,"value"));
-        Need(_states.Values.All(b=>!IsH(b)||GroundReactionState(b.State)||reached.Contains(b.State)),
-            "Unproved compiled borrowed reaction reachability.");
-        return Array.AsReadOnly(reached.Order().ToArray());
+            {
+                var target=LiteralSite(site,"value");Add(target);
+                if(target is int id&&!GroundReactionState(id)&&_states.TryGetValue(id,out var body)&&TerminalForeignRecovery(body))recovery.Add(id);
+            }
+        Need(_states.Values.All(b=>(!IsH(b)||GroundReactionState(b.State)||reached.Contains(b.State))&&
+            (!RecoveryHeader(b)||GroundReactionState(b.State)||recovery.Contains(b.State))),"Unproved compiled borrowed reaction reachability.");
+        return (Array.AsReadOnly(reached.Order().ToArray()),Array.AsReadOnly(recovery.Order().ToArray()));
     }
 
     // A suppressed definition never authorizes a second body. Tie the chosen

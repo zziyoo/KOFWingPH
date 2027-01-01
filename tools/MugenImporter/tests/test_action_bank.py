@@ -193,6 +193,21 @@ class ActionBankUnitTests(unittest.TestCase):
         by={x['number']:[x] for x in ir['states']}
         self.assertEqual({6000,6001},_borrowed_reaction_candidates(by))
 
+    def test_borrowed_terminal_recovery_requires_h_edge_and_own_exit(self):
+        from mugen_importer.action_bank import _borrowed_reaction_candidates
+        prefix=("[Statedef 200]\ntype=A\nmovetype=A\nphysics=N\n[State 200]\ntype=HitDef\ntrigger1=1\nattr=A,SA\ndamage=10\np2stateno=6000\n"
+            "[Statedef 6000]\ntype=L\nmovetype=H\nphysics=N\n[State 6000]\ntype=ChangeState\ntrigger1=time=1\nvalue=6001\n")
+        body=("[Statedef 6001]\ntype=L\nmovetype=I\nphysics=N\n[State 6001]\ntype=ChangeAnim\ntrigger1=time=0\nvalue=5120\n"
+            "[State 6001]\ntype=NotHitBy\ntrigger1=1\nvalue=SCA\n[State 6001]\ntype=HitFallSet\ntrigger1=AnimTime=0\nvalue=1\n"
+            "[State 6001]\ntype=SelfState\ntrigger1=AnimTime=0\nvalue=0\nctrl=1\n")
+        def candidates(src):
+            return _borrowed_reaction_candidates({r['number']:[r] for r in build_ir({'actor':src},'')['states']})
+        self.assertEqual({6000,6001},candidates(prefix+body))
+        self.assertEqual({6000},candidates(prefix+body.replace('ctrl=1','ctrl=0')))
+        self.assertEqual({6000},candidates(prefix+body.replace('type=SelfState','type=ChangeState')))
+        self.assertEqual({6000},candidates(prefix+body.replace('type=NotHitBy','type=PowerAdd')))
+        self.assertNotIn(6001,candidates((prefix+body).replace('p2stateno=6000','p2stateno=6001')))
+
     def test_borrowed_anim_operands_are_scoped(self):
         row=dict(line=1,type='changeanim2',entries=[('type','changeanim2'),('trigger1','1'),('elem','2'),('elemtime','1'),('value','100')])
         compiled=compile_site(row,ground_reaction=True)
