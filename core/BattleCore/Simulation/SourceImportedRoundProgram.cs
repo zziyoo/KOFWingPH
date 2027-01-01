@@ -788,7 +788,7 @@ public sealed partial class SourceImportedRoundProgram
             var f=LiveFacts(seat,before,new(before.Guard!.At(seat).InGuardDistance,Back(seat==0?input.Left:input.Right,own.Facing))) with{
                 AirAwareGroundGuard=true,ThrowAuthority=new(capture.AttackerBefore.Identity,capture.ReceiverBefore.Identity,input.Frame,own.State,seat==receiver){AsymmetricIssuer=asymmetric&&seat==issuer}};
             if(seat==receiver)f=f with{Reaction=reaction,HitOver=nativeHitTime<0,HitPause=receiverFreeze};
-            else if(asymmetric)f=f with{HitPause=attackerFreeze,Contact=new(1,0,0)};
+            else if(asymmetric)f=f with{HitPause=attackerFreeze,Contact=c.Contact(seat)};
             if(seat==issuer&&f.Subjects is {} subjects&&subjects.Enemies is {Count:1} enemies)
                 f=f with{Subjects=subjects with{Targets=[new(hitId,enemies[0])] }};
             return f;
@@ -869,7 +869,15 @@ public sealed partial class SourceImportedRoundProgram
         var attack=issuer==0?step.Left!.Positive!:step.Right!.Positive!;
         var defense=issuer==0?step.Right!.Positive!:step.Left!.Positive!;
         var effects=attack.Effects.Where(e=>e.Kind=="targetbind").ToArray();
-        bool released=capture.Timeline?.Released==true||effects.Length==0&&(b.VelocityY!=0||
+        var bindTo=attack.Effects.Where(e=>e.Kind=="bindtotarget").ToArray();
+        // This source's neutral attack ends one tick before the borrowed
+        // recipient's longer AIR reaches its own SelfState. Keep that real
+        // borrowed recovery, without inventing another hit or a forced exit.
+        bool neutralIssuerRelease=asymmetric&&effects.Length==0&&bindTo.Length==0&&
+            a.State==0&&a.Control&&a.Execution.MoveType=="I"&&a.ActiveHit==null&&
+            b.State==capture.ReceiverState&&b.BorrowedStateOwner==a.Identity&&b.Execution.MoveType=="H"&&!b.Control&&b.Y==0&&
+            attack.Transfers.Any(t=>t.From==capture.AttackerState&&t.To==0);
+        bool released=capture.Timeline?.Released==true||neutralIssuerRelease||effects.Length==0&&(b.VelocityY!=0||
             b.State!=capture.ReceiverState&&defense.Transfers.Any(t=>t.To==b.State));
         if((!released&&(a.State!=capture.AttackerState||b.State!=capture.ReceiverState||a.Execution.MoveType!="A"||b.Execution.MoveType!="H"||
             b.BorrowedStateOwner!=a.Identity||(!b.ThrowEntryPending&&b.BorrowedAnimation?.Owner!=a.Identity)||a.Control||b.Control))||
@@ -877,9 +885,16 @@ public sealed partial class SourceImportedRoundProgram
             a.ActiveHit!=null&&(released||a.ActiveHit.Values.GetValueOrDefault("attr").Text!="S,NA"||!_programs[issuer].Actions.OwnsRootHit(a.ActiveHit)||
                 (a.ActiveHit.Values.TryGetValue("p1stateno",out var p1Target)&&p1Target.AsInt>=0)||
                 (a.ActiveHit.Values.TryGetValue("p2stateno",out var p2Target)&&p2Target.AsInt>=0))||b.ActiveHit!=null||attack.Destroyed||defense.Destroyed||
-            effects.Length>1||step.HelperSteps?.Any(h=>h.Action.After.ActiveHit!=null||h.Action.After.ActiveReversal!=null)==true||
+            effects.Length+bindTo.Length>1||step.HelperSteps?.Any(h=>h.Action.After.ActiveHit!=null||h.Action.After.ActiveReversal!=null)==true||
             attack.Effects.Any(e=>e.Kind is "projectile" or "pause")||defense.Effects.Any(e=>e.Kind is "projectile")||step.Left!.Negative?.Pause!=null||step.Right!.Negative?.Pause!=null)
-            return Stop("Unlinked throw release, secondary activation or scripted pause.");
+            return Stop($"Unlinked throw release, secondary activation or scripted pause: issuer={a.State}/{a.Time}/{a.Execution.MoveType}/{a.Control}, receiver={b.State}/{b.Time}/{b.Execution.MoveType}/{b.Control}, borrowed={b.BorrowedStateOwner!=null}, released={released}, binds={effects.Length}/{bindTo.Length}, hits={a.ActiveHit!=null}/{b.ActiveHit!=null}, transfers={string.Join(',',defense.Transfers.Select(t=>t.To))}.");
+        if(bindTo.Length==1)
+        {
+            var oldTarget=roots[receiver].Action;var v=bindTo[0].Values;
+            if(!asymmetric||a.X!=oldTarget.X+oldTarget.Facing*v["x"].AsFloat||a.Y!=oldTarget.Y+v["y"].AsFloat||
+                b.X!=oldTarget.X||b.Y!=oldTarget.Y||a.VelocityX!=0||a.VelocityY!=0||b.VelocityX!=0||b.VelocityY!=0)
+                return Stop("Unproved ordered native BindToTarget result.");
+        }
         if(effects.Length==1)
         {
             var v=effects[0].Values;
@@ -892,7 +907,7 @@ public sealed partial class SourceImportedRoundProgram
             b.Y>0&&(!released||(b.State!=5101&&b.VelocityY<=0)||b.Y>Math.Abs(b.VelocityY)+(b.State==5101?Math.Max(_programs[receiver].Actions.DownBounceOffsetY,_programs[receiver].Actions.DownBounceGroundLevel):0)||b.Execution.MoveType!="H"))
             return Stop($"Unlinked captured throw stage or floor: issuer {a.State}@{a.X},{a.Y}; receiver {b.State}@{b.X},{b.Y},vy={b.VelocityY}.");
         var timeline=new SourceImportedThrowTimeline(capture.Timeline?.EntryCheckpoint??SourceImportedRoundCheckpoint.CaptureProofEntry(before),
-            (capture.Timeline?.Inputs??[]).Append(input).ToArray(),effects.SingleOrDefault()){LastTargetState=attack.Effects.SingleOrDefault(e=>e.Kind=="targetstate"),Released=released,DownTicks=(capture.Timeline?.DownTicks??0)+(b.State==5110?1:0),ScriptedFreezeTicks=capture.Timeline?.ScriptedFreezeTicks??0};
+            (capture.Timeline?.Inputs??[]).Append(input).ToArray(),effects.SingleOrDefault()??bindTo.SingleOrDefault()){LastTargetState=attack.Effects.SingleOrDefault(e=>e.Kind=="targetstate"),Released=released,DownTicks=(capture.Timeline?.DownTicks??0)+(b.State==5110?1:0),ScriptedFreezeTicks=capture.Timeline?.ScriptedFreezeTicks??0};
         var next=step.After;
         SourceImportedScriptPause? requestedPause=null;
         var pauses=defense.Effects.Where(e=>e.Kind=="pause").ToArray();
@@ -965,6 +980,7 @@ public sealed partial class SourceImportedRoundProgram
         }
         bool complete=released&&a.State==0&&b.State==0&&a.Control&&b.Control&&b.BorrowedStateOwner==null&&b.BorrowedAnimation==null;
         var ledger=step.ThrowPayment is {} payment?c.PayThrow(payment):c;
+        if(asymmetric&&released)ledger=ledger.WithContact(issuer,attack.Contact);
         if(complete){try{ledger=ledger.WithCompletedThrow(timeline);}catch(ArgumentException e){return Stop(e.Message);}}
         var after=before with{Pair=next,Guard=new(Guard(0),Guard(1)),LeftHitBy=Mask(0),RightHitBy=Mask(1),
             ThrowCapture=complete?null:capture with{Timeline=timeline},Continuity=ledger,Meters=null,Pause=requestedPause};

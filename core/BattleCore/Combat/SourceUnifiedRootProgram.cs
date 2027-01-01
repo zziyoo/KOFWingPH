@@ -211,7 +211,7 @@ public sealed class SourceUnifiedRootProgram
             var assertions=(facts.HitPause>0&&!Actions.UsesMugen1HitPause?cursor.Assertions:SourceRootAssertions.None)|negative.Assertions|choice.Assertions;
             if(result.Effects.Any(e=>e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text=="UNGUARDABLE")))assertions|=SourceRootAssertions.Unguardable;
             var defense=result.Effects.Any(e=>e.Kind=="defencemulset")?new SourceRootDefense(1f,true):choice.DefenseWrite??negative.DefenseWrite??cursor.Defense;
-            return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,defense){Attack=choice.AttackWrite??negative.AttackWrite??cursor.Attack},Positive:result,Selection:choice,Negative:negative){ExplodsAfterControllers=transaction?.Snapshot(),OrderedPosition=width?.PositionChanged==true?width.CurrentPosition:null};
+            return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,defense){Attack=choice.AttackWrite??negative.AttackWrite??cursor.Attack},Positive:result,Selection:choice,Negative:negative){ExplodsAfterControllers=transaction?.Snapshot(),OrderedPosition=result.Effects.Any(e=>e.Kind=="bindtotarget")?(result.After.X,result.After.Y):width?.PositionChanged==true?width.CurrentPosition:null};
         }
         catch(SourceActionRefusedException e){return Refuse("positive",e.Message,e.Issue.Line);}
     }

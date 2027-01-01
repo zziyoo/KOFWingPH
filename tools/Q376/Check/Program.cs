@@ -44,7 +44,7 @@ foreach(int i in Enumerable.Range(0,5)){
    var input=new SourceImportedRoundInput(c.Left.Action.Frame,swap?K.None:held,swap?held:K.None);
    var r=p.StepMeteredCombat(c,input);
    bool terminal=r.Status!=SourceImportedRoundStatus.Advanced;
-   if(strict||terminal||t==12+schedule.Count||r.After.Continuity?.Paid.Count!=c.Continuity?.Paid.Count){
+   if(strict||terminal||t==12+schedule.Count||r.After.Continuity?.Paid.Count!=c.Continuity?.Paid.Count||r.After.ThrowCapture==null!=(c.ThrowCapture==null)){
      var wire=SourceImportedRoundCheckpoint.Capture(c);
      var replay=p.StepMeteredCombat(SourceImportedRoundCheckpoint.Restore(wire),input);
      Need(r.Status==replay.Status&&r.Reason==replay.Reason&&SourceImportedRoundCheckpoint.Capture(r.After).SequenceEqual(SourceImportedRoundCheckpoint.Capture(replay.After)),"exact rollback");
@@ -58,12 +58,12 @@ foreach(int i in Enumerable.Range(0,5)){
    if(a.Execution.MoveType=="A"&&a.State>=1000&&a.State<5000){selected=true;if(start<0)start=t;}
    bool quiet=(c.Projectiles?.Instances.Count??0)==0&&c.Pair.Helpers?.Instances.Any(h=>h.Cursor.ActiveHit!=null)!=true;
    if(t>15+schedule.Count&&a.Control&&d.Control&&a.State==0&&d.State==0&&c.ThrowCapture==null&&c.Trade==null&&quiet){
-     outcome=!selected?"unselected":c.Continuity!.Paid.Count+(c.Continuity.ThrowPayments?.Count??0)>0?"hit":"whiff";break;
+     outcome=!selected?"unselected":(c.Continuity!.Paid.Count+(c.Continuity.ThrowPayments?.Count??0)>0||c.Continuity.CompletedThrowTimeline is {Released:true})?"hit":"whiff";break;
    }
   }
   cases++;if(outcome=="hit"){full++;hit++;}else if(outcome=="whiff"){full++;nohit++;}else if(outcome=="unselected")unselected++;else if(outcome=="horizon")horizon++;else blocked++;
   var aEnd=seat==0?c.Left.Action:c.Right.Action;var dEnd=seat==0?c.Right.Action:c.Left.Action;
-  Console.WriteLine(JsonSerializer.Serialize(new{role=i,peer,swap,space,command=raw,outcome,reason,selected,start,states,paid=c.Continuity?.Paid.Count??0,throwPaid=c.Continuity?.ThrowPayments?.Count??0,frame=c.Left.Action.Frame,a=aEnd.State,d=dEnd.State}));
+  Console.WriteLine(JsonSerializer.Serialize(new{role=i,peer,swap,space,command=raw,outcome,reason,selected,start,states,paid=c.Continuity?.Paid.Count??0,throwPaid=c.Continuity?.ThrowPayments?.Count??0,captureCompleted=c.Continuity?.CompletedThrowTimeline is {Released:true},frame=c.Left.Action.Frame,a=aEnd.State,d=dEnd.State}));
  }
 }
 Console.WriteLine($"MATRIX cases={cases} frames={frames} full={full} hit={hit} whiff={nohit} unselected={unselected} blocked={blocked} horizon={horizon} verified={verified}");

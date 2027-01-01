@@ -69,6 +69,7 @@ public sealed partial class SourceActionBank
         effect.Values["time"].AsInt is >=1 and <=3600&&_states.TryGetValue(effect.Values["stateno"].AsInt,out var dest)&&
         Text(dest.Header["type"],"value")=="S"&&Text(dest.Header["movetype"],"value")=="A"&&Text(dest.Header["physics"],"value")=="S";
     internal bool OwnsReversal(SourceActionEffect effect)=>OwnsCapturedContact(effect,"reversaldef");
+    internal bool OwnsThrowBindToTarget(SourceActionEffect effect)=>OwnsCapturedContact(effect,"bindtotarget");
     internal bool OwnsThrowBind(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetbind");
     internal bool OwnsThrowTargetState(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetstate");
     internal bool OwnsThrowLifeAdd(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetlifeadd");
@@ -1132,6 +1133,20 @@ public sealed partial class SourceActionBank
                         throw Missing("paired capture HitAdd authority");
                     _counts=capturedCounts with{Hits=checked(capturedCounts.Hits+1),UniqueHits=checked(capturedCounts.UniqueHits+1)};
                     Effect(index,site);
+                    break;
+                case "bindtotarget":
+                    // Authored legacy feet bind repositions the issuer before
+                    // subsequent controllers, then implicitly binds its target.
+                    if(_facts.ThrowAuthority is not {IsReceiver:false,AsymmetricIssuer:true}||_borrowedState||_facts.HelperContext!=null||Frozen||
+                        _facts.Subjects?.Targets is not {Count:1} boundSubjects||boundSubjects[0].Actor is not {PositionX:float targetX,PositionY:float targetY,Facing:1 or -1,VelocityX:0,VelocityY:0} target||
+                        _vx!=0||_vy!=0||targetY!=0)
+                        throw Missing("authenticated stationary capture BindToTarget");
+                    Effect(index,site);
+                    var ownBind=_effects[^1].Values;
+                    float bx=ownBind["x"].AsFloat,by=ownBind["y"].AsFloat;
+                    if(ownBind["time"].AsInt!=1||!float.IsFinite(bx)||!float.IsFinite(by)||Math.Abs(bx)>4096||by!=0)
+                        throw Missing("bounded feet BindToTarget operands");
+                    _x=targetX+bx*target.Facing!.Value;_y=targetY+by;
                     break;
                 case "targetbind":
                     if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)

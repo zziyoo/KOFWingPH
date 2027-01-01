@@ -205,6 +205,31 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     else{la=la with{Action=recipient};l=Transfer(l);lf=Facts(lf);}
                     }
                 }
+                var bindToEffects=step.Positive?.Effects.Where(e=>e.Kind=="bindtotarget").ToArray()??[];
+                if(bindToEffects.Length>0)
+                {
+                    var owner=step.After.Action;var boundTarget=seat==0?ra.Action:la.Action;
+                    var issuerFacts=seat==0?lf:rf;var receiverFacts=seat==0?rf:lf;
+                    var issuerBank=seat==0?left.Actions:right.Actions;
+                    if(bindToEffects.Length!=1||issuerFacts.ThrowAuthority is not {IsReceiver:false,AsymmetricIssuer:true} authority||
+                        receiverFacts.ThrowAuthority is not {IsReceiver:true} victimAuthority||
+                        authority.Issuer!=victimAuthority.Issuer||authority.Receiver!=victimAuthority.Receiver||
+                        owner.Identity!=authority.Issuer||boundTarget.Identity!=authority.Receiver||boundTarget.Frame!=tick||
+                        boundTarget.BorrowedStateOwner!=owner.Identity||!issuerBank.OwnsThrowBindToTarget(bindToEffects[0])||
+                        step.Positive!.Effects.Any(e=>e.Kind is "targetbind" or "targetstate" or "targetlifeadd")||
+                        owner.VelocityX!=0||owner.VelocityY!=0||boundTarget.VelocityX!=0||boundTarget.VelocityY!=0)
+                        throw new InvalidOperationException("Unbound ordered native BindToTarget.");
+                    var v=bindToEffects[0].Values;
+                    if(v["time"].AsInt!=1||owner.X!=boundTarget.X+boundTarget.Facing*v["x"].AsFloat||
+                        owner.Y!=boundTarget.Y+v["y"].AsFloat||step.OrderedPosition!=(owner.X,owner.Y))
+                        throw new InvalidOperationException("Unproved ordered native feet BindToTarget.");
+                    // Its implicit one-tick TargetBind preserves the stationary
+                    // recipient's position; the issuer already moved in order.
+                    SourceLiveRouteActor Bound(SourceLiveRouteActor actor)=>actor with{Body=actor.Body with{
+                        Unbound=false,ResolvedThrowBind=boundTarget.Execution.StateType=="S"}};
+                    if(seat==0){r=Bound(r);rf=rf with{ThrowBoundThisFrame=true};}
+                    else{l=Bound(l);lf=lf with{ThrowBoundThisFrame=true};}
+                }
                 var bindEffects=step.Positive?.Effects.Where(e=>e.Kind=="targetbind").ToArray()??[];
                 if(bindEffects.Length>0)
                 {

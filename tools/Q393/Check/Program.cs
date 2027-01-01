@@ -40,8 +40,8 @@ foreach(bool swap in args.Contains("--quick")?new[]{false}:new[]{false,true})for
         Console.WriteLine($"PREFIX {swap} {key} {space} entry={entry} frame={t} clocks={a.Time}/{d.Time}");
         var nextInput=new SourceImportedRoundInput(c.Left.Action.Frame,K.None,K.None);
         var boundary=p.StepMeteredCombat(c,nextInput);
-        Need(boundary.Status!=SourceImportedRoundStatus.Advanced&&SourceImportedRoundCheckpoint.Capture(c).SequenceEqual(SourceImportedRoundCheckpoint.Capture(boundary.After)),"unimplemented BindToTarget remains atomic");
-        Console.WriteLine($"BOUNDARY {boundary.Reason}");
+        Need(boundary.Status==SourceImportedRoundStatus.Advanced&&boundary.After.ThrowCapture?.Timeline?.LastBind is {Kind:"bindtotarget"},"native BindToTarget follows independent freeze");
+        Console.WriteLine("BINDTO LINKED");
         break;
     }
    }

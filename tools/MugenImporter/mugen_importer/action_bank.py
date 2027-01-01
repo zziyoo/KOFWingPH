@@ -606,6 +606,13 @@ def operands(kind, fields, legacy_cns=True):
     elif kind == 'hitadd' and _THROW.get():
         need(fields.get('value')=='1','unproved paired capture HitAdd')
         take(('value',),('value',))
+    elif kind == 'bindtotarget' and legacy_cns:
+        # Pinned legacy default is a one-frame bind to the target's feet.
+        need(fields.pop('time','1')=='1' and set(fields)=={'pos'},'unproved BindToTarget addressing or duration')
+        raw=fields.pop('pos')
+        need(len(split_values(raw))==2,'unproved BindToTarget feet position')
+        out['time']=Expr('number','1').document()
+        out['x'],out['y']=effect_vector(raw)
     elif kind == 'targetbind':
         # Legacy source sometimes uses an ignored bindtime key; native TargetBind
         # reads time only (default 1), never bindtime.
