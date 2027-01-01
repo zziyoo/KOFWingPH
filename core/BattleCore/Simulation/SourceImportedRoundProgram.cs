@@ -104,8 +104,8 @@ public sealed record SourceImportedThrowCapture(int Frame,int AttackerSeat,Sourc
     [JsonIgnore] public int ReceiverState=>Hit.Values["p2stateno"].AsInt;
     internal bool Valid=>ReceiverInitialFreeze is >=0 and <=60&&Frame>0&&AttackerSeat is 0 or 1&&AttackerBefore!=null&&ReceiverBefore!=null&&
         AttackerBefore.Frame==Frame+1&&ReceiverBefore.Frame==Frame+1&&
-        AttackerBefore.ActiveHit is {Kind:"hitdef"}&&AttackerBefore.Execution.MoveType=="A"&&ReceiverBefore.Execution.MoveType=="I"&&
-        ReceiverBefore.ActiveHit==null&&AttackerBefore.Facing==-ReceiverBefore.Facing&&
+        AttackerBefore.ActiveHit is {Kind:"hitdef"}&&AttackerBefore.Execution.MoveType=="A"&&ReceiverBefore.Execution.MoveType is "I" or "A"&&
+        (ReceiverBefore.Execution.MoveType=="A"||ReceiverBefore.ActiveHit==null)&&ReceiverBefore.InheritedHit==null&&ReceiverBefore.ActiveReversal==null&&AttackerBefore.Facing==-ReceiverBefore.Facing&&
         AttackerBefore.Y==0&&ReceiverBefore.Y==0&&AttackClock>=0&&HurtClock>=0&&AttackElement>0&&HurtElement>0&&AttackIndex>=0&&HurtIndex>=0&&
         Hit.Values.ContainsKey("p1stateno")&&Hit.Values.ContainsKey("p2stateno")&&Hit.Values.GetValueOrDefault("attr").Text=="S,NT";
 }
@@ -619,6 +619,12 @@ public sealed class SourceImportedRoundProgram
     }
     private static int NativeThrowFreeze(SourceActionEffect hit,SourceActionBank bank)
         =>Math.Max(1,hit.Values.GetValueOrDefault("hitpausedefender").AsInt+(bank.UsesMugen1HitPause?1:0))-1;
+    private static bool SimpleThrowCounter(SourceActionCursor a,SourceActionBank bank,SourceActionEffect hit)
+        =>a.Execution.MoveType=="A"&&a.Execution.StateType is "S" or "C"&&a.Y==0&&a.InheritedHit==null&&a.ActiveReversal==null&&
+            a.HitCounts is {Hits:0,Guards:0,UniqueHits:0}&&a.CurrentHit is {Fault:SourceHitDefFault.None}&&bank.OwnsRootHit(hit)&&
+            SourceActionBank.RoundStrikeAttribute(hit.Values.GetValueOrDefault("attr").Text,true)&&
+            hit.Values.GetValueOrDefault("priority.type").Text is null or "HIT"&&
+            !hit.Values.Keys.Any(k=>k is "p1stateno" or "p2stateno" or "unhittabletime" or "unhittabletime.2");
     private bool BoundThrow(SourceImportedThrowCapture x,SourceActionCursor left,SourceActionCursor right,
         IReadOnlyList<SourceCandidateHitBySlot>? leftMask,IReadOnlyList<SourceCandidateHitBySlot>? rightMask)
     {
@@ -638,6 +644,20 @@ public sealed class SourceImportedRoundProgram
             var hurts=db.CollisionLayers(bp.Frame,db.PlayerBox(b.Execution.StateType)).HitHurtBoxes(x.Hit);
             if(x.AttackIndex>=attacks.Count||x.HurtIndex>=hurts.Count||World(attacks[x.AttackIndex],a)!=x.Attack||
                 World(hurts[x.HurtIndex],b)!=x.Hurt||!Touches(x.Attack,x.Hurt))return false;
+            if(b.Execution.MoveType=="A"&&b.ActiveHit is {} counter)
+            {
+                if(!SimpleThrowCounter(b,db,counter))return false;
+                int priority=counter.Values.TryGetValue("priority",out var p)?p.AsInt:4;
+                int throwPriority=x.Hit.Values.TryGetValue("priority",out var tp)?tp.AsInt:4;
+                string attr=counter.Values["attr"].Text!.Split(',')[1];
+                string flag=counter.Values.GetValueOrDefault("hitflag").Text??"HLAF";
+                bool eligible=(flag.Contains('H')||flag.Contains('M'))&&!flag.Contains('+')&&
+                    (x.AttackerSeat==0?leftMask:rightMask)?.Any(m=>!m.Allows(b.Execution.StateType,attr))!=true;
+                var counters=db.CollisionLayers(bp.Frame,db.PlayerBox(b.Execution.StateType)).HitAttackBoxes(counter);
+                var targetHurt=ab.CollisionLayers(ap.Frame,ab.PlayerBox("S")).HitHurtBoxes(counter);
+                // A MISS throw loses to a qualified equal/higher priority ordinary HIT.
+                if(eligible&&priority>=throwPriority&&counters.Any(box=>targetHurt.Any(h=>Touches(World(box,b),World(h,a)))))return false;
+            }
             var pa=ab.PrepareThrowEntry(a,ab,x.Hit,false);var pb=db.PrepareThrowEntry(b,ab,x.Hit,true);
             return JsonSerializer.SerializeToUtf8Bytes(pa).SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(x.AttackerSeat==0?left:right))&&
                 JsonSerializer.SerializeToUtf8Bytes(pb).SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(x.AttackerSeat==0?right:left));
@@ -1483,14 +1503,37 @@ public sealed class SourceImportedRoundProgram
         }
         IReadOnlyList<SourceImportedContactDecision>? decisions=null;
         SourceImportedThrowCapture? throwCapture=null;
-        if(contacts.Count!=0&&contacts.All(c=>c.Layer==SourceImportedContactLayer.Throw))
+        var throwContacts=contacts.Where(x=>x.Layer==SourceImportedContactLayer.Throw).ToArray();
+        bool mixedThrowWins=false;
+        if(throwContacts.Length!=0&&throwContacts.Length!=contacts.Count&&airMode&&!metered&&continuity is {Paid.Count:0}&&ground==null)
         {
-            var c=contacts[0];var thrower=acts[c.AttackerSeat];var victim=acts[c.ReceiverSeat];
+            var candidate=throwContacts[0];var thrower=acts[candidate.AttackerSeat];var victim=acts[candidate.ReceiverSeat];
+            if(contacts.All(x=>x.Projectile==null&&x.Helper==null&&
+                (x.AttackerSeat==candidate.AttackerSeat?x.Layer==SourceImportedContactLayer.Throw&&x.Activation==candidate.Activation:
+                    x.Layer is null or SourceImportedContactLayer.Body&&x.Activation==victim.After.ActiveHit&&x.Proposal==null))&&
+                victim.After.ActiveHit is {} counter&&SimpleThrowCounter(victim.After,_programs[candidate.ReceiverSeat].Actions,counter)&&
+                NormalThrowOperands(candidate.Activation)&&thrower.After.ActiveHit==candidate.Activation)
+            {
+                try
+                {
+                    var ab=_programs[candidate.AttackerSeat].Actions;var db=_programs[candidate.ReceiverSeat].Actions;
+                    var proof=new SourceImportedThrowCapture(input.Frame,candidate.AttackerSeat,thrower.After,victim.After,
+                        thrower.Display.AirTime,thrower.Display.Element,victim.Display.AirTime,victim.Display.Element,candidate.AttackIndex,candidate.HurtIndex,candidate.Attack,candidate.Hurt)
+                        {ReceiverInitialFreeze=NativeThrowFreeze(candidate.Activation,ab)};
+                    var pa=ab.PrepareThrowEntry(thrower.After,ab,candidate.Activation,false);var pb=db.PrepareThrowEntry(victim.After,ab,candidate.Activation,true);
+                    mixedThrowWins=BoundThrow(proof,candidate.AttackerSeat==0?pa:pb,candidate.AttackerSeat==0?pb:pa,masks[0],masks[1]);
+                }
+                catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return Stop(SourceImportedRoundStatus.ContactPending,e.Message,contacts.AsReadOnly());}
+            }
+        }
+        if(throwContacts.Length!=0&&(throwContacts.Length==contacts.Count||mixedThrowWins))
+        {
+            var c=throwContacts[0];var thrower=acts[c.AttackerSeat];var victim=acts[c.ReceiverSeat];
             if(!live||!resolve||!airMode||metered||ground!=null||continuity==null||continuity.Paid.Count!=0||reversedNow||
-                contacts.Any(x=>x.AttackerSeat!=c.AttackerSeat||x.Activation!=c.Activation||x.Projectile!=null||x.Helper!=null)||
+                throwContacts.Any(x=>x.AttackerSeat!=c.AttackerSeat||x.Activation!=c.Activation||x.Projectile!=null||x.Helper!=null)||
                 projectiles?.Instances.Count>0||next.Helpers?.Instances.Any(h=>h.Cursor.ActiveHit!=null||h.Cursor.ActiveReversal!=null)==true||
                 !NormalThrowOperands(c.Activation)||thrower.After.InheritedHit!=null||thrower.After.ActiveReversal!=null||victim.After.ActiveReversal!=null||
-                thrower.After.ActiveHit!=c.Activation||victim.After.ActiveHit!=null||victim.After.Execution.MoveType!="I")
+                thrower.After.ActiveHit!=c.Activation||victim.After.Execution.MoveType is not ("I" or "A")||victim.After.Execution.MoveType=="A"&&victim.After.ActiveHit is {} counter&&!SimpleThrowCounter(victim.After,_programs[c.ReceiverSeat].Actions,counter))
                 return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked normal throw capture operands.",contacts.AsReadOnly());
             var proof=new SourceImportedThrowCapture(input.Frame,c.AttackerSeat,thrower.After,victim.After,
                 thrower.Display.AirTime,thrower.Display.Element,victim.Display.AirTime,victim.Display.Element,c.AttackIndex,c.HurtIndex,c.Attack,c.Hurt){ReceiverInitialFreeze=NativeThrowFreeze(c.Activation,_programs[c.AttackerSeat].Actions)};
@@ -1507,6 +1550,7 @@ public sealed class SourceImportedRoundProgram
                         return Stop(SourceImportedRoundStatus.ContactPending,"Unbound normal throw capture source.",contacts.AsReadOnly());
                     next=next with{Left=next.Left with{Action=capturedLeft},Right=next.Right with{Action=capturedRight}};
                     throwCapture=proof;
+                    if(mixedThrowWins)decisions=[new(SourceImportedContactKind.Miss,"Native normal counterattack excluded or defeated by throw priority.")];
                 }
                 catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException)
                 {return Stop(SourceImportedRoundStatus.ContactPending,e.Message,contacts.AsReadOnly());}
@@ -1534,7 +1578,7 @@ public sealed class SourceImportedRoundProgram
                     (before.Ground is null or {Paid:true,Recovered:true,AttackerFreeze:0})&&
                     (continuity.Paid.LastOrDefault() is not {} lastPaid||roots.All(r=>r.Action.Execution.StartedFrame>lastPaid.Receipt.Frame));
                 if(candidates.Length>2||!live||!airMode||continued||!historyReady||continuity==null||reversedNow||
-                    candidates.Any(g=>g.Any(x=>x.Projectile!=null||x.Helper!=null||x.Layer is not (null or SourceImportedContactLayer.Body)||x.Proposal!=null))||
+                    candidates.Any(g=>g.Any(x=>x.Projectile!=null||x.Helper!=null||x.Layer is not (null or SourceImportedContactLayer.Body or SourceImportedContactLayer.Throw)||x.Proposal!=null&&x.Layer!=SourceImportedContactLayer.Throw))||
                     roots.Any(r=>r.Action.InheritedHit!=null||r.Action.ActiveReversal!=null||r.Action.BorrowedStateOwner!=null||r.Action.BorrowedAnimation!=null||
                         r.Action.Y!=0||r.Action.Execution.StateType is not ("S" or "C")||r.Action.Execution.MoveType!="A"||
                         r.Action.HitCounts is not {Hits:0,Guards:0,UniqueHits:0})||
@@ -1547,9 +1591,7 @@ public sealed class SourceImportedRoundProgram
                     if(a.ActiveHit is not {} hit||a.CurrentHit is not {Fault:SourceHitDefFault.None}||
                         !bank.OwnsRootHit(hit)||continuity.Consumed(seat,ActorId(1-seat),a,hit,ground))return false;
                     var v=hit.Values;
-                    return SourceActionBank.RoundStrikeAttribute(v.GetValueOrDefault("attr").Text,true)&&
-                        (v.GetValueOrDefault("priority.type").Text is null or "HIT")&&
-                        !v.Keys.Any(k=>k is "p1stateno" or "p2stateno" or "unhittabletime" or "unhittabletime.2");
+                    return NormalThrowOperands(hit)||SimpleThrowCounter(a,bank,hit);
                 }
                 if(!SimpleRoot(0)||!SimpleRoot(1))return PendingPriority();
                 var pair=candidates.Select(g=>g.First()).ToArray();
@@ -1570,8 +1612,19 @@ public sealed class SourceImportedRoundProgram
                     d.Receipt is {Guarded:false,Fall:false,YVelocity:0,ReceiverState:5000 or 5010,ReceiverLifeAfter:>0};
                 bool Excluded(SourceImportedContactDecision d)=>d.Kind==SourceImportedContactKind.Miss&&
                     (d.Reason is "Native first-contact hitflag excludes receiver posture/history." or "Native receiver HitBy slot excludes attack.");
+                int throwing=Array.FindIndex(pair,c=>c.Layer==SourceImportedContactLayer.Throw);
                 var proofs=pair.Select(Probe).ToArray();
-                if(pair.Length==1)
+                if(throwing>=0)
+                {
+                    if(pair.Length!=2||metered||!NormalThrowOperands(pair[throwing].Activation))return PendingPriority();
+                    int strikeIndex=1-throwing;var th=pair[throwing];
+                    if(!Qualified(proofs[strikeIndex]))return PendingPriority();
+                    int throwPriority=th.Activation.Values.TryGetValue("priority",out var p)?p.AsInt:4;
+                    if(throwPriority>proofs[strikeIndex].Receipt!.Priority)return PendingPriority();
+                    selected=strikeIndex;
+                    priorityMiss=new(SourceImportedContactKind.Miss,"Qualified normal HIT defeats a same/lower priority MISS throw.");
+                }
+                else if(pair.Length==1)
                 {
                     if(!Qualified(proofs[0]))return PendingPriority();
                     int reverse=pair[0].ReceiverSeat;

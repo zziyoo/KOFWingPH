@@ -205,7 +205,9 @@ public sealed partial class SourceActionBank
         ValidateCursor(before);
         Need(issuer.OwnsRootHit(hit)&&hit.Values.GetValueOrDefault("attr").Text=="S,NT"&&
             before.Y==0&&before.Execution.StateType is "S" or "C"&&before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&
-            (receiver?before.Execution.MoveType=="I"&&before.ActiveHit==null:before.Identity==issuer.Identity&&before.Execution.MoveType=="A"&&before.ActiveHit==hit),
+            (receiver?before.Execution.MoveType=="I"&&before.ActiveHit==null||before.Execution.MoveType=="A"&&
+                (before.ActiveHit==null||OwnsRootHit(before.ActiveHit)&&RoundStrikeAttribute(before.ActiveHit.Values.GetValueOrDefault("attr").Text,true))&&
+                before.ActiveReversal==null&&before.InheritedHit==null:before.Identity==issuer.Identity&&before.Execution.MoveType=="A"&&before.ActiveHit==hit),
             "Unproved source throw entry.");
         int target=hit.Values[receiver?"p2stateno":"p1stateno"].AsInt;
         Need(issuer._states.TryGetValue(target,out var body)&&Text(body.Header["movetype"],"value")== (receiver?"H":"A")&&
