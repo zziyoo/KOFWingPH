@@ -1,6 +1,6 @@
 config_version=5
 [application]
-config/name="NewKOF Imported Round Lab"
+config/name="WingPH Imported Round Lab (Q369)"
 run/main_scene="res://Lab.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 [display]
