@@ -44,11 +44,12 @@ def parse_air(text):
 
 
 def select_equivalent_air_blocks(text):
-    """Admit complete equivalent duplicates and complete collision-free alternatives.
+    """Admit complete, independently parsed first definitions and duplicates.
 
-    Native keeps the first compiled definition; differing collision-bearing,
-    empty, malformed or unimplemented bodies remain outside this proof. Compare authored
-    logic rows (not just parse_air's frame projection, which omits blending).
+    The pinned native AnimCompiler.compileAction keeps the first stored action
+    even when a later action has different geometry. Empty, malformed or
+    unimplemented bodies remain outside this proof because native recursion or
+    absent compilation could change the winner. Compare full authored rows.
     Blank suppressed physical rows so every retained source line stays put.
     """
     lines=source_lines(text,keepends=True)
@@ -66,7 +67,7 @@ def select_equivalent_air_blocks(text):
         if header and header[1].isascii():current=(int(header[1]),i)
     close(len(lines))
 
-    def signature(span):
+    def signature(span, *, suppressed=False):
         start,end=span
         rows=[];loops=0
         for raw in lines[start+1:end]:
@@ -93,26 +94,26 @@ def select_equivalent_air_blocks(text):
                for i,frame in enumerate(frames)):return None
         from .state200 import collision_boxes
         try:
-            collision_boxes(action,1,normalize_edges=True)
-            collision_boxes(action,2,normalize_edges=True)
+            collision_boxes(action,1,normalize_edges=True,allow_degenerate=suppressed)
+            collision_boxes(action,2,normalize_edges=True,allow_degenerate=suppressed)
         except ValueError:
             return None
         return tuple(rows)
 
-    suppressed=[];receipt=[];visual_first=False
+    suppressed=[];receipt=[];visual_first=False;collision_first=False
     for number,spans in sorted(blocks.items()):
         if number<0 or number>2147483647 or len(spans)<2:continue
         first,*later=spans
-        proofs=[signature(span) for span in spans]
+        proofs=[signature(first),*(signature(span,suppressed=True) for span in later)]
         if any(proof is None for proof in proofs):continue
         equivalent=all(proof==proofs[0] for proof in proofs[1:])
         visual_only=not equivalent and all(not row.startswith('clsn') for proof in proofs for row in proof)
-        if not equivalent and not visual_only:continue
         row={'action':number,'selectedLine':first[0]+1,'suppressedLines':[s+1 for s,_ in later]}
         if visual_only:row['visualOnly']=True;visual_first=True
+        elif not equivalent:row['collisionFirst']=True;collision_first=True
         receipt.append(row)
         suppressed.extend(later)
     if not receipt:return text,None
     for start,end in suppressed:
         for i in range(start,end):lines[i]='\n' if lines[i].endswith('\n') else ''
-    return ''.join(lines),{'rule':'valid-visual-first-air-definition' if visual_first else 'equivalent-first-air-definition','actions':receipt}
+    return ''.join(lines),{'rule':'valid-collision-first-air-definition' if collision_first else 'valid-visual-first-air-definition' if visual_first else 'equivalent-first-air-definition','actions':receipt}

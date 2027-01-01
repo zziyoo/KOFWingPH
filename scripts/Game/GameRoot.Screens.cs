@@ -139,18 +139,20 @@ public sealed partial class GameRoot
             bool selected = i == _mainIndex;
             Color color = !item.Enabled ? new Color(0.42f, 0.45f, 0.54f)
                 : selected ? GameUi.Gold : GameUi.Text;
-            int y = 178 + i * 54;
+            bool compact = items.Count > 8;
+            int rowHeight = compact ? 49 : 52;
+            int y = compact ? 172 + i * 49 : 178 + i * 54;
             string suffix = item.Enabled ? "" : L10n.T("menu.notAvailable");
             AddLabel(_ui, item.Label + suffix, new Vector2(138, y),
-                new Vector2(520, 52), selected ? 34 : 29, selected ? _extra : _bold, color);
+                new Vector2(520, rowHeight), selected ? (compact ? 32 : 34) : (compact ? 28 : 29), selected ? _extra : _bold, color);
             if (selected)
             {
-                AddLabel(_ui, "▶", new Vector2(90, y), new Vector2(40, 52), 29, _extra, color);
+                AddLabel(_ui, "▶", new Vector2(90, y), new Vector2(40, rowHeight), 29, _extra, color);
                 _ui.AddChild(new ColorRect
                 {
                     Color = GameUi.Accent,
                     Position = new Vector2(68, y),
-                    Size = new Vector2(7, 52),
+                    Size = new Vector2(7, rowHeight),
                 });
             }
         }

@@ -12,9 +12,8 @@ class FirstCompleteVisualAnimation(unittest.TestCase):
         self.assertEqual('valid-visual-first-air-definition', proof['rule'])
         self.assertEqual([4], proof['actions'][0]['suppressedLines'])
 
-    def test_differing_collision_or_malformed_definitions_remain_refused(self):
+    def test_malformed_definitions_remain_refused(self):
         variants = [
-            '[Begin Action 80]\nClsn2Default: 1\nClsn2[0]=-1,-1,1,1\n80,0,0,0,3\n',
             '[Begin Action 80]\nCopy Action 81\n',
             '[Begin Action 80]\nInterpolate Offset\n80,0,0,0,2\n'
         ]

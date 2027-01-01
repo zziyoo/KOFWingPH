@@ -34,6 +34,13 @@ public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool RetainedGuardPoint {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceActionFallFacts? FallFacts {get;init;}
+    // Explicit source-proven zero-count capture. Null preserves legacy receipts.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? NeutralHoldNext {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? NeutralHoldEntryFrame {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? NeutralHoldReleaseFrame {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool ConditionalHelperHold {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool ConditionalHelperRepeat {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal int HitCountContribution=>NeutralHoldNext.HasValue&&!NeutralHoldEntryFrame.HasValue?0:1;
 }
 
 internal static class SourceImportedContactResolver
@@ -89,7 +96,7 @@ internal static class SourceImportedContactResolver
         try
         {
             var attr=Text("attr","").Split(',');
-            if(attr.Length!=2||(projectile!=null?attr[1]!="SP":helper!=null?attr[1]!="SP"&&!(attr[0]=="A"&&attr[1]=="HP"):attr[1] is not ("NA" or "SA" or "HA")))return Unlinked("Unlinked throw/projectile attribute.");
+            if(attr.Length!=2||(projectile!=null?attr[1]!="SP":helper!=null?attr[1]!="SP"&&!(attr[0]=="A"&&attr[1]=="HP")&&!(attr[0]=="S"&&attr[1]=="HP"&&attackerBank.OwnsConditionalHelperReceiverEffect(contact.Activation)):attr[1] is not ("NA" or "SA" or "HA")))return Unlinked("Unlinked throw/projectile attribute.");
             var hitFlag=Text("hitflag","HLAF");
             if(!Flag(hitFlag,d.Execution.StateType)||hitFlag.Contains('+')&&(!activeReaction||priorGuarded)||
                 receiverLife!=null&&hitFlag.Contains('-')&&activeReaction)
@@ -256,7 +263,10 @@ internal static class SourceImportedContactResolver
             bool nonFallingLaunch=airToGround&&helper==null&&projectile==null&&!guarded&&!aerialReceiver&&!fall&&
                 ground is 1 or 2&&d.Y==0&&y<0&&contact.Proposal==null&&
                 attackerBank.OwnsHistoricalNonFallingLaunch(contact.AttackerState,contact.Activation.Site,contact.Activation.Time,a.Time,Int("id",0));
-            if(airToGround&&(fall&&(aerialReceiver||ground is 1 or 2 or 3)||groundBorrowedTrip||nonFallingLaunch))
+            bool latentHelperFall=airToGround&&helper!=null&&!guarded&&!fall&&!aerialReceiver&&d.Y==0&&
+                contact.Proposal is {UseAttackerLibrary:true,KeepState:false} helperHold&&
+                attackerBank.OwnsHistoricalConditionalHelperHold(helper.Birth,contact.AttackerState,contact.Activation.Site,contact.Activation.Time,a.Time,helperHold.State);
+            if(airToGround&&(fall&&(aerialReceiver||ground is 1 or 2 or 3)||groundBorrowedTrip||nonFallingLaunch||latentHelperFall))
             {
                 if(Int("fall.damage",0)!=0||receiverBank.Profile.LieDownTime is not int downTime)
                     return Unlinked("Unlinked fall damage/down timer.");

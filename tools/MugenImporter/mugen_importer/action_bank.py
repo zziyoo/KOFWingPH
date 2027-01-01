@@ -53,7 +53,7 @@ SYMBOLS = set('''name authorname id time animtime anim stateno prevstateno state
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life p2name palno
     gametime ishelper teamside numpartner numenemy teammode hitover win winko lose drawgame matchover'''.split()) | {
     'frontedgebodydist', 'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
-CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
+CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'sin': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
          'animelemtime': 1, 'animelemno': 1, 'animexist': 1, 'selfanimexist': 1, 'var': 1, 'fvar': 1,
          'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1, 'sysvar':1,'ishelper':1}
 READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'power', 'hitover', 'win', 'lose', 'drawgame', 'teamside', 'teammode', 'stateno', 'statetype', 'movetype', 'anim', 'id'}
@@ -307,7 +307,9 @@ def hit(values, legacy_cns=True):
             out[key] = expression(parts[0])
             out['priority.type'] = token(parts[1] if len(parts) == 2 else 'HIT', 'HIT|MISS|DODGE')
         elif key in ('hitsound', 'guardsound'):
-            sound(out, key, raw)
+            # Native HitDef defaults the sound sample to zero; an explicit
+            # negative group suppresses playback rather than using defaults.
+            sound(out, key, '-1,0' if legacy_cns and raw.strip()=='-1' else raw)
         elif key in ('sparkno', 'guard.sparkno'):
             match = re.fullmatch(r'([sSfF]?)(.+)', raw)
             need(match, 'spark number')
@@ -333,7 +335,18 @@ def finish(fields):
         raise ValueError('unimplemented fields ' + ', '.join(sorted(fields)[:12]))
 
 
-def header(entries, ground_reaction=False):
+def header(entries, ground_reaction=False, legacy_cns=True):
+    if ground_reaction and legacy_cns:
+        values=[v for k,v in entries if k=='ctrl']
+        if len(values)>1 and all(v==values[0] for v in values):
+            # Native legacy stateDef retains the identical repeated ctrl.
+            first=True;kept=[]
+            for k,v in entries:
+                if k=='ctrl':
+                    if not first:continue
+                    first=False
+                kept.append((k,v))
+            entries=kept
     fields = unique(entries)
     out = {key: token(fields.pop(key, DEFAULTS[key]), '[' + (chars + 'H' if ground_reaction and key == 'movetype' else chars+'L' if ground_reaction and key=='type' else chars) + ']') for key, chars in AXES.items()}
     for key in HEADER_ORDER:
@@ -380,6 +393,11 @@ def operands(kind, fields, legacy_cns=True):
                 out[key] = expression(fields.pop(key))
 
     if kind == 'hitdef':
+        if legacy_cns:
+            # These are Projectile/visual operands, not HitDef parameters.
+            # The pinned CNS compiler warns and leaves them unused.
+            for unused in ('ownpal', 'offset', 'velocity'):
+                fields.pop(unused, None)
         out = hit(fields, legacy_cns)
     elif kind == 'reversaldef':
         # Native ReversalDef uses HitDef.reset (numhits defaults to 1),
@@ -399,6 +417,9 @@ def operands(kind, fields, legacy_cns=True):
         fields.setdefault('attr','')
         out.update(hit(fields,legacy_cns))
     elif kind=='helper' and legacy_cns:
+        # Helper does not consume the legacy Explod-only supermove alias.
+        # Its native unknown-parameter warning leaves the budget unchanged.
+        fields.pop('supermove', None)
         need(fields.pop('helpertype','normal').lower()=='normal','unproved helper type')
         name=fields.pop('name','""')
         need(re.fullmatch(r'"[^"\\]{0,128}"',name) is not None,'unproved helper name')
@@ -475,7 +496,7 @@ def operands(kind, fields, legacy_cns=True):
             need(set(out)<=set(order),'unlinked projectile pause operand order')
             out={key:out[key] for key in order if key in out}
 
-    elif kind == 'null' and _REACTION.get():
+    elif kind == 'null':
         fields.clear()  # Native nullStateController ignores all non-trigger parameters.
     elif kind == 'hitvelset' and _REACTION.get():
         take(('x', 'y'))
@@ -517,9 +538,10 @@ def operands(kind, fields, legacy_cns=True):
     elif kind == 'changeanim' or kind=='changeanim2' and _REACTION.get():
         take(('elem', 'elemtime', 'value'), ('value',))
     elif kind=='envcolor' and legacy_cns:
-        need(set(fields)=={'time','value','under'} and fields['time']=='1' and
-             (_THROW.get() and split_values(fields['value'])==['0','0','0'] and fields['under']=='-1' or
-              split_values(fields['value'])==['255','255','255'] and fields['under'] in ('0','1')),
+        need(set(fields)=={'time','value','under'} and
+             (fields['time']=='1' and (_THROW.get() and split_values(fields['value'])==['0','0','0'] and fields['under']=='-1' or
+              split_values(fields['value'])==['255','255','255'] and fields['under'] in ('0','1')) or
+              fields['time']=='2' and split_values(fields['value'])==['255','255','255'] and fields['under']=='1'),
              'unproved source EnvColor operands')
         take(('time',),('time',))
         vector(out,'value',fields.pop('value'),3)
@@ -544,6 +566,21 @@ def operands(kind, fields, legacy_cns=True):
         take(('under','value'),('under','value'))
     elif kind in ('fallenvshake','hitfalldamage','hitfallvel') and _REACTION.get():
         need(not fields, 'unproved fall controller operands')
+    elif kind=='palfx' and _REACTION.get() and legacy_cns and set(fields)=={'time','color','add','mul'}:
+        # Native color is divided by 256, so explicit 1 is not the default.
+        # Preserve it and the dynamic vectors; the runtime still needs the
+        # actual foreign receiver and effect ownership authority.
+        need(fields['time']=='1' and fields['color']=='1','unproved legacy reaction palette')
+        take(('time','color'),('time','color'))
+        for key in ('add','mul'):
+            vector(out,key,fields.pop(key),3)
+    elif kind=='palfx' and _REACTION.get() and legacy_cns and set(fields)=={'time','color','add'}:
+        need(fields['time']=='1' and fields['color']=='1','unproved legacy reaction palette')
+        parts=split_values(fields['add'])
+        need(len(parts)==3,'unproved native PalFX vector')
+        for v in parts:literal(v,-255,255)
+        take(('time','color'),('time','color'))
+        vector(out,'add',fields.pop('add'),3)
     elif kind=='palfx' and _REACTION.get():
         # Native PalFX compiler ignores the authored Krizalid misspelling.
         if fields.get('coler')=='0':fields.pop('coler')
@@ -634,10 +671,11 @@ def operands(kind, fields, legacy_cns=True):
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale','1,1'))
         defaults={'anim':'0','id':'0' if out['postype']['value']=='P2' and not randomized else '-1','bindtime':'1','removetime':'-2','ownpal':'0','ontop':'0',
                   'pausemovetime':'0','supermovetime':'0','sprpriority':'0','facing':'1','ignorehitpause':'1'}
-        if kind=='explod' and legacy_cns and 'supermove' in fields:
+        if legacy_cns and (kind=='explod' or kind=='fightfxexplod' and _REACTION.get()) and 'supermove' in fields:
             alias=fields.pop('supermove')
-            need(alias in ('0','1'),'unproved legacy supermove flag')
-            fields.setdefault('supermovetime','-1' if alias=='1' else '0')
+            need(alias in (('0','1','2') if kind=='fightfxexplod' and _REACTION.get() else ('0','1')),'unproved legacy supermove flag')
+            # Native VT_Bool evaluates nonzero as true, then writes -1.
+            fields.setdefault('supermovetime','-1' if alias!='0' else '0')
         for field, default in defaults.items():
             raw=fields.pop(field,default)
             # Native CharCompiler.number saturates positive decimal integer
@@ -656,7 +694,8 @@ def operands(kind, fields, legacy_cns=True):
             out['removeongethit']=expression(raw)
         need(all(pure_effect(x) for x in out.values()),'unproved Explod operand evaluation order')
         if kind=='fightfxexplod':
-            need(out['postype']['value']=='P1' and all(out[k]==expression(v) for k,v in {'id':'-1','bindtime':'1','removetime':'-2','pausemovetime':'0','supermovetime':'0','ontop':'0','facing':'1','ignorehitpause':'1'}.items()),'unproved shared fightfx Explod operands')
+            need(out['postype']['value']=='P1' and all(out[k]==expression(v) for k,v in {'id':'-1','bindtime':'1','removetime':'-2','pausemovetime':'0','ontop':'0','facing':'1','ignorehitpause':'1'}.items()) and
+                 (out['supermovetime']==expression('0') or _REACTION.get() and legacy_cns and out['supermovetime']==expression('-1')),'unproved shared fightfx Explod operands')
     elif kind == 'removeexplod':
         out['id']=expression(fields.pop('id','-1'))
     elif kind == 'modifyexplod':
@@ -714,6 +753,10 @@ def operands(kind, fields, legacy_cns=True):
     elif kind == 'destroyself':
         take(('removeexplods',))
     elif kind == 'assertspecial':
+        # The pinned CNS compiler consumes flag, flag2, flag3... but not
+        # flag1. Its permissive legacy mode warns and ignores the latter.
+        if legacy_cns and 'flag' in fields:
+            fields.pop('flag1', None)
         for key in ('flag', 'flag2', 'flag3'):
             if key in fields:
                 out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK|NOBARDISPLAY|UNGUARDABLE|NOFG|NOBG|GLOBALNOSHADOW')
@@ -735,9 +778,31 @@ def compile_site(site, legacy_cns=True, ground_reaction=False, paired_throw=Fals
 
 
 def _compile_site(site, legacy_cns=True):
-    fields = unique([(k, v) for k, v in site['entries'] if not k.startswith('trigger')])
+    entries = [(k, v) for k, v in site['entries'] if not k.startswith('trigger')]
+    if legacy_cns and site['type'] == 'hitdef':
+        # CNS stateSection preserves the first duplicate under its permissive
+        # parser. Bound this exception to the proved HitDef operands.
+        seen = set()
+        filtered = []
+        for key, value in entries:
+            if key in ('ground.velocity', 'attr'):
+                if key in seen:
+                    continue
+                seen.add(key)
+            filtered.append((key, value))
+        entries = filtered
+    # In permissive CNS parseSection the first type owns the controller.
+    # A repeated type=a does not set statetype: stateTypeSet accepts only
+    # statetype/value, movetype and physics. With no axes its Run is inert.
+    # Lower just the proved legacy foreign-reaction shape to a triggered no-op.
+    inert_type = (legacy_cns and _REACTION.get() and len(entries)==2 and
+                  entries[0][0]==entries[1][0]=='type' and
+                  entries[0][1].lower()=='statetypeset' and entries[1][1].lower()=='a')
+    if inert_type:
+        entries = [('type','null')]
+    fields = unique(entries)
     kind = fields.pop('type', '').lower()
-    need(kind and kind == site['type'], 'missing or ambiguous controller')
+    need(kind and (inert_type or kind == site['type']), 'missing or ambiguous controller')
     # triggerall, repeated numbered clauses and the OR between groups must
     # retain their distinct short-circuit behavior and original site order.
     condition = _condition(trigger_expression(site['entries'])).document()
@@ -746,7 +811,7 @@ def _compile_site(site, legacy_cns=True):
     ignore = bool(literal(fields.pop('ignorehitpause', '0'), 0, 1))
     if kind=='explod':
         fields['ignorehitpause']='1' if ignore or not explicit_ihp else '0'
-        if _THROW.get() and re.fullmatch(r'f[0-9]+',fields.get('anim',''),re.I):
+        if (_THROW.get() or _REACTION.get() and legacy_cns) and re.fullmatch(r'f[0-9]+',fields.get('anim',''),re.I):
             kind='fightfxexplod'
             fields['anim']=fields['anim'][1:]
     if kind=='modifyexplod' and explicit_ihp:fields['ignorehitpause']='1' if ignore else '0'
@@ -1164,10 +1229,13 @@ def _compiler_source(name, text):
     """
     lines = source_lines(text)
     active = False
+    skipping = False
     for i, raw in enumerate(lines):
         line = raw.partition(';')[0].strip().lower()
         if not line.startswith('['):
+            if skipping: lines[i] = ''
             continue
+        skipping = False
         location = f'{name}:{i+1}: '
         if line.startswith('[statedef '):
             m = re.fullmatch(r'\[statedef\s+([+-]?[0-9]{1,10})\s*(?:,[^\]]*)?\]', line)
@@ -1176,7 +1244,14 @@ def _compiler_source(name, text):
             lines[i] = f'[Statedef {number}]'
             active = True
         elif line.startswith('[state '):
-            need(line.endswith(']') and active, location + 'unbound state controller')
+            # Legacy stateCompileCNS tolerates an open controller header
+            # when ignoreMostErrors is true, then skips it and its loose
+            # rows until the next complete section. Never execute its body.
+            if active and re.fullmatch(r'\[state\s+[+-]?[0-9]{1,10}\s*,[^\[\]=]*', line):
+                lines[i] = ''
+                skipping = True
+            else:
+                need(line.endswith(']') and active, location + 'unbound state controller')
         else:
             need(not re.match(r'^\[\s*state(?:def)?\b', line), location + 'ambiguous state heading')
             if line.endswith(']'):
@@ -1483,6 +1558,13 @@ def _foreign_reaction_closure(states):
             dest=destination(c,'p2stateno')
             if dest in h:roots.add(dest)
             values=c['values']
+            target=values.get('p2stateno',{})
+            # A projectile Helper may choose a foreign H state from the
+            # receiver's actual posture. Discovery is not execution authority.
+            posture=Expr('binary','!=',(Expr('symbol','p2statetype'),Expr('string','A'))).document()
+            if values.get('attr',{}).get('value')=='S,HP' and target.get('kind')=='call' and target.get('value')=='ifelse' and len(target.get('args',[]))==3 and target['args'][0]==posture:
+                a,b=(_literal_state(x) for x in target['args'][1:])
+                if a in h and b in h:roots.update((a,b))
             strike_capture=(values.get('attr',{}).get('value')=='S,SA' and
                 values.get('priority.type',{}).get('value')=='MISS' and values.get('guardflag',{}).get('value')=='MA' and
                 _literal_state(values.get('damage'))==0 and _literal_state(values.get('numhits'))==0 and
@@ -1517,6 +1599,28 @@ def _foreign_reaction_closure(states):
                     if not finish or finish['header']['movetype']['value']!='A' or not any(c['kind']=='targetbind' and c['barrier'] is None for c in finish['controllers']) or not any(c['kind']=='targetlifeadd' and c['barrier'] is None for c in finish['controllers']):continue
                     for c in finish['controllers']:
                         if c['kind']=='targetstate' and (target:=destination(c,'value')) in h:roots.add(target)
+    # Counted nonlethal strike followed by an authored undirected target
+    # capture body. Discover both foreign destinations only from the complete
+    # source graph; live TargetState authority is independently established.
+    for row in states.values():
+        if row['header']['movetype']['value']!='A':continue
+        sites=row['controllers']
+        for j,branch in enumerate(sites):
+            if branch['kind']!='changestate' or branch['barrier'] is not None or not compare(branch['condition'],'=','movehit',1):continue
+            if not any(c['kind']=='hitdef' and c['barrier'] is None and c['values'].get('attr',{}).get('value')=='S,SA' and
+                (_literal_state(c['values'].get('damage')) or 0)>0 and _literal_state(c['values'].get('kill'))==0 and
+                ('id' not in c['values'] or _literal_state(c['values'].get('id')) is not None) and
+                not {'p1stateno','p2stateno'}.intersection(c['values']) for c in sites[:j]):continue
+            finish=states.get(destination(branch,'value'))
+            if not finish or finish['header']['movetype']['value']!='A':continue
+            body=finish['controllers']
+            transfers=[c for c in body if c['kind']=='targetstate']
+            targets=[destination(c,'value') for c in transfers]
+            if len(transfers)!=2 or len(set(targets))!=2 or any(t not in h for t in targets) or any('id' in c['values'] for c in transfers) or not compare(transfers[0]['condition'],'=','time',0):continue
+            if not any(c['kind']=='targetbind' and c['barrier'] is None and _literal_state(c['values'].get('time'))==1 for c in body):continue
+            if not any(c['kind']=='targetlifeadd' and c['barrier'] is None and c['values'].get('value',{}).get('kind')=='unary' and
+                c['values']['value']['value']=='-' and (_literal_state(c['values']['value']['args'][0]) or 0)>0 for c in body):continue
+            roots.update(targets)
     for n in throw_issuers:
         for c in states.get(n,{}).get('controllers',[]):
             if c['kind']=='targetstate' and (dest:=destination(c,'value')) in h:roots.add(dest)
@@ -1539,7 +1643,7 @@ def _borrowed_reaction_candidates(by_number):
     for n,rows in by_number.items():
         if len(rows)!=1:continue
         row=rows[0]
-        try:entry=header(row['entries'],True)
+        try:entry=header(row['entries'],True,not row['file'].lower().endswith('.zss'))
         except ValueError:continue
         move=entry['movetype']['value']
         recovery=move=='I' and entry['type']['value']=='L' and entry['physics']['value']=='N'
@@ -1587,7 +1691,7 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
         try:
             need(len(rows) == 1, 'unresolved duplicate positive definition')
             need(number <= 9_999_999, 'state outside supported range')
-            entry = header(row['entries'], number in reaction_states)
+            entry = header(row['entries'], number in reaction_states,not row['file'].lower().endswith('.zss'))
             anim = entry.get('anim')
             if anim and anim['kind'] == 'number' and anim['value'].isdigit():
                 need(int(anim['value']) in available, 'missing or unsupported entry AIR ' + anim['value'])

@@ -86,7 +86,7 @@ public sealed partial class SourceActionBank
                 Text(a[1], "kind") == "symbol" && (PeerField(Text(a[1], "value")) ||
                 op is "root" or "parent" or "target" && Text(a[1],"value") is "palno" or "pos x" or "pos y" or "alive" or "lifemax" ||
                 op is "enemy" or "enemynear" or "target" && Text(a[1],"value") is "vel x" or "vel y" or "pos y"),
-            "call" => n == 1 && op is "animelemtime" or "animelemtime-direct" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
+            "call" => n == 1 && op is "animelemtime" or "animelemtime-direct" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor" or "sin"
                     or "numhelper" or "numexplod" or "numtarget" or "numprojid" or "ishelper" ||
                 n == 2 && op is "min" or "max" ||
                 n == 2 && op=="native-float-power" && Text(a[0],"kind")=="number" &&
@@ -133,6 +133,17 @@ public sealed partial class SourceActionBank
             Regex.IsMatch(item.GetProperty("value").GetString()!, @"\A(?:" + pattern + @")\z",
                 RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
         bool Pure(JsonElement e)=>Text(e,"kind")!="assign"&&(Text(e,"kind")!="symbol"||Text(e,"value")!="random")&&e.GetProperty("args").EnumerateArray().All(Pure);
+        bool SignedLiteral(string name,int lo,int hi)
+        {
+            if(!values.TryGetValue(name,out var e))return false;
+            int sign=1;
+            if(Text(e,"kind")=="unary"&&Text(e,"value")=="-")
+            {
+                var children=e.GetProperty("args");if(children.GetArrayLength()!=1)return false;
+                sign=-1;e=children[0];
+            }
+            return Text(e,"kind")=="number"&&int.TryParse(Text(e,"value"),out int n)&&(long)sign*n>=lo&&(long)sign*n<=hi;
+        }
         bool Sound(string name) => Flag(name + ".bank", "[SF]") && Has(name + ".group") && Has(name + ".number");
         bool OptionalSound(string name) => !Has(name + ".bank") && !Has(name + ".group") && !Has(name + ".number") || Sound(name);
         bool Axis(string name, string allowed) => values.TryGetValue(name, out var value) &&
@@ -176,8 +187,11 @@ public sealed partial class SourceActionBank
             "gamemakeanim" => values.Count==4&&Ordered("x","y","under","value")&&Has("x")&&Has("y")&&Has("under")&&Has("value"),
             "fallenvshake" or "hitfalldamage" or "hitfallvel" => values.Count==0,
             "hitfallset" or "groundimpactfx" or "recoveryimpactfx" or "localset" or "playerpush"=>Ordered("value")&&Has("value"),
-            "palfx"=>Has("time")&&Ordered("time","add","add.2","add.3","mul","mul.2","mul.3","sinadd","sinadd.2","sinadd.3","sinadd.4")&&
-                (!Has("mul")||values.Count==7&&new[]{"time","add","add.2","add.3","mul","mul.2","mul.3"}.All(Has)),
+            "palfx"=>Has("time")&&Ordered("time","color","add","add.2","add.3","mul","mul.2","mul.3","sinadd","sinadd.2","sinadd.3","sinadd.4")&&
+                (Has("color")?(values.Count==8&&new[]{"time","color","add","add.2","add.3","mul","mul.2","mul.3"}.All(Has)||
+                    values.Count==5&&new[]{"time","color","add","add.2","add.3"}.All(Has)&&new[]{"add","add.2","add.3"}.All(k=>SignedLiteral(k,-255,255)))&&
+                    Text(values["time"],"kind")=="number"&&Text(values["time"],"value")=="1"&&Text(values["color"],"kind")=="number"&&Text(values["color"],"value")=="1":
+                    !Has("mul")||values.Count==7&&new[]{"time","add","add.2","add.3","mul","mul.2","mul.3"}.All(Has)),
             "forcefeedback" => Ordered("waveform","time","freq","freq.2","freq.3","freq.4","ampl","ampl.2","ampl.3","ampl.4","self")&&
                 (!Has("waveform")||Flag("waveform","SINE|SQUARE|SINESQUARE|OFF")),
             "defencemulset" => Ordered("value")&&Has("value")&&Text(values["value"],"kind")=="number"&&Text(values["value"],"value")=="1",
@@ -244,7 +258,7 @@ public sealed partial class SourceActionBank
                  (!Has("removeongethit")||Text(values["removeongethit"],"kind")=="number"&&Text(values["removeongethit"],"value") is "0" or "1"))&&Flag("postype","P1|P2|LEFT|RIGHT|BACK")&&values.Values.All(Pure)&&
                 (kind=="explod"||Flag("postype","P1")&&Text(values["anim"],"kind")=="number"&&
                     new[]{"bindtime","facing","ignorehitpause"}.All(k=>Text(values[k],"value")=="1")&&
-                    new[]{"pausemovetime","supermovetime","ontop"}.All(k=>Text(values[k],"value")=="0")&&
+                    new[]{"pausemovetime","ontop"}.All(k=>Text(values[k],"value")=="0")&&SignedLiteral("supermovetime",-1,0)&&
                     Text(values["id"],"kind")=="unary"&&Text(values["id"],"value")=="-"&&Text(values["id"].GetProperty("args")[0],"value")=="1"&&
                     Text(values["removetime"],"kind")=="unary"&&Text(values["removetime"],"value")=="-"&&Text(values["removetime"].GetProperty("args")[0],"value")=="2"),
             "helper" => (values.Count==11||values.Count==13&&new[]{"size.xscale","size.yscale"}.All(k=>Has(k)&&Text(values[k],"kind")=="number"&&Text(values[k],"value")=="1"))&&Ordered("name","postype","ownpal","size.xscale","size.yscale","stateno","keyctrl","id","x","y","facing","pausemovetime","supermovetime")&&
@@ -614,6 +628,7 @@ public sealed partial class SourceActionBank
                         case "floor": return x.Real.HasValue ? new(checked((int)MathF.Floor(x.AsFloat))) : x;
                         case "ceil": return x.Real.HasValue ? new(checked((int)MathF.Ceiling(x.AsFloat))) : x;
                         case "abs": return x.Real.HasValue ? SourceActionValue.Number(Math.Abs(x.AsFloat)) : new(Math.Abs(x.AsInt));
+                        case "sin": return SourceActionValue.Number((float)Math.Sin(x.Real.HasValue?(double)x.AsFloat:(double)x.AsInt));
                     }
                     break;
             }

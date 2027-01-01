@@ -97,7 +97,9 @@ public sealed record SourceActionReactionFacts(int ShakeTime,int HitTime,int Sli
     [JsonIgnore] internal bool NonFallingCapture {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool NonFallingTrip {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool NonFallingLaunch {get;init;}
-    public bool Valid => (FallFacts==null||(Fall||NonFallingCapture||NonFallingTrip||NonFallingLaunch)&&FallFacts.Valid)&&
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ConditionalHelperLatentFall {get;init;}
+    public bool Valid => (FallFacts==null||(Fall||NonFallingCapture||NonFallingTrip||NonFallingLaunch||ConditionalHelperLatentFall)&&FallFacts.Valid)&&
+        (!ConditionalHelperLatentFall||!Fall&&!Guarded&&FallFacts is {Valid:true,Elapsed:0}&&!NonFallingTrip&&!NonFallingCapture&&!NonFallingLaunch)&&
         (!NonFallingLaunch||!Fall&&!Guarded&&AirType==0&&GroundType is 1 or 2&&YVelocity<0&&FallFacts is {Elapsed:0}&&!NonFallingTrip&&!NonFallingCapture)&&(!(NonFallingCapture||NonFallingTrip)||!Fall)&&(!NonFallingTrip||!Guarded&&GroundType==3&&FallFacts!=null)&&AirType is >=0 and <=4&&ShakeTime>=0&&HitTime>=-1&&SlideTime>=0&&ControlTime>=0&&Damage>=0&&
         AnimType is >=0 and <=5&&GroundType is >=0 and <=4&&
         float.IsFinite(XVelocity)&&float.IsFinite(YVelocity)&&float.IsFinite(XAcceleration)&&float.IsFinite(YAcceleration);
@@ -121,8 +123,11 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal SourceLiveRootLabels? RootLabels {get;init;}
     [JsonIgnore] internal SourceActionBank? BorrowedStateBank {get;init;}
     [JsonIgnore] internal SourceBorrowedHitAuthority? BorrowedHitAuthority {get;init;}
+    [JsonIgnore] internal SourceConditionalHelperContactAuthority? ConditionalHelperContact {get;init;}
+    [JsonIgnore] internal int? ConditionalHelperReceiverState {get;init;}
     [JsonIgnore] internal SourceActionEffect? ReversalTransferAuthority {get;init;}
     [JsonIgnore] internal SourceThrowActionAuthority? ThrowAuthority {get;init;}
+    [JsonIgnore] internal SourceNeutralHoldAuthority? NeutralHoldAuthority {get;init;}
     [JsonIgnore] internal bool ThrowBoundThisFrame {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionGuardFacts? GroundGuard {get;init;}
     [JsonIgnore] internal int? PreparedGroundDirection {get;init;}
@@ -134,6 +139,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal SourceActionWidth? PreparedWidth {get;init;}
     [JsonIgnore] internal SourceLiveStageBounds? PositiveStageBounds {get;init;}
     [JsonIgnore] internal SourceTargetTransfer? PositiveTargetTransfer {get;init;}
+    [JsonIgnore] internal int? PreparedPower {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedVelocity {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedPosition {get;init;}
     [JsonIgnore] internal SourceRootHelperTransaction? RootHelperSpawner {get;init;}
@@ -155,14 +161,19 @@ internal sealed record SourceThrowActionAuthority(string Issuer,string Receiver,
 {
     internal bool AsymmetricIssuer {get;init;}
     internal SourceDelayedCarryPlan? DelayedCarry {get;init;}
+    internal SourceCountedStrikeCapturePlan? CountedStrike {get;init;}
     internal SourceActionEffect? PersistentCarryBind {get;init;}
     internal bool Matches(SourceActionCursor a)=>a.Frame==Frame&&a.State==State&&a.Identity==(IsReceiver?Receiver:Issuer)&&
         (IsReceiver?(a.BorrowedStateOwner==Issuer&&a.Execution.MoveType=="H"&&!a.Control||
             a.BorrowedStateOwner==null&&(a.Execution.MoveType=="H"&&!a.Control||a.Execution.MoveType=="I")):
             a.BorrowedStateOwner==null&&a.Execution.MoveType is "A" or "I");
 }
+public sealed record SourceCountedStrikeCapturePlan(int Initial,int HitSite,int HitId,int Finish,int Hold,int Release);
 public sealed record SourceDelayedCarryPlan(int Initial,int HitId,int ReceiverEntry,int Carry,int Finish,int Hold,int Release,int Recover);
-internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target);
+internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target,int? NeutralHoldNext=null,bool NeutralHoldRepeat=false,bool ConditionalHelper=false);
+internal sealed record SourceConditionalHelperContactAuthority(int NativeId,SourceBorrowedHitAuthority Hit);
+internal sealed record SourceNeutralHoldAuthority(string Issuer,string Receiver,int Entry,int EntrySite,int Hold,int Continuation,bool IsReceiver)
+{internal int EntryTarget {get;init;}=Hold;}
 internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
     Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power,int ScriptId)
 {
@@ -724,6 +735,9 @@ public sealed partial class SourceActionBank
                 {
                     Need(kind is not ("afterimage" or "afterimagetime")||!site.GetProperty("ignoreHitPause").GetBoolean(),"Unproved AfterImage hitpause history.");
                     ValidateFields(kind, values);
+                    Need(!(kind=="palfx"&&values.ContainsKey("color")&&values.Count==5||
+                           kind=="fightfxexplod"&&Text(values["supermovetime"],"kind")=="unary")||
+                         Text(header["movetype"],"value")=="H","Unproved foreign presentation controller scope.");
                     Need(kind!="changeanim2"||Text(header["movetype"],"value")=="H"||GroundReactionState(n)||n is 120 or 130 or 131 or 140,
                          "Unproved foreign reaction controller scope.");
                 }
@@ -801,6 +815,22 @@ public sealed partial class SourceActionBank
                 if(!site.Code.Values.ContainsKey("p2getp1state")||LiteralSite(site,"p2getp1state")==1)
                 {
                     Add(LiteralSite(site,"p2stateno"));
+                    // Match the compiler's finite projectile-Helper posture branch.
+                    if(site.Code.Values.TryGetValue("attr",out var helperAttr)&&helperAttr.TryGetProperty("value",out var hav)&&hav.ValueKind==JsonValueKind.String&&hav.GetString()=="S,HP"&&
+                        site.Code.Values.TryGetValue("p2stateno",out var dynamicTarget)&&Text(dynamicTarget,"kind")=="call"&&Text(dynamicTarget,"value")=="ifelse")
+                    {
+                        var args=dynamicTarget.GetProperty("args");
+                        if(args.GetArrayLength()==3&&Text(args[0],"kind")=="binary"&&Text(args[0],"value")=="!=")
+                        {
+                            var cmp=args[0].GetProperty("args");
+                            if(cmp.GetArrayLength()==2&&Text(cmp[0],"kind")=="symbol"&&Text(cmp[0],"value")=="p2statetype"&&
+                                Text(cmp[1],"kind")=="string"&&Text(cmp[1],"value")=="A"&&
+                                Text(args[1],"kind")=="number"&&Text(args[2],"kind")=="number"&&
+                                int.TryParse(Text(args[1],"value"),out int standing)&&int.TryParse(Text(args[2],"value"),out int air)&&
+                                _states.TryGetValue(standing,out var standBody)&&IsH(standBody)&&_states.TryGetValue(air,out var airBody)&&IsH(airBody))
+                            {Add(standing);Add(air);}
+                        }
+                    }
                     if(site.Code.Values.TryGetValue("attr",out var attr)&&attr.TryGetProperty("value",out var av)&&av.ValueKind==JsonValueKind.String&&
                         (av.GetString()=="S,NT"||av.GetString()=="S,SA"&&site.Code.Values.TryGetValue("priority.type",out var priority)&&Text(priority,"value")=="MISS"&&
                             site.Code.Values.TryGetValue("guardflag",out var guard)&&guard.TryGetProperty("value",out var gv)&&gv.GetString()=="MA"&&LiteralSite(site,"damage")==0&&
@@ -826,6 +856,9 @@ public sealed partial class SourceActionBank
             foreach(var route in DelayedCarryRoutes(body))
                 foreach(var site in route.Finish.Sites.Where(s=>s.Code.Kind=="targetstate"&&s.Barrier==null))
                     Add(LiteralSite(site,"value"));
+        foreach(var body in _states.Values)
+            foreach(var route in CountedStrikeCaptureRoutes(body))
+            {Add(route.Hold);Add(route.Release);}
         foreach(int n in throwIssuers)
             if(_states.TryGetValue(n,out var issuer))
                 foreach(var site in issuer.Sites.Where(s=>s.Code.Kind=="targetstate"&&s.Barrier==null))
@@ -840,6 +873,60 @@ public sealed partial class SourceActionBank
             (!RecoveryHeader(b)||GroundReactionState(b.State)||recovery.Contains(b.State)) )).Select(b=>b.State).ToArray();
         Need(disconnected.Length==0,"Unproved compiled borrowed reaction reachability: "+string.Join(",",disconnected));
         return (Array.AsReadOnly(reached.Order().ToArray()),Array.AsReadOnly(recovery.Order().ToArray()));
+    }
+
+    // Discovery is independent of the live payment ledger. The live host
+    // must additionally prove the exact counted hit site and bound target.
+    private IEnumerable<(int HitSite,int HitId,int Finish,int Hold,int Release)> CountedStrikeCaptureRoutes(Body body)
+    {
+        static bool Compare(JsonElement c,string symbol,int value)
+        {
+            if(Text(c,"kind")!="binary"||Text(c,"value")!="=")return false;
+            var a=c.GetProperty("args");
+            return a.GetArrayLength()==2&&Text(a[0],"kind")=="symbol"&&Text(a[0],"value")==symbol&&
+                Text(a[1],"kind")=="number"&&Text(a[1],"value")==value.ToString(CultureInfo.InvariantCulture);
+        }
+        static bool NegativePayment(Site s)
+        {
+            if(s.Barrier!=null||s.Code.Kind!="targetlifeadd"||!s.Code.Values.TryGetValue("value",out var v)||
+                Text(v,"kind")!="unary"||Text(v,"value")!="-")return false;
+            var a=v.GetProperty("args");
+            return a.GetArrayLength()==1&&Text(a[0],"kind")=="number"&&int.TryParse(Text(a[0],"value"),out int n)&&n>0;
+        }
+        bool H(int n)=>_states.TryGetValue(n,out var t)&&Text(t.Header["movetype"],"value")=="H";
+        if(Text(body.Header["movetype"],"value")!="A")yield break;
+        for(int i=0;i<body.Sites.Length;i++)
+        {
+            var edge=body.Sites[i];
+            if(edge.Barrier!=null||edge.Code.Kind!="changestate"||!Compare(edge.Code.Condition,"movehit",1)||
+                LiteralSite(edge,"value") is not int finish||!_states.TryGetValue(finish,out var b)||Text(b.Header["movetype"],"value")!="A")continue;
+            var transfers=b.Sites.Where(s=>s.Code.Kind=="targetstate").ToArray();
+            if(transfers.Length!=2||transfers.Any(t=>t.Barrier!=null||t.Code.Values.ContainsKey("id"))||
+                LiteralSite(transfers[0],"value") is not int hold||LiteralSite(transfers[1],"value") is not int release||hold==release||!H(hold)||!H(release)||
+                !Compare(transfers[0].Code.Condition,"time",0)||!b.Sites.Any(s=>s.Code.Kind=="targetbind"&&LiteralSite(s,"time")==1)||
+                !b.Sites.Any(NegativePayment))continue;
+            for(int j=0;j<i;j++)
+            {
+                var hit=body.Sites[j];
+                if(hit.Barrier==null&&hit.Code.Kind=="hitdef"&&hit.Code.Values.TryGetValue("attr",out var attr)&&Text(attr,"value")=="S,SA"&&
+                    LiteralSite(hit,"damage") is >0&&LiteralSite(hit,"kill")==0&&!hit.Code.Values.ContainsKey("p1stateno")&&!hit.Code.Values.ContainsKey("p2stateno")&&
+                    (!hit.Code.Values.ContainsKey("id")||LiteralSite(hit,"id")!=null))
+                    yield return(j,LiteralSite(hit,"id")??0,finish,hold,release);
+            }
+        }
+    }
+
+    internal SourceCountedStrikeCapturePlan? CountedStrikeCapturePlan(int initial,int hitSite,int hitId)
+    {
+        if(!_states.TryGetValue(initial,out var body))return null;
+        var routes=CountedStrikeCaptureRoutes(body).Where(r=>r.HitSite==hitSite&&r.HitId==hitId).ToArray();
+        if(routes.Length!=1)return null;
+        var r=routes[0];
+        bool AirReceiver(int n)=>BorrowedReactionCandidates.Contains(n)&&_states.TryGetValue(n,out var receiver)&&
+            Text(receiver.Header["type"],"value")=="A"&&Text(receiver.Header["movetype"],"value")=="H"&&Text(receiver.Header["physics"],"value")=="N"&&
+            receiver.Sites.All(s=>s.Barrier==null);
+        if(!AirReceiver(r.Hold)||!AirReceiver(r.Release))return null;
+        return new(initial,hitSite,hitId,r.Finish,r.Hold,r.Release);
     }
 
     // Exact delayed zero-damage strike -> foreign capture -> authored
@@ -948,20 +1035,29 @@ public sealed partial class SourceActionBank
         if (equivalent.ValueKind == JsonValueKind.Null) return;
         Shape(equivalent, "rule", "actions");
         var rule=Text(equivalent,"rule");
-        Need(rule is "equivalent-first-air-definition" or "valid-visual-first-air-definition", "Unverified AIR precedence.");
+        Need(rule is "equivalent-first-air-definition" or "valid-visual-first-air-definition" or "valid-collision-first-air-definition", "Unverified AIR precedence.");
         var ids = new HashSet<int>();
-        bool visualFirst=false;
+        bool visualFirst=false,collisionFirst=false;
         foreach (var row in equivalent.GetProperty("actions").EnumerateArray())
         {
             bool visual=row.TryGetProperty("visualOnly",out var marker);
+            bool collision=row.TryGetProperty("collisionFirst",out var collisionMarker);
+            Need(!(visual&&collision),"Mixed AIR precedence markers.");
             if(visual)Shape(row,"action","selectedLine","suppressedLines","visualOnly");
+            else if(collision)Shape(row,"action","selectedLine","suppressedLines","collisionFirst");
             else Shape(row,"action","selectedLine","suppressedLines");
             int id = row.GetProperty("action").GetInt32();
             if(visual)
             {
-                Need(rule=="valid-visual-first-air-definition"&&marker.ValueKind==JsonValueKind.True&&
+                Need((rule is "valid-visual-first-air-definition" or "valid-collision-first-air-definition")&&marker.ValueKind==JsonValueKind.True&&
                     _air.TryGetValue(id,out var chosen)&&chosen.CollisionFree,"Unproved differing visual AIR definition.");
                 visualFirst=true;
+            }
+            if(collision)
+            {
+                Need(rule=="valid-collision-first-air-definition"&&collisionMarker.ValueKind==JsonValueKind.True&&
+                    _air.ContainsKey(id),"Unproved differing collision AIR definition.");
+                collisionFirst=true;
             }
             int line = row.GetProperty("selectedLine").GetInt32();
             var later = row.GetProperty("suppressedLines");
@@ -974,7 +1070,8 @@ public sealed partial class SourceActionBank
                 line = next;
             }
         }
-        Need(ids.Count > 0 && (rule=="valid-visual-first-air-definition")==visualFirst, "Empty or malformed AIR precedence receipt.");
+        Need(ids.Count > 0 && (rule=="valid-collision-first-air-definition")==collisionFirst&&
+            (collisionFirst||(rule=="valid-visual-first-air-definition")==visualFirst), "Empty or malformed AIR precedence receipt.");
     }
 
     private sealed class ActionAir
@@ -982,6 +1079,8 @@ public sealed partial class SourceActionBank
         public readonly int Id;
         private readonly SourceActionElement[] _elements;
         internal bool CollisionFree=>_elements.All(e=>e.Attack.Count==0&&e.Hurt.Count==0);
+        internal bool FiniteNonAttackingHold=>_total is >0 and <=600&&_elements.All(e=>e.Attack.Count==0&&
+            e.ThrowAttack is not {Count:>0}&&e.GuardPoint is not {Count:>0}&&e.Reversal is not {Count:>0}&&e.ProjectileCancel is not {Count:>0});
         private readonly IReadOnlyList<int> _durations;
         private readonly int[] _starts;
         private readonly int _loop, _total;

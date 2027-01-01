@@ -77,9 +77,9 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     {
         int count=0;
         foreach(var entry in Paid)
-            if(entry.Receipt.ReceiverSeat==seat&&!entry.Receipt.Guarded)count=entry.ComboHit?checked(count+1):1;
+            if(entry.Receipt.ReceiverSeat==seat&&!entry.Receipt.Guarded)count=entry.ComboHit?checked(count+entry.Receipt.HitCountContribution):entry.Receipt.HitCountContribution;
         if(current is {Paid:false}&&current.Receipt.ReceiverSeat==seat&&!current.Receipt.Guarded)
-            count=current.ComboHit?checked(count+1):1;
+            count=current.ComboHit?checked(count+current.Receipt.HitCountContribution):current.Receipt.HitCountContribution;
         return count;
     }
     internal SourceImportedRoundContinuity WithContact(int seat,SourceActionContact contact)
@@ -149,7 +149,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
         }
         var timelines=CompletedThrows;
         if(PreviousCompletedThrowTimelines!=null&&(CompletedThrowTimeline==null||PreviousCompletedThrowTimelines.Count==0)||
-            timelines.Count>ThrowProofLimit||timelines.Any(t=>t==null||t.Inputs is not {Count:>0 and <=256}||
+            timelines.Count>ThrowProofLimit||timelines.Any(t=>t==null||t.Inputs is not {Count:>0 and <=SourceImportedThrowTimeline.ReleasedRecoveryInputLimit}||
                 t.EntryCheckpoint is not {Length:>0 and <=4000000}||!t.Valid(t.StartFrame,t.EndFrame+1)||t.EndFrame>=frame||!t.Released)||
             timelines.Zip(timelines.Skip(1)).Any(x=>x.First.EndFrame>=x.Second.StartFrame)||
             AllProofCount>ThrowProofLimit||AllProofBytes+(cursor.ThrowCapture?.Timeline?.EntryCheckpoint.Length??0)>ThrowEntryBytesLimit||
@@ -187,18 +187,18 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
             PayThrowsBefore(r.Frame);
             if(r.Frame<last||r.Frame==last&&!tradeHistory.Any(t=>p==t.RightAttack&&prior==t.LeftAttack.Receipt)||(r.Frame>=frame-1&&!(r.Frame==frame-1&&r.RetainedGuardPoint&&GuardPointProof?.Payment==p))||r.AttackerSeat is not (0 or 1)||r.ReceiverSeat!=1-r.AttackerSeat||
                r.RetainedGuardPoint&&(!r.GuardPoint||!r.Guarded||!gpHistory.Any(g=>g.Payment==p))||r.AttackerOwner!=roots[r.AttackerSeat].Identity||r.ReceiverOwner!=roots[r.ReceiverSeat].Identity||
-               !SourceImportedGroundExchange.OwnReceiptDomains(r)||SourceImportedGroundExchange.IsBorrowedGroundTrip(r)&&(!cursor.AirborneMovement||p!.ComboHit)||SourceImportedGroundExchange.IsBorrowedFallingReaction(r)&&(!cursor.AirborneMovement||p!.ComboHit!=SourceImportedGroundExchange.IsBorrowedAirReaction(r))||
+               !SourceImportedGroundExchange.OwnReceiptDomains(r)||SourceImportedGroundExchange.IsConditionalHelperHold(r)&&(!cursor.AirborneMovement||p!.ComboHit!=r.ConditionalHelperRepeat||r.ConditionalHelperRepeat&&!SourceImportedGroundExchange.RepeatsConditionalHelperHold(r,prior))||SourceImportedGroundExchange.IsNeutralHoldRelease(r)&&(!cursor.AirborneMovement||!p!.ComboHit||!SourceImportedGroundExchange.ReleasesNeutralHold(r,prior))||SourceImportedGroundExchange.IsBorrowedNeutralHold(r)&&(!cursor.AirborneMovement||p!.ComboHit!=r.NeutralHoldEntryFrame.HasValue||r.NeutralHoldEntryFrame.HasValue&&!SourceImportedGroundExchange.ContinuesNeutralHold(r,prior))||SourceImportedGroundExchange.IsBorrowedGroundTrip(r)&&(!cursor.AirborneMovement||p!.ComboHit)||SourceImportedGroundExchange.IsBorrowedFallingReaction(r)&&(!cursor.AirborneMovement||p!.ComboHit!=SourceImportedGroundExchange.IsBorrowedAirReaction(r))||
                p!.TargetActorId!=ids[r.ReceiverSeat]||p.ActivationSite<0||p.ActivationTime<0||p.ActivationStarted<0||p.ActivationStarted>r.Frame||
                !seen.Add((r.AttackerSeat,r.Helper?.InstanceId??0,r.AttackerState,p.ActivationSite,p.ActivationTime,p.ActivationStarted))||
                r.Helper is {} h&&(r.ProjectileInstance!=null||h.Seat!=r.AttackerSeat||h.ActionOwner!=r.AttackerOwner||h.Archive!=r.AttackerArchive||!h.Valid||h.Phase!=0||cursor.Pair.Helpers==null||h.InstanceId>=cursor.Pair.Helpers.NextInstanceId||h.NativeId>=cursor.Pair.Helpers.NextNativeId||h.CreatedFrame>r.Frame||r.AttackerFreeze!=0)||
                r.ProjectileInstance is int pi&&(cursor.Projectiles==null||pi<1||pi>=cursor.Projectiles.NextId||!projectilePayments.Add(pi))||
                life.Any(x=>x==0)||r.ReceiverLifeBefore!=life[r.ReceiverSeat]||r.ReceiverLifeAfter<0||r.ReceiverLifeAfter==0&&!cursor.AirborneMovement||r.GuardKo&&(r.Guarded||r.ReceiverLifeAfter!=0)||r.Juggle is {Valid:false}||r.Juggle is {} j&&(p.ComboHit?prior?.Juggle is not {} pj||j.Before!=pj.After:j.Before!=j.Limit)||r.Damage<0||
                r.ReceiverLifeAfter!=r.ReceiverLifeBefore-r.Damage||
-               (p.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat))||
+               (p.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0&&!SourceImportedGroundExchange.ContinuesNeutralHold(r,prior)||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat))||
                r.AttackerPowerAfter<r.AttackerPowerBefore||r.ReceiverPowerAfter<r.ReceiverPowerBefore)
                 throw new ArgumentException("Unproved continuous payment chain.");
             life[r.ReceiverSeat]=r.ReceiverLifeAfter;last=r.Frame;prior=r;
-            if(!r.Guarded)hitCount[r.ReceiverSeat]=p.ComboHit?checked(hitCount[r.ReceiverSeat]+1):1;
+            if(!r.Guarded)hitCount[r.ReceiverSeat]=p.ComboHit?checked(hitCount[r.ReceiverSeat]+r.HitCountContribution):r.HitCountContribution;
         }
         PayThrowsBefore(frame);
         if(cursor.Ground is {} g)
@@ -207,9 +207,11 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
             var c=Contact(r.AttackerSeat);
             if(r.ProjectileInstance==null&&r.Helper==null&&(r.Guarded?c.Guarded:c.Hit)!=g.ContactAge||
                (g.Paid?Paid.Count==0||Paid[^1]!=SourceImportedPaidContact.From(g,ids[r.ReceiverSeat]??throw new ArgumentException("Missing source receiver ID.")):
+                SourceImportedGroundExchange.IsConditionalHelperHold(r)&&r.ConditionalHelperRepeat&&(!g.ComboHit||!SourceImportedGroundExchange.RepeatsConditionalHelperHold(r,prior))||
+                SourceImportedGroundExchange.IsNeutralHoldRelease(r)&&(!g.ComboHit||!SourceImportedGroundExchange.ReleasesNeutralHold(r,prior))||
                 r.ReceiverLifeBefore!=life[r.ReceiverSeat]||r.Juggle is {} j&&(g.ComboHit?prior?.Juggle is not {} pj||j.Before!=pj.After:j.Before!=j.Limit)||r.ProjectileInstance is int pending&&projectilePayments.Contains(pending)||
                 r.Frame<=last||seen.Contains((r.AttackerSeat,r.Helper?.InstanceId??0,r.AttackerState,g.ActivationSite,g.ActivationTime,g.ActivationStarted))||
-                g.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat)))
+                g.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0&&!SourceImportedGroundExchange.ContinuesNeutralHold(r,prior)||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat)))
                 throw new ArgumentException("Unproved continuous active exchange.");
         }
     }
