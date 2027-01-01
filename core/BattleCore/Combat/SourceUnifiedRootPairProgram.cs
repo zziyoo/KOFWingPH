@@ -193,7 +193,9 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     uint Bits(float f)=>BitConverter.SingleToUInt32Bits(f);
                     SourceLiveRouteActor Bound(SourceLiveRouteActor actor)=>actor with{
                         Root=actor.Root with{PositionX=Bits(boundTarget.X),VelocityX=Bits(boundTarget.VelocityX)},
-                        Body=actor.Body with{PositionY=boundTarget.Y,VelocityY=boundTarget.VelocityY,Unbound=false}};
+                        Body=actor.Body with{PositionY=boundTarget.Y,VelocityY=boundTarget.VelocityY,Unbound=false,
+                            ResolvedThrowBind=boundTarget.Execution.StateType=="S"&&owner.X==BitConverter.UInt32BitsToSingle(attackerActor.Root.PositionX)&&
+                                owner.Y==attackerActor.Body.PositionY&&owner.Facing==attackerActor.Root.Facing}};
                     if(seat==0){ra=ra with{Action=boundTarget};r=Bound(r);rf=rf with{ThrowBoundThisFrame=true};}
                     else{la=la with{Action=boundTarget};l=Bound(l);lf=lf with{ThrowBoundThisFrame=true};}
                 }

@@ -111,7 +111,9 @@ public sealed record SourceImportedThrowCapture(int Frame,int AttackerSeat,Sourc
         AttackerBefore.ActiveHit is {Kind:"hitdef"}&&AttackerBefore.Execution.MoveType=="A"&&ReceiverBefore.Execution.MoveType is "I" or "A"&&
         (ReceiverBefore.Execution.MoveType=="A"||ReceiverBefore.ActiveHit==null)&&ReceiverBefore.InheritedHit==null&&ReceiverBefore.ActiveReversal==null&&AttackerBefore.Facing==-ReceiverBefore.Facing&&
         AttackerBefore.Y==0&&ReceiverBefore.Y==0&&AttackClock>=0&&HurtClock>=0&&AttackElement>0&&HurtElement>0&&AttackIndex>=0&&HurtIndex>=0&&
-        Hit.Values.ContainsKey("p1stateno")&&Hit.Values.ContainsKey("p2stateno")&&Hit.Values.GetValueOrDefault("attr").Text=="S,NT";
+        Hit.Values.ContainsKey("p1stateno")&&Hit.Values.ContainsKey("p2stateno")&&
+        (Hit.Values.GetValueOrDefault("attr").Text=="S,NT"||Hit.Values.GetValueOrDefault("attr").Text=="S,ST"&&
+         ReceiverBefore.Execution.StateType=="S"&&ReceiverBefore.Execution.MoveType=="I"&&ReceiverBefore.ActiveHit==null);
 }
 
 public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,SourceLiveStageBounds Stage,
@@ -670,12 +672,12 @@ public sealed partial class SourceImportedRoundProgram
         return new(keys,facing,hpbuf,false,hpbuf?(bank.UsesMugen1HitPause?1:2):0);
     }
 
-    private static bool NormalThrowOperands(SourceActionEffect hit)
+    private static bool NormalThrowOperands(SourceActionEffect hit,bool allowSpecial=false)
     {
         var v=hit.Values;
         int Int(string key,int fallback=0)=>v.TryGetValue(key,out var n)?n.AsInt:fallback;
         string? Text(string key)=>v.GetValueOrDefault(key).Text;
-        return Text("attr")=="S,NT"&&Text("priority.type")=="MISS"&&Int("p1stateno",-1)>=0&&Int("p2stateno",-1)>=0&&
+        return (Text("attr")=="S,NT"||allowSpecial&&Text("attr")=="S,ST"&&Text("hitflag")=="M"&&Int("guard.dist",int.MinValue)==0&&Int("hitpausedefender")==0)&&Text("priority.type")=="MISS"&&Int("p1stateno",-1)>=0&&Int("p2stateno",-1)>=0&&
             Int("p2getp1state",1)==1&&Int("numhits",1)==0&&Int("damage")==0&&Int("guarddamage")==0&&
             Int("getpower")==0&&Int("givepower")==0&&Int("hitpauseattacker")==0&&Int("hitpausedefender") is >=0 and <=60&&
             Int("fall")==1&&(Int("fall.recover",1) is 0 or 1)&&(Text("guardflag") is null or "")&&
@@ -687,7 +689,7 @@ public sealed partial class SourceImportedRoundProgram
         var flag=x.Hit.Values.GetValueOrDefault("hitflag").Text??"HLAF";
         string posture=x.ReceiverBefore.Execution.StateType;
         return !flag.Contains('+')&&(posture=="S"&&(flag.Contains('H')||flag.Contains('M'))||posture=="C"&&(flag.Contains('L')||flag.Contains('M')))&&
-            mask?.Any(m=>!m.Allows("S","NT"))!=true;
+            mask?.Any(m=>!m.Allows("S",x.Hit.Values["attr"].Text!.Split(',')[1]))!=true;
     }
     private static int NativeThrowFreeze(SourceActionEffect hit,SourceActionBank bank)
         =>Math.Max(1,hit.Values.GetValueOrDefault("hitpausedefender").AsInt+(bank.UsesMugen1HitPause?1:0))-1;
@@ -700,7 +702,7 @@ public sealed partial class SourceImportedRoundProgram
     private bool BoundThrow(SourceImportedThrowCapture x,SourceActionCursor left,SourceActionCursor right,
         IReadOnlyList<SourceCandidateHitBySlot>? leftMask,IReadOnlyList<SourceCandidateHitBySlot>? rightMask)
     {
-        if(!x.Valid||!NormalThrowOperands(x.Hit)||!ThrowEligible(x,x.AttackerSeat==0?rightMask:leftMask))return false;
+        if(!x.Valid||!NormalThrowOperands(x.Hit,allowSpecial:true)||!ThrowEligible(x,x.AttackerSeat==0?rightMask:leftMask))return false;
         var ab=_programs[x.AttackerSeat].Actions;var db=_programs[1-x.AttackerSeat].Actions;
         if(x.ReceiverInitialFreeze!=NativeThrowFreeze(x.Hit,ab))return false;
         var a=x.AttackerBefore;var b=x.ReceiverBefore;
@@ -1770,7 +1772,7 @@ public sealed partial class SourceImportedRoundProgram
             if(!live||!resolve||!airMode||!throwMeterReady||ground!=null||continuity==null||continuity.Reversals!=null||continuity.AllProofCount>=SourceImportedRoundContinuity.ThrowProofLimit||continuity.Freeze(0,input.Frame)>0||continuity.Freeze(1,input.Frame)>0||reversedNow||
                 throwContacts.Any(x=>x.AttackerSeat!=c.AttackerSeat||x.Activation!=c.Activation||x.Projectile!=null||x.Helper!=null)||
                 projectiles?.Instances.Count>0||next.Helpers?.Instances.Any(h=>h.Cursor.ActiveHit!=null||h.Cursor.ActiveReversal!=null)==true||
-                !NormalThrowOperands(c.Activation)||thrower.After.InheritedHit!=null||thrower.After.ActiveReversal!=null||victim.After.ActiveReversal!=null||
+                !NormalThrowOperands(c.Activation,allowSpecial:throwContacts.Length==contacts.Count&&victim.After.Execution.MoveType=="I"&&victim.After.Execution.StateType=="S")||thrower.After.InheritedHit!=null||thrower.After.ActiveReversal!=null||victim.After.ActiveReversal!=null||
                 thrower.After.ActiveHit!=c.Activation||victim.After.Execution.MoveType is not ("I" or "A")||victim.After.Execution.MoveType=="A"&&victim.After.ActiveHit is {} counter&&!SimpleThrowCounter(victim.After,_programs[c.ReceiverSeat].Actions,counter))
                 return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked normal throw capture operands.",contacts.AsReadOnly());
             var proof=new SourceImportedThrowCapture(input.Frame,c.AttackerSeat,thrower.After,victim.After,

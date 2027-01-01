@@ -15,6 +15,9 @@ public sealed record SourceLiveRouteBody(string StateType,string MoveType,float?
     float? PositionY,float? VelocityY,float Scale,int PowerMax,int LifeMax,int Palette,bool OwnState,bool KeyControl)
 {
     public bool Unbound {get;init;}
+    // Only the paired host may attest a resolved, same-frame stationary
+    // TargetBind projection. It is not an unbound actor or a position-write grant.
+    internal bool ResolvedThrowBind {get;init;}
     public bool FlatGround {get;init;}
     public bool P2RootAuthority {get;init;}
     public float? CameraX {get;init;}
@@ -179,7 +182,7 @@ public static class SourceLiveRouteFacts
             if(prefix.Length!=0&&b.Scale!=actor.Body.Scale)return;
             X("vel x",F(r.VelocityX));X("vel y",b.VelocityY);if(b.FlatGround)X("pos y",b.PositionY);
             if(b.CameraX is float camera)X("pos x",F(r.PositionX)-camera/b.Scale);
-            if(!b.P2RootAuthority||!b.Unbound||!target.Body.Unbound)return;
+            if(!b.P2RootAuthority||!(b.Unbound||b.ResolvedThrowBind)||!(target.Body.Unbound||target.Body.ResolvedThrowBind))return;
             float delta=(F(target.Root.PositionX)*target.Body.Scale-F(r.PositionX)*b.Scale)/b.Scale;if(MathF.Abs(delta)<0.0001f)delta=0;
             X("p2dist x",MathF.Truncate(delta*r.Facing));
             if(b.FlatGround&&target.Body.FlatGround&&b.PositionY is float y&&target.Body.PositionY is float ty){float dy=MathF.Truncate((ty*target.Body.Scale-y*b.Scale)/b.Scale);X("p2dist y",dy);X("p2bodydist y",dy);}

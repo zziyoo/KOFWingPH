@@ -291,10 +291,32 @@ public sealed partial class SourceActionBank
         ValidateCursor(prepared,issuer);return prepared;
     }
 
+    // A native special throw can capture a standing victim without declaring
+    // it airborne. Admit only a proved foreign S/H/N body with an entry-time
+    // borrowed animation and zero velocities; normal NT captures are unchanged.
+    internal bool OwnsGroundSpecialThrowReceiver(int state)
+    {
+        if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
+            Text(body.Header["type"],"value")!="S"||Text(body.Header["movetype"],"value")!="H"||
+            Text(body.Header["physics"],"value")!="N")return false;
+        bool Zero(string key)=>body.Header.TryGetValue(key,out var v)&&Text(v,"kind")=="number"&&Numeric(Text(v,"value")).AsFloat==0;
+        bool TimeZero(JsonElement cond)=>Text(cond,"kind")=="binary"&&Text(cond,"value")=="="&&
+            cond.GetProperty("args").GetArrayLength()==2&&Text(cond.GetProperty("args")[0],"kind")=="symbol"&&
+            Text(cond.GetProperty("args")[0],"value")=="time"&&Text(cond.GetProperty("args")[1],"kind")=="number"&&
+            Text(cond.GetProperty("args")[1],"value")=="0";
+        return Zero("x")&&Zero("y")&&body.Sites.Any(site=>site.Barrier==null&&!site.Code.IgnoreHitPause&&
+            site.Code.Kind=="changeanim2"&&site.Code.Values.Count==1&&LiteralSite(site,"value") is int anim&&
+            _air.ContainsKey(anim)&&TimeZero(site.Code.Condition))&&body.Sites.Any(site=>site.Barrier==null&&
+            site.Code.Kind=="posset"&&site.Code.Values.Count==1&&LiteralSite(site,"y")==0&&TimeZero(site.Code.Condition));
+    }
+
     internal SourceActionCursor PrepareThrowEntry(SourceActionCursor before,SourceActionBank issuer,SourceActionEffect hit,bool receiver)
     {
         ValidateCursor(before);
-        Need(issuer.OwnsRootHit(hit)&&hit.Values.GetValueOrDefault("attr").Text=="S,NT"&&
+        bool special=hit.Values.GetValueOrDefault("attr").Text=="S,ST";
+        Need(issuer.OwnsRootHit(hit)&&(hit.Values.GetValueOrDefault("attr").Text=="S,NT"||special&&
+            hit.Values.TryGetValue("p2stateno",out var specialTarget)&&issuer.OwnsGroundSpecialThrowReceiver(specialTarget.AsInt)&&
+            (!receiver||before.Execution.StateType=="S"&&before.Execution.MoveType=="I"&&before.ActiveHit==null))&&
             before.Y==0&&before.Execution.StateType is "S" or "C"&&before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&
             (receiver?before.Execution.MoveType=="I"&&before.ActiveHit==null||before.Execution.MoveType=="A"&&
                 (before.ActiveHit==null||OwnsRootHit(before.ActiveHit)&&RoundStrikeAttribute(before.ActiveHit.Values.GetValueOrDefault("attr").Text,true))&&
@@ -302,11 +324,11 @@ public sealed partial class SourceActionBank
             "Unproved source throw entry.");
         int target=hit.Values[receiver?"p2stateno":"p1stateno"].AsInt;
         Need(issuer._states.TryGetValue(target,out var body)&&Text(body.Header["movetype"],"value")== (receiver?"H":"A")&&
-            Text(body.Header["type"],"value")== (receiver?"A":"S")&&(!receiver||issuer.BorrowedReactionCandidates.Contains(target)),
+            Text(body.Header["type"],"value")== (receiver&&!special?"A":"S")&&(!receiver||issuer.BorrowedReactionCandidates.Contains(target)),
             "Unproved throw destination.");
         var dest=issuer._states[target];
         var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
-            Enumerable.Repeat(-1,dest.Ordinary).ToArray(),-1,receiver?"H":"A",receiver?"A":"S",0,Enumerable.Repeat(-1,dest.Motion).ToArray())
+            Enumerable.Repeat(-1,dest.Ordinary).ToArray(),-1,receiver?"H":"A",receiver&&!special?"A":"S",0,Enumerable.Repeat(-1,dest.Motion).ToArray())
             {RepeatCounters=dest.Repeats?new int[dest.Ordinary]:null};
         var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
             ActiveHit=null,ActiveReversal=null,InheritedHit=null,MotionRepeatCounters=dest.RepeatsMotion?new int[dest.Motion]:null,
@@ -428,7 +450,7 @@ public sealed partial class SourceActionBank
             cursor.State is 0 or 10 or 12 or 20 or 40&&e.MoveType=="I"&&(cursor.Control||cursor.State==0&&cursor.PreviousState==20)&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
             cursor.Time==0&&cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&
             e.StartedFrame==cursor.Frame&&!cursor.Control&&cursor.ActiveHit==null&&
-            (foreign&&borrowedReaction&&e.MoveType=="H"&&e.StateType=="A"||!foreign&&e.MoveType=="A"&&e.StateType=="S")) &&
+            (foreign&&borrowedReaction&&e.MoveType=="H"&&(e.StateType=="A"||e.StateType=="S"&&cursor.Y==0&&stateBank.OwnsGroundSpecialThrowReceiver(cursor.State))||!foreign&&e.MoveType=="A"&&e.StateType=="S")) &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
