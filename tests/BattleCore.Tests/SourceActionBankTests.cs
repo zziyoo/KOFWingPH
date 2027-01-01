@@ -14,7 +14,7 @@ public sealed class SourceActionBankTests
     private static object Site(int line, string kind, object condition, object values, string? barrier = null) =>
         new { line, kind, condition, values, persistent = 1, ignoreHitPause = false, barrier };
 
-    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true, string? helperPosture = null, string? holdVariant = null)
+    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true, string? helperPosture = null, string? holdVariant = null, int? sinInput = null)
     {
         static uint F(float x) => BitConverter.SingleToUInt32Bits(x);
         uint[] size = [F(9), F(10), F(-45), F(2)];
@@ -28,7 +28,15 @@ public sealed class SourceActionBankTests
             Site(3, "changestate", positive, new { value = Number(2) }),
             Site(4, "helper", Number(1), new { }, "unsupported helper")
         };
-        var second = new[] { Site(6, "posadd", Number(1), new { x = Number(2) }) };
+        object[] second = [Site(6, "posadd", Number(1), new { x = Number(2) })];
+        if(sinInput is int sin)
+        {
+            object operand=sin<0?new {kind="unary",value="-",args=new[]{Number(-sin)}}:Number(sin);
+            var wave=new {kind="call",value="sin",args=new[]{operand}};
+            var scale=new {kind="binary",value="*",args=new object[]{Number(100),wave}};
+            var rounded=new {kind="call",value="ceil",args=new[]{scale}};
+            second=[..second,Site(7,"varset",Number(1),new Dictionary<string,object>{["var(4)"]=rounded})];
+        }
         var strike = new[] { Site(8, "hitdef", Number(1),
             new { attr = Leaf("string", "S,NA"), damage = Number(18), hitpauseattacker = Number(3) }) };
         var hold = new { header.type, header.movetype, header.physics, hitdefpersist = Number(1), header.anim, header.ctrl };
@@ -183,6 +191,29 @@ public sealed class SourceActionBankTests
         var b=Bank(attackBoxes:false,helperPosture:"p2statetype",holdVariant:variant);
         Assert.Equal(valid,b.OwnsBorrowedAirNeutralHoldRelease(73,variant=="bind"?1:2));
         Assert.False(b.OwnsBorrowedAirNeutralHoldRelease(73,0));
+    }
+
+    [Theory]
+    [InlineData(0,0)]
+    [InlineData(1,85)]
+    [InlineData(-1,-84)]
+    public void NativeSinRoundsToFloatBeforeFurtherArithmetic(int input,int expected)
+    {
+        var b=Bank(sinInput:input);
+        var step=b.BeginSelected(Choose(b),Origin(1),new(0,default));
+        Assert.Equal(expected,step.After.Execution.Variables["var(4)"]);
+    }
+
+    [Fact]
+    public void ConditionalHelperHitRequiresOneOfTheTwoAuthoredForeignReceivers()
+    {
+        var b=Bank(helperPosture:"p2statetype");
+        SourceActionEffect Hit(int destination,int owner=1)=>new(69,0,0,19,"hitdef",
+            new Dictionary<string,SourceActionValue>{["attr"]=SourceActionValue.Literal("S,HP"),["p2stateno"]=new(destination),["p2getp1state"]=new(owner)});
+        Assert.True(b.OwnsHelperHit(Hit(70)));
+        Assert.True(b.OwnsHelperHit(Hit(71)));
+        Assert.False(b.OwnsHelperHit(Hit(72)));
+        Assert.False(b.OwnsHelperHit(Hit(70,0)));
     }
 
     private static SourceActionOrigin Origin(int facing) => new(0, 0, "S", "I", "S", false, facing, 0, 0, 0, 0,

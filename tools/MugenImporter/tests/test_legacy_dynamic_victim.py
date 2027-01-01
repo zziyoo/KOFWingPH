@@ -38,3 +38,16 @@ class DynamicVictim(unittest.TestCase):
         self.assertIsNotNone(c(3,1,'255,255,255')['barrier'])
         self.assertIsNotNone(c(2,0,'255,255,255')['barrier'])
         self.assertIsNotNone(c(2,1,'255,0,255')['barrier'])
+    def test_reaction_palette_preserves_explicit_color_and_sin(self):
+        src='[Statedef 2]\ntype=S\nmovetype=H\nphysics=N\n[State 2]\ntype=PalFX\ntrigger1=1\ntime=1\ncolor=1\nadd=ceil(39-abs(19.5*sin(gametime*.05))),0,78\nmul=ceil(110-abs(55*sin(gametime*.05))),0,220\nignorehitpause=1'
+        def c(s,legacy=True,held=True):
+            row=build_ir({'actor':s},'')['states'][0]['controllers'][0]
+            return compile_site(row,legacy_cns=legacy,ground_reaction=held)
+        out=c(src)
+        self.assertIsNone(out['barrier'])
+        self.assertEqual('1',out['values']['color']['value'])
+        self.assertTrue(out['ignoreHitPause'])
+        self.assertIn('sin',str(out['values']['add']))
+        self.assertIsNotNone(c(src.replace('color=1','color=0'))['barrier'])
+        self.assertIsNotNone(c(src,False)['barrier'])
+        self.assertIsNotNone(c(src,True,False)['barrier'])

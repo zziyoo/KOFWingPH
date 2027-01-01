@@ -86,7 +86,7 @@ public sealed partial class SourceActionBank
                 Text(a[1], "kind") == "symbol" && (PeerField(Text(a[1], "value")) ||
                 op is "root" or "parent" or "target" && Text(a[1],"value") is "palno" or "pos x" or "pos y" or "alive" or "lifemax" ||
                 op is "enemy" or "enemynear" or "target" && Text(a[1],"value") is "vel x" or "vel y" or "pos y"),
-            "call" => n == 1 && op is "animelemtime" or "animelemtime-direct" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
+            "call" => n == 1 && op is "animelemtime" or "animelemtime-direct" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor" or "sin"
                     or "numhelper" or "numexplod" or "numtarget" or "numprojid" or "ishelper" ||
                 n == 2 && op is "min" or "max" ||
                 n == 2 && op=="native-float-power" && Text(a[0],"kind")=="number" &&
@@ -176,8 +176,10 @@ public sealed partial class SourceActionBank
             "gamemakeanim" => values.Count==4&&Ordered("x","y","under","value")&&Has("x")&&Has("y")&&Has("under")&&Has("value"),
             "fallenvshake" or "hitfalldamage" or "hitfallvel" => values.Count==0,
             "hitfallset" or "groundimpactfx" or "recoveryimpactfx" or "localset" or "playerpush"=>Ordered("value")&&Has("value"),
-            "palfx"=>Has("time")&&Ordered("time","add","add.2","add.3","mul","mul.2","mul.3","sinadd","sinadd.2","sinadd.3","sinadd.4")&&
-                (!Has("mul")||values.Count==7&&new[]{"time","add","add.2","add.3","mul","mul.2","mul.3"}.All(Has)),
+            "palfx"=>Has("time")&&Ordered("time","color","add","add.2","add.3","mul","mul.2","mul.3","sinadd","sinadd.2","sinadd.3","sinadd.4")&&
+                (Has("color")?values.Count==8&&new[]{"time","color","add","add.2","add.3","mul","mul.2","mul.3"}.All(Has)&&
+                    Text(values["time"],"kind")=="number"&&Text(values["time"],"value")=="1"&&Text(values["color"],"kind")=="number"&&Text(values["color"],"value")=="1":
+                    !Has("mul")||values.Count==7&&new[]{"time","add","add.2","add.3","mul","mul.2","mul.3"}.All(Has)),
             "forcefeedback" => Ordered("waveform","time","freq","freq.2","freq.3","freq.4","ampl","ampl.2","ampl.3","ampl.4","self")&&
                 (!Has("waveform")||Flag("waveform","SINE|SQUARE|SINESQUARE|OFF")),
             "defencemulset" => Ordered("value")&&Has("value")&&Text(values["value"],"kind")=="number"&&Text(values["value"],"value")=="1",
@@ -614,6 +616,7 @@ public sealed partial class SourceActionBank
                         case "floor": return x.Real.HasValue ? new(checked((int)MathF.Floor(x.AsFloat))) : x;
                         case "ceil": return x.Real.HasValue ? new(checked((int)MathF.Ceiling(x.AsFloat))) : x;
                         case "abs": return x.Real.HasValue ? SourceActionValue.Number(Math.Abs(x.AsFloat)) : new(Math.Abs(x.AsInt));
+                        case "sin": return SourceActionValue.Number((float)Math.Sin(x.Real.HasValue?(double)x.AsFloat:(double)x.AsInt));
                     }
                     break;
             }

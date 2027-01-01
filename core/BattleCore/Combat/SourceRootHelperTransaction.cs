@@ -26,7 +26,10 @@ public sealed record SourceRootHelper(SourceRootHelperBirth Birth,SourceActionCu
     internal static bool BoundedHit(SourceRootHelperBirth birth,SourceActionCursor cursor) =>
         cursor.CurrentHit==null||birth.Phase==0&&cursor.ActiveHit is {} hit&&cursor.CurrentHit is {Fault:SourceHitDefFault.None}&&
         cursor.InheritedHit==null&&cursor.ActiveReversal==null&&cursor.Execution.MoveType is "A" or "I"&&
-        hit.Values.TryGetValue("attr",out var attr)&&attr.Text is "S,SP" or "C,SP" or "A,SP" or "A,HP";
+        hit.Values.TryGetValue("attr",out var attr)&&(attr.Text is "S,SP" or "C,SP" or "A,SP" or "A,HP"||
+            attr.Text=="S,HP"&&hit.Values.TryGetValue("p2stateno",out var target)&&target.Text==null&&!target.LegacyUndefined&&
+            target.AsInt>=0&&target.AsFloat==target.AsInt&&hit.Values.TryGetValue("p2getp1state",out var owner)&&
+            owner.Text==null&&!owner.LegacyUndefined&&owner.AsInt==1&&!hit.Values.ContainsKey("p1stateno"));
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? PauseMoveTimeRemaining {get;init;}
     [JsonIgnore] public int PauseBudget=>PauseMoveTimeRemaining??Birth.PauseMoveTime;
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? SuperMoveTimeRemaining {get;init;}

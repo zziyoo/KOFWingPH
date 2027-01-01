@@ -1,0 +1,7 @@
+# Q414: conditional helper receiver inventory and palette expressions
+
+Legacy CNS finite conditional helper destination graphs can now reach their actual flying-helper activation. The exact S,HP source shape is limited to a literal current P2 standing/air conditional whose two destinations are compiled foreign S/H and A/H bodies, explicit attacker state ownership, no p1 transfer, and zero attacker hitpause. The evaluated destination must be one of those two values. The round contact resolver still refuses this class before any receiver payment or transfer; this stage does not widen contact.
+
+Source sin is evaluated as native double sin with binary32 result. The bounded legacy borrowed-reaction palette shape retains explicit color=1 and dynamic add/mul; native color divides by 256, so explicit 1 must not be treated as the default. Visual execution remains gated pending authenticated receiver and palette host. No claim of cross-platform bitwise trig or client flash rendering is made.
+
+Verification: 37 focused C# tests and five Python tests pass. Two real receiver palette controllers compile without barriers. Eight funded light/heavy helper routes: two light far whiffs complete, six reach true candidate contact and stop before any payment at the explicit attribute boundary. 732 logic frames, 738 rollback/refusal checks. Private original packages and compiled banks remain excluded.

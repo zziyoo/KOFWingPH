@@ -114,7 +114,32 @@ public sealed partial class SourceActionBank
         effect.Values.TryGetValue("value.number",out var number)&&number.AsInt>=0&&OwnsCapturedContact(effect,"playsnd");
 
     internal bool OwnsHelperHit(SourceActionEffect effect)=>
-        effect.Values.TryGetValue("attr",out var attr)&&attr.Text is "S,SP" or "C,SP" or "A,SP" or "A,HP"&&OwnsCapturedContact(effect,"hitdef");
+        effect.Values.TryGetValue("attr",out var attr)&&
+        (attr.Text is "S,SP" or "C,SP" or "A,SP" or "A,HP"||attr.Text=="S,HP"&&OwnsConditionalHelperReceiverEffect(effect))&&
+        OwnsCapturedContact(effect,"hitdef");
+
+    // Authorizes the live helper activation inventory only. The contact host
+    // must separately prove the actual recipient transfer and payment.
+    internal bool OwnsConditionalHelperReceiverEffect(SourceActionEffect effect)
+    {
+        if(!OwnsCapturedContact(effect,"hitdef")||!_states.TryGetValue(effect.State,out var body)||
+            Text(body.Header["movetype"],"value")!="A"||Text(body.Header["type"],"value") is not ("S" or "A")||
+            !effect.Values.TryGetValue("attr",out var attr)||attr.Text!="S,HP"||
+            !effect.Values.TryGetValue("p2getp1state",out var owner)||owner.Text!=null||owner.LegacyUndefined||owner.AsInt!=1||
+            !effect.Values.TryGetValue("p2stateno",out var target)||target.Text!=null||target.LegacyUndefined||target.AsFloat!=target.AsInt||
+            effect.Values.ContainsKey("p1stateno")||effect.Values.GetValueOrDefault("hitpauseattacker").AsInt!=0)return false;
+        var site=body.Sites[effect.Site];var e=site.Code.Values["p2stateno"];
+        if(Text(e,"kind")!="call"||Text(e,"value")!="ifelse")return false;
+        var args=e.GetProperty("args");
+        if(args.GetArrayLength()!=3||Text(args[0],"kind")!="binary"||Text(args[0],"value")!="!=")return false;
+        var cmp=args[0].GetProperty("args");
+        return cmp.GetArrayLength()==2&&Text(cmp[0],"kind")=="symbol"&&Text(cmp[0],"value")=="p2statetype"&&
+            Text(cmp[1],"kind")=="string"&&Text(cmp[1],"value")=="A"&&Text(args[1],"kind")=="number"&&Text(args[2],"kind")=="number"&&
+            int.TryParse(Text(args[1],"value"),out int ground)&&int.TryParse(Text(args[2],"value"),out int air)&&ground!=air&&
+            BorrowedReactionCandidates.Contains(ground)&&BorrowedReactionCandidates.Contains(air)&&
+            _states.TryGetValue(ground,out var g)&&Text(g.Header["type"],"value")=="S"&&
+            _states.TryGetValue(air,out var a)&&Text(a.Header["type"],"value")=="A"&&(target.AsInt==ground||target.AsInt==air);
+    }
     private bool OwnsCapturedContact(SourceActionEffect effect,string kind)
         =>effect.Kind==kind&&effect.Time>=0&&_states.TryGetValue(effect.State,out var body)&&effect.Site>=0&&effect.Site<body.Sites.Length&&
           body.Sites[effect.Site] is {} site&&site.Barrier==null&&site.Code.Kind==kind&&site.Line==effect.Line&&

@@ -53,7 +53,7 @@ SYMBOLS = set('''name authorname id time animtime anim stateno prevstateno state
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life p2name palno
     gametime ishelper teamside numpartner numenemy teammode hitover win winko lose drawgame matchover'''.split()) | {
     'frontedgebodydist', 'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
-CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
+CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'sin': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
          'animelemtime': 1, 'animelemno': 1, 'animexist': 1, 'selfanimexist': 1, 'var': 1, 'fvar': 1,
          'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1, 'sysvar':1,'ishelper':1}
 READABLE_PEER = {'time', 'ctrl', 'facing', 'life', 'power', 'hitover', 'win', 'lose', 'drawgame', 'teamside', 'teammode', 'stateno', 'statetype', 'movetype', 'anim', 'id'}
@@ -566,6 +566,14 @@ def operands(kind, fields, legacy_cns=True):
         take(('under','value'),('under','value'))
     elif kind in ('fallenvshake','hitfalldamage','hitfallvel') and _REACTION.get():
         need(not fields, 'unproved fall controller operands')
+    elif kind=='palfx' and _REACTION.get() and legacy_cns and set(fields)=={'time','color','add','mul'}:
+        # Native color is divided by 256, so explicit 1 is not the default.
+        # Preserve it and the dynamic vectors; the runtime still needs the
+        # actual foreign receiver and effect ownership authority.
+        need(fields['time']=='1' and fields['color']=='1','unproved legacy reaction palette')
+        take(('time','color'),('time','color'))
+        for key in ('add','mul'):
+            vector(out,key,fields.pop(key),3)
     elif kind=='palfx' and _REACTION.get():
         # Native PalFX compiler ignores the authored Krizalid misspelling.
         if fields.get('coler')=='0':fields.pop('coler')
