@@ -294,7 +294,28 @@ public sealed partial class SourceActionBank
     // A native special throw can capture a standing victim without declaring
     // it airborne. Admit only a proved foreign S/H/N body with an entry-time
     // borrowed animation and zero velocities; normal NT captures are unchanged.
-    internal bool OwnsGroundSpecialThrowReceiver(int state)
+    internal static bool IsGroundStrikingCapture(SourceActionEffect hit)
+    {
+        var v=hit.Values;
+        int Int(string key,int fallback=0)=>v.TryGetValue(key,out var n)?n.AsInt:fallback;
+        string? Flag(string key)=>v.GetValueOrDefault(key).Text;
+        return hit.Kind=="hitdef"&&Flag("attr")=="S,SA"&&Flag("priority.type")=="MISS"&&Int("priority",4)==4&&
+            Flag("guardflag")=="MA"&&Flag("hitflag") is null or "HLAF"&&Int("p1stateno",-1)>=0&&Int("p2stateno",-1)>=0&&
+            Int("p2getp1state",1)==1&&Int("numhits",1)==0&&Int("damage")==0&&Int("guarddamage")==10&&
+            Int("getpower")==0&&Int("givepower")==0&&Int("hitpauseattacker")==0&&Int("hitpausedefender")==12&&
+            Int("guardpauseattacker")==12&&Int("guardpausedefender")==12&&Int("fall")==0&&Int("p2facing")==1&&
+            Int("p1facing")==0&&Int("p1getp2facing")==0&&Int("keepstate")==0&&Int("chainid",-1)==-1&&!v.ContainsKey("nochainid")&&
+            !v.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal));
+    }
+    internal bool OwnsGroundStrikingCaptureReceiver(int state)
+        =>OwnsGroundSpecialThrowReceiver(state,false)&&_states.Values.Any(body=>body.Sites.Any(site=>site.Barrier==null&&
+            site.Code.Kind=="hitdef"&&LiteralSite(site,"p2stateno")==state&&LiteralSite(site,"p1stateno") is int issuer&&
+            _states.TryGetValue(issuer,out var capturedAttacker)&&Text(capturedAttacker.Header["movetype"],"value")=="A"&&
+            site.Code.Values.TryGetValue("attr",out var a)&&Text(a,"value")=="S,SA"&&
+            site.Code.Values.TryGetValue("priority.type",out var p)&&Text(p,"value")=="MISS"&&LiteralSite(site,"numhits")==0&&
+            LiteralSite(site,"damage")==0&&LiteralSite(site,"hitpausedefender")==12));
+
+    internal bool OwnsGroundSpecialThrowReceiver(int state,bool requireFloorSet=true)
     {
         if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
             Text(body.Header["type"],"value")!="S"||Text(body.Header["movetype"],"value")!="H"||
@@ -306,16 +327,17 @@ public sealed partial class SourceActionBank
             Text(cond.GetProperty("args")[1],"value")=="0";
         return Zero("x")&&Zero("y")&&body.Sites.Any(site=>site.Barrier==null&&!site.Code.IgnoreHitPause&&
             site.Code.Kind=="changeanim2"&&site.Code.Values.Count==1&&LiteralSite(site,"value") is int anim&&
-            _air.ContainsKey(anim)&&TimeZero(site.Code.Condition))&&body.Sites.Any(site=>site.Barrier==null&&
-            site.Code.Kind=="posset"&&site.Code.Values.Count==1&&LiteralSite(site,"y")==0&&TimeZero(site.Code.Condition));
+            _air.ContainsKey(anim)&&TimeZero(site.Code.Condition))&&(!requireFloorSet||body.Sites.Any(site=>site.Barrier==null&&
+            site.Code.Kind=="posset"&&site.Code.Values.Count==1&&LiteralSite(site,"y")==0&&TimeZero(site.Code.Condition)));
     }
 
     internal SourceActionCursor PrepareThrowEntry(SourceActionCursor before,SourceActionBank issuer,SourceActionEffect hit,bool receiver)
     {
         ValidateCursor(before);
-        bool special=hit.Values.GetValueOrDefault("attr").Text=="S,ST";
+        bool striking=IsGroundStrikingCapture(hit);
+        bool special=hit.Values.GetValueOrDefault("attr").Text=="S,ST"||striking;
         Need(issuer.OwnsRootHit(hit)&&(hit.Values.GetValueOrDefault("attr").Text=="S,NT"||special&&
-            hit.Values.TryGetValue("p2stateno",out var specialTarget)&&issuer.OwnsGroundSpecialThrowReceiver(specialTarget.AsInt)&&
+            hit.Values.TryGetValue("p2stateno",out var specialTarget)&&(striking?issuer.OwnsGroundStrikingCaptureReceiver(specialTarget.AsInt):issuer.OwnsGroundSpecialThrowReceiver(specialTarget.AsInt))&&
             (!receiver||before.Execution.StateType=="S"&&before.Execution.MoveType=="I"&&before.ActiveHit==null))&&
             before.Y==0&&before.Execution.StateType is "S" or "C"&&before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&
             (receiver?before.Execution.MoveType=="I"&&before.ActiveHit==null||before.Execution.MoveType=="A"&&
@@ -450,7 +472,7 @@ public sealed partial class SourceActionBank
             cursor.State is 0 or 10 or 12 or 20 or 40&&e.MoveType=="I"&&(cursor.Control||cursor.State==0&&cursor.PreviousState==20)&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
             cursor.Time==0&&cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&
             e.StartedFrame==cursor.Frame&&!cursor.Control&&cursor.ActiveHit==null&&
-            (foreign&&borrowedReaction&&e.MoveType=="H"&&(e.StateType=="A"||e.StateType=="S"&&cursor.Y==0&&(stateBank.OwnsGroundSpecialThrowReceiver(cursor.State)||stateBank.OwnsGroundSpecialThrowReceiver(cursor.PreviousState)&&Text(stateBank._states[cursor.State].Header["type"],"value")=="A"))||!foreign&&e.MoveType=="A"&&e.StateType=="S")) &&
+            (foreign&&borrowedReaction&&e.MoveType=="H"&&(e.StateType=="A"||e.StateType=="S"&&cursor.Y==0&&(stateBank.OwnsGroundSpecialThrowReceiver(cursor.State)||stateBank.OwnsGroundStrikingCaptureReceiver(cursor.State)||stateBank.OwnsGroundSpecialThrowReceiver(cursor.PreviousState)&&Text(stateBank._states[cursor.State].Header["type"],"value")=="A"))||!foreign&&e.MoveType=="A"&&e.StateType=="S")) &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");

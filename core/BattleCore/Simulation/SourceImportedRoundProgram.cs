@@ -113,7 +113,7 @@ public sealed record SourceImportedThrowCapture(int Frame,int AttackerSeat,Sourc
         (ReceiverBefore.Execution.MoveType=="A"||ReceiverBefore.ActiveHit==null)&&ReceiverBefore.InheritedHit==null&&ReceiverBefore.ActiveReversal==null&&AttackerBefore.Facing==-ReceiverBefore.Facing&&
         AttackerBefore.Y==0&&ReceiverBefore.Y==0&&AttackClock>=0&&HurtClock>=0&&AttackElement>0&&HurtElement>0&&AttackIndex>=0&&HurtIndex>=0&&
         Hit.Values.ContainsKey("p1stateno")&&Hit.Values.ContainsKey("p2stateno")&&
-        (Hit.Values.GetValueOrDefault("attr").Text=="S,NT"||Hit.Values.GetValueOrDefault("attr").Text=="S,ST"&&
+        (Hit.Values.GetValueOrDefault("attr").Text=="S,NT"||(Hit.Values.GetValueOrDefault("attr").Text=="S,ST"||SourceActionBank.IsGroundStrikingCapture(Hit))&&
          ReceiverBefore.Execution.StateType=="S"&&ReceiverBefore.Execution.MoveType=="I"&&ReceiverBefore.ActiveHit==null);
 }
 
@@ -680,6 +680,7 @@ public sealed partial class SourceImportedRoundProgram
         var v=hit.Values;
         int Int(string key,int fallback=0)=>v.TryGetValue(key,out var n)?n.AsInt:fallback;
         string? Text(string key)=>v.GetValueOrDefault(key).Text;
+        if(allowSpecial&&SourceActionBank.IsGroundStrikingCapture(hit))return true;
         return (Text("attr")=="S,NT"||allowSpecial&&Text("attr")=="S,ST"&&Text("hitflag")=="M"&&Int("guard.dist",int.MinValue)==0&&Int("hitpausedefender")==0)&&Text("priority.type")=="MISS"&&Int("p1stateno",-1)>=0&&Int("p2stateno",-1)>=0&&
             Int("p2getp1state",1)==1&&Int("numhits",1)==0&&Int("damage")==0&&Int("guarddamage")==0&&
             Int("getpower")==0&&Int("givepower")==0&&Int("hitpauseattacker")==0&&Int("hitpausedefender") is >=0 and <=60&&
@@ -1814,6 +1815,15 @@ public sealed partial class SourceImportedRoundProgram
         IReadOnlyList<SourceImportedContactDecision>? decisions=null;
         SourceImportedThrowCapture? throwCapture=null;
         var throwContacts=contacts.Where(x=>x.Layer==SourceImportedContactLayer.Throw).ToArray();
+        // An authored zero-damage ordinary strike can capture on hit, but is
+        // guardable and is not a throw attribute. Only uncontested body hits
+        // against an idle standing victim enter this separate captured route.
+        if(throwContacts.Length==0&&contacts.Count!=0&&contacts.All(x=>x.Layer is null or SourceImportedContactLayer.Body&&
+            x.AttackerSeat==contacts[0].AttackerSeat&&x.Activation==contacts[0].Activation&&x.Projectile==null&&x.Helper==null)&&
+            SourceActionBank.IsGroundStrikingCapture(contacts[0].Activation)&&
+            acts[contacts[0].ReceiverSeat].After.Execution is {MoveType:"I",StateType:"S"}&&
+            !backs[contacts[0].ReceiverSeat]&&nextGuard?.At(contacts[0].ReceiverSeat).Guarding!=true)
+            throwContacts=contacts.ToArray();
         bool mixedThrowWins=false;
         bool throwMeterReady=before.Meters is not {} throwMeters||!throwMeters.Left.InputLocked&&!throwMeters.Right.InputLocked;
         if(throwContacts.Length!=0&&throwContacts.Length!=contacts.Count&&airMode&&throwMeterReady&&continuity!=null&&continuity.Reversals==null&&continuity.AllProofCount<SourceImportedRoundContinuity.ThrowProofLimit&&continuity.Freeze(0,input.Frame)==0&&continuity.Freeze(1,input.Frame)==0&&ground==null)
