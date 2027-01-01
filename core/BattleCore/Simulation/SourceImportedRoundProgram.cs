@@ -1158,33 +1158,45 @@ public sealed class SourceImportedRoundProgram
             var roots=new[]{next.Left,next.Right};
             bool continued=continuousMode&&ground is {Recovered:false};
             SourceActionEffect? priorityDefeated=null;
-            SourceImportedContactDecision? priorityWinner=null;
+            SourceImportedContactDecision? priorityWinner=null,priorityMiss=null;
             int selected=0;
-            if(candidates.Length!=1)
+            bool contested=candidates.Length==2||candidates.Length==1&&
+                candidates[0].Any(c=>c.Projectile==null&&c.Helper==null&&roots[c.ReceiverSeat].Action.ActiveHit!=null&&roots[c.ReceiverSeat].Action.Execution.MoveType=="A");
+            if(contested||candidates.Length!=1)
             {
                 SourceImportedRoundStep PendingPriority()=>Stop(SourceImportedRoundStatus.ContactPending,"Unlinked simultaneous hit priority.",contacts.AsReadOnly())
                     with{Decisions=[new(SourceImportedContactKind.Unlinked,"Competing root attacks.")]};
-                // Native countercheck suppresses the lower HitDef only when both
-                // actual root strikes can hit each other. Never rank rectangles
-                // alone: validate posture, HitBy, payment and native activation.
-                if(candidates.Length!=2||!live||!airMode||continued||ground!=null||continuity==null||continuity.Paid.Count!=0||reversedNow||
+                // A new, unconsumed activation is independent of an already
+                // recovered exchange; a pending or frozen exchange is not.
+                bool historyReady=continuity!=null&&ground==null&&
+                    (before.Ground is null or {Paid:true,Recovered:true,AttackerFreeze:0})&&
+                    (continuity.Paid.LastOrDefault() is not {} lastPaid||roots.All(r=>r.Action.Execution.StartedFrame>lastPaid.Receipt.Frame));
+                if(candidates.Length>2||!live||!airMode||continued||!historyReady||continuity==null||reversedNow||
                     candidates.Any(g=>g.Any(x=>x.Projectile!=null||x.Helper!=null||x.Layer is not (null or SourceImportedContactLayer.Body)||x.Proposal!=null))||
                     roots.Any(r=>r.Action.InheritedHit!=null||r.Action.ActiveReversal!=null||r.Action.BorrowedStateOwner!=null||r.Action.BorrowedAnimation!=null||
                         r.Action.Y!=0||r.Action.Execution.StateType is not ("S" or "C")||r.Action.Execution.MoveType!="A"||
-                        r.Action.HitCounts is not {Hits:0,Guards:0,UniqueHits:0}))
+                        r.Action.HitCounts is not {Hits:0,Guards:0,UniqueHits:0})||
+                    Enumerable.Range(0,2).Any(seat=>Freeze(seat,scan.Ground,continuity,input.Frame)>0||
+                        guardMode&&nextGuard!.At(seat).Guarding||metered&&before.Meters?.At(seat).Phase==SourceImportedMeterPhase.DizzyPending))
                     return PendingPriority();
+                bool SimpleRoot(int seat)
+                {
+                    var a=roots[seat].Action;var bank=_programs[seat].Actions;
+                    if(a.ActiveHit is not {} hit||a.CurrentHit is not {Fault:SourceHitDefFault.None}||
+                        !bank.OwnsRootHit(hit)||continuity.Consumed(seat,ActorId(1-seat),a,hit,ground))return false;
+                    var v=hit.Values;
+                    return SourceActionBank.RoundStrikeAttribute(v.GetValueOrDefault("attr").Text,true)&&
+                        (v.GetValueOrDefault("priority.type").Text is null or "HIT")&&
+                        !v.Keys.Any(k=>k is "p1stateno" or "p2stateno" or "unhittabletime" or "unhittabletime.2");
+                }
+                if(!SimpleRoot(0)||!SimpleRoot(1))return PendingPriority();
                 var pair=candidates.Select(g=>g.First()).ToArray();
-                if(pair[0].AttackerSeat==pair[1].AttackerSeat)return PendingPriority();
+                if(pair.Length==2&&pair[0].AttackerSeat==pair[1].AttackerSeat)return PendingPriority();
                 SourceImportedContactDecision Probe(SourceImportedContact candidate)
                 {
                     var a=roots[candidate.AttackerSeat];var d=roots[candidate.ReceiverSeat];
                     var bank=_programs[candidate.AttackerSeat].Actions;
-                    var v=candidate.Activation.Values;
-                    if(a.Action.ActiveHit!=candidate.Activation||!bank.OwnsRootHit(candidate.Activation)||
-                        !SourceActionBank.RoundStrikeAttribute(v.GetValueOrDefault("attr").Text,true)||
-                        v.GetValueOrDefault("priority.type").Text is not (null or "HIT")||
-                        v.Keys.Any(k=>k is "p1stateno" or "p2stateno" or "unhittabletime" or "unhittabletime.2")||
-                        (guardMode&&nextGuard!.At(candidate.ReceiverSeat).Guarding))
+                    if(a.Action.ActiveHit!=candidate.Activation)
                         return new(SourceImportedContactKind.Unlinked,"Unproved simple grounded countercheck.");
                     return SourceImportedContactResolver.Resolve(candidate,a,d,bank,_programs[candidate.ReceiverSeat].Actions,
                         candidate.ReceiverSeat==0?input.Left:input.Right,guardMode?nextGuard!.At(candidate.ReceiverSeat).Guarding:null,
@@ -1192,12 +1204,36 @@ public sealed class SourceImportedRoundProgram
                         suppressDizzy:before.Meters?.At(candidate.ReceiverSeat) is {Phase:SourceImportedMeterPhase.Dizzy} or {DizzyRearm:true},
                         priorityDefeated:d.Action.ActiveHit);
                 }
+                bool Qualified(SourceImportedContactDecision d)=>d.Kind==SourceImportedContactKind.Hit&&
+                    d.Receipt is {Guarded:false,Fall:false,YVelocity:0,ReceiverState:5000 or 5010,ReceiverLifeAfter:>0};
+                bool Excluded(SourceImportedContactDecision d)=>d.Kind==SourceImportedContactKind.Miss&&
+                    (d.Reason is "Native first-contact hitflag excludes receiver posture/history." or "Native receiver HitBy slot excludes attack.");
                 var proofs=pair.Select(Probe).ToArray();
-                if(proofs.Any(x=>x.Kind!=SourceImportedContactKind.Hit||x.Receipt is not {Guarded:false,Fall:false,YVelocity:0,ReceiverState:5000 or 5010,ReceiverLifeAfter:>0}))return PendingPriority();
-                if(proofs[0].Receipt!.Priority==proofs[1].Receipt!.Priority)return PendingPriority();
-                selected=proofs[0].Receipt!.Priority>proofs[1].Receipt!.Priority?0:1;
+                if(pair.Length==1)
+                {
+                    if(!Qualified(proofs[0]))return PendingPriority();
+                    int reverse=pair[0].ReceiverSeat;
+                    var from=acts[reverse];var to=acts[1-reverse];var hit=roots[reverse].Action.ActiveHit!;
+                    // Recheck actual reverse attack/hurt geometry. The absence of a
+                    // collected candidate alone cannot prove a miss.
+                    if(from.Local.HitAttackBoxes(hit).Any(x=>to.Local.HitHurtBoxes(hit).Any(y=>Touches(World(x,from.After),World(y,to.After)))))
+                        return PendingPriority();
+                    priorityMiss=new(SourceImportedContactKind.Miss,"Native counterattack geometry misses.");
+                }
+                else if(proofs.All(Qualified))
+                {
+                    if(proofs[0].Receipt!.Priority==proofs[1].Receipt!.Priority)return PendingPriority();
+                    selected=proofs[0].Receipt!.Priority>proofs[1].Receipt!.Priority?0:1;
+                    priorityMiss=new(SourceImportedContactKind.Miss,"Lower priority lost a qualified native countercheck.");
+                }
+                else if(Qualified(proofs[0])&&Excluded(proofs[1])||Qualified(proofs[1])&&Excluded(proofs[0]))
+                {
+                    selected=Qualified(proofs[0])?0:1;
+                    priorityMiss=proofs[1-selected];
+                }
+                else return PendingPriority();
                 priorityWinner=proofs[selected];
-                priorityDefeated=pair[1-selected].Activation;
+                priorityDefeated=roots[pair[selected].ReceiverSeat].Action.ActiveHit;
             }
             var layers=candidates[selected];
             var c=layers.OrderBy(x=>x.Layer==SourceImportedContactLayer.GuardPoint?0:x.Layer==SourceImportedContactLayer.Guard?1:2).First();
@@ -1217,7 +1253,7 @@ public sealed class SourceImportedRoundProgram
             var decision=priorityWinner??ResolveLayer(c);
             if(c.Layer==SourceImportedContactLayer.Guard&&decision.Kind==SourceImportedContactKind.Miss&&layers.FirstOrDefault(x=>x.Layer==SourceImportedContactLayer.Body) is {} body)
             {c=body;decision=ResolveLayer(c);}
-            decisions=priorityWinner==null?[decision]:[decision,new(SourceImportedContactKind.Miss,"Lower priority lost a qualified native countercheck.")];
+            decisions=priorityMiss==null?[decision]:[decision,priorityMiss];
             bool borrowed=airMode&&continued&&decision.Receipt is {} br&&SourceImportedGroundExchange.IsBorrowedAirReaction(br)&&
                 ground is {Paid:true,Recovered:false} previousHit&&!previousHit.Receipt.Guarded&&
                 roots[c.ReceiverSeat].Action is {BorrowedStateOwner:null,BorrowedAnimation:null,ReactionEntryPending:false} target&&

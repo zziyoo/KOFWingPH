@@ -27,10 +27,10 @@ var banks=Enumerable.Range(0,5).Select(i=>Read(Path.Combine(args[0],i.ToString()
 var authored=Read(Path.Combine(args[0],"0"),"high");
 var tie=Read(Path.Combine(args[0],"2"),"tie");var flag=Read(Path.Combine(args[0],"2"),"flag");
 int ticks=0;
-void Run(SourceUnifiedRootProgram a,SourceUnifiedRootProgram b,int distance,int offset,bool swap,bool boundary=false)
+void Run(SourceUnifiedRootProgram a,SourceUnifiedRootProgram b,int distance,int offset,bool swap,bool boundary=false,bool lower=false)
 {
     var p=new SourceImportedRoundProgram(swap?b:a,swap?a:b,new(-160,160));
-    var c=p.Begin(-distance,distance,1);int winner=swap?1:0;int hit=-1;bool overlap=false;
+    var c=p.Begin(-distance,distance,1);int winner=(swap?1:0)^(lower?1:0);int hit=-1;bool overlap=false;
     for(int i=0;i<120;i++){
         K ka=i==1+Math.Max(0,offset)?K.X:K.None,kb=i==1+Math.Max(0,-offset)?K.X:K.None;
         var input=new SourceImportedRoundInput(c.Left.Action.Frame,swap?kb:ka,swap?ka:kb);
@@ -46,7 +46,7 @@ void Run(SourceUnifiedRootProgram a,SourceUnifiedRootProgram b,int distance,int 
             }
             Need(result.Status==SourceImportedRoundStatus.Advanced,"unequal priority did not settle: "+result.Reason);
             var priorities=result.Contacts.GroupBy(x=>x.AttackerSeat).ToDictionary(g=>g.Key,g=>g.First().Activation.Values.TryGetValue("priority",out var v)?v.AsInt:4);
-            Need(priorities[winner]>priorities[1-winner]&&result.After.Ground?.Receipt.AttackerSeat==winner&&result.After.Ground.Receipt.Priority==priorities[winner],"wrong higher-priority receipt");
+            Need((lower?priorities[winner]<priorities[1-winner]:priorities[winner]>priorities[1-winner])&&result.After.Ground?.Receipt.AttackerSeat==winner&&result.After.Ground.Receipt.Priority==priorities[winner],"wrong higher-priority receipt");
             Need(result.Decisions?.Count==2&&result.Decisions[0].Kind==SourceImportedContactKind.Hit&&result.Decisions[1].Kind==SourceImportedContactKind.Miss,"invalid priority decisions");
             var loser=winner==0?result.After.Right.Action:result.After.Left.Action;
             Need(loser.Execution.MoveType=="H"&&loser.ActiveHit==null&&loser.ActiveReversal==null,"defeated attack not cleared");
@@ -54,7 +54,7 @@ void Run(SourceUnifiedRootProgram a,SourceUnifiedRootProgram b,int distance,int 
         Need(result.Status==SourceImportedRoundStatus.Advanced,$"{i} {result.Status} {result.Reason}");
         c=result.After;
         if(c.Continuity?.Paid.Count==1&&hit<0){
-            var rec=c.Continuity.Paid[0].Receipt;Need(rec.AttackerSeat==winner&&rec.Priority==4&&rec.Damage>0&&!rec.Guarded,"wrong payment");hit=i;
+            var rec=c.Continuity.Paid[0].Receipt;Need(rec.AttackerSeat==winner&&rec.Priority==(lower?3:4)&&rec.Damage>0&&!rec.Guarded,"wrong payment");hit=i;
         }
         if(i>35&&hit>=0&&c.Left.Action.State==0&&c.Right.Action.State==0)break;
     }
@@ -66,6 +66,6 @@ foreach(bool swap in new[]{false,true}){
     Run(banks[3],banks[1],25,-1,swap);
     Run(authored,banks[1],30,0,swap);
     Run(tie,banks[0],30,-4,swap,true);
-    Run(flag,banks[0],30,-4,swap,true);
+    Run(flag,banks[0],30,-4,swap,false,true);
 }
 Console.WriteLine($"PASS ticks={ticks}");
