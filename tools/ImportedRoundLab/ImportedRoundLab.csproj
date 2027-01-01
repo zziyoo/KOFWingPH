@@ -5,5 +5,5 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../core/BattleCore/BattleCore.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="../../scripts/Game/ImportedRosterCatalog.cs" Link="ImportedRosterCatalog.cs"/><ProjectReference Include="../../core/BattleCore/BattleCore.csproj" /></ItemGroup>
 </Project>

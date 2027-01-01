@@ -6,6 +6,7 @@ using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
+using NewKOF.Game;
 
 public partial class RoundLab : Node2D
 {
@@ -14,6 +15,18 @@ public partial class RoundLab : Node2D
     {
         public readonly Dictionary<(int,int),SpriteRecord> Sprites=new();
         public readonly Dictionary<int,Texture2D> Pages=new();
+        public Art(ImportedRosterCatalog.Loaded role)
+        {
+            foreach(var (key,s) in role.Sprites)
+                Sprites.Add(key,new(s.Page,s.X,s.Y,s.Width,s.Height,s.AxisX,s.AxisY));
+            foreach(var (page,bytes) in role.Atlases)
+            {
+                var img=new Image();
+                if(img.LoadPngFromBuffer(bytes.ToArray())!=Error.Ok||img.IsEmpty())
+                    throw new InvalidDataException("Invalid verified source atlas.");
+                Pages.Add(page,ImageTexture.CreateFromImage(img));
+            }
+        }
         public Art(string dir,string expectedZip)
         {
             using var doc=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(dir,"manifest.json")));
@@ -41,6 +54,9 @@ public partial class RoundLab : Node2D
     private SourceImportedRoundProgram? _program;
     private SourceImportedRoundCursor? _round;
     private string _status="Loading";
+    private bool _embedded;
+    private Action? _embeddedExit;
+    private readonly Dictionary<string,string> _embeddedNames=new();
     private bool _captureSmoke,_captureGuardSmoke,_captureHeavy,_captureGuardSeen;
     private bool _selectSmoke,_pairedSmoke,_gpSmoke,_forceGp,_pairedLock,_throwSmoke,_throwStrikeSmoke,_throwSeen;
     private int _pairedActiveTicks;
@@ -95,10 +111,23 @@ public partial class RoundLab : Node2D
         return SourceUnifiedRootProgram.Parse(m,Convert.ToHexString(SHA256.HashData(m)).ToLowerInvariant(),
             F("source-command-bank.json"),F("source-ordered-selection.json"),F("source-ordered-negative.json"),act);
     }
+    internal void ConfigureImported(ImportedRosterCatalog.Loaded left,ImportedRosterCatalog.Loaded right,bool chinese,Action exit)
+    {
+        if(IsInsideTree())throw new InvalidOperationException("Configure before opening a round.");
+        _embedded=true;_embeddedExit=exit;
+        foreach(var role in new[]{left,right})
+        {
+            _loaded.TryAdd(role.Entry.Id,(role.Program,new Art(role)));
+            _embeddedNames[role.Entry.Id]=chinese?role.Entry.DisplayNameZh:role.Entry.DisplayName;
+        }
+        _roles=[left.Entry.Id,right.Entry.Id];_availableRoles=_roles.Distinct().ToArray();
+        _metered=true;
+    }
     public override void _Ready()
     {
         try
         {
+            if(_embedded){LoadPair(_roles);GD.Print("[ImportedRound] ready "+string.Join(" / ",_roles));return;}
             var args=OS.GetCmdlineUserArgs();
             string Arg(string key,string fallback){int i=Array.IndexOf(args,key);return i>=0&&i+1<args.Length?args[i+1]:fallback;}
             _dataRoot=Arg("--data",Path.Combine(ProjectSettings.GlobalizePath("res://"),"private-data"));
@@ -144,7 +173,7 @@ public partial class RoundLab : Node2D
         var left=LoadRole(roles[0],0);var right=LoadRole(roles[1],1);
         var program=new SourceImportedRoundProgram(left.Bank,right.Bank,new(-160,160));
         _banks[0]=left.Bank;_banks[1]=right.Bank;_art[0]=left.Visuals;_art[1]=right.Visuals;
-        for(int i=0;i<2;i++)_names[i]=_banks[i].Labels?.Name??$"P{i+1}";
+        for(int i=0;i<2;i++)_names[i]=_embeddedNames.GetValueOrDefault(roles[i])??_banks[i].Labels?.Name??$"P{i+1}";
         _roles=roles.ToArray();_program=program;_missingSprites.Clear();
         ResetRound();
     }
@@ -155,6 +184,7 @@ public partial class RoundLab : Node2D
         try{LoadPair(next);GD.Print($"LAB SELECTED {_names[0]} vs {_names[1]}");}
         catch(Exception e){_blocked=true;_status=$"Role selection failed: {e.Message}";GD.PushError(e.ToString());QueueRedraw();}
     }
+    internal (int Frame,float X,bool Blocked) EmbeddedProbe()=> (_round?.Left.Action.Frame??-1,_round?.Left.Action.X??0,_blocked);
     private void ResetRound()
     {
         if(_program==null)return;
@@ -167,10 +197,15 @@ public partial class RoundLab : Node2D
         var key=k.PhysicalKeycode==Key.None?k.Keycode:k.PhysicalKeycode;
         if(k.Pressed)
         {
+            if(_embedded&&!k.Echo&&key==Key.Escape)
+            {
+                if(_embeddedExit!=null)Callable.From(_embeddedExit).CallDeferred();
+                GetViewport().SetInputAsHandled();return;
+            }
             _held.Add(key);
             if(!k.Echo&&key==Key.R&&!_smoke)ResetRound();
             if(!k.Echo&&(key==Key.F1||key==Key.Ctrl)){_debug=!_debug;QueueRedraw();}
-            if(!k.Echo&&(!_smoke||_selectSmoke))
+            if(!_embedded&&!k.Echo&&(!_smoke||_selectSmoke))
             {
                 if(key==Key.F2)CycleRole(0);
                 if(key==Key.F3)CycleRole(1);
@@ -739,6 +774,6 @@ public partial class RoundLab : Node2D
         }
         DrawString(font,new(24,475),_status.Length>130?_status[..130]:_status,fontSize:15,modulate:_round?.WinnerSeat!=null?Colors.Gold:_blocked?Colors.OrangeRed:Colors.White);
         DrawString(font,new(24,502),"P1 WASD + JKL/UIO   P2 arrows + numpad 123/456    R reset   Ctrl/F1 boxes",fontSize:16);
-        DrawString(font,new(24,524),"F2 P1 role   F3 P2 role   F4 metered/combat (new round)   Unsupported source stops; R restart.",fontSize:13);
+        DrawString(font,new(24,524),_embedded?"Esc return to menu   Unsupported source stops; R restart.":"F2 P1 role   F3 P2 role   F4 metered/combat (new round)   Unsupported source stops; R restart.",fontSize:13);
     }
 }

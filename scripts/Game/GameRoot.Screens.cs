@@ -137,7 +137,7 @@ public sealed partial class GameRoot
             bool selected = i == _mainIndex;
             Color color = !item.Enabled ? new Color(0.42f, 0.45f, 0.54f)
                 : selected ? GameUi.Gold : GameUi.Text;
-            int y = 184 + i * 60;
+            int y = 184 + i * (items.Count>7?54:60);
             string suffix = item.Enabled ? "" : L10n.T("menu.notAvailable");
             AddLabel(_ui, item.Label + suffix, new Vector2(138, y),
                 new Vector2(520, 52), selected ? 34 : 29, selected ? _extra : _bold, color);
