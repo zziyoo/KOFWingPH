@@ -201,6 +201,16 @@ public sealed partial class SourceActionBank
                     Flag(k, "LIGHT|MEDIUM|HARD|HEAVY|BACK|UP|DIAGUP")),
             "width" => (Has("player") || Has("edge")) != Has("value") &&
                 Ordered("edge", "edge.2", "player", "player.2", "value", "value.2"),
+            "superpause" => values.Count is 8 or 9&&Ordered("time","movetime","pausebg","endcmdbuftime","darken","anim","p2defmul","poweradd","unhittable")&&
+                new[]{"time","movetime","pausebg","endcmdbuftime","darken","anim","poweradd","unhittable"}.All(Has)&&
+                new[]{"time","movetime","pausebg","endcmdbuftime","darken","unhittable"}.All(k=>Text(values[k],"kind")=="number")&&
+                Numeric(Text(values["time"],"value")).AsInt is >=1 and <=600&&Text(values["time"],"value")==Text(values["movetime"],"value")&&
+                Text(values["pausebg"],"value")=="1"&&Text(values["endcmdbuftime"],"value")=="0"&&
+                Text(values["darken"],"value") is "0" or "1"&&Text(values["unhittable"],"value")=="1"&&
+                Text(values["anim"],"kind")=="unary"&&Text(values["anim"],"value")=="-"&&
+                values["anim"].GetProperty("args").GetArrayLength()==1&&Text(values["anim"].GetProperty("args")[0],"kind")=="number"&&
+                Text(values["anim"].GetProperty("args")[0],"value")=="1"&&
+                (!Has("p2defmul")||Text(values["p2defmul"],"kind")=="number"&&Numeric(Text(values["p2defmul"],"value")).AsFloat is >0 and <=10),
             "pause" => values.Count==4&&Ordered("time","movetime","pausebg","endcmdbuftime")&&
                 new[]{"movetime","pausebg","endcmdbuftime"}.All(k=>Has(k)&&Text(values[k],"kind")=="number"&&Text(values[k],"value")== (k=="pausebg"?"1":"0")),
             "afterimagetime" => Ordered("time") && Has("time") && Text(values["time"], "kind")=="number" && Text(values["time"], "value")=="0",

@@ -386,19 +386,25 @@ public sealed partial class SourceImportedRoundProgram
             Lose=false,MatchOver=false,DrawGame=false,HitOver=true};
     }
 
-    public SourceImportedRoundCursor Begin(float leftX,float rightX,int seed)
+    public SourceImportedRoundCursor Begin(float leftX,float rightX,int seed)=>Begin(leftX,rightX,seed,0,0);
+
+    /// <summary>Start a training/scenario round with independently bounded native power.
+    /// No source state, variables, command selection or contact is injected.</summary>
+    public SourceImportedRoundCursor Begin(float leftX,float rightX,int seed,int leftPower,int rightPower)
     {
         Need(float.IsFinite(leftX)&&float.IsFinite(rightX)&&leftX<rightX,"Invalid imported starting positions.");
+        Need(leftPower>=0&&leftPower<=_programs[0].Actions.Profile.PowerMax&&rightPower>=0&&rightPower<=_programs[1].Actions.Profile.PowerMax,
+            "Invalid imported starting power.");
         var random=SourceRandomState.Begin(seed);
         var cursors=new SourceUnifiedRootCursor[2];
         var masks=new IReadOnlyList<SourceCandidateHitBySlot>?[2];
-        var coords=new[]{leftX,rightX};
+        var coords=new[]{leftX,rightX};var power=new[]{leftPower,rightPower};
         for(int seat=0;seat<2;seat++)
         {
             var p=_programs[seat];var b=p.Actions;var enemy=_programs[1-seat].Actions;int face=seat==0?1:-1;
             var otherBox=enemy.PlayerBox("S");
             var enemyFact=new SourceActionOpponent(coords[1-seat],0,-face,0,"S","I",enemy.Profile.Life,otherBox.Right,-otherBox.Left,_programs[1-seat].Labels?.Name);
-            var origin=new SourceActionOrigin(0,0,"S","I","N",true,face,coords[seat],0,0,0,0,b.Profile.PowerMax,
+            var origin=new SourceActionOrigin(0,0,"S","I","N",true,face,coords[seat],0,0,0,power[seat],b.Profile.PowerMax,
                 Enumerable.Range(0,60).ToDictionary(i=>i,_=>0),Enumerable.Range(0,40).ToDictionary(i=>i,_=>0f),0,0,random);
             var entry=b.BeginSelected(new(b.Archive,b.CommandSource,0,Definition:b.Definition,DefinitionSource:b.DefinitionSource),
                 origin,Facts(seat,null,enemyFact) with{SharedRandom=random});

@@ -419,6 +419,25 @@ def operands(kind, fields, legacy_cns=True):
         out['x']=expression(pos[0]);out['y']=expression(pos[1])
         for key,default in (('facing','1'),('pausemovetime','0'),('supermovetime','0')):
             out[key]=expression(fields.pop(key,default))
+    elif kind == 'superpause' and legacy_cns:
+        # Pinned SuperPause compiler evaluates these fields in this order.
+        # Preserve absent p2defmul: its default is actor-specific, not unity.
+        need(set(fields)<={'time','movetime','pausebg','endcmdbuftime','darken','anim','p2defmul','poweradd','unhittable'},
+             'unlinked positive SuperPause operands')
+        duration=literal(fields.get('time','30'),1,600)
+        moving=literal(fields.get('movetime','0'),0,600)
+        need(duration==moving and fields.get('pausebg','1')=='1' and
+             fields.get('endcmdbuftime','0')=='0' and fields.get('darken','1') in ('0','1') and
+             fields.get('anim')=='-1' and fields.get('unhittable','1')=='1',
+             'unlinked full-movement SuperPause budget or effect')
+        for key,default in (('time','30'),('movetime','0'),('pausebg','1'),('endcmdbuftime','0'),('darken','1'),('anim','-1')):
+            out[key]=expression(fields.pop(key,default))
+        if 'p2defmul' in fields:
+            raw=fields.pop('p2defmul')
+            need(re.fullmatch(r'(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)',raw) and 0<float(raw)<=10,'unproved SuperPause defence multiplier')
+            out['p2defmul']=expression(raw)
+        out['poweradd']=expression(fields.pop('poweradd','0'))
+        out['unhittable']=expression(fields.pop('unhittable','1'))
     elif kind == 'pause' and legacy_cns:
         need('time' in fields and set(fields)<={'time','movetime','pausebg','endcmdbuftime'},
              'unproved positive Pause operands')

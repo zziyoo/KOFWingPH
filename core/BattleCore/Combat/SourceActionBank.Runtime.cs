@@ -1227,6 +1227,8 @@ public sealed partial class SourceActionBank
                 case "reversaldef":
                     if(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null)throw new InvalidOperationException("Unlinked root reversal host.");
                     Effect(index,site);break;
+                case "superpause":
+                    throw Missing("positive SuperPause moving-owner timeline");
                 case "pause":
                     bool capturedPause=_borrowedState&&_facts.ThrowAuthority is {IsReceiver:true} captured&&
                         captured.Issuer==StateBank.Identity&&_moveType=="H"&&_stateType=="A"&&!_ctrl;
