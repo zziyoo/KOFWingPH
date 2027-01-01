@@ -14,7 +14,7 @@ public sealed class SourceActionBankTests
     private static object Site(int line, string kind, object condition, object values, string? barrier = null) =>
         new { line, kind, condition, values, persistent = 1, ignoreHitPause = false, barrier };
 
-    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true, string? helperPosture = null, string? holdVariant = null, int? sinInput = null)
+    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true, string? helperPosture = null, string? holdVariant = null, int? sinInput = null, string? strikeCaptureVariant = null)
     {
         static uint F(float x) => BitConverter.SingleToUInt32Bits(x);
         uint[] size = [F(9), F(10), F(-45), F(2)];
@@ -130,7 +130,58 @@ public sealed class SourceActionBankTests
             }
             bytes=JsonSerializer.SerializeToUtf8Bytes(document);
         }
+        if(strikeCaptureVariant!=null)
+        {
+            var doc=System.Text.Json.Nodes.JsonNode.Parse(bytes)!.AsObject();
+            var states=doc["states"]!.AsArray();
+            object Cmp(string name,int value)=>new {kind="binary",value="=",args=new[]{Leaf("symbol",name),Number(value)}};
+            var normal=new Dictionary<string,object>{["attr"]=Leaf("string",strikeCaptureVariant=="projectile"?"S,SP":"S,SA"),
+                ["kill"]=Number(strikeCaptureVariant=="lethal"?1:0),["damage"]=Number(21)};
+            states.Add(JsonSerializer.SerializeToNode(new {state=80,file,line=40,header,controllers=new[]{
+                Site(41,"hitdef",Cmp("time",3),normal),
+                Site(42,"changestate",Cmp(strikeCaptureVariant=="branch"?"time":"movehit",1),new {value=Number(81)})}}));
+            var finish=new List<object>{
+                Site(44,"targetstate",Cmp("time",strikeCaptureVariant=="late"?1:0),new {value=Number(82)}),
+                Site(45,"targetstate",Cmp("time",22),new {value=Number(strikeCaptureVariant=="same"?82:83)}),
+                Site(46,"targetlifeadd",Cmp("time",20),new {value=new {kind="unary",value="-",args=new[]{Number(35)}},absolute=Number(0),kill=Number(1),dizzy=Number(1),redlife=Number(1)})};
+            if(strikeCaptureVariant!="no-bind")finish.Add(Site(47,"targetbind",Number(1),new {time=Number(1),x=Number(30),y=Number(0)}));
+            finish.Add(Site(48,"changestate",Cmp("animtime",0),new {value=Number(0),ctrl=Number(1)}));
+            states.Add(JsonSerializer.SerializeToNode(new {state=81,file,line=43,header,controllers=finish}));
+            var victim=new {type=Leaf("string","A"),movetype=Leaf("string","H"),physics=Leaf("string","N")};
+            states.Add(JsonSerializer.SerializeToNode(new {state=82,file,line=49,header=victim,controllers=Array.Empty<object>()}));
+            object[] presentation=[];
+            if(strikeCaptureVariant is "presentation" or "presentation-root")
+            {
+                object Neg(int v)=>new {kind="unary",value="-",args=new[]{Number(v)}};
+                presentation=[Site(51,"palfx",Number(1),new Dictionary<string,object>{
+                    ["time"]=Number(1),["color"]=Number(1),["add"]=Number(110),["add.2"]=Number(0),["add.3"]=Number(160)}),
+                    Site(52,"fightfxexplod",Number(1),new Dictionary<string,object>{
+                    ["postype"]=Leaf("string","P1"),["x"]=Neg(30),["y"]=Number(3),["scalex"]=Number(1),["scaley"]=Number(1),
+                    ["anim"]=Number(4019),["id"]=Neg(1),["bindtime"]=Number(1),["removetime"]=Neg(2),["ownpal"]=Number(0),["ontop"]=Number(0),
+                    ["pausemovetime"]=Number(0),["supermovetime"]=Neg(1),["sprpriority"]=Number(3),["facing"]=Number(1),["ignorehitpause"]=Number(1)})];
+            }
+            states.Add(JsonSerializer.SerializeToNode(new {state=83,file,line=50,header=victim,controllers=strikeCaptureVariant=="presentation-root"?Array.Empty<object>():presentation}));
+            if(strikeCaptureVariant=="presentation-root")
+                states.Add(JsonSerializer.SerializeToNode(new {state=84,file,line=50,header,controllers=presentation}));
+            bytes=JsonSerializer.SerializeToUtf8Bytes(doc);
+        }
         return SourceActionBank.Parse(bytes, Convert.ToHexString(SHA256.HashData(bytes)));
+    }
+
+    [Fact]
+    public void CountedStrikeCaptureRequiresCompleteSourceGraph()
+    {
+        Assert.Equal(new[]{82,83},Bank(strikeCaptureVariant:"valid").BorrowedReactionCandidates);
+        foreach(var mutant in new[]{"projectile","lethal","branch","late","same","no-bind"})
+            Assert.Throws<ArgumentException>(()=>Bank(strikeCaptureVariant:mutant));
+    }
+
+    [Fact]
+    public void ForeignReleasePresentationRetainsExplicitColorAndSharedFx()
+    {
+        Assert.Equal(new[]{82,83},Bank(strikeCaptureVariant:"presentation").BorrowedReactionCandidates);
+        var error=Assert.Throws<ArgumentException>(()=>Bank(strikeCaptureVariant:"presentation-root"));
+        Assert.Contains("foreign presentation controller scope",error.Message);
     }
 
     [Fact]

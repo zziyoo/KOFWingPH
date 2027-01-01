@@ -732,6 +732,9 @@ public sealed partial class SourceActionBank
                 {
                     Need(kind is not ("afterimage" or "afterimagetime")||!site.GetProperty("ignoreHitPause").GetBoolean(),"Unproved AfterImage hitpause history.");
                     ValidateFields(kind, values);
+                    Need(!(kind=="palfx"&&values.ContainsKey("color")&&values.Count==5||
+                           kind=="fightfxexplod"&&Text(values["supermovetime"],"kind")=="unary")||
+                         Text(header["movetype"],"value")=="H","Unproved foreign presentation controller scope.");
                     Need(kind!="changeanim2"||Text(header["movetype"],"value")=="H"||GroundReactionState(n)||n is 120 or 130 or 131 or 140,
                          "Unproved foreign reaction controller scope.");
                 }
@@ -850,6 +853,9 @@ public sealed partial class SourceActionBank
             foreach(var route in DelayedCarryRoutes(body))
                 foreach(var site in route.Finish.Sites.Where(s=>s.Code.Kind=="targetstate"&&s.Barrier==null))
                     Add(LiteralSite(site,"value"));
+        foreach(var body in _states.Values)
+            foreach(var route in CountedStrikeCaptureRoutes(body))
+            {Add(route.Hold);Add(route.Release);}
         foreach(int n in throwIssuers)
             if(_states.TryGetValue(n,out var issuer))
                 foreach(var site in issuer.Sites.Where(s=>s.Code.Kind=="targetstate"&&s.Barrier==null))
@@ -864,6 +870,47 @@ public sealed partial class SourceActionBank
             (!RecoveryHeader(b)||GroundReactionState(b.State)||recovery.Contains(b.State)) )).Select(b=>b.State).ToArray();
         Need(disconnected.Length==0,"Unproved compiled borrowed reaction reachability: "+string.Join(",",disconnected));
         return (Array.AsReadOnly(reached.Order().ToArray()),Array.AsReadOnly(recovery.Order().ToArray()));
+    }
+
+    // Discovery is independent of the live payment ledger. The live host
+    // must additionally prove the exact counted hit site and bound target.
+    private IEnumerable<(int HitSite,int HitId,int Finish,int Hold,int Release)> CountedStrikeCaptureRoutes(Body body)
+    {
+        static bool Compare(JsonElement c,string symbol,int value)
+        {
+            if(Text(c,"kind")!="binary"||Text(c,"value")!="=")return false;
+            var a=c.GetProperty("args");
+            return a.GetArrayLength()==2&&Text(a[0],"kind")=="symbol"&&Text(a[0],"value")==symbol&&
+                Text(a[1],"kind")=="number"&&Text(a[1],"value")==value.ToString(CultureInfo.InvariantCulture);
+        }
+        static bool NegativePayment(Site s)
+        {
+            if(s.Barrier!=null||s.Code.Kind!="targetlifeadd"||!s.Code.Values.TryGetValue("value",out var v)||
+                Text(v,"kind")!="unary"||Text(v,"value")!="-")return false;
+            var a=v.GetProperty("args");
+            return a.GetArrayLength()==1&&Text(a[0],"kind")=="number"&&int.TryParse(Text(a[0],"value"),out int n)&&n>0;
+        }
+        bool H(int n)=>_states.TryGetValue(n,out var t)&&Text(t.Header["movetype"],"value")=="H";
+        if(Text(body.Header["movetype"],"value")!="A")yield break;
+        for(int i=0;i<body.Sites.Length;i++)
+        {
+            var edge=body.Sites[i];
+            if(edge.Barrier!=null||edge.Code.Kind!="changestate"||!Compare(edge.Code.Condition,"movehit",1)||
+                LiteralSite(edge,"value") is not int finish||!_states.TryGetValue(finish,out var b)||Text(b.Header["movetype"],"value")!="A")continue;
+            var transfers=b.Sites.Where(s=>s.Code.Kind=="targetstate").ToArray();
+            if(transfers.Length!=2||transfers.Any(t=>t.Barrier!=null||t.Code.Values.ContainsKey("id"))||
+                LiteralSite(transfers[0],"value") is not int hold||LiteralSite(transfers[1],"value") is not int release||hold==release||!H(hold)||!H(release)||
+                !Compare(transfers[0].Code.Condition,"time",0)||!b.Sites.Any(s=>s.Code.Kind=="targetbind"&&LiteralSite(s,"time")==1)||
+                !b.Sites.Any(NegativePayment))continue;
+            for(int j=0;j<i;j++)
+            {
+                var hit=body.Sites[j];
+                if(hit.Barrier==null&&hit.Code.Kind=="hitdef"&&hit.Code.Values.TryGetValue("attr",out var attr)&&Text(attr,"value")=="S,SA"&&
+                    LiteralSite(hit,"damage") is >0&&LiteralSite(hit,"kill")==0&&!hit.Code.Values.ContainsKey("p1stateno")&&!hit.Code.Values.ContainsKey("p2stateno")&&
+                    (!hit.Code.Values.ContainsKey("id")||LiteralSite(hit,"id")!=null))
+                    yield return(j,LiteralSite(hit,"id")??0,finish,hold,release);
+            }
+        }
     }
 
     // Exact delayed zero-damage strike -> foreign capture -> authored

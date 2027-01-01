@@ -574,6 +574,13 @@ def operands(kind, fields, legacy_cns=True):
         take(('time','color'),('time','color'))
         for key in ('add','mul'):
             vector(out,key,fields.pop(key),3)
+    elif kind=='palfx' and _REACTION.get() and legacy_cns and set(fields)=={'time','color','add'}:
+        need(fields['time']=='1' and fields['color']=='1','unproved legacy reaction palette')
+        parts=split_values(fields['add'])
+        need(len(parts)==3,'unproved native PalFX vector')
+        for v in parts:literal(v,-255,255)
+        take(('time','color'),('time','color'))
+        vector(out,'add',fields.pop('add'),3)
     elif kind=='palfx' and _REACTION.get():
         # Native PalFX compiler ignores the authored Krizalid misspelling.
         if fields.get('coler')=='0':fields.pop('coler')
@@ -664,10 +671,11 @@ def operands(kind, fields, legacy_cns=True):
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale','1,1'))
         defaults={'anim':'0','id':'0' if out['postype']['value']=='P2' and not randomized else '-1','bindtime':'1','removetime':'-2','ownpal':'0','ontop':'0',
                   'pausemovetime':'0','supermovetime':'0','sprpriority':'0','facing':'1','ignorehitpause':'1'}
-        if kind=='explod' and legacy_cns and 'supermove' in fields:
+        if legacy_cns and (kind=='explod' or kind=='fightfxexplod' and _REACTION.get()) and 'supermove' in fields:
             alias=fields.pop('supermove')
-            need(alias in ('0','1'),'unproved legacy supermove flag')
-            fields.setdefault('supermovetime','-1' if alias=='1' else '0')
+            need(alias in (('0','1','2') if kind=='fightfxexplod' and _REACTION.get() else ('0','1')),'unproved legacy supermove flag')
+            # Native VT_Bool evaluates nonzero as true, then writes -1.
+            fields.setdefault('supermovetime','-1' if alias!='0' else '0')
         for field, default in defaults.items():
             raw=fields.pop(field,default)
             # Native CharCompiler.number saturates positive decimal integer
@@ -686,7 +694,8 @@ def operands(kind, fields, legacy_cns=True):
             out['removeongethit']=expression(raw)
         need(all(pure_effect(x) for x in out.values()),'unproved Explod operand evaluation order')
         if kind=='fightfxexplod':
-            need(out['postype']['value']=='P1' and all(out[k]==expression(v) for k,v in {'id':'-1','bindtime':'1','removetime':'-2','pausemovetime':'0','supermovetime':'0','ontop':'0','facing':'1','ignorehitpause':'1'}.items()),'unproved shared fightfx Explod operands')
+            need(out['postype']['value']=='P1' and all(out[k]==expression(v) for k,v in {'id':'-1','bindtime':'1','removetime':'-2','pausemovetime':'0','ontop':'0','facing':'1','ignorehitpause':'1'}.items()) and
+                 (out['supermovetime']==expression('0') or _REACTION.get() and legacy_cns and out['supermovetime']==expression('-1')),'unproved shared fightfx Explod operands')
     elif kind == 'removeexplod':
         out['id']=expression(fields.pop('id','-1'))
     elif kind == 'modifyexplod':
@@ -802,7 +811,7 @@ def _compile_site(site, legacy_cns=True):
     ignore = bool(literal(fields.pop('ignorehitpause', '0'), 0, 1))
     if kind=='explod':
         fields['ignorehitpause']='1' if ignore or not explicit_ihp else '0'
-        if _THROW.get() and re.fullmatch(r'f[0-9]+',fields.get('anim',''),re.I):
+        if (_THROW.get() or _REACTION.get() and legacy_cns) and re.fullmatch(r'f[0-9]+',fields.get('anim',''),re.I):
             kind='fightfxexplod'
             fields['anim']=fields['anim'][1:]
     if kind=='modifyexplod' and explicit_ihp:fields['ignorehitpause']='1' if ignore else '0'
@@ -1590,6 +1599,28 @@ def _foreign_reaction_closure(states):
                     if not finish or finish['header']['movetype']['value']!='A' or not any(c['kind']=='targetbind' and c['barrier'] is None for c in finish['controllers']) or not any(c['kind']=='targetlifeadd' and c['barrier'] is None for c in finish['controllers']):continue
                     for c in finish['controllers']:
                         if c['kind']=='targetstate' and (target:=destination(c,'value')) in h:roots.add(target)
+    # Counted nonlethal strike followed by an authored undirected target
+    # capture body. Discover both foreign destinations only from the complete
+    # source graph; live TargetState authority is independently established.
+    for row in states.values():
+        if row['header']['movetype']['value']!='A':continue
+        sites=row['controllers']
+        for j,branch in enumerate(sites):
+            if branch['kind']!='changestate' or branch['barrier'] is not None or not compare(branch['condition'],'=','movehit',1):continue
+            if not any(c['kind']=='hitdef' and c['barrier'] is None and c['values'].get('attr',{}).get('value')=='S,SA' and
+                (_literal_state(c['values'].get('damage')) or 0)>0 and _literal_state(c['values'].get('kill'))==0 and
+                ('id' not in c['values'] or _literal_state(c['values'].get('id')) is not None) and
+                not {'p1stateno','p2stateno'}.intersection(c['values']) for c in sites[:j]):continue
+            finish=states.get(destination(branch,'value'))
+            if not finish or finish['header']['movetype']['value']!='A':continue
+            body=finish['controllers']
+            transfers=[c for c in body if c['kind']=='targetstate']
+            targets=[destination(c,'value') for c in transfers]
+            if len(transfers)!=2 or len(set(targets))!=2 or any(t not in h for t in targets) or any('id' in c['values'] for c in transfers) or not compare(transfers[0]['condition'],'=','time',0):continue
+            if not any(c['kind']=='targetbind' and c['barrier'] is None and _literal_state(c['values'].get('time'))==1 for c in body):continue
+            if not any(c['kind']=='targetlifeadd' and c['barrier'] is None and c['values'].get('value',{}).get('kind')=='unary' and
+                c['values']['value']['value']=='-' and (_literal_state(c['values']['value']['args'][0]) or 0)>0 for c in body):continue
+            roots.update(targets)
     for n in throw_issuers:
         for c in states.get(n,{}).get('controllers',[]):
             if c['kind']=='targetstate' and (dest:=destination(c,'value')) in h:roots.add(dest)
