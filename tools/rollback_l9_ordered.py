@@ -1,4 +1,4 @@
-"""Observe reliable Hash and Input retries on an unmodified L7 jitter schedule.
+"""Observe reliable Hash, Input, Open and Seal retries on an unmodified L7 jitter schedule.
 
 This is a same-clock Linux loopback diagnostic. Decode only the game's own
 fixed-size messages, after capture. Align each reliable number with the full
@@ -20,13 +20,22 @@ HOLDS = {(3, 4, 722, 2625), (3, 5, 2, 2225), (10, 5, 2, 2225)}
 
 def write(capture, folder, checkpoints, stop_checks):
     totals = [0, 0]
+    barriers = []
     with (folder/'ordered.csv').open('x', newline='', encoding='ascii') as stream:
         writer = csv.writer(stream, lineterminator='\n')
         writer.writerow(('sender', 'seq', 'arrivalNs', 'sentNs', 'sequence', 'version', 'op', 'round', 'frame', 'value'))
         for key, (ns, data) in capture.incoming.items():
             side, seq = key
             for cmd in commands(data)[1]:
-                if len(cmd) < 10 or cmd[:2] != b'\x86\x00' or cmd[6:8] != b'NK' or cmd[9] not in (5, 6):
+                if len(cmd) < 10 or cmd[:2] != b'\x86\x00' or cmd[6:8] != b'NK':
+                    continue
+                if cmd[9] in (4, 7):
+                    require(len(cmd) == 43, 'Unexpected barrier length')
+                    barriers.append(dict(sender=2-side, seq=seq, arrivalNs=ns, sentNs=capture.sent.get(key),
+                                         sequence=int.from_bytes(cmd[2:4], 'big'), version=cmd[8],
+                                         op='Open' if cmd[9] == 4 else 'Seal', round=cmd[10], digest=cmd[11:].hex()))
+                    continue
+                if cmd[9] not in (5, 6):
                     continue
                 require(len(cmd) == (17 if cmd[9] == 5 else 23), 'Unexpected ordered command length')
                 totals[1-side] += 1
@@ -37,7 +46,7 @@ def write(capture, folder, checkpoints, stop_checks):
     outgoing = sorted(capture.sent.values())
     def gaps(times):
         return [(a, b) for a, b in zip(times, times[1:]) if b-a >= 100_000_000]
-    (folder/'ordered.json').write_text(json.dumps(dict(datagrams=len(capture.incoming), attempts=totals,
+    (folder/'ordered.json').write_text(json.dumps(dict(datagrams=len(capture.incoming), attempts=totals, barriers=barriers,
         checkpoints=checkpoints, stopChecks=stop_checks, ingressGaps=gaps(incoming), egressGaps=gaps(outgoing))))
 
 
@@ -89,15 +98,67 @@ def check_hold(target, attempts, hold_ms, first_due_ns):
                 extraAttempts=len(later), firstAckMs=elapsed(target['ackS']))
 
 
-def reliable_numbers(messages):
+def reliable_numbers(messages, operations=('Input', 'Hash')):
     """Number first submissions, never raw retry arrival order."""
     index = 0
     for key in messages:
         if key[0] in ('InputBundle', 'HashRequest', 'HashCopy'):
             continue
         index += 1
-        if key[0] in ('Input', 'Hash'):
+        if key[0] in operations:
             yield key, index, index % 65536
+
+
+def jitter_due(sender, seq, stamp, sent, summary):
+    """Original jitter route. A duplicate is scheduled 95 ms after the first send."""
+    require(sender in (1, 2) and 0 < seq <= summary['toGuest' if sender == 1 else 'toHost']['received'],
+            'Invalid reliable route')
+    index = seq + 13*(2-sender)
+    drop = seq > 30 and (index % 47 == 0 or 500 <= index % 1250 < 507)
+    due = stamp + (9 + index*37 % 68)*10**6
+    require((not sent if drop else sent and sent >= due), 'Inconsistent datagram drop or jitter')
+    return due
+
+
+def inspect_barriers(rows, summary, version, wires):
+    """Separate retry time before the countdown from delivery of the first delayed input."""
+    records = defaultdict(list)
+    digests, last = {}, {}
+    for row in rows:
+        src, seq, arrived, sent = (row[k] for k in ('sender', 'seq', 'arrivalNs', 'sentNs'))
+        op, rd, digest = row['op'], row['round'], row['digest']
+        require(row['version'] == version and op in ('Open', 'Seal') and
+                len(digest) == 64 and len(bytes.fromhex(digest)) == 32 and
+                digest == digests.setdefault((op, rd), digest), 'Inconsistent barrier digest or type')
+        due = jitter_due(src, seq, arrived, sent, summary)
+        prev = last.get(src, (0, 0, None))
+        current = last[src] = (seq, arrived, sent)
+        key = (src, op, rd)
+        attempts = records[key]
+        require((current == prev or prev[0] < seq and prev[1] <= arrived) and
+                (not attempts or attempts[-1]['seq'] < seq), 'Repeated or reordered barrier attempt')
+        attempts.append(dict(row, dueNs=due))
+
+    report = {}
+    for i, receiver in enumerate(('p2', 'p1'), 1):
+        tx, rx = wires['p'+str(i)][0]['tx'], wires[receiver][0]['rx']
+        result = report[receiver] = []
+        for key, _, number in reliable_numbers(tx, ('Open', 'Seal')):
+            op, rd, _, _ = key
+            attempts = records.pop((i, op, rd), [])
+            passed = [a for a in attempts if a['sentNs']]
+            # sentNs is sampled after sendto and can be later than peer decode.
+            require(key in rx and passed and tx[key] <= attempts[0]['arrivalNs'] and
+                    min(a['dueNs'] for a in passed) <= rx[key] and
+                    all(a['sequence'] == number for a in attempts), 'Invalid barrier time or sequence')
+            def elapsed(stamp):
+                return round((stamp - tx[key])/1e6, 4)
+            result.append(dict(op=op, round=rd, sequence=number, decodedMs=elapsed(rx[key]),
+                               lostBeforePass=attempts.index(passed[0]),
+                               attemptsMs=[elapsed(a['arrivalNs']) for a in attempts],
+                               forwardedMs=[elapsed(a['sentNs']) if a['sentNs'] else None for a in attempts]))
+    require(not records, 'Unexpected barrier')
+    return report
 
 
 def inspect(folder, result, wires, hz):
@@ -133,19 +194,13 @@ def inspect(folder, result, wires, hz):
         sender, seq = int(row['sender']), int(row['seq'])
         stamp, sent = int(row['arrivalNs']), int(row['sentNs'] or 0)
         number = int(row['sequence'])
-        require(sender in (1, 2) and 0 < seq <= summary['toGuest' if sender == 1 else 'toHost']['received']
-                and int(row['version']) == result['wireVersion'] and 0 <= number <= 65535,
+        due = jitter_due(sender, seq, stamp, sent, summary)
+        require(int(row['version']) == result['wireVersion'] and 0 <= number <= 65535,
                 'Invalid reliable sequence or route')
         last = previous[sender-1]
         require((last[0] < seq and last[1] <= stamp) or last == (seq, stamp, sent),
                 'Incorrect datagram order or aggregate')
         previous[sender-1] = seq, stamp, sent
-        # Same datagram index as rollback_loopback.py. A duplicate uses the
-        # same payload and is scheduled 95 ms after its first transmission.
-        index = seq + 13*(2-sender)
-        drop = seq > 30 and (index % 47 == 0 or 500 <= index % 1250 < 507)
-        due = stamp + (9 + index*37 % 68)*10**6
-        require((not sent if drop else sent >= due), 'Inconsistent datagram drop or jitter')
         if sent and last[0] != seq:
             forwarded.append((int(row['round']), stamp, due, sent))
         key = row['op'], int(row['round']), int(row['frame']), int(row['value'], 16)
@@ -242,4 +297,8 @@ def inspect(folder, result, wires, hz):
             else:
                 seat['droppedAtFirstRelayMs'] = check_retry(target, attempts[k], attempts[k][0][2], forced_losses)
         by_receiver[receiver] = seat
+    # Captures predating this diagnostic only contained Hash and Input.
+    if 'barriers' in meta:
+        for seat, items in inspect_barriers(meta['barriers'], summary, result['wireVersion'], wires).items():
+            by_receiver[seat]['barriers'] = items
     return by_receiver

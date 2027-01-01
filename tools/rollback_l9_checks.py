@@ -112,6 +112,46 @@ def check_held_paths():
         raise ValueError('Accepted inconsistent two-relay observations')
 
 
+def check_barriers():
+    """A dropped Open, its successful retry and both round seals."""
+    from types import SimpleNamespace
+    from rollback_l9_ordered import inspect_barriers, write
+
+    # Two peers have the same submitted order. The first P1 Open cannot
+    # reach P2. The gap between attempts includes a scheduled jitter loss.
+    hello, opening, bundle, ending = [(op, 1, 0, 0) for op in ('Hello', 'Open', 'InputBundle', 'Seal')]
+    def wire():
+        return ({'tx': {hello: 1, opening: 2, bundle: 3, ending: 110_000_000},
+                 'rx': {hello: 1, opening: 100_000_000, bundle: 3, ending: 220_000_000}},)
+    wires = dict(p1=wire(), p2=wire())
+    stats = dict(toGuest=dict(received=36), toHost=dict(received=12))
+    capture = SimpleNamespace(incoming={}, sent={})
+    for side, seq, op, ns in [(1, 34, 4, 10), (0, 11, 4, 20), (1, 35, 4, 8_000_000),
+                              (0, 12, 7, 110_000_100), (1, 36, 7, 110_000_200)]:
+        payload = b'NK' + bytes([3, op, 1]) + bytes([op])*32
+        command = b'\x86\x00\x00' + bytes([2 if op == 4 else 3, 0, len(payload)]) + payload
+        capture.incoming[side, seq] = ns, b'\x00\x00' + command
+        if seq != 34:
+            capture.sent[side, seq] = ns + 80_000_000
+    with TemporaryDirectory() as name:
+        write(capture, Path(name), [], [])
+        attempts = json.loads((Path(name)/'ordered.json').read_text())['barriers']
+    result = inspect_barriers(attempts, stats, 3, wires)
+    require(result['p2'][0]['lostBeforePass'] == 1 and result['p2'][0]['attemptsMs'] == [0, 8] and
+            result['p1'][1]['op'] == 'Seal' and result['p1'][1]['sequence'] == 3, 'Wrong barrier report')
+    for change in (lambda a: a.pop(), lambda a: a[0].update(sentNs=90_000_000),
+                   lambda a: a[1].update(digest='00'*32), lambda a: a[2].update(sequence=3),
+                   lambda a: a[3].update(arrivalNs=1), lambda a: a[4].update(version=2),
+                   lambda a: a[0].update(sender=2), lambda a: a.insert(1, a[0].copy())):
+        bad = deepcopy(attempts)
+        change(bad)
+        try:
+            inspect_barriers(bad, stats, 3, wires)
+        except ValueError:
+            continue
+        raise ValueError('Accepted invalid opening or sealing evidence')
+
+
 def check_wrap():
     from rollback_l9_ordered import reliable_numbers
 
@@ -539,6 +579,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     check_overlap()
     check_clock()
+    check_barriers()
     check_wrap()
     check_live_suffix()
     check_recovered()
