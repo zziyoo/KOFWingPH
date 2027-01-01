@@ -27,10 +27,12 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     internal const int TradeProofLimit=32;
     internal const int TradeEntryBytesLimit=24*1024*1024;
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyList<SourceImportedTradeProof> TradeHistory=>TradeProof==null?[]:[..(PreviousTradeProofs??[]),TradeProof];
+    [System.Text.Json.Serialization.JsonIgnore] internal int MixedProofCount=>TradeHistory.Count+GuardPointHistory.Count;
+    [System.Text.Json.Serialization.JsonIgnore] internal long MixedProofBytes=>TradeHistory.Sum(g=>(long)g.EntryCheckpoint.Length)+GuardPointHistory.Sum(g=>(long)g.EntryCheckpoint.Length);
     internal SourceImportedRoundContinuity WithTrade(SourceImportedTradeProof next)
     {
-        if(TradeHistory.Count>=TradeProofLimit||next.EntryCheckpoint.Length>4000000||
-            TradeHistory.Sum(g=>(long)g.EntryCheckpoint.Length)+next.EntryCheckpoint.Length>TradeEntryBytesLimit)
+        if(MixedProofCount>=TradeProofLimit||next.EntryCheckpoint.Length>4000000||
+            MixedProofBytes+next.EntryCheckpoint.Length>TradeEntryBytesLimit)
             throw new ArgumentException("Trade proof budget reached.");
         return this with{PreviousTradeProofs=TradeProof==null?null:TradeHistory,TradeProof=next};
     }
@@ -39,8 +41,8 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyList<SourceImportedGuardPointProof> GuardPointHistory=>GuardPointProof==null?[]:[..(PreviousGuardPointProofs??[]),GuardPointProof];
     internal SourceImportedRoundContinuity WithGuardPoint(SourceImportedGuardPointProof next)
     {
-        if(GuardPointHistory.Count>=GuardPointProofLimit||next.EntryCheckpoint.Length>4000000||
-            GuardPointHistory.Sum(g=>(long)g.EntryCheckpoint.Length)+next.EntryCheckpoint.Length>GuardPointEntryBytesLimit)
+        if(MixedProofCount>=GuardPointProofLimit||next.EntryCheckpoint.Length>4000000||
+            MixedProofBytes+next.EntryCheckpoint.Length>GuardPointEntryBytesLimit)
             throw new ArgumentException("Guard point proof budget reached.");
         return this with{PreviousGuardPointProofs=GuardPointProof==null?null:GuardPointHistory,GuardPointProof=next};
     }
@@ -101,6 +103,10 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
             tradeHistory.Zip(tradeHistory.Skip(1)).Any(x=>x.First.Input.Frame>=x.Second.Input.Frame)||
             cursor.Trade!=null&&TradeProof==null)
             throw new ArgumentException("Invalid simultaneous trade history.");
+        if(MixedProofCount>TradeProofLimit||MixedProofBytes>TradeEntryBytesLimit||
+            gpHistory.Select(g=>g.Input.Frame).Intersect(tradeHistory.Select(t=>t.Input.Frame)).Any()||
+            tradeHistory.Any(t=>gpHistory.Any(g=>g.Input.Frame<t.Input.Frame&&(g.Freeze(0,t.Input.Frame)>0||g.Freeze(1,t.Input.Frame)>0))))
+            throw new ArgumentException("Inconsistent mixed proof history.");
         foreach(var proof in tradeHistory)proof.Validate(this,cursor);
         int[] life=[InitialLeftLife,InitialRightLife];
         int[] hitCount=[0,0];

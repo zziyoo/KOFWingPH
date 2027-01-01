@@ -35,48 +35,64 @@ public sealed record SourceImportedGuardPointProof(byte[] EntryCheckpoint,Source
 
 public sealed partial class SourceImportedRoundProgram
 {
-    private static byte[] ChainKey(byte[] previous,SourceImportedGuardPointProof proof,IReadOnlyList<SourceImportedPaidContact> priorPaid)
+    private sealed record MixedProof(SourceImportedGuardPointProof? GuardPoint,SourceImportedTradeProof? Trade)
+    {
+        internal SourceImportedRoundInput Input=>GuardPoint?.Input??Trade!.Input;
+        internal byte[] Entry=>GuardPoint?.EntryCheckpoint??Trade!.EntryCheckpoint;
+        internal bool Metered=>(GuardPoint?.Payment.Receipt??Trade!.LeftAttack.Receipt).MeterDamage!=null;
+        internal byte[] Wire=>GuardPoint!=null?JsonSerializer.SerializeToUtf8Bytes(GuardPoint):JsonSerializer.SerializeToUtf8Bytes(Trade);
+    }
+    private static MixedProof[] MixedHistory(SourceImportedRoundContinuity ledger)
+        =>ledger.GuardPointHistory.Select(g=>new MixedProof(g,null)).Concat(ledger.TradeHistory.Select(t=>new MixedProof(null,t))).OrderBy(p=>p.Input.Frame).ToArray();
+    private static byte[] MixedChainKey(byte[] previous,MixedProof proof,IReadOnlyList<SourceImportedPaidContact> priorPaid)
     {
         using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(previous);hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(proof));
-        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(priorPaid));return hash.GetHashAndReset();
+        hash.AppendData(previous);hash.AppendData(new byte[]{proof.GuardPoint!=null?(byte)1:(byte)2});
+        hash.AppendData(proof.Wire);hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(priorPaid));return hash.GetHashAndReset();
     }
-    private static SourceImportedPaidContact[] PaymentsBefore(SourceImportedRoundContinuity ledger,SourceImportedGuardPointProof proof)
+    private static SourceImportedPaidContact[] MixedPaymentsBefore(SourceImportedRoundContinuity ledger,MixedProof proof)
         =>ledger.Paid.Where(p=>p.Receipt.Frame<proof.Input.Frame).ToArray();
-
-    private bool BoundGuardPointHistory(SourceImportedRoundContinuity ledger)
+    private bool BoundMixedHistory(SourceImportedRoundContinuity ledger)
     {
-        var history=ledger.GuardPointHistory;
+        var history=MixedHistory(ledger);
+        var guards=new List<SourceImportedGuardPointProof>();
+        var trades=new List<SourceImportedTradeProof>();
         byte[] key=[];
-        for(int i=0;i<history.Count;i++)
+        for(int i=0;i<history.Length;i++)
         {
-            var proof=history[i];var priorPaid=PaymentsBefore(ledger,proof);key=ChainKey(key,proof,priorPaid);
-            lock(_verifiedGuardPointProofs)if(_verifiedGuardPointProofs.Any(x=>x.AsSpan().SequenceEqual(key)))continue;
-            try
+            var proof=history[i];var priorPaid=MixedPaymentsBefore(ledger,proof);key=MixedChainKey(key,proof,priorPaid);
+            bool cached;
+            lock(_verifiedMixedProofs)cached=_verifiedMixedProofs.Any(x=>x.AsSpan().SequenceEqual(key));
+            if(!cached)
             {
-                var entry=SourceImportedRoundCheckpoint.RestoreGuardPointEntry(proof.EntryCheckpoint,history.Take(i).ToArray());
-                if(entry.Left.Action.Frame!=proof.Input.Frame||!(entry.Continuity?.Paid??[]).SequenceEqual(priorPaid))return false;
-                var step=proof.Payment.Receipt.MeterDamage!=null?StepMeteredCombat(entry,proof.Input):StepAirCombat(entry,proof.Input);
-                if(step.Status!=SourceImportedRoundStatus.Advanced||step.After.Continuity is not {} after||after.GuardPointHistory.Count!=i+1||
-                    !JsonSerializer.SerializeToUtf8Bytes(after.GuardPointProof).SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(proof)))return false;
-                RememberGuardPointKey(key);
+                try
+                {
+                    var entry=SourceImportedRoundCheckpoint.RestoreProofEntry(proof.Entry,guards,trades);
+                    if(entry.Trade!=null||entry.Left.Action.Frame!=proof.Input.Frame||
+                        (entry.Continuity?.MixedProofCount??0)!=i||!(entry.Continuity?.Paid??[]).SequenceEqual(priorPaid))return false;
+                    var step=proof.Metered?StepMeteredCombat(entry,proof.Input):StepAirCombat(entry,proof.Input);
+                    if(step.Status!=SourceImportedRoundStatus.Advanced||step.After.Continuity is not {} after||
+                        after.MixedProofCount!=i+1||proof.Trade!=null&&step.After.Trade==null)return false;
+                    if(!(proof.GuardPoint!=null?JsonSerializer.SerializeToUtf8Bytes(after.GuardPointProof):JsonSerializer.SerializeToUtf8Bytes(after.TradeProof)).SequenceEqual(proof.Wire))return false;
+                    RememberMixedKey(key);
+                }
+                catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return false;}
             }
-            catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return false;}
+            if(proof.GuardPoint!=null)guards.Add(proof.GuardPoint);else trades.Add(proof.Trade!);
         }
         return true;
     }
-
-    private void RememberGuardPointHistory(SourceImportedRoundContinuity ledger)
+    private void RememberMixedHistory(SourceImportedRoundContinuity ledger)
     {
         byte[] key=[];
-        foreach(var proof in ledger.GuardPointHistory){key=ChainKey(key,proof,PaymentsBefore(ledger,proof));RememberGuardPointKey(key);}
+        foreach(var proof in MixedHistory(ledger)){key=MixedChainKey(key,proof,MixedPaymentsBefore(ledger,proof));RememberMixedKey(key);}
     }
-    private void RememberGuardPointKey(byte[] key)
+    private void RememberMixedKey(byte[] key)
     {
-        lock(_verifiedGuardPointProofs)
+        lock(_verifiedMixedProofs)
         {
-            if(!_verifiedGuardPointProofs.Any(x=>x.AsSpan().SequenceEqual(key)))_verifiedGuardPointProofs.Add(key);
-            if(_verifiedGuardPointProofs.Count>64)_verifiedGuardPointProofs.RemoveAt(0);
+            if(!_verifiedMixedProofs.Any(x=>x.AsSpan().SequenceEqual(key)))_verifiedMixedProofs.Add(key);
+            if(_verifiedMixedProofs.Count>64)_verifiedMixedProofs.RemoveAt(0);
         }
     }
 }
