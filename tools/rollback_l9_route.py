@@ -127,6 +127,7 @@ def predicted_groups(base, ticks, tx):
         # Unsequenced commands share both queue sequence fields (zero).
         # ENet retires the remaining suffix on the first rejection.
         dropped = False
+        before = index
         while index < len(tx) and int(tx[index]['qpc']) <= deadline:
             require(start <= int(tx[index]['qpc']), f'{base}: unsequenced submission outside update')
             index += 1
@@ -135,6 +136,13 @@ def predicted_groups(base, ticks, tx):
                 dropped = counter > throttle
                 if not dropped:
                     predicted.add(index)
+        if 'deferredRetryEnd' in tick:
+            end = int(tick['deferredRetryEnd'])
+            require(end == -1 or (0 <= end and index > before and dropped and
+                                  tx[index-1]['op'] == 'InputBundle' and
+                                  int(tx[index-1]['frame']) > end and
+                                  tick['entryNext'] == tick['next']),
+                    f'{base}: invalid deferred refresh at group {index}')
         require(counter == int(tick['enetCounter']), f'{base}: counter mismatch after group {index}')
     require(index == len(tx), f'{base}: unaccounted unsequenced submissions')
     return predicted

@@ -24,6 +24,7 @@ internal sealed class FriendLink : IDisposable
     private readonly string _local;
     private readonly string? _target;
     private ENetPacketPeer? _peer;
+    private int _queuedUnsequenced, _deferredRetryEnd = -1;
     private bool _disposed;
     // Application handoff only. UDP datagrams, ACKs and retries are ENet internals.
     public Action<bool, int, DuelPacket>? Trace { get; set; }
@@ -34,15 +35,25 @@ internal sealed class FriendLink : IDisposable
 
     // Called only by the optional trace, after Flush. ENet may retire a
     // queued unsequenced command before sending the UDP datagram.
-    internal (int Value, int Counter, int Interval) ThrottleSample() => _peer == null ? default :
+    internal (int Value, int Counter, int Interval, int DeferredEnd) ThrottleSample() => _peer == null ? (0, 0, 0, -1) :
         ((int)_peer.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottle),
          (int)_peer.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottleCounter),
-         (int)_peer.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottleInterval));
+         (int)_peer.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottleInterval), _deferredRetryEnd);
+
+    private bool CanPrioritizeRefresh(int end)
+    {
+        if (_peer == null) return true;
+        int limit = (int)_peer.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottle);
+        int counter = (int)_peer.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottleCounter);
+        if (FriendThrottle.AllowsRefresh(limit, counter, _queuedUnsequenced)) return true;
+        _deferredRetryEnd = end;
+        return false;
+    }
 
     public FriendLink(bool host, string address, int port, DuelTransport transport = DuelTransport.Reliable)
     {
         if (port is < 1024 or > 65535) throw new ArgumentException("Port must be 1024–65535.");
-        _channels = new DuelChannels(transport, SendWire);
+        _channels = new DuelChannels(transport, SendWire) { CanPrioritizeRefresh = CanPrioritizeRefresh };
         int channelCount = transport == DuelTransport.Redundant ? 2 : 1;
         _local = LocalAddress(address, host);
         _target = host ? null : address;
@@ -138,13 +149,16 @@ internal sealed class FriendLink : IDisposable
             ? (int)ENetPacketPeer.FlagReliable : (int)ENetPacketPeer.FlagUnsequenced;
         if (_peer?.Send(channel, message.Encode(), flags) != Error.Ok)
             throw new IOException("ENet send failed.");
+        if (channel == DuelChannels.Inputs) _queuedUnsequenced++;
     }
 
     public void Flush()
     {
+        _deferredRetryEnd = -1;
         if (Transport == DuelTransport.Redundant && Connected)
             _channels.Repair((long)Time.GetTicksMsec(), Rtt);
         _host.Flush();
+        _queuedUnsequenced = 0;
         Sent += (long)_host.PopStatistic(ENetConnection.HostStatistic.SentData);
         Received += (long)_host.PopStatistic(ENetConnection.HostStatistic.ReceivedData);
     }

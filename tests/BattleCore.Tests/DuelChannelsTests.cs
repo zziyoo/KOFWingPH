@@ -5,6 +5,7 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Netplay;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
+using NewKOF.Netplay;
 using Xunit;
 using Xunit.Abstractions;
 using static NewKOF.BattleCore.Netplay.DuelChannels;
@@ -24,10 +25,11 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
         public readonly List<DuelPacket> Delivered = [];
         public readonly DuelChannels Link;
 
-        public Endpoint(DuelTransport mode = DuelTransport.Redundant, int delay = 0, bool opened = true, int window = 8)
+        public Endpoint(DuelTransport mode = DuelTransport.Redundant, int delay = 0, bool opened = true,
+            int window = 8, Func<int, bool>? prioritize = null)
         {
             Link = new DuelChannels(mode, (channel, packet) =>
-                Sent.Add((channel, DuelPacket.Decode(packet.Encode()))));
+                Sent.Add((channel, DuelPacket.Decode(packet.Encode())))) { CanPrioritizeRefresh = prioritize };
             Link.Send(Hello(mode, delay, window), 0);
             Link.Send(Open(), 0);
             if (opened) Receive(Control, Open());
@@ -297,6 +299,153 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
         Assert.Equal(displaced, Refresh(stalledAt + 80));
         Assert.Equal(displaced + 2, Refresh(stalledAt + 160));
         Assert.True(sender.Link.RepairsSent > 0);
+    }
+
+    [Theory]
+    [InlineData(false, 1077, 1081)]
+    [InlineData(true, 1081, 1077)]
+    public void RetiredRefreshLeavesTheNextStationaryTurnAvailableAtF1074(bool aware, int first, int second)
+    {
+        // Native D2/W8, four inputs per slow update. The first six
+        // covers of F1074 are lost. The next unsequenced group (#1285)
+        // is retired locally (counter 23 -> 30, limit 24). #1286 passes.
+        int limit = 32, counter = 8;
+        var offered = new List<int>();
+        var sender = new Endpoint(delay: 2, prioritize: end =>
+        {
+            offered.Add(end);
+            return !aware || FriendThrottle.AllowsRefresh(limit, counter, 0);
+        });
+        var sent = new List<int>();
+        var repairs = new List<int>();
+        int f = 2;
+        void Ack(int through) => sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, through));
+        void Sample(int end, int now)
+        {
+            for (; f <= end; f++) sender.Sample(f, (ushort)(f & 255), now);
+        }
+        void Flush(int now, int rtt = 59)
+        {
+            sender.Link.Repair(now, rtt);
+            foreach (var (channel, packet) in sender.Sent)
+            {
+                if (channel == Control) { repairs.Add(packet.Frame); continue; }
+                Assert.Equal(DuelOp.InputBundle, packet.Op);
+                for (int i = 0; i < 4; i++)
+                    Assert.Equal((ushort)((packet.Frame - i) & 255), (ushort)(packet.Value >> (16 * i)));
+                sent.Add(packet.Frame);
+            }
+            sender.Sent.Clear();
+        }
+        for (; f <= 1061; f++) { sender.Sample(f, (ushort)(f & 255)); Ack(f); }
+        Sample(1065, 0);
+        Sample(1069, 67);
+        Sample(1073, 133);
+        sender.Sent.Clear();
+        Flush(133);
+        sent.Clear();
+        for (int i = 0; i < 5; i++)
+        {
+            if (i < 3) Ack(1065 + 4 * i);
+            int now = 200 + (i * 200 + 1) / 3;
+            Sample(1077 + 4 * i, now);
+            Flush(now);
+            counter = (counter + 5 * 7) % 32;
+        }
+        Assert.Equal(25, sent.Count);
+        Assert.Equal(new[] { 1074, 1075, 1076, 1077, 1075, 1077 },
+            sent.Where(end => end is >= 1074 and <= 1077));
+        Assert.Equal(23, counter);
+        sent.Clear();
+        limit = 24;
+        Flush(544, 68);
+        counter = 30;
+        limit = 32;
+        foreach (int now in new[] { 598, 665, 731, 798, 865, 934, 998, 1072, 1131, 1198 })
+            Flush(now, 64);
+
+        // Same eleven refreshes, second one reaches the gap 600 ms earlier.
+        Assert.Equal(new[] { first, second, 1083, 1085, 1087, 1089, 1093, 1089, 1085, 1081, 1077 }, sent);
+        Assert.Equal(Enumerable.Repeat(1077, aware ? 2 : 1), offered);
+        Assert.Equal(Enumerable.Range(1074, 20), repairs);
+    }
+
+    [Fact]
+    public void QueueHintIncludesEveryEarlierCopyAndFallsBackOnUnknownStatistics()
+    {
+        // The counter need only equal the limit to pass, even at zero.
+        Assert.True(FriendThrottle.AllowsRefresh(0, 25, 0));
+        Assert.True(FriendThrottle.AllowsRefresh(30, 23, 0));
+        Assert.True(FriendThrottle.AllowsRefresh(31, 24, 17));
+        Assert.False(FriendThrottle.AllowsRefresh(24, 16, 1)); // 23 then 30
+        Assert.False(FriendThrottle.AllowsRefresh(24, 23, 1)); // 30 retires the suffix before 5
+        Assert.False(FriendThrottle.AllowsRefresh(0, 25, 1));
+        Assert.True(FriendThrottle.AllowsRefresh(-1, 20, 0));
+        Assert.True(FriendThrottle.AllowsRefresh(0, 32, 0));
+        Assert.True(FriendThrottle.AllowsRefresh(0, 0, int.MaxValue));
+    }
+
+    private static Endpoint StoppedAtGap(int gap, Func<int, bool> prioritize)
+    {
+        var sender = new Endpoint(delay: 2, prioritize: prioritize);
+        for (int f = 2; f < gap + 20; f++)
+        {
+            sender.Sample(f, (ushort)(f & 255), f * 17L);
+            if (f < gap) sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, f));
+            sender.Link.Repair(f * 17L, 300);
+        }
+        return sender;
+    }
+
+    [Fact]
+    public void DeferredSweepKeepsMovingAtZeroThrottle()
+    {
+        // R1 F484: the first four stopped refreshes see a limit of zero.
+        // The fifth finally passes (counter 2, limit 2) in normal sweep order.
+        int counter = 31, limit = 0, offers = 0;
+        var sender = StoppedAtGap(484, end =>
+        {
+            Assert.Equal(487, end);
+            offers++;
+            return FriendThrottle.AllowsRefresh(limit, counter, 0);
+        });
+        for (int i = 0; i < 5; i++)
+        {
+            if (i == 4) limit = 2;
+            sender.Sent.Clear();
+            sender.Link.Repair(503 * 17L + 100 + i * 25, 300);
+            Assert.Equal(503 - 4 * i, Assert.Single(sender.Sent).Packet.Frame);
+            counter = (counter + 7) % 32;
+            Assert.Equal(i == 4, counter <= limit);
+        }
+        Assert.Equal(4, offers);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DeferredSweepUsesOnlyDueTurnsAndRechecksARealAck(bool ack)
+    {
+        int offered = 0;
+        var sender = StoppedAtGap(886, end =>
+        {
+            Assert.Equal(889, end);
+            return ++offered > 1;
+        });
+        void Check(int ms, int? end)
+        {
+            sender.Sent.Clear();
+            sender.Link.Repair(905 * 17L + ms, 300);
+            if (end == null) Assert.Empty(sender.Sent);
+            else Assert.Equal(end, Assert.Single(sender.Sent).Packet.Frame);
+        }
+        Check(100, 905);
+        if (ack) sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, 886));
+        Check(124, null);
+        Check(125, ack ? 901 : 889);
+        Check(150, ack ? 897 : 901);
+        Assert.Equal(ack ? 1 : 2, offered);
+        Assert.Equal(0, sender.Link.RepairsSent);
     }
 
     [Fact]

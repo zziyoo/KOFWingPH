@@ -121,6 +121,11 @@ public sealed class DuelChannels
     private long _refreshAt, _oldestRetryAt;
     public int RefreshSent { get; private set; }
 
+    /// <summary>Optional adapter hint for the last frame of a priority bundle.
+    /// A veto keeps the regular refresh and saves the one turn for later.
+    /// This is never a receipt and cannot suppress a packet.</summary>
+    public Func<int, bool>? CanPrioritizeRefresh { get; init; }
+
     public DuelTransport Transport { get; }
     public DuelDelivery Delivery { get; } = new();
     public int UnreliableSent { get; private set; }
@@ -265,7 +270,8 @@ public sealed class DuelChannels
         int gap = _nextInput - _pairedSpan;
         bool lendSweep = stopped && !interleave && nowMs >= _refreshAt &&
             gap >= _unacknowledged && _sweep >= gap + 2 * DuelPacket.BundleSize - 1;
-        bool atRest = lendCopy || lendSweep;
+        int retryEnd = (lendSweep ? gap : _unacknowledged) + DuelPacket.BundleSize - 1;
+        bool atRest = (lendCopy || lendSweep) && CanPrioritizeRefresh?.Invoke(retryEnd) != false;
         if (interleave && !atRest)
         {
             SendHistory(_copyEnd);
@@ -276,7 +282,7 @@ public sealed class DuelChannels
         {
             _retriedAtRest = atRest;
             _refreshAt = nowMs + 25;
-            SendHistory((lendSweep ? gap : _unacknowledged) + DuelPacket.BundleSize - 1);
+            SendHistory(retryEnd);
             _oldestRetryAt = nowMs + 1000L * DuelPacket.BundleSize / BattleCoreInfo.LogicFrameRate;
         }
         else

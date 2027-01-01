@@ -284,6 +284,9 @@ def challenge_route(source):
 
     with mutations(source) as reject:
         reject('p1/ticks.csv', 'counter mismatch', lambda r: r.update(enetCounter=(int(r['enetCounter'])+1) % 32))
+        if 'deferredRetryEnd' in next(rows(source/'p1/ticks.csv')):
+            reject('p1/ticks.csv', 'invalid deferred refresh', lambda r: r.update(deferredRetryEnd=0),
+                   lambda r: r['entryNext'] != r['next'])
         reject('unsequenced.csv', 'one unwrapped ENet group', lambda r: r.update(group=65536))
         reject('unsequenced.csv', 'premature step forwarding', lambda r: r.update(sentNs=r['arrivalNs']))
         reject('route.json', 'Unexpected throttle configuration', lambda r: r['configured'][0].append([500, 0, 0]))
