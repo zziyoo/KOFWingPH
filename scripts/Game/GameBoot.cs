@@ -12,8 +12,9 @@ public sealed partial class GameBoot : Node
 
     private void Open()
     {
+        if (!ResourcePolicy.AllowEntry(this)) return;
         string[] args = OS.GetCmdlineUserArgs();
-        bool ui = args.Any(arg => arg.StartsWith("--ui-", StringComparison.Ordinal));
+        bool ui = args.Any(arg => arg == "--check-packs" || arg.StartsWith("--ui-", StringComparison.Ordinal));
         string target = !ui && WantsLegacyBattle(args)
             ? "res://scenes/Battle.tscn"
             : "res://scenes/Game.tscn";

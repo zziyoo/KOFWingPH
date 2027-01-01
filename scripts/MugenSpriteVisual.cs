@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using NewKOF.Game;
 using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.State;
@@ -7,7 +8,7 @@ using NewKOF.BattleCore.State;
 namespace NewKOF;
 
 /// <summary>Optional visual projection of imported AIR frames; never affects simulation.</summary>
-internal sealed class MugenSpriteVisual
+internal sealed partial class MugenSpriteVisual
 {
     private readonly Sprite2D _sprite;
     private readonly Material _originalMaterial;
@@ -367,6 +368,8 @@ internal sealed class MugenSpriteVisual
             if (required) GD.PushWarning("MUGEN: invalid visual ID; geometric fallback.");
             return null;
         }
+        if (baseDirectory == "res://data/imported-characters/" && ExternalResources.TryVisual(fighterId, out var external))
+            return external?.Create(root);
         string? directory = ResolveDirectory(fighterId, baseDirectory);
         if (directory is null)
         {
@@ -396,6 +399,7 @@ internal sealed class MugenSpriteVisual
     /// graphics nodes, loading textures or consulting the current renderer.</summary>
     internal static int? ReadAutomaticAirTechFrames(string visualId)
     {
+        if (ExternalResources.TryVisual(visualId, out var external)) return external?.AirTechFrames;
         if (!SpriteBinding.ValidId(visualId) || ResolveDirectory(visualId) is not { } directory)
             return null;
         try
@@ -418,9 +422,10 @@ internal sealed class MugenSpriteVisual
     {
         // MVP-A packages only data/characters; research profiles still live under
         // data/imported-characters. Prefer the packaged tree, then the legacy tree.
-        string[] roots = baseDirectory == "res://data/imported-characters/"
-            ? new[] { "res://data/characters/", "res://data/imported-characters/" }
-            : new[] { baseDirectory };
+        string[] roots = ResourcePolicy.Tournament ? new[] { "res://data/characters/" }
+            : baseDirectory == "res://data/imported-characters/"
+                ? new[] { "res://data/characters/", "res://data/imported-characters/" }
+                : new[] { baseDirectory };
         foreach (string baseRoot in roots)
         {
             string candidate = $"{baseRoot}{fighterId}/";
@@ -548,34 +553,7 @@ internal sealed class MugenSpriteVisual
         if (manifest is null)
         {
             using JsonDocument document = JsonDocument.Parse(manifestText);
-            JsonElement rootData = document.RootElement;
-            int localcoord = rootData.GetProperty("localcoord").GetInt32();
-            if (localcoord <= 0 || localcoord > 8192)
-                throw new ArgumentException("Invalid localcoord.");
-            JsonElement[] sprites = rootData.GetProperty("sprites").EnumerateArray().Select(x => x.Clone()).ToArray();
-            var actions = new Dictionary<int, ActionData>();
-            foreach (JsonElement a in rootData.GetProperty("actions").EnumerateArray())
-            {
-                JsonElement[] frames = a.GetProperty("frames").EnumerateArray().Select(x => x.Clone()).ToArray();
-                if (frames.Length == 0) continue;
-                var marker=a.GetProperty("loop_start");
-                bool declared=marker.ValueKind!=JsonValueKind.Null;
-                int loop=declared?marker.GetInt32():0;
-                if (loop >= frames.Length) loop = 0;
-                int id=a.GetProperty("action").GetInt32();
-                if(!actions.TryAdd(id,new ActionData(frames,loop,declared)))actions[id]=actions[id] with {Ambiguous=true};
-            }
-            string? Asset(string k)=>rootData.TryGetProperty("sources",out var info) && info.ValueKind==JsonValueKind.Object &&
-                info.TryGetProperty(k,out var value) && value.ValueKind==JsonValueKind.String?value.GetString():null;
-            string? sff = Asset("sff_sha256"), act = Asset("act_sha256");
-            SourceBirthPalette? selected = null;
-            if (sff is not null && act is not null && rootData.TryGetProperty("paletteSelection", out var selection) &&
-                selection.GetProperty("palettePolicy").GetString() == "sff-v1-base-remap" &&
-                selection.GetProperty("runtimeRemap").ValueKind == JsonValueKind.False &&
-                selection.GetProperty("actSha256").GetString() == act &&
-                rootData.GetProperty("options").GetProperty("palette_policy").GetString() == "source-v1-selected")
-                selected = new(selection.GetProperty("slot").GetInt32(), act, sff);
-            manifest = new ManifestData(localcoord,sprites,actions,new(sff, act, selected));
+            manifest = ParseManifest(document.RootElement);
             lock (TemplateLock)
             {
                 ManifestByHash[manifestHash] = manifest;
@@ -597,6 +575,39 @@ internal sealed class MugenSpriteVisual
             TemplateByDirectory[directory] = (manifestTime, bindingTime, manifestSize, bindingSize, template);
         }
         return template;
+    }
+
+    private static ManifestData ParseManifest(JsonElement rootData, bool strict = false)
+    {
+        int localcoord = rootData.GetProperty("localcoord").GetInt32();
+        if (localcoord <= 0 || localcoord > 8192)
+            throw new ArgumentException("Invalid localcoord.");
+        JsonElement[] sprites = rootData.GetProperty("sprites").EnumerateArray().Select(x => x.Clone()).ToArray();
+        var actions = new Dictionary<int, ActionData>();
+        foreach (JsonElement a in rootData.GetProperty("actions").EnumerateArray())
+        {
+            JsonElement[] frames = a.GetProperty("frames").EnumerateArray().Select(x => x.Clone()).ToArray();
+            if (strict && frames.Length is 0 or > 4096) throw new InvalidDataException("Invalid AIR frame count");
+            if (frames.Length == 0) continue;
+            var marker=a.GetProperty("loop_start");
+            bool declared=marker.ValueKind!=JsonValueKind.Null;
+            int loop=declared?marker.GetInt32():0;
+            if (strict && (loop < 0 || loop >= frames.Length)) throw new InvalidDataException("Invalid AIR loop");
+            if (loop >= frames.Length) loop = 0;
+            int id=a.GetProperty("action").GetInt32();
+            if(!actions.TryAdd(id,new ActionData(frames,loop,declared)))actions[id]=actions[id] with {Ambiguous=true};
+        }
+        string? Asset(string k)=>rootData.TryGetProperty("sources",out var info) && info.ValueKind==JsonValueKind.Object &&
+            info.TryGetProperty(k,out var value) && value.ValueKind==JsonValueKind.String?value.GetString():null;
+        string? sff = Asset("sff_sha256"), act = Asset("act_sha256");
+        SourceBirthPalette? selected = null;
+        if (sff is not null && act is not null && rootData.TryGetProperty("paletteSelection", out var selection) &&
+            selection.GetProperty("palettePolicy").GetString() == "sff-v1-base-remap" &&
+            selection.GetProperty("runtimeRemap").ValueKind == JsonValueKind.False &&
+            selection.GetProperty("actSha256").GetString() == act &&
+            rootData.GetProperty("options").GetProperty("palette_policy").GetString() == "source-v1-selected")
+            selected = new(selection.GetProperty("slot").GetInt32(), act, sff);
+        return new ManifestData(localcoord,sprites,actions,new(sff, act, selected));
     }
 
     private static string HashText(string text) =>

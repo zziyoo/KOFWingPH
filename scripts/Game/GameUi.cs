@@ -66,8 +66,7 @@ public static class GameUi
             FlipH = flipH,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        if (!string.IsNullOrEmpty(path) && ResourceLoader.Exists(path, "Texture2D"))
-            image.Texture = ResourceLoader.Load<Texture2D>(path);
+        image.Texture = ExternalResources.Texture(path);
         return image;
     }
 

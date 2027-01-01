@@ -126,7 +126,10 @@ public sealed class SpriteBinding
     public static string SelectVisualId(string fighterId, string? visualOverride, string? onlyFighter) =>
         visualOverride is not null && (onlyFighter is null || onlyFighter == fighterId) ? visualOverride : fighterId;
 
-    public static SpriteBinding Parse(string json, string expectedId)
+    public static SpriteBinding Parse(string json, string expectedId) => Parse(json, expectedId, null);
+
+    /// <summary>A data pack supplies its own closed sample resolver. Ordinary res:// binding rules stay unchanged.</summary>
+    public static SpriteBinding Parse(string json, string expectedId, Func<string, string>? resolveSample)
     {
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
@@ -233,6 +236,7 @@ public sealed class SpriteBinding
                     int duration = item.TryGetProperty("duration", out var edu) ? edu.GetInt32() : 30;
                     bool additive = item.TryGetProperty("additive", out var ead) && ead.GetBoolean();
                     string? sound = item.TryGetProperty("sound", out var esnd) ? esnd.GetString() : null;
+                    if (sound is not null && resolveSample is not null) sound = resolveSample(sound);
                     if (Math.Abs((long)offsetX) > 8192 || Math.Abs((long)offsetY) > 8192 ||
                         !double.IsFinite(effectScale) || effectScale <= 0.05 || effectScale > 8 ||
                         !double.IsFinite(alpha) || alpha < 0 || alpha > 1 ||
@@ -266,8 +270,10 @@ public sealed class SpriteBinding
                         !item.TryGetProperty("sound", out var soundValue) ||
                         soundValue.GetString() is not string sound ||
                         tick < 0 || tick > 10000 ||
-                        !sound.StartsWith("res://", StringComparison.Ordinal) || !sound.EndsWith(".wav", StringComparison.Ordinal))
+                        (resolveSample is null && !sound.StartsWith("res://", StringComparison.Ordinal)) ||
+                        !sound.EndsWith(".wav", StringComparison.Ordinal))
                         throw new ArgumentException($"Invalid sound entry for {move.Name}.");
+                    if (resolveSample is not null) sound = resolveSample(sound);
                     string? original = item.TryGetProperty("original", out var originalValue)
                         ? originalValue.GetString() : null;
                     if (original is { Length: > 32 })

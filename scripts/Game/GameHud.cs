@@ -431,10 +431,7 @@ public sealed partial class GameHud : Control
         _p2Portrait.FlipH = false;
     }
 
-    private static Texture2D? Load(string path) =>
-        !string.IsNullOrEmpty(path) && ResourceLoader.Exists(path, "Texture2D")
-            ? ResourceLoader.Load<Texture2D>(path)
-            : null;
+    private static Texture2D? Load(string path) => ExternalResources.Texture(path);
 
     public void UpdateDuel(MatchState match, BattleState? state)
     {

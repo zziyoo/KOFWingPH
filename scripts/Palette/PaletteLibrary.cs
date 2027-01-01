@@ -39,6 +39,7 @@ internal static class PaletteLibrary
 
     internal static PaletteAsset? Find(RosterEntry entry)
     {
+        if (ResourcePolicy.Tournament || ExternalResources.TryVisual(entry.VisualId, out _)) return null;
         string id = entry.VisualId;
         if (Assets.TryGetValue(id, out var known)) return known?.ForFighter(entry.FighterId);
         string path = $"res://data/palettes/{id}.json";
@@ -69,6 +70,7 @@ internal static class PaletteLibrary
 
     internal static IReadOnlyList<PaletteChoice> Slots(RosterEntry entry)
     {
+        if (ResourcePolicy.Tournament) return Array.Empty<PaletteChoice>();
         if (Saved.TryGetValue(entry.FighterId, out var slots)) return slots;
         slots = new();
         for (int i = 1; i <= Capacity; ++i)

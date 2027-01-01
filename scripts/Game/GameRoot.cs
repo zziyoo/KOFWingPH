@@ -15,6 +15,7 @@ public sealed partial class GameRoot : Control
     {
         Title,
         MainMenu,
+        ResourcePacks,
         PaletteEditor,
         CharacterSelect,
         TeamSelect,
@@ -136,6 +137,7 @@ public sealed partial class GameRoot : Control
 
     public override void _Ready()
     {
+        if (!ResourcePolicy.AllowEntry(this)) return;
         SetAnchorsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         GetTree().AutoAcceptQuit = false;
@@ -150,6 +152,13 @@ public sealed partial class GameRoot : Control
             _p2Team[i] %= Selectable.Count;
         }
         _stages = StageCatalog.Load();
+        ExternalResources.Discover(ref _roster, ref _stages);
+        if (HasArg("--check-packs"))
+        {
+            ProcessMode = ProcessModeEnum.Disabled;
+            GetTree().Quit(ExternalResources.Rejections.Count == 0 && ExternalResources.Packs.Count > 0 ? 0 : 1);
+            return;
+        }
         PerfProbe.End("boot-roster-stages", perfReady, $"stages={_stages.Count}");
         // Menu-art composites and local test stages stay loadable but no longer sit in the
         // formal competitive carousel; training rooms get their own list.
@@ -256,6 +265,8 @@ public sealed partial class GameRoot : Control
     {
         _perfFrames?.Finish();
         _audio?.Shutdown();
+        BattleScene.InjectedCatalog = null;
+        ExternalResources.Shutdown();
         // Godot Mono headless 退出竞态：引擎先释放 native 对象、GC 再运行
         // GodotObject.Finalize() 时会访问已失效的 gchandle（0xC0000005）。
         // 在场景树销毁阶段主动排空终结器，避免把「战斗权威日志已完整」误判为失败。
@@ -570,8 +581,27 @@ public sealed partial class GameRoot : Control
             case Screen.MainMenu:
                 if (input.Command == MenuCommand.Up) MoveMain(-1);
                 else if (input.Command == MenuCommand.Down) MoveMain(1);
+                else if (input.Command is MenuCommand.Left or MenuCommand.Right)
+                {
+                    _packPage = 0;
+                    _audio.Confirm();
+                    Go(Screen.ResourcePacks);
+                }
                 else if (confirm) ConfirmMain();
                 else if (back) Back();
+                break;
+            case Screen.ResourcePacks:
+                if (confirm || back)
+                {
+                    _audio.Back();
+                    Go(Screen.MainMenu);
+                }
+                else if (input.Command is MenuCommand.Left or MenuCommand.Right or MenuCommand.Up or MenuCommand.Down)
+                {
+                    _packPage = Wrap(_packPage + (input.Command is MenuCommand.Up or MenuCommand.Left ? -1 : 1), PackPages);
+                    _audio.Move();
+                    Rebuild();
+                }
                 break;
             case Screen.PaletteEditor:
                 // Keyboard and pointer input are handled by PaletteEditor.
@@ -700,6 +730,7 @@ public sealed partial class GameRoot : Control
             case Screen.Title: BuildTitle(); break;
             case Screen.MainMenu: BuildMainMenu(); break;
             case Screen.Network: BuildNetwork(); break;
+            case Screen.ResourcePacks: BuildResourcePacks(); break;
             case Screen.PaletteEditor:
                 _ui.AddChild(new PaletteEditor(Selectable, _regular, _bold, _extra, () =>
                 {
@@ -760,7 +791,7 @@ public sealed partial class GameRoot : Control
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
         _backdrop.Dimmed = false;
-        _audio.PlayBgm("res://data/audio/bgm/menu.mp3");
+        _audio.PlayBgm(ExternalResources.Bgm("menu", "res://data/audio/bgm/menu.mp3"));
         Go(Screen.Title);
     }
 
@@ -775,7 +806,7 @@ public sealed partial class GameRoot : Control
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
         _backdrop.Dimmed = false;
-        _audio.PlayBgm("res://data/audio/bgm/menu.mp3");
+        _audio.PlayBgm(ExternalResources.Bgm("menu", "res://data/audio/bgm/menu.mp3"));
         Go(Screen.MainMenu);
     }
 
@@ -866,10 +897,7 @@ public sealed partial class GameRoot : Control
         }
     }
 
-    private static Texture2D? LoadTex(string path) =>
-        !string.IsNullOrEmpty(path) && ResourceLoader.Exists(path, "Texture2D")
-            ? ResourceLoader.Load<Texture2D>(path)
-            : null;
+    private static Texture2D? LoadTex(string path) => ExternalResources.Texture(path);
 
     // ── main menu ─────────────────────────────────────────────────
 
@@ -880,8 +908,8 @@ public sealed partial class GameRoot : Control
         new("menu.team", true, () => BeginTeamSelection()),
         new("menu.practice", true, () => BeginSelection(MatchMode.Training)),
         new("menu.settings", true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
-        new("palette.title", true, () => Go(Screen.PaletteEditor)),
-        new("menu.network", true, OpenNetwork),
+        new("palette.title", !ResourcePolicy.Tournament, () => Go(Screen.PaletteEditor)),
+        new("menu.network", !ResourcePolicy.Tournament, OpenNetwork),
         new("menu.quit", true, () => GetTree().Quit()),
     };
 
@@ -937,7 +965,7 @@ public sealed partial class GameRoot : Control
         _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
         _backdrop.Dimmed = true;
         // 玩家反馈：选人 BGM 只播一次，不循环。
-        _audio.PlayBgm("res://data/audio/bgm/select.mp3", loop: false);
+        _audio.PlayBgm(ExternalResources.Bgm("select", "res://data/audio/bgm/select.mp3"), loop: false);
         Go(Screen.CharacterSelect);
     }
 
@@ -949,7 +977,7 @@ public sealed partial class GameRoot : Control
         _p1TeamCursor = _p2TeamCursor = 0;
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Dimmed = true;
-        _audio.PlayBgm("res://data/audio/bgm/select.mp3", loop: false);
+        _audio.PlayBgm(ExternalResources.Bgm("select", "res://data/audio/bgm/select.mp3"), loop: false);
         Go(Screen.TeamSelect);
     }
 
@@ -1287,9 +1315,9 @@ public sealed partial class GameRoot : Control
         _lastRoundNumber = 0;
         _lastBoutNumber = 0;
         _playedEvents.Clear();
-        // 玩家指定：对战 BGM 暂时统一使用《拂晓》，循环播放，后续再按舞台调整。
+        // 正式包继续使用统一战斗曲。外置地图可自带音乐，正式舞台仅接受显式曲目槽。
         perfStep = PerfProbe.Begin();
-        _audio.PlayBgm("res://data/audio/bgm/battle-dawn.mp3");
+        _audio.PlayBgm(ExternalResources.BattleBgm(Stage));
         PerfProbe.End("battle-bgm-load", perfStep);
         PerfProbe.End("battle-entry-total", perfBattle);
         if (PerfProbe.Enabled)

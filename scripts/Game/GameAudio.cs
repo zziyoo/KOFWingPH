@@ -7,12 +7,14 @@ public sealed partial class GameAudio : Node
 {
     private AudioStreamPlayer? _bgm;
     private string? _bgmPath;
+    private bool _bgmLoop;
     private readonly List<AudioStreamPlayer> _sfx = new();
     private readonly Dictionary<(int Seat, int Channel), AudioStreamPlayer> _channels = new();
     private static readonly Dictionary<string, AudioStream?> Streams = new(StringComparer.Ordinal);
 
     private static AudioStream? LoadStream(string path)
     {
+        if (ExternalResources.IsExternal(path)) return ExternalResources.Stream(path);
         if (Streams.TryGetValue(path, out AudioStream? cached))
             return cached;
         long perfLoad = PerfProbe.Begin();
@@ -54,12 +56,12 @@ public sealed partial class GameAudio : Node
 
     public void PlayBgm(string path, bool loop = true)
     {
-        if (string.IsNullOrEmpty(path) || !ResourceLoader.Exists(path))
+        if (string.IsNullOrEmpty(path))
         {
             StopBgm();
             return;
         }
-        if (_bgmPath == path && _bgm?.Playing == true)
+        if (_bgmPath == path && _bgmLoop == loop && _bgm?.Playing == true)
             return;
         if (_bgm is null)
         {
@@ -72,6 +74,10 @@ public sealed partial class GameAudio : Node
             StopBgm();
             return;
         }
+        // One data file can back several music slots and a one-shot fighter sample.
+        // Loop state belongs to the BGM player and must never leak into SFX playback.
+        if (ExternalResources.IsExternal(path))
+            stream = (AudioStream)stream.Duplicate();
         if (stream is AudioStreamWav wav)
         {
             wav.LoopMode = loop ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled;
@@ -84,6 +90,7 @@ public sealed partial class GameAudio : Node
         }
         _bgm!.Stream = stream;
         _bgmPath = path;
+        _bgmLoop = loop;
         GD.Print($"[Bgm] path={path} loop={loop}");
         _bgm.Play();
     }
@@ -99,6 +106,7 @@ public sealed partial class GameAudio : Node
 
     public void Shutdown()
     {
+        bool drain = (_bgmPath is not null || _sfx.Count != 0) && DisplayServer.GetName() == "headless";
         StopBgm();
         if (_bgm is not null)
         {
@@ -113,6 +121,13 @@ public sealed partial class GameAudio : Node
         }
         _sfx.Clear();
         _channels.Clear();
+        // Under --fixed-fps, --quit-after can interrupt the UI drain even after PrepareQuit.
+        // Give the headless mixer a real buffer on the first stop, including SFX-only runs.
+        if (drain)
+        {
+            double buffer = AudioServer.GetTimeSinceLastMix() + AudioServer.GetTimeToNextMix();
+            OS.DelayMsec((int)Math.Clamp(Math.Ceiling(buffer * 1000) + 5, 10, 300));
+        }
     }
 
     public void Sfx(string path, float volumeDb = 0)

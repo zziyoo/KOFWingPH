@@ -28,6 +28,11 @@ public static class L10n
     public static string StageName(string stageId, string fallback) =>
         T("stage." + stageId, fallback);
 
+    // Pack identity checks must be independent of the player's current language.
+    internal static IEnumerable<string> Translations(string key) =>
+        new[] { "en", "zh_CN" }.Select(language => Table(language).GetValueOrDefault(key))
+            .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase);
+
     public static string ModeName(string mode) => mode switch
     {
         "Default" => T("mode.default"),

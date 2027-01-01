@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$Godot,
-    [Parameter(Mandatory=$true)][string]$OutputDirectory
+    [Parameter(Mandatory=$true)][string]$OutputDirectory,
+    [switch]$Tournament
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -15,10 +16,25 @@ foreach ($color in @('blue-violet','red','gold')) {
     }
 }
 New-Item -ItemType Directory -Path $candidatePath | Out-Null
-& $Godot --headless --editor --path $projectRoot --import *> "$candidatePath/import.log"
-if ($LASTEXITCODE -ne 0) { throw 'Godot import failed; candidate is not installable.' }
-& $Godot --headless --path $projectRoot --export-release 'Windows Desktop' "$candidatePath/NewKOF.exe" --quit *> "$candidatePath/export.log"
-if ($LASTEXITCODE -ne 0) { throw 'Godot export failed; candidate is not installable.' }
-& python "$PSScriptRoot/check_windows_package.py" $candidatePath --source $projectRoot --report "$candidatePath/resource-verification.json"
+$package = $candidatePath
+$preset = 'Windows Desktop'
+$extraChecks = @()
+if ($Tournament) {
+    $preset = 'Windows Tournament'
+    $package = Join-Path $candidatePath 'package'
+    New-Item -ItemType Directory -Path $package | Out-Null
+    $extraChecks = @('--tournament-lock', (Join-Path $candidatePath 'tournament.json'))
+}
+$previous = $env:NewKofTournamentBuild
+try {
+    $env:NewKofTournamentBuild = if ($Tournament) { 'true' } else { 'false' }
+    & $Godot --headless --editor --path $projectRoot --import *> "$candidatePath/import.log"
+    if ($LASTEXITCODE -ne 0) { throw 'Godot import failed; candidate is not installable.' }
+    & $Godot --headless --path $projectRoot --export-release $preset "$package/NewKOF.exe" --quit *> "$candidatePath/export.log"
+    if ($LASTEXITCODE -ne 0) { throw 'Godot export failed; candidate is not installable.' }
+} finally {
+    $env:NewKofTournamentBuild = $previous
+}
+& python "$PSScriptRoot/check_windows_package.py" $package --source $projectRoot --report "$candidatePath/resource-verification.json" @extraChecks
 if ($LASTEXITCODE -ne 0) { throw 'Exported resource verification failed; do not install.' }
-Write-Output "Verified staging candidate: $candidatePath/NewKOF.exe"
+Write-Output "Verified staging candidate: $package/NewKOF.exe"
