@@ -169,6 +169,11 @@ internal sealed class SourceRootHelperTransaction
         int I(string k)=>v[k].AsInt;
         float F(string k)=>v[k].AsFloat;
         int id=I("id"),state=I("stateno"),face=I("facing"),pause=I("pausemovetime"),super=I("supermovetime");
+        if(v.ContainsKey("size.xscale")||v.ContainsKey("size.yscale"))
+        {
+            if(phase!=0||creator!=null||F("size.xscale")!=1||F("size.yscale")!=1||bank.Profile.ScaleX!=1||bank.Profile.ScaleY!=1)
+                throw new InvalidOperationException("Unproved unit native Helper scale override.");
+        }
         if(id<0||state<0||face is not (-1 or 1)||pause<0||super<0||
            actor.Body.PositionY is not float py||_next==int.MaxValue)
             throw new InvalidOperationException("Unproved normal-helper operands.");
@@ -305,7 +310,7 @@ internal sealed class SourceRootHelperTransaction
             SubjectCommands=subjectCommands};
     }
     internal (SourceUnifiedRootCursor Left,SourceUnifiedRootCursor Right,SourceRootHelpersState? State,SourceRandomState? Random,IReadOnlyList<SourceRootHelperStep> Steps,SourceExplodsState Explods)
-        Advance(SourceUnifiedRootCursor l,SourceUnifiedRootCursor r,SourceActionFacts lf,SourceActionFacts rf,SourceRandomState? rng,SourceExplodsState staged,bool currentRemovals,int? beforeRootSeat=null,bool scriptedPause=false,SourceActionPose?[]? rootPoses=null,bool superPause=false)
+        Advance(SourceUnifiedRootCursor l,SourceUnifiedRootCursor r,SourceActionFacts lf,SourceActionFacts rf,SourceRandomState? rng,SourceExplodsState staged,bool currentRemovals,int? beforeRootSeat=null,bool scriptedPause=false,SourceActionPose?[]? rootPoses=null,bool superPause=false,int? superOwnerSeat=null)
     {
         var roots=new[]{l,r};var rootFacts=new[]{lf,rf};
         var frame=new SourceExplodFrame(staged,preserveRemovals:currentRemovals);
@@ -352,12 +357,19 @@ internal sealed class SourceRootHelperTransaction
             }
             if(superPause)
             {
-                if(scriptedPause||beforeRootSeat!=null||h.Cursor==null||h.Cursor.Execution.MoveType!="I"||h.Cursor.ActiveHit!=null)
-                    throw new InvalidOperationException("Unlinked super-moving helper entry or attack domain.");
                 int budget=superRemaining??b.SuperMoveTime;
+                bool newborn=h.Cursor==null&&superOwnerSeat==seat&&b.CreatedFrame==actor.BoundaryTick&&b.Phase==-1&&
+                    b.KeyControl&&h.Commands!=null&&budget>0&&
+                    (b.ParentNativeId==null||_live.Any(p=>p.Birth.NativeId==b.ParentNativeId&&p.Birth.Seat==seat&&
+                        p.Birth.CreatedFrame<b.CreatedFrame&&p.Birth.KeyControl&&_processed.Contains(p.Birth.InstanceId)&&
+                        (p.SuperRemaining??p.Birth.SuperMoveTime)>0));
+                if(scriptedPause||beforeRootSeat!=null||superOwnerSeat is not (0 or 1)||!newborn&&(h.Cursor==null||h.Cursor.Execution.MoveType!="I"||h.Cursor.ActiveHit!=null))
+                    throw new InvalidOperationException($"Unlinked super-moving helper entry or attack domain: {b.Seat}/{b.SourceId} phase={b.Phase} sourceLine={b.SourceLine} state={h.Cursor?.State} move={h.Cursor?.Execution.MoveType} hit={h.Cursor?.ActiveHit!=null} owner={superOwnerSeat} born={b.CreatedFrame}/{actor.BoundaryTick} parent={b.ParentNativeId} key={b.KeyControl} command={h.Commands!=null} budget={budget}");
+
                 if(budget<=0)
                 {
-                    var frozen=h.Cursor with{Frame=checked(h.Cursor.Frame+1)};
+                    var saved=h.Cursor??throw new InvalidOperationException("Unproved frozen newborn helper during SuperPause.");
+                    var frozen=saved with{Frame=checked(saved.Frame+1)};
                     bank.ValidateCursor(frozen);
                     int slot=_live.FindIndex(p=>p.Birth.InstanceId==b.InstanceId);_live[slot]=h with{Cursor=frozen};
                     continue;

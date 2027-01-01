@@ -41,14 +41,15 @@ public sealed record SourceRootExplodVisual(int NativeActorId,int Phase,int Sour
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ScreenRight {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RemoveOnGetHit {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool BackAnchor {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCandidateExplodHelper? Helper {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PeerAnchor {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? PeerNativeActorId {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int InitialBindTime {get;init;}
     [JsonIgnore] public bool Screen=>ScreenLeft||ScreenRight;
     internal bool Valid=>NativeActorId>=0&&Phase is -3 or -2 or -1 or 0&&SourceLine>0&&!(ScreenLeft&&ScreenRight)&&(!PeerAnchor||!Screen)&&(PeerAnchor&&(Helper!=null||PeerNativeActorId!=null)?PeerNativeActorId is >=0&&PeerNativeActorId!=NativeActorId&&PeerNativeActorId!=Helper?.RootNativeId:PeerNativeActorId==null)&&
-        (!RemoveOnGetHit||Phase==0&&Helper==null)&&(Helper is null||Phase==0&&Helper.Valid&&NativeActorId!=Helper.RootNativeId)&&
-        (InitialBindTime==0||InitialBindTime is >=2 and <=3600&&Phase==0&&!Screen&&!PeerAnchor&&Helper==null)&&
+        (!BackAnchor||Phase==0&&Helper!=null&&Screen&&InitialBindTime==1&&X==0&&Y==0)&&(!RemoveOnGetHit||Phase==0&&(Helper==null||BackAnchor))&&(Helper is null||Phase==0&&Helper.Valid&&NativeActorId!=Helper.RootNativeId)&&
+        (InitialBindTime==0||InitialBindTime==1&&Phase==0&&Helper!=null&&!PeerAnchor&&(!Screen||BackAnchor)||InitialBindTime is >=2 and <=3600&&Phase==0&&!Screen&&!PeerAnchor&&Helper==null)&&
         float.IsFinite(X)&&float.IsFinite(Y)&&float.IsFinite(ScaleX)&&float.IsFinite(ScaleY)&&ScaleX>=0&&ScaleY>=0&&
         Math.Abs(X)<=1000000&&Math.Abs(Y)<=1000000&&Archive is {Length:64}&&Archive.All(Uri.IsHexDigit)&&
         ActionOwner is {Length:64}&&ActionOwner.All(Uri.IsHexDigit);
@@ -113,7 +114,7 @@ public sealed class SourceExplodsState
             throw new ArgumentException("Invalid Explod domain capacity or allocator.");
         int last = 0;
         foreach (var e in instances) {
-            if (e.InstanceId <= last || e.InstanceId >= nextInstanceId || e.SourceId < 0 && !(e.SourceId==-1&&e.RootVisual is {Screen:false}&&e.Owner.HelperId==null) ||
+            if (e.InstanceId <= last || e.InstanceId >= nextInstanceId || e.SourceId < 0 && !(e.SourceId==-1&&e.RootVisual is {Screen:false} anon&&(e.Owner.HelperId==null||anon is {InitialBindTime:1,Helper:not null,PeerAnchor:false})) ||
                 e.Owner.Seat is not (0 or 1) || e.Owner.RootId < 0 || e.Owner.HelperId is <= 0 ||
                 e.SourceState < 0 || e.ControllerSite<0 || e.ControllerSite>(e.RootVisual is null?127:65535) || e.CreatedFrame < 0 ||
                 e.Animation < 0 || e.AnimationLength is < 1 or > 3600 || e.LoopStart < 0 || e.LoopStart >= e.AnimationLength ||
@@ -128,7 +129,7 @@ public sealed class SourceExplodsState
                  (rootVisual.InitialBindTime>0?e.BindTime!=Math.Max(0,rootVisual.InitialBindTime-e.Time):e.BindTime!=-1&&!(e.BindTime is 0 or 1&&!rootVisual.Screen&&(e.Owner.HelperId==null||rootVisual.PeerAnchor)))||e.BindHelperId!=(rootVisual.Screen||rootVisual.PeerAnchor?null:e.Owner.HelperId)||e.ScreenLeftTop!=null||
                  rootVisual.Helper is {} creator&&(e.CreatorDefinition!=rootVisual.ActionOwner||creator.BirthFrame>e.CreatedFrame||
                      creator.RetiredFrame<e.CreatedFrame)||
-                 rootVisual.Screen&&(e.OffsetX!=0||e.OffsetY!=0||e.X!=FixedPoint.Zero||e.Y!=FixedPoint.Zero)) ||
+                 rootVisual.Screen&&(e.OffsetX!=0||e.OffsetY!=0||e.X!=FixedPoint.Zero||e.Y!=FixedPoint.Zero||rootVisual.BackAnchor&&e.Facing!=(rootVisual.ScreenRight?Facing.Left:Facing.Right))) ||
                 (e.BindTarget==3)!=(e.ScreenLeftTop is not null) || e.ScreenLeftTop is {} screen &&
                 (!screen.IsValid() || e.LoopStart!=0 || e.BindTime!=-1 || e.BindHelperId!=null ||
                  e.OffsetX!=0 || e.OffsetY!=0 || e.Facing!=Facing.Right || e.AnchorFacing!=Facing.Right || e.FacingFactor!=1 ||

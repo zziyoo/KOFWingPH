@@ -223,13 +223,13 @@ public sealed partial class SourceActionBank
                 Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
             "explod" or "fightfxexplod" => Ordered("postype","x","y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause","removeongethit")&&
                 (values.Count==16||kind=="explod"&&values.Count==17&&Has("removeongethit")&&
-                 Text(values["removeongethit"],"kind")=="number"&&Text(values["removeongethit"],"value") is "0" or "1")&&Flag("postype","P1|P2|LEFT|RIGHT")&&values.Values.All(Pure)&&
+                 Text(values["removeongethit"],"kind")=="number"&&Text(values["removeongethit"],"value") is "0" or "1")&&Flag("postype","P1|P2|LEFT|RIGHT|BACK")&&values.Values.All(Pure)&&
                 (kind=="explod"||Flag("postype","P1")&&Text(values["anim"],"kind")=="number"&&
                     new[]{"bindtime","facing","ignorehitpause"}.All(k=>Text(values[k],"value")=="1")&&
                     new[]{"pausemovetime","supermovetime","ontop"}.All(k=>Text(values[k],"value")=="0")&&
                     Text(values["id"],"kind")=="unary"&&Text(values["id"],"value")=="-"&&Text(values["id"].GetProperty("args")[0],"value")=="1"&&
                     Text(values["removetime"],"kind")=="unary"&&Text(values["removetime"],"value")=="-"&&Text(values["removetime"].GetProperty("args")[0],"value")=="2"),
-            "helper" => values.Count==11&&Ordered("name","postype","ownpal","stateno","keyctrl","id","x","y","facing","pausemovetime","supermovetime")&&
+            "helper" => (values.Count==11||values.Count==13&&new[]{"size.xscale","size.yscale"}.All(k=>Has(k)&&Text(values[k],"kind")=="number"&&Text(values[k],"value")=="1"))&&Ordered("name","postype","ownpal","size.xscale","size.yscale","stateno","keyctrl","id","x","y","facing","pausemovetime","supermovetime")&&
                 Flag("name",@".{0,128}")&&Flag("postype","P1|LEFT|RIGHT")&&Text(values["keyctrl"],"kind")=="number"&&Text(values["keyctrl"],"value") is "0" or "1",
             "removeexplod" => values.Count==1&&Has("id"),
             "modifyexplod" => Has("id")&&Has("scalex")&&Has("scaley")&&Ordered("id","scalex","scaley","ignorehitpause")&&values.Values.All(Pure),
@@ -242,7 +242,7 @@ public sealed partial class SourceActionBank
             "bindtoroot" or "bindtoparent" => Has("x")&&Has("y")&&Ordered("time","facing","x","y"),
             "destroyself" => Ordered("removeexplods"),
             "assertspecial" => Has("flag") && Ordered("flag", "flag2", "flag3") && values.Values.All(a =>
-                Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK" or "NOBARDISPLAY" or "UNGUARDABLE" or "NOFG" or "NOBG"),
+                Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK" or "NOBARDISPLAY" or "UNGUARDABLE" or "NOFG" or "NOBG" or "GLOBALNOSHADOW"),
             "turn" or "null" or "movehitreset" or "gravity" => values.Count == 0,
             _ => false
         };

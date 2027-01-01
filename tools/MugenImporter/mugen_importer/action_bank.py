@@ -405,6 +405,9 @@ def operands(kind, fields, legacy_cns=True):
         out['name']=Expr('string',name[1:-1]).document()
         out['postype']=token(fields.pop('postype','P1'),'P1|LEFT|RIGHT')
         out['ownpal']=expression(fields.pop('ownpal','0'))
+        if 'size.xscale' in fields or 'size.yscale' in fields:
+            need(fields.get('size.xscale')=='1' and fields.get('size.yscale')=='1','unproved helper scale override')
+            take(('size.xscale','size.yscale'),('size.xscale','size.yscale'))
         need('stateno' in fields and ('id' in fields or name!='""'),'missing normal-helper identity')
         # Char.newHelper assigns helperId=0 before evaluating authored operands.
         # Still refuse unnamed/implicit identity rather than guess the root's default name.
@@ -599,7 +602,7 @@ def operands(kind, fields, legacy_cns=True):
         take(('time',))
     elif kind in ('explod','fightfxexplod'):
         need('anim' in fields,'missing owned Explod animation')
-        out['postype']=token(fields.pop('postype','p1'),'P1|P2|LEFT|RIGHT')
+        out['postype']=token(fields.pop('postype','p1'),'P1|P2|LEFT|RIGHT|BACK' if kind=='explod' and legacy_cns else 'P1|P2|LEFT|RIGHT')
         out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale','1,1'))
         defaults={'anim':'0','id':'0' if out['postype']['value']=='P2' else '-1','bindtime':'1','removetime':'-2','ownpal':'0','ontop':'0',
@@ -673,7 +676,7 @@ def operands(kind, fields, legacy_cns=True):
     elif kind == 'assertspecial':
         for key in ('flag', 'flag2', 'flag3'):
             if key in fields:
-                out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK|NOBARDISPLAY|UNGUARDABLE|NOFG|NOBG')
+                out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK|NOBARDISPLAY|UNGUARDABLE|NOFG|NOBG|GLOBALNOSHADOW')
         need('flag' in out, 'missing assertion')
     else:
         need(kind in ('null', 'turn', 'movehitreset', 'gravity','destroyself'), 'unimplemented controller ' + kind)

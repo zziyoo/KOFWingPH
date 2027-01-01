@@ -55,7 +55,7 @@ public sealed class SourceExplodFrame
         int id,int remove,int bind,int pause,int super,bool ignore,int facing,SourceObjectSpace pose,Facing rootFacing,SourceRootExplodVisual visual,bool hold=false,SourceExplodFloatAnchor? exactAnchor=null)
     {
         if(_live.Count+_external.Count>=SourceExplodsState.Capacity||_next==int.MaxValue)throw new InvalidOperationException("Explod allocation budget exceeded.");
-        if(!visual.Valid||site is <0 or >65535||state<0||frame<0||id< -1||id==-1&&(visual.Screen||owner.HelperId!=null)||anim<0||length is <1 or >3600||loop<0||loop>=length||remove<-2||bind!=-1&&(visual.Screen||owner.HelperId!=null&&!visual.PeerAnchor||bind!=1&&!(visual.InitialBindTime>1&&visual.InitialBindTime==bind))||visual.InitialBindTime>0&&visual.InitialBindTime!=bind||
+        if(!visual.Valid||site is <0 or >65535||state<0||frame<0||id< -1||id==-1&&(visual.Screen||owner.HelperId!=null&&visual.InitialBindTime!=1)||anim<0||length is <1 or >3600||loop<0||loop>=length||remove<-2||bind!=-1&&!(visual.InitialBindTime>0&&visual.InitialBindTime==bind)&&(visual.Screen||owner.HelperId!=null&&!visual.PeerAnchor||bind!=1)||visual.InitialBindTime>0&&visual.InitialBindTime!=bind||
            pause<-2||super<-2||facing is not (-1 or 1))throw new InvalidOperationException("Unproved root Explod operands.");
         bool screen=visual.Screen;
         Facing anchor=screen?Facing.Right:rootFacing;

@@ -353,6 +353,8 @@ public static class SourceImportedRoundCheckpoint
 public sealed record SourceImportedReactionVisual(int Seat,SourceActionEffect Effect)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? SourceOwner {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? HelperInstanceId {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? HelperNativeActorId {get;init;}
 }
 public sealed record SourceImportedHelperSound(int Seat,int NativeActorId,int InstanceId,string ActionOwner,SourceActionEffect Effect);
 public sealed record SourceImportedRoundStep(SourceImportedRoundStatus Status,SourceImportedRoundCursor After,
@@ -1343,7 +1345,7 @@ public sealed partial class SourceImportedRoundProgram
                 var bounds1=World(_programs[1].Actions.PlayerBox(roots[1].Action.Execution.StateType,roots[1].Action.Width),roots[1].Action);
                 if(!InStage(bounds0)||!InStage(bounds1)||Penetrates(bounds0,bounds1))return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked moving-owner SuperPause push or stage boundary.");
                 var (hl,hr,hs,rng,steps,staged)=helperTxn.Advance(roots[0],roots[1],facts[0],facts[1],action.Random??before.Pair.Random,
-                    moving.ExplodsAfterControllers??before.Pair.Explods,moving.ExplodsAfterControllers!=null,superPause:true);
+                    moving.ExplodsAfterControllers??before.Pair.Explods,moving.ExplodsAfterControllers!=null,superPause:true,superOwnerSeat:seat);
                 if(hs==null||steps.Any(h=>h.Action.After.ActiveHit!=null||h.Action.Effects.Any(e=>e.Kind is "helper" or "projectile"))||
                     hl.Action.ActiveHit!=null||hr.Action.ActiveHit!=null)
                     return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked helper contact or birth during SuperPause.");
@@ -1360,9 +1362,10 @@ public sealed partial class SourceImportedRoundProgram
                     Meters=before.Meters is {} m?m with{Frame=roots[0].Action.Frame}:null,
                     SuperPause=activeSuper.Remaining==1?null:activeSuper with{Remaining=activeSuper.Remaining-1}};
                 nextSuper.Validate();
-                var visual=moving.Positive.Effects.Where(e=>e.Kind=="envcolor"||e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text is "NOFG" or "NOBG"))
-                    .Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=bank.Identity}).ToArray();
-                return new(SourceImportedRoundStatus.Advanced,nextSuper,[]){ReactionVisuals=visual.Length==0?null:visual};
+                var visual=moving.Positive.Effects.Where(e=>e.Kind=="envcolor"||e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text is "NOFG" or "NOBG" or "GLOBALNOSHADOW"))
+                    .Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=bank.Identity}).Concat(HelperVisuals(steps)).ToArray();
+                var sounds=steps.SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="playsnd").Select(e=>new SourceImportedHelperSound(h.Birth.Seat,h.Birth.NativeId,h.Birth.InstanceId,h.Birth.ActionOwner,e))).ToArray();
+                return new(SourceImportedRoundStatus.Advanced,nextSuper,[]){ReactionVisuals=visual.Length==0?null:visual,HelperSounds=sounds.Length==0?null:sounds};
             }
             catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException)
             {return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message);}
@@ -1793,7 +1796,7 @@ public sealed partial class SourceImportedRoundProgram
             }).ToArray();
             if(eligible.Length!=0)
             {
-                if(eligible.Length!=1||caughtWave!=null||!airMode||!continuousMode||ground!=null||bufferedCatch!=null||
+                if(next.Explods.Instances.Any(e=>e.Owner.HelperId==catcher.Birth.InstanceId&&e.RootVisual?.RemoveOnGetHit==true)||eligible.Length!=1||caughtWave!=null||!airMode||!continuousMode||ground!=null||bufferedCatch!=null||
                     projectiles?.Instances.Count(p=>p.Phase==SourceImportedProjectilePhase.Active)!=1||
                     catcher.Cursor.Execution.MoveType!="I"||catcher.Cursor.State!=catcher.Birth.EntryState||
                     catcher.HitBy is not {Count:1}||catcher.HitBy[0] is not {Slot:0,Postures:7,Attacks:292,Exclusion:false}||
@@ -2301,12 +2304,12 @@ public sealed partial class SourceImportedRoundProgram
         }
         // Finite P1 motion follows the final actor pose on each advancing bound
         // frame, including the last frame that consumes the binding budget.
-        if(next.Explods.Instances.Any(e=>e.RootVisual is {InitialBindTime:>0}))
+        if(next.Explods.Instances.Any(e=>e.RootVisual is {InitialBindTime:>1,Helper:null}))
         {
             var priorEffects=before.Pair.Explods.Instances.ToDictionary(e=>e.InstanceId);
             var corrected=next.Explods.Instances.Select(e=>
             {
-                if(e.RootVisual is not {InitialBindTime:>0} v)return e;
+                if(e.RootVisual is not {InitialBindTime:>1,Helper:null} v)return e;
                 bool advanced=e.CreatedFrame==input.Frame?e.Time==1:
                     priorEffects.TryGetValue(e.InstanceId,out var prev)&&prev.BindTime>0&&e.Time==prev.Time+1;
                 if(!advanced)return e;
@@ -2364,7 +2367,7 @@ public sealed partial class SourceImportedRoundProgram
             throwCapture is {} caught&&caught.Frame==input.Frame?1-caught.AttackerSeat:-1;
         if(hitOwner>=0)
         {
-            var removed=committed.Pair.Explods.Instances.Where(e=>e.Owner.Seat==hitOwner&&e.RootVisual?.RemoveOnGetHit==true).ToArray();
+            var removed=committed.Pair.Explods.Instances.Where(e=>e.Owner.Seat==hitOwner&&e.Owner.HelperId==null&&e.RootVisual?.RemoveOnGetHit==true).ToArray();
             if(removed.Length!=0)
             {
                 var fx=committed.Pair.Explods;
@@ -2377,9 +2380,13 @@ public sealed partial class SourceImportedRoundProgram
         if(!metered&&committed.Continuity?.GuardPointProof is {} gpCommitted&&gpCommitted.Input.Frame==input.Frame)RememberMixedHistory(committed.Continuity);
         var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))
             .Concat((result.Right!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(1,e)))
-            .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx" or "envshake" or "afterimagetime" or "superpause" or "envcolor"||e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text is "NOFG" or "NOBG")).Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=e.VisualOwner??(e.Kind=="envshake"?_programs[1-seat].Actions.Identity:e.Kind is "superpause" or "envcolor" or "assertspecial"?_programs[seat].Actions.Identity:null)}))).ToArray();
+            .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx" or "envshake" or "afterimagetime" or "superpause" or "envcolor"||e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text is "NOFG" or "NOBG" or "GLOBALNOSHADOW")).Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=e.VisualOwner??(e.Kind=="envshake"?_programs[1-seat].Actions.Identity:e.Kind is "superpause" or "envcolor" or "assertspecial"?_programs[seat].Actions.Identity:null)}))).Concat(HelperVisuals(result.HelperSteps??[])).ToArray();
         var helperSounds=(result.HelperSteps??[]).SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="playsnd").Select(e=>
             new SourceImportedHelperSound(h.Birth.Seat,h.Birth.NativeId,h.Birth.InstanceId,h.Birth.ActionOwner,e))).ToArray();
         return new(SourceImportedRoundStatus.Advanced,committed,live&&(throwCapture!=null||ground!=null&&!ground.Paid||committed.Continuity?.GuardPointProof is {Payment.Receipt.RetainedGuardPoint:true} retainedProof&&retainedProof.Input.Frame==input.Frame)?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals,HelperSounds=helperSounds.Length==0?null:helperSounds};
     }
+    private static IEnumerable<SourceImportedReactionVisual> HelperVisuals(IEnumerable<SourceRootHelperStep> steps)
+        =>steps.SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text is "NOFG" or "NOBG" or "GLOBALNOSHADOW"))
+            .Select(e=>new SourceImportedReactionVisual(h.Birth.Seat,e){SourceOwner=h.Birth.ActionOwner,HelperInstanceId=h.Birth.InstanceId,HelperNativeActorId=h.Birth.NativeId}));
+
 }

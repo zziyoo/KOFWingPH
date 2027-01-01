@@ -62,7 +62,7 @@ public sealed partial class SourceActionBank
         if(site.Barrier!=null||site.Code.Kind!="helper"||site.Line!=birth.SourceLine)return false;
         var values=site.Code.Values;
         bool LiteralMatches(string key,int actual)=>Text(values[key],"kind")!="number"||Numeric(Text(values[key],"value")).AsInt==actual;
-        return Text(values["name"],"value")==birth.Name&&LiteralMatches("id",birth.SourceId)&&LiteralMatches("stateno",birth.EntryState)&&
+        return (!values.ContainsKey("size.xscale")||Profile.ScaleX==1&&Profile.ScaleY==1)&&Text(values["name"],"value")==birth.Name&&LiteralMatches("id",birth.SourceId)&&LiteralMatches("stateno",birth.EntryState)&&
             LiteralMatches("keyctrl",birth.KeyControl?1:0)&&LiteralMatches("pausemovetime",birth.PauseMoveTime)&&LiteralMatches("supermovetime",birth.SuperMoveTime);
     }
 

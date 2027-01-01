@@ -56,7 +56,15 @@ internal sealed class SourceRootExplodTransaction
         bool Flag(string key)=>F(key)!=0f;
         int id=I("id"),anim=I("anim"),bind=I("bindtime"),remove=I("removetime"),facing=I("facing");
         float x=F("x"),y=F("y"),sx=F("scalex"),sy=F("scaley");
+        bool backAnchor=postype=="back";
+        if(backAnchor)
+        {
+            if(_helper==null||phase!=0||actorFacing is not (-1 or 1)||x!=0||y!=0||bind!=1||id<0)
+                throw new InvalidOperationException("Unproved native helper BACK screen anchor.");
+            postype=actorFacing==1?"left":"right";facing=actorFacing;
+        }
         bool screen=postype is "left" or "right",peer=postype=="p2";
+        bool oneTickHelperBind=phase==0&&_helper!=null&&bind==1&&(backAnchor||!screen&&!peer);
         if(peer)
         {
             // A persistent positive root bind owns the original peer identity;
@@ -73,7 +81,7 @@ internal sealed class SourceRootExplodTransaction
             actorY=_helperPeer?.Y??_peerPosition?.Y??py;
             actorFacing=_helperPeer?.Facing??p.Root.Facing;
         }
-        if(postype is not ("left" or "right" or "p1" or "p2")||_actor.Body.Scale!=1||id< -1||anim<0||bind!=-1&&(screen||_helper!=null&&!peer||bind!=1&&!(phase==0&&postype=="p1"&&bind is >=2 and <=3600))||id==-1&&(screen||_helper!=null)||remove<-2||facing is not (-1 or 1)||
+        if(postype is not ("left" or "right" or "p1" or "p2")||_actor.Body.Scale!=1||id< -1||anim<0||bind!=-1&&!oneTickHelperBind&&(screen||_helper!=null&&!peer||bind!=1&&!(phase==0&&postype=="p1"&&bind is >=2 and <=3600))||id==-1&&(screen||_helper!=null&&!oneTickHelperBind)||remove<-2||facing is not (-1 or 1)||
            !float.IsFinite(x)||!float.IsFinite(y)||!float.IsFinite(sx)||!float.IsFinite(sy)||sx<0||sy<0)
             throw new InvalidOperationException("Unproved root Explod projection or operands.");
         SourceActionAirView air;
@@ -88,9 +96,9 @@ internal sealed class SourceRootExplodTransaction
         if(screen&&(_actor.Body.GameWidth is not float||_actor.Body.GameHeight is not float))
             throw new InvalidOperationException("Missing native game dimensions.");
         bool removeOnHit=v.TryGetValue("removeongethit",out var onHit)&&onHit.Truth;
-        if(removeOnHit&&(_helper!=null||phase!=0))throw new InvalidOperationException("Unproved RemoveOnGetHit effect parent.");
+        if(removeOnHit&&(phase!=0||_helper!=null&&!backAnchor))throw new InvalidOperationException("Unproved RemoveOnGetHit effect parent.");
         var visual=new SourceRootExplodVisual(nativeId,phase,line,postype=="left",x,y,sx,sy,Flag("ownpal"),Flag("ontop"),I("sprpriority"),_actor.Archive,_actor.Root.Owner)
-            {RemoveOnGetHit=removeOnHit,ScreenRight=postype=="right",PeerAnchor=peer,PeerNativeActorId=peer&&(_helper!=null||bind==-1)?_peer!.NativeActorId:null,InitialBindTime=bind>1?bind:0,Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
+            {RemoveOnGetHit=removeOnHit,BackAnchor=backAnchor,ScreenRight=postype=="right",PeerAnchor=peer,PeerNativeActorId=peer&&(_helper!=null||bind==-1)?_peer!.NativeActorId:null,InitialBindTime=oneTickHelperBind?1:bind>1?bind:0,Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
         if(actorFacing is not (-1 or 1))throw new InvalidOperationException("Unproved effect facing.");
         var rootFacing=actorFacing==1?Facing.Right:Facing.Left;
         var (pose,exactAnchor)=Project(screen?0:peer?actorX+x*actorFacing:actorX,screen?0:peer?-actorY-y:-actorY);
