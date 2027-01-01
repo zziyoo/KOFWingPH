@@ -2386,7 +2386,7 @@ public sealed partial class SourceImportedRoundProgram
         return new(SourceImportedRoundStatus.Advanced,committed,live&&(throwCapture!=null||ground!=null&&!ground.Paid||committed.Continuity?.GuardPointProof is {Payment.Receipt.RetainedGuardPoint:true} retainedProof&&retainedProof.Input.Frame==input.Frame)?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals,HelperSounds=helperSounds.Length==0?null:helperSounds};
     }
     private static IEnumerable<SourceImportedReactionVisual> HelperVisuals(IEnumerable<SourceRootHelperStep> steps)
-        =>steps.SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text is "NOFG" or "NOBG" or "GLOBALNOSHADOW"))
+        =>steps.SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="envcolor"||e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text is "NOFG" or "NOBG" or "GLOBALNOSHADOW"))
             .Select(e=>new SourceImportedReactionVisual(h.Birth.Seat,e){SourceOwner=h.Birth.ActionOwner,HelperInstanceId=h.Birth.InstanceId,HelperNativeActorId=h.Birth.NativeId}));
 
 }

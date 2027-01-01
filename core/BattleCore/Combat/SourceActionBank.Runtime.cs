@@ -107,7 +107,7 @@ public sealed partial class SourceActionBank
         effect.Values.TryGetValue("value.number",out var number)&&number.AsInt>=0&&OwnsCapturedContact(effect,"playsnd");
 
     internal bool OwnsHelperHit(SourceActionEffect effect)=>
-        effect.Values.TryGetValue("attr",out var attr)&&attr.Text is "S,SP" or "C,SP" or "A,SP"&&OwnsCapturedContact(effect,"hitdef");
+        effect.Values.TryGetValue("attr",out var attr)&&attr.Text is "S,SP" or "C,SP" or "A,SP" or "A,HP"&&OwnsCapturedContact(effect,"hitdef");
     private bool OwnsCapturedContact(SourceActionEffect effect,string kind)
         =>effect.Kind==kind&&effect.Time>=0&&_states.TryGetValue(effect.State,out var body)&&effect.Site>=0&&effect.Site<body.Sites.Length&&
           body.Sites[effect.Site] is {} site&&site.Barrier==null&&site.Code.Kind==kind&&site.Line==effect.Line&&
@@ -235,7 +235,7 @@ public sealed partial class SourceActionBank
     internal bool OwnsHistoricalHelperHitDef(SourceRootHelperBirth birth,int state,int index,int activationTime,int contactTime)
         =>OwnsPositiveHelperBirth(birth)&&activationTime>=0&&contactTime>activationTime&&_states.TryGetValue(state,out var body)&&
           index>=0&&index<body.Sites.Length&&body.Sites[index].Barrier==null&&body.Sites[index].Code.Kind=="hitdef"&&
-          body.Sites[index].Code.Values.TryGetValue("attr",out var attr)&&Text(attr,"kind")=="string"&&Text(attr,"value") is "S,SP" or "C,SP" or "A,SP";
+          body.Sites[index].Code.Values.TryGetValue("attr",out var attr)&&Text(attr,"kind")=="string"&&Text(attr,"value") is "S,SP" or "C,SP" or "A,SP" or "A,HP";
 
     internal bool OwnsHistoricalGroundHitDef(int state,int index,int activationTime,int contactTime,bool special=false)
         =>activationTime>=0&&contactTime>activationTime&&_states.TryGetValue(state,out var body)&&
@@ -991,11 +991,13 @@ public sealed partial class SourceActionBank
                         _kind == "changestate" ? SourceActionTransferKind.ChangeState : SourceActionTransferKind.SelfState, index);
                     return true;
                 case "envcolor":
-                    if(_facts.SuperPauseOwner&&!_borrowedState&&_facts.HelperContext==null&&!Frozen&&_facts.AirAwareGroundGuard)
+                    bool helperFlash=_facts.HelperContext!=null&&_facts.Contact.Hit==1&&_facts.Subjects?.Targets is {Count:1}&&
+                        _moveType=="A"&&_active is {} activeFlash&&StateBank.OwnsHelperHit(activeFlash);
+                    if((_facts.SuperPauseOwner&&_facts.HelperContext==null||helperFlash)&&!_borrowedState&&!Frozen&&_facts.AirAwareGroundGuard)
                     {
                         Effect(index,site);var flash=_effects[^1].Values;
                         if(flash["time"].AsInt!=1||flash["under"].AsInt!=1||new[]{"value","value.2","value.3"}.Any(k=>flash[k].AsInt!=255))
-                            throw Missing("unproved SuperPause environment flash operands");
+                            throw Missing("unproved SuperPause or helper-hit environment flash operands");
                         break;
                     }
                     if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_moveType!="A"||

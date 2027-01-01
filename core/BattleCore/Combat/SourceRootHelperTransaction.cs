@@ -26,7 +26,7 @@ public sealed record SourceRootHelper(SourceRootHelperBirth Birth,SourceActionCu
     internal static bool BoundedHit(SourceRootHelperBirth birth,SourceActionCursor cursor) =>
         cursor.CurrentHit==null||birth.Phase==0&&cursor.ActiveHit is {} hit&&cursor.CurrentHit is {Fault:SourceHitDefFault.None}&&
         cursor.InheritedHit==null&&cursor.ActiveReversal==null&&cursor.Execution.MoveType is "A" or "I"&&
-        hit.Values.TryGetValue("attr",out var attr)&&attr.Text is "S,SP" or "C,SP" or "A,SP";
+        hit.Values.TryGetValue("attr",out var attr)&&attr.Text is "S,SP" or "C,SP" or "A,SP" or "A,HP";
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? PauseMoveTimeRemaining {get;init;}
     [JsonIgnore] public int PauseBudget=>PauseMoveTimeRemaining??Birth.PauseMoveTime;
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? SuperMoveTimeRemaining {get;init;}
@@ -460,7 +460,8 @@ internal sealed class SourceRootHelperTransaction
                 step=bank.BeginSelected(selection,origin,facts);
             }
             if(step.After.Execution.MoveType is not ("I" or "A")||step.After.Control||!SourceRootHelper.BoundedHit(b,step.After)||step.After.ActiveHit is {} hit&&!bank.OwnsHelperHit(hit)||
-                step.Effects.Any(e=>!(e.Kind=="hitdef"&&b.Phase==0&&(e.Values.TryGetValue("attr",out var helperAttr)&&helperAttr.Text==""||bank.OwnsHelperHit(e)))&&!(e.Kind=="projectile"&&overrideState==e.State&&e.Time==0&&bank.OwnsProjectileSite(e))&&!(e.Kind=="playsnd"&&!scriptedPause&&bank.OwnsHelperSound(e))&&e.Kind is not ("assertspecial" or "explod" or "removeexplod" or "modifyexplod" or "hitby" or "nothitby" or "hitoverride" or "bindtoroot" or "bindtoparent" or "attackdist")))
+                step.Effects.Any(e=>!(e.Kind=="hitdef"&&b.Phase==0&&(e.Values.TryGetValue("attr",out var helperAttr)&&helperAttr.Text==""||bank.OwnsHelperHit(e)))&&!(e.Kind=="projectile"&&overrideState==e.State&&e.Time==0&&bank.OwnsProjectileSite(e))&&!(e.Kind=="playsnd"&&!scriptedPause&&bank.OwnsHelperSound(e))&&
+                    !(e.Kind=="envcolor"&&h.Contact.Hit==1&&h.TargetNativeId!=null&&h.Cursor?.ActiveHit is {} flashHit&&bank.OwnsHelperHit(flashHit))&&e.Kind is not ("assertspecial" or "explod" or "removeexplod" or "modifyexplod" or "hitby" or "nothitby" or "hitoverride" or "bindtoroot" or "bindtoparent" or "attackdist")))
                 throw new InvalidOperationException($"Helper body needs unlinked combat/effect/command host: {b.SourceId}/{step.After.State} {step.After.Execution.MoveType} effects={string.Join(",",step.Effects.Select(e=>e.Kind))}");
             if(overrideState!=null&&(step.After.State!=overrideState||step.Destroyed||step.Effects.Count(e=>e.Kind=="projectile")!=1))throw new InvalidOperationException("Buffered helper HitOverride did not run its single authored launch.");
             var slots=SourceCandidateHitBySlot.Advance(h.HitBy,step.Effects);

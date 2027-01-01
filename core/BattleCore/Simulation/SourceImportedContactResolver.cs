@@ -89,7 +89,7 @@ internal static class SourceImportedContactResolver
         try
         {
             var attr=Text("attr","").Split(',');
-            if(attr.Length!=2||(projectile==null&&helper==null?attr[1] is not ("NA" or "SA" or "HA"):attr[1]!="SP"))return Unlinked("Unlinked throw/projectile attribute.");
+            if(attr.Length!=2||(projectile!=null?attr[1]!="SP":helper!=null?attr[1]!="SP"&&!(attr[0]=="A"&&attr[1]=="HP"):attr[1] is not ("NA" or "SA" or "HA")))return Unlinked("Unlinked throw/projectile attribute.");
             var hitFlag=Text("hitflag","HLAF");
             if(!Flag(hitFlag,d.Execution.StateType)||hitFlag.Contains('+')&&(!activeReaction||priorGuarded)||
                 receiverLife!=null&&hitFlag.Contains('-')&&activeReaction)

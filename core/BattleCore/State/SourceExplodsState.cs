@@ -42,13 +42,14 @@ public sealed record SourceRootExplodVisual(int NativeActorId,int Phase,int Sour
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ScreenRight {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RemoveOnGetHit {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool BackAnchor {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ExplicitZeroShadow {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCandidateExplodHelper? Helper {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PeerAnchor {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? PeerNativeActorId {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int InitialBindTime {get;init;}
     [JsonIgnore] public bool Screen=>ScreenLeft||ScreenRight;
     internal bool Valid=>NativeActorId>=0&&Phase is -3 or -2 or -1 or 0&&SourceLine>0&&!(ScreenLeft&&ScreenRight)&&(!PeerAnchor||!Screen)&&(PeerAnchor&&(Helper!=null||PeerNativeActorId!=null)?PeerNativeActorId is >=0&&PeerNativeActorId!=NativeActorId&&PeerNativeActorId!=Helper?.RootNativeId:PeerNativeActorId==null)&&
-        (!BackAnchor||Phase==0&&Helper!=null&&Screen&&InitialBindTime==1&&X==0&&Y==0)&&(!RemoveOnGetHit||Phase==0&&(Helper==null||BackAnchor))&&(Helper is null||Phase==0&&Helper.Valid&&NativeActorId!=Helper.RootNativeId)&&
+        (!ExplicitZeroShadow||Phase==0&&Helper==null)&&(!BackAnchor||Phase==0&&Helper!=null&&Screen&&InitialBindTime==1&&X==0&&Y==0)&&(!RemoveOnGetHit||Phase==0&&(Helper==null||BackAnchor))&&(Helper is null||Phase==0&&Helper.Valid&&NativeActorId!=Helper.RootNativeId)&&
         (InitialBindTime==0||InitialBindTime==1&&Phase==0&&Helper!=null&&!PeerAnchor&&(!Screen||BackAnchor)||InitialBindTime is >=2 and <=3600&&Phase==0&&!Screen&&!PeerAnchor&&Helper==null)&&
         float.IsFinite(X)&&float.IsFinite(Y)&&float.IsFinite(ScaleX)&&float.IsFinite(ScaleY)&&ScaleX>=0&&ScaleY>=0&&
         Math.Abs(X)<=1000000&&Math.Abs(Y)<=1000000&&Archive is {Length:64}&&Archive.All(Uri.IsHexDigit)&&

@@ -96,9 +96,12 @@ internal sealed class SourceRootExplodTransaction
         if(screen&&(_actor.Body.GameWidth is not float||_actor.Body.GameHeight is not float))
             throw new InvalidOperationException("Missing native game dimensions.");
         bool removeOnHit=v.TryGetValue("removeongethit",out var onHit)&&onHit.Truth;
+        bool explicitZeroShadow=v.TryGetValue("shadow",out var shadow);
+        if(explicitZeroShadow&&(phase!=0||_helper!=null||shadow.AsFloat!=0))
+            throw new InvalidOperationException("Unproved native zero-shadow Explod source.");
         if(removeOnHit&&(phase!=0||_helper!=null&&!backAnchor))throw new InvalidOperationException("Unproved RemoveOnGetHit effect parent.");
         var visual=new SourceRootExplodVisual(nativeId,phase,line,postype=="left",x,y,sx,sy,Flag("ownpal"),Flag("ontop"),I("sprpriority"),_actor.Archive,_actor.Root.Owner)
-            {RemoveOnGetHit=removeOnHit,BackAnchor=backAnchor,ScreenRight=postype=="right",PeerAnchor=peer,PeerNativeActorId=peer&&(_helper!=null||bind==-1)?_peer!.NativeActorId:null,InitialBindTime=oneTickHelperBind?1:bind>1?bind:0,Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
+            {RemoveOnGetHit=removeOnHit,ExplicitZeroShadow=explicitZeroShadow,BackAnchor=backAnchor,ScreenRight=postype=="right",PeerAnchor=peer,PeerNativeActorId=peer&&(_helper!=null||bind==-1)?_peer!.NativeActorId:null,InitialBindTime=oneTickHelperBind?1:bind>1?bind:0,Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
         if(actorFacing is not (-1 or 1))throw new InvalidOperationException("Unproved effect facing.");
         var rootFacing=actorFacing==1?Facing.Right:Facing.Left;
         var (pose,exactAnchor)=Project(screen?0:peer?actorX+x*actorFacing:actorX,screen?0:peer?-actorY-y:-actorY);

@@ -522,7 +522,7 @@ def operands(kind, fields, legacy_cns=True):
         take(('time',),('time',))
         vector(out,'value',fields.pop('value'),3)
         take(('under',),('under',))
-    elif kind=='envshake' and (_REACTION.get() or _THROW.get() or legacy_cns and set(fields)=={'time','ampl','freq'}):
+    elif kind=='envshake' and (_REACTION.get() or _THROW.get() or legacy_cns and set(fields) in ({'time','ampl','freq'},{'time','ampl','freq','phase'})):
         take(('time','ampl','phase','freq'),('time',))
     elif kind == 'statetypeset':
         for key, chars in AXES.items():
@@ -612,6 +612,10 @@ def operands(kind, fields, legacy_cns=True):
             need(alias in ('0','1'),'unproved legacy supermove flag')
             fields.setdefault('supermovetime','-1' if alias=='1' else '0')
         for field, default in defaults.items():out[field]=expression(fields.pop(field,default))
+        if kind=='explod' and legacy_cns and 'shadow' in fields:
+            raw=fields.pop('shadow')
+            need(raw=='0','unproved nonzero native Explod shadow')
+            out['shadow']=expression(raw)
         if kind=='explod' and legacy_cns and 'removeongethit' in fields:
             raw=fields.pop('removeongethit')
             need(raw in ('0','1'),'unproved Explod removeongethit flag')
