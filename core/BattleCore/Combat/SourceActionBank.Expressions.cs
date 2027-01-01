@@ -142,7 +142,10 @@ public sealed partial class SourceActionBank
             string[] projectileFields=["projid","projanim","projhitanim","projremanim","projcancelanim","projremove",
                 "projremovetime","projpriority","projhits","projedgebound","projstagebound","projsprpriority",
                 "ownpal","postype","velocity","velocity.2","offset","offset.2"];
-            Need(Has("projanim")&&Has("velocity")&&Ordered([..projectileFields,..HitFields])&&
+            string[] nativePauseFields=["postype","projid","projremove","projremovetime","projhits","projpriority",
+                "projhitanim","projremanim","projcancelanim","velocity","velocity.2",..HitFields,"offset","offset.2",
+                "projsprpriority","projstagebound","projedgebound","projanim","pausemovetime","ownpal"];
+            Need(Has("projanim")&&Has("velocity")&&(Has("pausemovetime")?Ordered(nativePauseFields):Ordered([..projectileFields,..HitFields]))&&
                 (!Has("postype")||Flag("postype","P1"))&&(!Has("velocity.2")||Has("velocity"))&&(!Has("offset.2")||Has("offset")),
                 "Invalid projectile operands.");
             ValidateFields("hitdef",values.Where(x=>HitFields.Contains(x.Key)).ToDictionary(x=>x.Key,x=>x.Value,StringComparer.Ordinal));

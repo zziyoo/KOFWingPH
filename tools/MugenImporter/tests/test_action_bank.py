@@ -38,6 +38,17 @@ class ActionBankUnitTests(unittest.TestCase):
         self.assertIsNone(row['barrier'])
         self.assertNotIn('unresolved',json.dumps(row))
 
+    def test_projectile_native_pause_budget_operand(self):
+        raw='type=Projectile\ntrigger1=1\nprojanim=8000\nvelocity=1,0\nattr=S,SP\ndamage=10,1\noffset=3,0\nownpal=1'
+        old=site(raw)
+        self.assertIsNone(old['barrier'])
+        self.assertNotIn('pausemovetime',old['values'])
+        for budget in ('0','2','-1','-2','var(1)'):
+            row=site(raw+'\npausemovetime='+budget)
+            self.assertIsNone(row['barrier'])
+            self.assertEqual(['velocity','velocity.2','attr','damage','guarddamage','offset','offset.2','projanim','pausemovetime','ownpal'],list(row['values']))
+            self.assertEqual(expression(budget),row['values']['pausemovetime'])
+
     def test_live_target_redirect_and_enemy_velocity(self):
         t=expression('target,alive')
         self.assertEqual(('subject','target'),(t['kind'],t['value']))

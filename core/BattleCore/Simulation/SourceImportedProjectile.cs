@@ -9,7 +9,19 @@ public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner
     float EdgeBound,float StageBound,float AttackMultiplier,SourceActionRange GuardDistance,SourceActionRange GuardHeight,
     SourceImportedProjectilePhase Phase=SourceImportedProjectilePhase.Active,bool Removing=false)
 {
-    internal bool Valid=>Instance>0&&Seat is 0 or 1&&Owner is {Length:64}&&Birth.ProjectileOrigin is {} o&&o.Frame>=o.StartedFrame&&
+    // Native Projectile budgets are consumed on every advancing update,
+    // unlike Helper pause-only decrement or Explod's lifetime threshold.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? PauseMoveTimeRemaining {get;init;}
+    [JsonIgnore] public int PauseBudget=>PauseMoveTimeRemaining??0;
+    [JsonIgnore] internal bool MovesDuringScriptedPause=>PauseBudget>0||PauseBudget==-1;
+    private static int InitialPauseBudget(int authored)=>authored<0?authored:Math.Max(authored,unchecked(authored+1));
+    private bool ValidPauseBudget()
+    {
+        if(!Birth.Values.TryGetValue("pausemovetime",out var authored))return PauseMoveTimeRemaining==null;
+        int initial=InitialPauseBudget(authored.AsInt);
+        return PauseMoveTimeRemaining is int remaining&&(initial<0?remaining==initial:remaining>=0&&remaining<=initial);
+    }
+    internal bool Valid=>ValidPauseBudget()&&Instance>0&&Seat is 0 or 1&&Owner is {Length:64}&&Birth.ProjectileOrigin is {} o&&o.Frame>=o.StartedFrame&&
         Id>=0&&Animation>=0&&Clock>=0&&Facing is 1 or -1&&float.IsFinite(o.X)&&float.IsFinite(o.Y)&&o.Facing is -1 or 1&&float.IsFinite(X)&&float.IsFinite(Y)&&float.IsFinite(Vx)&&float.IsFinite(Vy)&&
         float.IsFinite(AttackMultiplier)&&AttackMultiplier>=0&&Priority>=0&&Hits is 0 or 1&&Remaining>=-1&&EdgeBound>=0&&StageBound>=0&&
         Enum.IsDefined(Phase)&&(!Removing||Phase!=SourceImportedProjectilePhase.Active)&&
@@ -38,7 +50,7 @@ public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner
         }
         SourceActionRange Override(SourceActionRange r,string k)
             =>v.ContainsKey(k)?new(F(k,r.Front)<0?r.Front:F(k,r.Front),F(k+".2",0)<0?r.Back:F(k+".2",0)):r;
-        return new(id,seat,bank.Identity,e,Math.Max(0,I("projid",0)),anim,0,o.X+F("offset",0)*o.Facing,o.Y+F("offset.2",0),o.Facing,F("velocity",0),0,I("projpriority",1),1,I("projremovetime",-1),hit,rem,cancel,F("projedgebound",40),F("projstagebound",40),attack,Override(Override(distance,"guard.dist"),"guard.dist.width"),Override(height,"guard.dist.height"));
+        return new(id,seat,bank.Identity,e,Math.Max(0,I("projid",0)),anim,0,o.X+F("offset",0)*o.Facing,o.Y+F("offset.2",0),o.Facing,F("velocity",0),0,I("projpriority",1),1,I("projremovetime",-1),hit,rem,cancel,F("projedgebound",40),F("projstagebound",40),attack,Override(Override(distance,"guard.dist"),"guard.dist.width"),Override(height,"guard.dist.height")){PauseMoveTimeRemaining=v.TryGetValue("pausemovetime",out var authored)?InitialPauseBudget(authored.AsInt):null};
     }
     internal bool Near(SourceActionCursor d)
     {
@@ -64,7 +76,7 @@ public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner
         return p with{X=p.X+p.Vx*p.Facing,Y=p.Y+p.Vy};
     }
     internal SourceImportedProjectile Tick(SourceActionBank bank)
-        =>this with{Clock=bank.AdvanceProjectileAir(Animation,Clock),Remaining=Remaining>0?Remaining-1:Remaining};
+        =>this with{Clock=bank.AdvanceProjectileAir(Animation,Clock),Remaining=Remaining>0?Remaining-1:Remaining,PauseMoveTimeRemaining=PauseMoveTimeRemaining>0?PauseMoveTimeRemaining-1:PauseMoveTimeRemaining};
 }
 public sealed record SourceImportedProjectileState(int NextId,IReadOnlyList<SourceImportedProjectile> Instances,
     SourceLiveProjectileHistory Left,SourceLiveProjectileHistory Right)

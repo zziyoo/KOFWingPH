@@ -565,7 +565,8 @@ public sealed class SourceImportedRoundProgram
         {
             if(!airMode||metered||state.Meters!=null||state.Pair.Helpers==null||
                 state.Pair.Explods.Instances.Count!=0&&state.Ground is {AttackerFreeze:>0}||
-                state.Pair.Explods.ExternalFightFx is {Count:>0}||state.Projectiles?.Instances.Count>0||
+                state.Pair.Explods.ExternalFightFx is {Count:>0}||
+                state.Projectiles?.Instances.Any(p=>!_programs[p.Seat].Actions.OwnsProjectileSite(p.Birth))==true||
                 state.Continuity?.Freeze(0,input.Frame)>0||state.Continuity?.Freeze(1,input.Frame)>0||
                 state.Ground is {} exchange&&(!exchange.Paid||exchange.Recovered||exchange.Receipt.ProjectileInstance!=null))
                 return false;
@@ -627,10 +628,36 @@ public sealed class SourceImportedRoundProgram
                 var effects=SourceRootExplodClock.Advance(staged,input.Frame,pauseLeft,pauseRight,fl.Action,fr.Action,SourceObjectPause.Scripted,true,hs);
                 frozenPair=frozenPair with{Left=fl,Right=fr,Helpers=hs,Random=rng,Explods=effects,
                     HelperNoBarDisplay=hs.Instances.Any(h=>h.Presentation.HasFlag(SourceCandidateHelperPresentation.NoBarDisplay))};
+                var pausedProjectiles=before.Projectiles;
+                if(pausedProjectiles!=null)
+                {
+                    // The root contact history belongs to the frozen root; no
+                    // ordinary history tick or payment is issued in this domain.
+                    var moved=pausedProjectiles.Instances.Select(p=>p.MovesDuringScriptedPause?
+                        p.Move(_programs[p.Seat].Actions,_bounds):p).OfType<SourceImportedProjectile>().ToArray();
+                    var actors=new[]{(Seat:0,Action:fl.Action),(Seat:1,Action:fr.Action)}
+                        .Concat(before.Pair.Helpers!.Instances.Select(h=>(Seat:h.Birth.Seat,Action:h.Cursor)))
+                        .Concat(hs.Instances.Select(h=>(Seat:h.Birth.Seat,Action:h.Cursor))).ToArray();
+                    foreach(var wave in moved.Where(p=>p.Phase==SourceImportedProjectilePhase.Active))
+                    {
+                        var waveBank=_programs[wave.Seat].Actions;
+                        var attacks=wave.Boxes(waveBank,true);var hurts=wave.Boxes(waveBank,false);
+                        bool actorContact=actors.Any(actor=>actor.Seat!=wave.Seat&&(
+                            _programs[actor.Seat].Actions.ProjectileAirBoxes(actor.Action.Animation,actor.Action.AirTime,false)
+                            .Any(hurt=>attacks.Any(attack=>Touches(attack,World(hurt,actor.Action))))||
+                            actor.Action.ActiveHit!=null&&_programs[actor.Seat].Actions.ProjectileAirBoxes(actor.Action.Animation,actor.Action.AirTime,true)
+                            .Any(attack=>hurts.Any(hurt=>Touches(hurt,World(attack,actor.Action))))));
+                        if(actorContact||moved.Any(other=>other.Seat!=wave.Seat&&other.Phase==SourceImportedProjectilePhase.Active&&
+                            other.Boxes(_programs[other.Seat].Actions,false).Any(o=>hurts.Any(hurt=>Touches(hurt,o)))))
+                            return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked projectile contact during scripted Pause.");
+                    }
+                    pausedProjectiles=pausedProjectiles with{Instances=moved.Select(p=>p.MovesDuringScriptedPause?
+                        p.Tick(_programs[p.Seat].Actions):p).ToArray()};
+                }
                 var guard=before.Guard;
-                if(guard!=null)guard=new(guard.Left with{InGuardDistance=SourceImportedGuardPair.Near(fr.Action,fl.Action,airMode)||SourceImportedGuardPair.HelperNear(frozenPair,0,fl.Action,airMode)},
-                    guard.Right with{InGuardDistance=SourceImportedGuardPair.Near(fl.Action,fr.Action,airMode)||SourceImportedGuardPair.HelperNear(frozenPair,1,fr.Action,airMode)});
-                var frozen=before with{Pair=frozenPair,Guard=guard,
+                if(guard!=null)guard=new(guard.Left with{InGuardDistance=SourceImportedGuardPair.Near(fr.Action,fl.Action,airMode)||pausedProjectiles?.Near(0,fl.Action)==true||SourceImportedGuardPair.HelperNear(frozenPair,0,fl.Action,airMode)},
+                    guard.Right with{InGuardDistance=SourceImportedGuardPair.Near(fl.Action,fr.Action,airMode)||pausedProjectiles?.Near(1,fr.Action)==true||SourceImportedGuardPair.HelperNear(frozenPair,1,fr.Action,airMode)});
+                var frozen=before with{Pair=frozenPair,Guard=guard,Projectiles=pausedProjectiles,
                     Ground=before.Ground is {} frozenGround?frozenGround with{ScriptedFreezeTicks=checked(frozenGround.ScriptedFreezeTicks+1)}:null,
                     Pause=activePause.Remaining==1?null:activePause with{Remaining=activePause.Remaining-1}};
                 frozen.Validate();

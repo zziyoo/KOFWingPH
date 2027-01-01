@@ -394,7 +394,18 @@ def operands(kind, fields, legacy_cns=True):
                 vector(out,key,fields.pop(key))
         if 'projshadow' in fields:
             need(all(re.fullmatch(r'0(?:\.0+)?',x) for x in split_values(fields.pop('projshadow'))),'unlinked projectile shadow')
-        out.update(hit(fields,legacy_cns))
+        projectile_hit=hit(fields,legacy_cns)
+        out.update(projectile_hit)
+        take(('pausemovetime',))
+        if 'pausemovetime' in out:
+            # Keep old serialized banks compatible. New authored pause budgets
+            # use the pinned projectileSub evaluation order, not legacy layout.
+            order=('postype','projid','projremove','projremovetime','projhits','projpriority',
+                   'projhitanim','projremanim','projcancelanim','velocity','velocity.2',
+                   *projectile_hit,'offset','offset.2','projsprpriority','projstagebound',
+                   'projedgebound','projanim','pausemovetime','ownpal')
+            need(set(out)<=set(order),'unlinked projectile pause operand order')
+            out={key:out[key] for key in order if key in out}
 
     elif kind == 'null' and _REACTION.get():
         fields.clear()  # Native nullStateController ignores all non-trigger parameters.
