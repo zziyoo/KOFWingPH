@@ -6,6 +6,9 @@ namespace NewKOF.BattleCore.Presentation;
 /// <summary>Visual-only guard stance latched on the committed block event.</summary>
 public sealed class GuardVisualPose
 {
+    /// <summary>Detach speculative pose clocks. Referenced timeline data is immutable.</summary>
+    public GuardVisualPose Fork() => (GuardVisualPose)MemberwiseClone();
+
     public bool Crouching { get; private set; }
 
     public void Observe(FighterLogicState before, FighterLogicState after, bool frozen,

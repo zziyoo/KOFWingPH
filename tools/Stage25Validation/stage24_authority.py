@@ -60,10 +60,12 @@ def rows(path, data):
     return frames, [line for line in data.splitlines() if line.startswith(PREFIXES)]
 
 
-def candidate(options, saved, target, *, profile=None):
+def candidate(options, saved, target, *, profile=None, frozen_inputs=False):
     target.mkdir(parents=True, exist_ok=False)
     shot, log = target / 'end.png', target / 'duel.log'
     args = recorded_arguments(saved.with_suffix('.args.txt'), shot)
+    if frozen_inputs:
+        args.extend(('--frozen-default-bindings', '--frozen-stage26-inputs'))
     if options.resolution:
         args[args.index('--resolution') + 1] = options.resolution
     if profile:

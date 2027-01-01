@@ -3,6 +3,9 @@ namespace NewKOF.BattleCore.Presentation;
 /// <summary>Read-only projection of the most recent committed hit during a reaction.</summary>
 public sealed class HitReactionVisualPose
 {
+    /// <summary>Detach speculative pose clocks. Referenced timeline data is immutable.</summary>
+    public HitReactionVisualPose Fork() => (HitReactionVisualPose)MemberwiseClone();
+
     public string? MoveId { get; private set; }
     public int Elapsed { get; private set; }
 

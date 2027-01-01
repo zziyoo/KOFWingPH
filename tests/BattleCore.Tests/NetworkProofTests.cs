@@ -92,6 +92,18 @@ public sealed class NetworkProofTests
     }
 
     [Fact]
+    public void IntegratedSnapshotThreeAndHistoricalSnapshotTwoRemainReadableButNotEquivalent()
+    {
+        string NewReport(int version) => Host.Replace("\"Seat\":0", $"\"Seat\":0,\"wireVersion\":3,\"snapshotProtocol\":{version}")
+            .Replace("\"verified\":1150", "\"verified\":1150,\"reliable\":1150");
+        var integrated=Read(NewReport(3));
+        Assert.Equal(3,integrated.Snapshot);
+        Assert.Equal(2,Read(NewReport(2)).Snapshot);
+        Assert.False(new NetworkProof(integrated,Read(NewReport(2))).Match);
+        Assert.Throws<InvalidDataException>(()=>Read(NewReport(3).Replace("\"wireVersion\":3","\"wireVersion\":2")));
+    }
+
+    [Fact]
     public void RoomOptionsStayWithinFriendRoomBounds()
     {
         Assert.Equal("--netplay --net-delay=2 --net-window=8 --net-transport=redundant",

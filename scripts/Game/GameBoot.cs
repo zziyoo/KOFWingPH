@@ -14,6 +14,11 @@ public sealed partial class GameBoot : Node
     {
         if (!ResourcePolicy.AllowEntry(this)) return;
         string[] args = OS.GetCmdlineUserArgs();
+        if (args.Contains("--netplay"))
+        {
+            GetTree().ChangeSceneToFile("res://scenes/FriendRoom.tscn");
+            return;
+        }
         bool ui = args.Any(arg => arg == "--check-packs" || arg.StartsWith("--ui-", StringComparison.Ordinal));
         string target = !ui && WantsLegacyBattle(args)
             ? "res://scenes/Battle.tscn"
