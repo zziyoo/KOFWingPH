@@ -1443,7 +1443,9 @@ public sealed partial class SourceActionBank
                     _x=targetX+bx*target.Facing!.Value;_y=targetY+by;
                     break;
                 case "targetbind":
-                    if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)
+                    bool neutralBind=_facts.NeutralHoldAuthority is {IsReceiver:false} hold&&hold.Issuer==_bank.Identity&&
+                        _state==hold.Continuation&&_bank.BorrowedAirNeutralHoldContinuation(hold.Entry,hold.EntrySite,hold.Hold)==hold.Continuation;
+                    if((_facts.ThrowAuthority is not {IsReceiver:false}&&!neutralBind)||_borrowedState||_facts.HelperContext!=null||Frozen)
                         throw Missing("paired throw TargetBind authority");
                     Effect(index,site);
                     break;

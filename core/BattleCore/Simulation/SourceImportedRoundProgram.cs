@@ -794,7 +794,17 @@ public sealed partial class SourceImportedRoundProgram
             if(entry!=null)
                 authority=new(self.Identity,entry.Receipt.AttackerState,entry.ActivationSite,entry.ActivationTime,entry.ActivationStarted,entry.Receipt.ReceiverState,entry.Receipt.NeutralHoldNext);
         }
-        return Facts(seat,self,Opponent(1-seat,peer,ground,continuity)) with{PalNo=(seat==0?cursor.Left:cursor.Right).Palette??1,Life=Life(seat,ground,continuity),HitPause=Freeze(seat,ground,continuity,self.Frame),Contact=Contact(seat,ground,continuity),Reaction=reaction,
+        SourceNeutralHoldAuthority? holdAuthority=null;
+        if(ground is {Paid:true,Recovered:false} held&&SourceImportedGroundExchange.IsBorrowedNeutralHold(held.Receipt))
+        {
+            var issuer=held.Receipt.AttackerSeat==seat?self:peer;var receiver=held.Receipt.ReceiverSeat==seat?self:peer;
+            if(held.Receipt.NeutralHoldNext is int next&&issuer.Identity==held.Receipt.AttackerOwner&&
+                receiver.Identity==held.Receipt.ReceiverOwner&&receiver.BorrowedStateOwner==issuer.Identity&&
+                receiver.BorrowedAnimation?.Owner==issuer.Identity&&receiver.State==held.Receipt.ReceiverState&&
+                (issuer.State==held.ActivationState||issuer.State==next))
+                holdAuthority=new(issuer.Identity,receiver.Identity,held.ActivationState,held.ActivationSite,held.Receipt.ReceiverState,next,held.Receipt.ReceiverSeat==seat);
+        }
+        return Facts(seat,self,Opponent(1-seat,peer,ground,continuity)) with{NeutralHoldAuthority=holdAuthority,PalNo=(seat==0?cursor.Left:cursor.Right).Palette??1,Life=Life(seat,ground,continuity),HitPause=Freeze(seat,ground,continuity,self.Frame),Contact=Contact(seat,ground,continuity),Reaction=reaction,
             HitOver=reaction==null||reaction.HitTime<0,BorrowedHitAuthority=authority,
             ReversalTransferAuthority=self.ReversalEntryPending&&continuity?.Reversals?.LastOrDefault() is {} rev&&rev.CounterSeat==seat?rev.Counter:null,OwnState=self.BorrowedStateOwner==null,GroundGuard=guard,PreparedGroundDirection=self.DirectionEntryPending?self.State:null,Subjects=new(Enemies:[subject],NearestEnemies:[subject],ProjectileIds:cursor.Projectiles?.Ids(seat)??[]){Targets=ground is {} g&&g.Receipt.Helper==null&&g.Receipt.ProjectileInstance==null&&g.Receipt.AttackerSeat==seat&&!g.Recovered?[new(g.Receipt.HitDefId,subject)]:[]}};
     }
@@ -1841,7 +1851,20 @@ public sealed partial class SourceImportedRoundProgram
             try
             {
                 float[] positions;
-                if(!airborne)positions=PushGround(acts,airMode);
+                var holdBind=scan.Ground is {Paid:true,Recovered:false} held&&SourceImportedGroundExchange.IsBorrowedNeutralHold(held.Receipt)?
+                    acts[held.Receipt.AttackerSeat].Effects.SingleOrDefault(e=>e.Kind=="targetbind"):null;
+                if(holdBind!=null)
+                {
+                    var g=scan.Ground!;var holder=acts[g.Receipt.AttackerSeat].After;var heldRoot=acts[g.Receipt.ReceiverSeat].After;
+                    var v=holdBind.Values;
+                    if(holder.State!=g.Receipt.NeutralHoldNext||heldRoot.BorrowedStateOwner!=holder.Identity||heldRoot.State!=g.Receipt.ReceiverState||
+                        holder.Y!=0||heldRoot.Y!=0||holder.VelocityX!=0||holder.VelocityY!=0||heldRoot.VelocityX!=0||heldRoot.VelocityY!=0||
+                        heldRoot.X!=holder.X+holder.Facing*v["x"].AsFloat||!InStage(World(_programs[g.Receipt.AttackerSeat].Actions.PlayerBox(holder.Execution.StateType,holder.Width),holder)))
+                        throw new InvalidOperationException("Unproved stationary neutral hold binding at push boundary.");
+                    // A bound recipient does not receive independent body push.
+                    positions=[acts[0].After.X,acts[1].After.X];
+                }
+                else if(!airborne)positions=PushGround(acts,airMode);
                 else
                 {
                     var lp=acts[0].After;var rp=acts[1].After;
