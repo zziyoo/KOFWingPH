@@ -116,7 +116,7 @@ public sealed class SourceUnifiedRootProgram
         Need(b.CameraX is null||Bits(facts.CameraX)==Bits(b.CameraX.Value),"Mixed camera boundary.");
         if(facts.Opponent is {} o)
             Need(Bits(o.X)==peer.Root.PositionX&&Same(peer.Body.PositionY,o.Y)&&o.Facing==peer.Root.Facing&&o.State==peer.Root.State&&
-                o.StateType==peer.Body.StateType&&o.MoveType==peer.Body.MoveType&&o.Life==Math.Max(0,peer.Body.LifeMax-peer.Round.Damage),"Mixed opponent boundary.");
+                o.StateType==peer.Body.StateType&&o.MoveType==peer.Body.MoveType&&(o.Name is null||o.Name==peer.Labels?.Name)&&o.Life==Math.Max(0,peer.Body.LifeMax-peer.Round.Damage),"Mixed opponent boundary.");
         Need(facts.Subjects?.TargetHitIds is null||self.TargetHitIds is {} knownTargets&&facts.Subjects.TargetHitIds.SequenceEqual(knownTargets),"Contradictory root target inventory.");
         Need((facts.PriorWrites?.Variables?.Count??0)==0&&(facts.PriorWrites?.Floats?.Count??0)==0,"Unified program owns prior writes.");
         if(facts.SharedRandom is {} shared){shared.Validate();Need(a.Random is null||shared.InitialSeed==a.Random.Value.InitialSeed&&shared.Draws>=a.Random.Value.Draws,"Mixed RNG cursor.");}

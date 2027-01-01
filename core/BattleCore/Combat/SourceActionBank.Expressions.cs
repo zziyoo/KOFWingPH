@@ -25,7 +25,7 @@ public sealed partial class SourceActionBank
         "prevstateno" or "statetype" or "movetype" or "ctrl" or "facing" or "movecontact" or "movehit" or
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
         "hitpausetime" or "pausetime" or "random" or "power" or "powermax" or "alive" or
-        "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
+        "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or "p2name" or
         "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "hitshakeover" or "hitfall" or "canrecover" or "mugenversionmajor" or "local.ateq0orsv0" or "inguarddist" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
@@ -380,6 +380,7 @@ public sealed partial class SourceActionBank
                 "roundstate" => new(_facts.RoundState ?? throw Missing(op)),
                 "id" => new(_facts.NativeActorId is int actorId && actorId>=0?actorId:throw Missing(op)),
                 "palno" => new(_facts.PalNo ?? throw Missing(op)), "gametime" => new(_facts.GameTime ?? throw Missing(op)),
+                "p2name" => SourceActionValue.Literal(Opponent.Name??throw Missing(op)),
                 "p2movetype" => SourceActionValue.Literal(Opponent.MoveType),
                 "p2statetype" => SourceActionValue.Literal(Opponent.StateType),
                 "p2stateno" => new(Opponent.State), "p2life" => new(Opponent.Life),

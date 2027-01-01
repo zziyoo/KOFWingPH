@@ -391,7 +391,7 @@ public sealed partial class SourceImportedRoundProgram
         {
             var p=_programs[seat];var b=p.Actions;var enemy=_programs[1-seat].Actions;int face=seat==0?1:-1;
             var otherBox=enemy.PlayerBox("S");
-            var enemyFact=new SourceActionOpponent(coords[1-seat],0,-face,0,"S","I",enemy.Profile.Life,otherBox.Right,-otherBox.Left);
+            var enemyFact=new SourceActionOpponent(coords[1-seat],0,-face,0,"S","I",enemy.Profile.Life,otherBox.Right,-otherBox.Left,_programs[1-seat].Labels?.Name);
             var origin=new SourceActionOrigin(0,0,"S","I","N",true,face,coords[seat],0,0,0,0,b.Profile.PowerMax,
                 Enumerable.Range(0,60).ToDictionary(i=>i,_=>0),Enumerable.Range(0,40).ToDictionary(i=>i,_=>0f),0,0,random);
             var entry=b.BeginSelected(new(b.Archive,b.CommandSource,0,Definition:b.Definition,DefinitionSource:b.DefinitionSource),
@@ -443,7 +443,7 @@ public sealed partial class SourceImportedRoundProgram
     private SourceActionOpponent Opponent(int seat,SourceActionCursor c,SourceImportedGroundExchange? ground=null,SourceImportedRoundContinuity? continuity=null)
     {
         var b=_programs[seat].Actions;var box=b.PlayerBox(c.Execution.StateType,c.Width);
-        return new(c.X,c.Y,c.Facing,c.State,c.Execution.StateType,c.Execution.MoveType,Life(seat,ground,continuity),box.Right,-box.Left);
+        return new(c.X,c.Y,c.Facing,c.State,c.Execution.StateType,c.Execution.MoveType,Life(seat,ground,continuity),box.Right,-box.Left,_programs[seat].Labels?.Name);
     }
     private static SourceActionLocalBox World(SourceActionLocalBox box,SourceActionCursor actor)
         =>new(actor.X+(actor.Facing==1?box.Left:-box.Right),actor.Y+box.Top,

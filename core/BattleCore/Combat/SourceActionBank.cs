@@ -21,7 +21,7 @@ public sealed record SourceActionOrigin(int Frame, int State, string StateType, 
     int? AirElement = null, SourceActionHitState? HitState = null);
 
 public sealed record SourceActionOpponent(float X, float Y, int Facing, int State, string StateType, string MoveType,
-    int Life, float? Front = null, float? Back = null);
+    int Life, float? Front = null, float? Back = null, string? Name = null);
 public readonly record struct SourceActionContact(int Hit, int Guarded, int Reversed);
 public readonly record struct SourceActionHitCounts(int Hits, int UniqueHits, int Guards);
 /// <summary>Distances outward from the actor axis. Back is the negation of the local left edge.</summary>
