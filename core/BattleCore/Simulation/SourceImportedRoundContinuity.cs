@@ -26,8 +26,8 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyList<SourceImportedThrowTimeline> CompletedThrows=>CompletedThrowTimeline==null?[]:[..(PreviousCompletedThrowTimelines??[]),CompletedThrowTimeline];
     internal SourceImportedRoundContinuity WithCompletedThrow(SourceImportedThrowTimeline next)
     {
-        if(CompletedThrows.Count>=ThrowProofLimit||next.EntryCheckpoint.Length>4000000||
-            CompletedThrows.Sum(t=>(long)t.EntryCheckpoint.Length)+next.EntryCheckpoint.Length>ThrowEntryBytesLimit)
+        if(AllProofCount>=ThrowProofLimit||next.EntryCheckpoint.Length>4000000||
+            AllProofBytes+next.EntryCheckpoint.Length>ThrowEntryBytesLimit)
             throw new ArgumentException("Completed throw proof budget reached.");
         return this with{PreviousCompletedThrowTimelines=CompletedThrowTimeline==null?null:CompletedThrows,CompletedThrowTimeline=next};
     }
@@ -39,11 +39,13 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     internal const int TradeEntryBytesLimit=24*1024*1024;
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyList<SourceImportedTradeProof> TradeHistory=>TradeProof==null?[]:[..(PreviousTradeProofs??[]),TradeProof];
     [System.Text.Json.Serialization.JsonIgnore] internal int MixedProofCount=>TradeHistory.Count+GuardPointHistory.Count;
+    [System.Text.Json.Serialization.JsonIgnore] internal int AllProofCount=>MixedProofCount+CompletedThrows.Count;
+    [System.Text.Json.Serialization.JsonIgnore] internal long AllProofBytes=>MixedProofBytes+CompletedThrows.Sum(t=>(long)t.EntryCheckpoint.Length);
     [System.Text.Json.Serialization.JsonIgnore] internal long MixedProofBytes=>TradeHistory.Sum(g=>(long)g.EntryCheckpoint.Length)+GuardPointHistory.Sum(g=>(long)g.EntryCheckpoint.Length);
     internal SourceImportedRoundContinuity WithTrade(SourceImportedTradeProof next)
     {
-        if(MixedProofCount>=TradeProofLimit||next.EntryCheckpoint.Length>4000000||
-            MixedProofBytes+next.EntryCheckpoint.Length>TradeEntryBytesLimit)
+        if(AllProofCount>=TradeProofLimit||next.EntryCheckpoint.Length>4000000||
+            AllProofBytes+next.EntryCheckpoint.Length>TradeEntryBytesLimit)
             throw new ArgumentException("Trade proof budget reached.");
         return this with{PreviousTradeProofs=TradeProof==null?null:TradeHistory,TradeProof=next};
     }
@@ -52,8 +54,8 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyList<SourceImportedGuardPointProof> GuardPointHistory=>GuardPointProof==null?[]:[..(PreviousGuardPointProofs??[]),GuardPointProof];
     internal SourceImportedRoundContinuity WithGuardPoint(SourceImportedGuardPointProof next)
     {
-        if(MixedProofCount>=GuardPointProofLimit||next.EntryCheckpoint.Length>4000000||
-            MixedProofBytes+next.EntryCheckpoint.Length>GuardPointEntryBytesLimit)
+        if(AllProofCount>=GuardPointProofLimit||next.EntryCheckpoint.Length>4000000||
+            AllProofBytes+next.EntryCheckpoint.Length>GuardPointEntryBytesLimit)
             throw new ArgumentException("Guard point proof budget reached.");
         return this with{PreviousGuardPointProofs=GuardPointProof==null?null:GuardPointHistory,GuardPointProof=next};
     }
@@ -140,8 +142,13 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
             timelines.Count>ThrowProofLimit||timelines.Any(t=>t==null||t.Inputs is not {Count:>0 and <=256}||
                 t.EntryCheckpoint is not {Length:>0 and <=4000000}||!t.Valid(t.StartFrame,t.EndFrame+1)||t.EndFrame>=frame||!t.Released)||
             timelines.Zip(timelines.Skip(1)).Any(x=>x.First.EndFrame>=x.Second.StartFrame)||
-            timelines.Sum(t=>(long)t.EntryCheckpoint.Length)+(cursor.ThrowCapture?.Timeline?.EntryCheckpoint.Length??0)>ThrowEntryBytesLimit||
-            cursor.ThrowCapture is {} active&&(timelines.Count>=ThrowProofLimit||timelines.Any(t=>t.EndFrame>=active.Frame))||
+            AllProofCount>ThrowProofLimit||AllProofBytes+(cursor.ThrowCapture?.Timeline?.EntryCheckpoint.Length??0)>ThrowEntryBytesLimit||
+            timelines.Any(t=>gpHistory.Any(g=>g.Input.Frame>=t.StartFrame&&g.Input.Frame<=t.EndFrame||
+                g.Input.Frame<t.StartFrame&&(g.Freeze(0,t.StartFrame)>0||g.Freeze(1,t.StartFrame)>0))||
+                tradeHistory.Any(g=>g.Input.Frame>=t.StartFrame&&g.Input.Frame<=t.EndFrame))||
+            cursor.ThrowCapture is {} active&&(AllProofCount>=ThrowProofLimit||timelines.Any(t=>t.EndFrame>=active.Frame)||
+                gpHistory.Any(g=>g.Input.Frame>=active.Frame||g.Freeze(0,active.Frame)>0||g.Freeze(1,active.Frame)>0)||
+                tradeHistory.Any(g=>g.Input.Frame>=active.Frame))||
             timelines.Any(t=>t.Strike is {} strike&&(!Paid.Contains(strike)&&
                 !(t==CompletedThrowTimeline&&cursor.Ground is {Paid:false} pending&&SourceImportedPaidContact.From(pending,ids[pending.Receipt.ReceiverSeat]??-1)==strike))))
             throw new ArgumentException("Unproved completed throw timeline history.");

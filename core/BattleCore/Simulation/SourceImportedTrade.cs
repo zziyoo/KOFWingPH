@@ -69,8 +69,8 @@ public sealed partial class SourceImportedRoundProgram
         if(before.Meters is {} m&&(m.Left.InputLocked||m.Right.InputLocked)||!before.AirborneMovement||before.Ground is {Recovered:false} or {AttackerFreeze:>0}||before.Pause!=null||before.Projectiles!=null||projectiles!=null||staged.HelperSteps?.Count>0||
             staged.Left?.Negative?.Pause!=null||staged.Right?.Negative?.Pause!=null||
             new[]{staged.Left!.Positive!,staged.Right!.Positive!}.Any(a=>a.Effects.Any(e=>e.Kind=="pause"))||
-            continuity.MixedProofCount>=SourceImportedRoundContinuity.TradeProofLimit||continuity.Freeze(0,input.Frame)>0||continuity.Freeze(1,input.Frame)>0||continuity.CompletedThrowTimeline!=null||
-            continuity.ThrowPayments!=null||continuity.Reversals!=null||next.Helpers?.Instances.Count!=0||
+            continuity.AllProofCount>=SourceImportedRoundContinuity.TradeProofLimit||continuity.Freeze(0,input.Frame)>0||continuity.Freeze(1,input.Frame)>0||
+            continuity.Reversals!=null||next.Helpers?.Instances.Count!=0||
             next.Explods.Instances.Any(e=>e.RootVisual is {PeerAnchor:true} or {InitialBindTime:>0})||next.Explods.ExternalFightFx?.Count>0)
             return Stop("Unlinked simultaneous trade host operands.");
         var roots=new[]{next.Left,next.Right};
@@ -100,7 +100,7 @@ public sealed partial class SourceImportedRoundProgram
             var after=before with{Pair=next,Meters=null,LeftHitBy=masks[0],RightHitBy=masks[1],Ground=null,Continuity=ledger,Trade=trade,
                 Guard=new(new(false,false,Back(input.Left,next.Left.Action.Facing)),new(false,false,Back(input.Right,next.Right.Action.Facing)))};
             after.Validate();
-            RememberMixedHistory(ledger);
+            if(!metered)RememberMixedHistory(ledger);
             return new(SourceImportedRoundStatus.Advanced,after,contacts){Decisions=decisions,ReactionVisuals=TradeVisuals(staged)};
         }
         catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return Stop(e.Message);}

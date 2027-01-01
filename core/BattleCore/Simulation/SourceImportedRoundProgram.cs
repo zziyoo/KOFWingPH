@@ -264,27 +264,21 @@ public static class SourceImportedRoundCheckpoint
     private static byte[] Encode(SourceImportedRoundCursor state,int format)
         =>JsonSerializer.SerializeToUtf8Bytes(new Wire(format,SourceUnifiedRootPairCheckpoint.Capture(state.Pair),state.Stage,state.LeftHitBy,state.RightHitBy,state.Ground,state.Guard,state.Continuity,state.Directional,state.Pushing,state.CornerPushing,state.AirborneMovement,state.Projectiles,state.Meters,state.Pause,state.ThrowCapture,state.Trade),Options);
 
-    // Internal proof entries omit the validated ordered history. Formats 2 and 3
-    // preserve the single-kind wire representation; format 4 binds both kinds.
+    // Omit every validated prior proof, keeping formats 1-5 for the old shapes.
+    // Format 6 is the joint throw and GP/trade history shape.
     internal static byte[] CaptureProofEntry(SourceImportedRoundCursor state)
     {
         state.Validate();
         var ledger=state.Continuity;
-        if(ledger==null||ledger.GuardPointProof==null&&ledger.TradeProof==null)return Encode(state,1);
-        int format=ledger.GuardPointProof==null?3:ledger.TradeProof==null?2:4;
-        return Encode(state with{Continuity=ledger with{GuardPointProof=null,PreviousGuardPointProofs=null,TradeProof=null,PreviousTradeProofs=null}},format);
+        if(ledger==null||ledger.AllProofCount==0)return Encode(state,1);
+        int format=ProofFormat(ledger.GuardPointHistory.Count,ledger.TradeHistory.Count,ledger.CompletedThrows.Count);
+        return Encode(state with{Continuity=ledger with{GuardPointProof=null,PreviousGuardPointProofs=null,TradeProof=null,PreviousTradeProofs=null,
+            CompletedThrowTimeline=null,PreviousCompletedThrowTimelines=null}},format);
     }
-    internal static SourceImportedRoundCursor RestoreProofEntry(byte[] bytes,IReadOnlyList<SourceImportedGuardPointProof> guardPoints,IReadOnlyList<SourceImportedTradeProof> trades)
-        =>RestoreCore(bytes,guardPoints,trades,[]);
-    internal static byte[] CaptureThrowEntry(SourceImportedRoundCursor state)
-    {
-        state.Validate();
-        var ledger=state.Continuity;
-        return ledger?.CompletedThrowTimeline==null?Encode(state,1):
-            Encode(state with{Continuity=ledger with{CompletedThrowTimeline=null,PreviousCompletedThrowTimelines=null}},5);
-    }
-    internal static SourceImportedRoundCursor RestoreThrowEntry(byte[] bytes,IReadOnlyList<SourceImportedThrowTimeline> throws)
-        =>RestoreCore(bytes,[],[],throws);
+    private static int ProofFormat(int guards,int trades,int throws)
+        =>throws>0?guards>0||trades>0?6:5:guards>0?trades>0?4:2:trades>0?3:1;
+    internal static SourceImportedRoundCursor RestoreProofEntry(byte[] bytes,IReadOnlyList<SourceImportedGuardPointProof> guardPoints,IReadOnlyList<SourceImportedTradeProof> trades,IReadOnlyList<SourceImportedThrowTimeline> throws)
+        =>RestoreCore(bytes,guardPoints,trades,throws);
     public static SourceImportedRoundCursor Restore(byte[] bytes)=>RestoreCore(bytes,[],[],[]);
     private static SourceImportedRoundCursor RestoreCore(byte[] bytes,IReadOnlyList<SourceImportedGuardPointProof> prefix,IReadOnlyList<SourceImportedTradeProof> trades,IReadOnlyList<SourceImportedThrowTimeline> throws)
     {
@@ -292,7 +286,7 @@ public static class SourceImportedRoundCheckpoint
         try
         {
             var w=JsonSerializer.Deserialize<Wire>(bytes,Options)??throw new ArgumentException("Missing imported round checkpoint.");
-            if(w.Format!=(throws.Count>0?5:prefix.Count>0?trades.Count>0?4:2:trades.Count>0?3:1)||w.Pair==null)throw new ArgumentException("Wrong imported round checkpoint version.");
+            if(w.Format!=ProofFormat(prefix.Count,trades.Count,throws.Count)||w.Pair==null)throw new ArgumentException("Wrong imported round checkpoint version.");
             if(prefix.Count>0)
             {
                 if(w.Continuity==null||w.Continuity.GuardPointProof!=null||w.Continuity.PreviousGuardPointProofs!=null||
@@ -344,7 +338,6 @@ public sealed partial class SourceImportedRoundProgram
     private readonly SourceLiveStageBounds _bounds;
     private readonly List<byte[]> _verifiedMixedProofs=[];
     private readonly List<byte[]> _verifiedThrowFrames=[];
-    private readonly List<byte[]> _verifiedThrowHistories=[];
     private const int LeftId=17,RightId=64;
     private static int ActorId(int seat)=>seat==0?LeftId:RightId;
     private static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
@@ -544,7 +537,7 @@ public sealed partial class SourceImportedRoundProgram
             after=after with{Pair=pair,Meters=updated,Ground=after.Ground is {Recovered:true} g&&updated.At(g.Receipt.ReceiverSeat).Active?null:after.Ground};
             after.Validate();
             if(after.ThrowCapture!=null)RememberThrowFrame(after);
-            else if(before.ThrowCapture!=null&&after.Continuity.CompletedThrows.Count>(before.Continuity?.CompletedThrows.Count??0))RememberThrowHistory(after.Continuity);
+            if(after.Continuity.AllProofCount>(before.Continuity?.AllProofCount??0))RememberMixedHistory(after.Continuity);
             return result with{After=after};
         }
         catch(ArgumentException e){return new(SourceImportedRoundStatus.PhysicalBoundary,before,[],e.Message);}
@@ -805,7 +798,7 @@ public sealed partial class SourceImportedRoundProgram
         if(!InStage(World(_programs[issuer].Actions.PlayerBox(a.Execution.StateType,a.Width),a))||
             b.Y>0&&(!released||(b.State!=5101&&b.VelocityY<=0)||b.Y>Math.Abs(b.VelocityY)+(b.State==5101?Math.Max(_programs[receiver].Actions.DownBounceOffsetY,_programs[receiver].Actions.DownBounceGroundLevel):0)||b.Execution.MoveType!="H"))
             return Stop($"Unlinked captured throw stage or floor: issuer {a.State}@{a.X},{a.Y}; receiver {b.State}@{b.X},{b.Y},vy={b.VelocityY}.");
-        var timeline=new SourceImportedThrowTimeline(capture.Timeline?.EntryCheckpoint??SourceImportedRoundCheckpoint.CaptureThrowEntry(before),
+        var timeline=new SourceImportedThrowTimeline(capture.Timeline?.EntryCheckpoint??SourceImportedRoundCheckpoint.CaptureProofEntry(before),
             (capture.Timeline?.Inputs??[]).Append(input).ToArray(),effects.SingleOrDefault()){LastTargetState=attack.Effects.SingleOrDefault(e=>e.Kind=="targetstate"),Released=released,DownTicks=(capture.Timeline?.DownTicks??0)+(b.State==5110?1:0)};
         var next=step.After;
         SourceImportedGuardSeat Guard(int seat)
@@ -854,7 +847,7 @@ public sealed partial class SourceImportedRoundProgram
                     var transferred=before with{Pair=next,Guard=new(Guard(0),Guard(1)),LeftHitBy=Mask(0),RightHitBy=Mask(1),
                         Ground=ground,ThrowCapture=null,Continuity=history,Meters=null};
                     try{transferred.Validate();}catch(ArgumentException e){return Stop(e.Message);}
-                    if(before.Meters==null)RememberThrowHistory(history);
+                    if(before.Meters==null)RememberMixedHistory(history);
                     return new(SourceImportedRoundStatus.Advanced,transferred,[contact]){Decisions=[decision],ReactionVisuals=Visuals()};
                 }
             }
@@ -873,7 +866,7 @@ public sealed partial class SourceImportedRoundProgram
             ThrowCapture=complete?null:capture with{Timeline=timeline},Continuity=ledger,Meters=null};
         try{after.Validate();}
         catch(ArgumentException e){return Stop(e.Message);}
-        if(complete&&before.Meters==null)RememberThrowHistory(ledger);
+        if(complete&&before.Meters==null)RememberMixedHistory(ledger);
         if(after.ThrowCapture!=null&&before.Meters==null)RememberThrowFrame(after);
         return new(SourceImportedRoundStatus.Advanced,after,[]){ReactionVisuals=Visuals()};
         IReadOnlyList<SourceImportedReactionVisual>? Visuals()
@@ -909,15 +902,14 @@ public sealed partial class SourceImportedRoundProgram
         var wire=SourceImportedRoundCheckpoint.Capture(cursor);
         lock(_verifiedThrowFrames)if(_verifiedThrowFrames.Any(x=>x.AsSpan().SequenceEqual(wire)))return true;
         var ledger=cursor.Continuity!;
-        if(!BoundCompletedThrow(ledger))return false;
         if(capture.Timeline is not {} timeline)
             return BoundThrow(capture,cursor.Left.Action,cursor.Right.Action,cursor.LeftHitBy,cursor.RightHitBy);
         try
         {
-            var replay=SourceImportedRoundCheckpoint.RestoreThrowEntry(timeline.EntryCheckpoint,ledger.CompletedThrows);
+            var replay=SourceImportedRoundCheckpoint.RestoreProofEntry(timeline.EntryCheckpoint,ledger.GuardPointHistory,ledger.TradeHistory,ledger.CompletedThrows);
             if(replay.ThrowCapture is not {Timeline:null} start||start.Frame!=capture.Frame||
                 !BoundThrow(start,replay.Left.Action,replay.Right.Action,replay.LeftHitBy,replay.RightHitBy)||
-                !ThrowEntryBound(replay,ledger,ledger.CompletedThrows.Count,start.Frame))return false;
+                !ThrowEntryBound(replay,ledger,ledger.AllProofCount,start.Frame))return false;
             foreach(var input in timeline.Inputs)
             {
                 var step=ReplayThrowFrame(replay,input);
@@ -929,61 +921,26 @@ public sealed partial class SourceImportedRoundProgram
         catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return false;}
     }
     private static bool ThrowEntryBound(SourceImportedRoundCursor entry,SourceImportedRoundContinuity ledger,int count,int frame)
-        =>entry.Continuity is {} c&&c.CompletedThrows.Count==count&&c.MixedProofCount==0&&c.Reversals==null&&
+        =>entry.Continuity is {} c&&c.AllProofCount==count&&c.Reversals==null&&
             c.Paid.SequenceEqual(ledger.Paid.Where(p=>p.Receipt.Frame<frame))&&
             SameThrowPayments(c.ThrowPayments??[],(ledger.ThrowPayments??[]).Where(p=>p.Frame<frame));
     private static bool SameThrowPayments(IEnumerable<SourceThrowLifePayment> left,IEnumerable<SourceThrowLifePayment> right)
         =>JsonSerializer.SerializeToUtf8Bytes(left.ToArray()).SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(right.ToArray()));
-    private static byte[] ThrowChainKey(byte[] previous,SourceImportedRoundContinuity c,SourceImportedThrowTimeline timeline)
+    private bool ReplayCompletedThrow(SourceImportedRoundCursor replay,SourceImportedRoundContinuity ledger,SourceImportedThrowTimeline timeline,int count)
     {
-        using var hash=System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
-        hash.AppendData(previous);hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(timeline));
-        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(c.Paid.Where(p=>p.Receipt.Frame<timeline.StartFrame).ToArray()));
-        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes((c.ThrowPayments??[]).Where(p=>p.Frame<=timeline.EndFrame).ToArray()));
-        return hash.GetHashAndReset();
-    }
-    private void RememberThrowHistory(SourceImportedRoundContinuity c)
-    {
-        byte[] key=[];
-        foreach(var timeline in c.CompletedThrows){key=ThrowChainKey(key,c,timeline);RememberThrowKey(key);}
-    }
-    private void RememberThrowKey(byte[] key)
-    {
-        lock(_verifiedThrowHistories)
+        if(replay.ThrowCapture is not {Timeline:null} start||!timeline.Valid(start.Frame,timeline.EndFrame+1)||
+            !BoundThrow(start,replay.Left.Action,replay.Right.Action,replay.LeftHitBy,replay.RightHitBy)||
+            !ThrowEntryBound(replay,ledger,count,start.Frame))return false;
+        foreach(var input in timeline.Inputs)
         {
-            if(!_verifiedThrowHistories.Any(x=>x.AsSpan().SequenceEqual(key)))_verifiedThrowHistories.Add(key);
-            if(_verifiedThrowHistories.Count>64)_verifiedThrowHistories.RemoveAt(0);
+            if(replay.ThrowCapture==null)return false;
+            var step=ReplayThrowFrame(replay,input);
+            if(step.Status!=SourceImportedRoundStatus.Advanced)return false;
+            replay=step.After;
         }
-    }
-    private bool BoundCompletedThrow(SourceImportedRoundContinuity c)
-    {
-        var timelines=c.CompletedThrows;
-        byte[] key=[];
-        for(int i=0;i<timelines.Count;i++)
-        {
-            var timeline=timelines[i];key=ThrowChainKey(key,c,timeline);
-            lock(_verifiedThrowHistories)if(_verifiedThrowHistories.Any(x=>x.AsSpan().SequenceEqual(key)))continue;
-            try
-            {
-                var replay=SourceImportedRoundCheckpoint.RestoreThrowEntry(timeline.EntryCheckpoint,timelines.Take(i).ToArray());
-                if(replay.ThrowCapture is not {Timeline:null} start||!timeline.Valid(start.Frame,timeline.EndFrame+1)||
-                    !BoundThrow(start,replay.Left.Action,replay.Right.Action,replay.LeftHitBy,replay.RightHitBy)||
-                    !ThrowEntryBound(replay,c,i,start.Frame))return false;
-                foreach(var input in timeline.Inputs)
-                {
-                    if(replay.ThrowCapture==null)return false;
-                    var step=ReplayThrowFrame(replay,input);
-                    if(step.Status!=SourceImportedRoundStatus.Advanced)return false;
-                    replay=step.After;
-                }
-                if(replay.ThrowCapture!=null||replay.Continuity is not {} after||after.CompletedThrows.Count!=i+1||
-                    !JsonSerializer.SerializeToUtf8Bytes(after.CompletedThrowTimeline).SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(timeline))||
-                    !SameThrowPayments(after.ThrowPayments??[],(c.ThrowPayments??[]).Where(p=>p.Frame<=timeline.EndFrame)))return false;
-                RememberThrowKey(key);
-            }
-            catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException or IndexOutOfRangeException){return false;}
-        }
-        return true;
+        return replay.ThrowCapture==null&&replay.Continuity is {} after&&after.AllProofCount==count+1&&
+            JsonSerializer.SerializeToUtf8Bytes(after.CompletedThrowTimeline).SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(timeline))&&
+            SameThrowPayments(after.ThrowPayments??[],(ledger.ThrowPayments??[]).Where(p=>p.Frame<=timeline.EndFrame));
     }
     private SourceImportedRoundStep StepCore(SourceImportedRoundCursor before,SourceImportedRoundInput input,bool resolve,bool live=false,bool guardMode=false,bool continuousMode=false,bool directionalMode=false,bool pushingMode=false,bool cornerMode=false,bool airMode=false,bool metered=false)
     {
@@ -1034,8 +991,7 @@ public sealed partial class SourceImportedRoundProgram
         foreach(var fx in before.Pair.Explods.ExternalFightFx??[])
             if(fx.AuthoredExplod is {} source)Need(_programs[fx.Seat].Actions.Archive==fx.Archive&&
                 _programs[fx.Seat].Actions.OwnsThrowFightFx(source),"Unbound throw shared fightfx request.");
-        if(before.Continuity is {} history)Need(BoundCompletedThrow(history)&&
-            (history.CompletedThrowTimeline?.Strike is not {} strikeProof||history.Paid.Contains(strikeProof)||
+        if(before.Continuity is {} history)Need((history.CompletedThrowTimeline?.Strike is not {} strikeProof||history.Paid.Contains(strikeProof)||
                 before.Ground is {Paid:false} pendingStrike&&SourceImportedPaidContact.From(pendingStrike,ActorId(pendingStrike.Receipt.ReceiverSeat))==strikeProof),
                 "Unbound completed throw payment history.");
         if(before.Projectiles?.Reflections is {} priorReflections)
@@ -1650,7 +1606,7 @@ public sealed partial class SourceImportedRoundProgram
         var throwContacts=contacts.Where(x=>x.Layer==SourceImportedContactLayer.Throw).ToArray();
         bool mixedThrowWins=false;
         bool throwMeterReady=before.Meters is not {} throwMeters||!throwMeters.Left.InputLocked&&!throwMeters.Right.InputLocked;
-        if(throwContacts.Length!=0&&throwContacts.Length!=contacts.Count&&airMode&&throwMeterReady&&continuity!=null&&continuity.MixedProofCount==0&&continuity.Reversals==null&&continuity.CompletedThrows.Count<SourceImportedRoundContinuity.ThrowProofLimit&&ground==null)
+        if(throwContacts.Length!=0&&throwContacts.Length!=contacts.Count&&airMode&&throwMeterReady&&continuity!=null&&continuity.Reversals==null&&continuity.AllProofCount<SourceImportedRoundContinuity.ThrowProofLimit&&continuity.Freeze(0,input.Frame)==0&&continuity.Freeze(1,input.Frame)==0&&ground==null)
         {
             var candidate=throwContacts[0];var thrower=acts[candidate.AttackerSeat];var victim=acts[candidate.ReceiverSeat];
             if(contacts.All(x=>x.Projectile==null&&x.Helper==null&&
@@ -1674,7 +1630,7 @@ public sealed partial class SourceImportedRoundProgram
         if(throwContacts.Length!=0&&(throwContacts.Length==contacts.Count||mixedThrowWins))
         {
             var c=throwContacts[0];var thrower=acts[c.AttackerSeat];var victim=acts[c.ReceiverSeat];
-            if(!live||!resolve||!airMode||!throwMeterReady||ground!=null||continuity==null||continuity.MixedProofCount!=0||continuity.Reversals!=null||continuity.CompletedThrows.Count>=SourceImportedRoundContinuity.ThrowProofLimit||reversedNow||
+            if(!live||!resolve||!airMode||!throwMeterReady||ground!=null||continuity==null||continuity.Reversals!=null||continuity.AllProofCount>=SourceImportedRoundContinuity.ThrowProofLimit||continuity.Freeze(0,input.Frame)>0||continuity.Freeze(1,input.Frame)>0||reversedNow||
                 throwContacts.Any(x=>x.AttackerSeat!=c.AttackerSeat||x.Activation!=c.Activation||x.Projectile!=null||x.Helper!=null)||
                 projectiles?.Instances.Count>0||next.Helpers?.Instances.Any(h=>h.Cursor.ActiveHit!=null||h.Cursor.ActiveReversal!=null)==true||
                 !NormalThrowOperands(c.Activation)||thrower.After.InheritedHit!=null||thrower.After.ActiveReversal!=null||victim.After.ActiveReversal!=null||
@@ -1837,8 +1793,8 @@ public sealed partial class SourceImportedRoundProgram
             decisions=priorityMiss==null?[decision]:[decision,priorityMiss];
             if(decision.Receipt is {RetainedGuardPoint:true} retained)
             {
-                if(!airMode||continued||ground!=null||continuity==null||continuity.MixedProofCount>=SourceImportedRoundContinuity.GuardPointProofLimit||
-                    continuity.Reversals!=null||continuity.CompletedThrowTimeline!=null||c.Projectile!=null||c.Helper!=null||
+                if(!airMode||continued||ground!=null||continuity==null||continuity.AllProofCount>=SourceImportedRoundContinuity.GuardPointProofLimit||
+                    continuity.Reversals!=null||c.Projectile!=null||c.Helper!=null||
                     retained.ReceiverLifeAfter<=0||retained.AttackerFreeze is <0 or >3600||retained.ReceiverShake is <0 or >3600||
                     _programs.Any(p=>p.Actions.Profile.HitPauseInput==null))
                     return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked retained GP operands.",contacts.AsReadOnly());
@@ -1871,8 +1827,7 @@ public sealed partial class SourceImportedRoundProgram
             {
                 try
                 {
-                    if(receipt.GuardPoint&&(!airMode||continued||continuity==null||continuity.MixedProofCount>=SourceImportedRoundContinuity.GuardPointProofLimit||
-                        continuity.CompletedThrowTimeline!=null))
+                    if(receipt.GuardPoint&&(!airMode||continued||continuity==null||continuity.AllProofCount>=SourceImportedRoundContinuity.GuardPointProofLimit))
                         return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked guard point domain or proof budget.",contacts.AsReadOnly());
                     var receiver=roots[c.ReceiverSeat];
                     var action=borrowed?_programs[c.ReceiverSeat].Actions.PrepareBorrowedReception(receiver.Action,_programs[c.AttackerSeat].Actions,receipt.ReceiverState):_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued,reversedReceiver,priorityDefeated,forcedGuardPoint:receipt.GuardPoint);
@@ -1993,7 +1948,7 @@ public sealed partial class SourceImportedRoundProgram
         }
         try{committed.Validate();}
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
-        if(committed.Continuity?.GuardPointProof is {} gpCommitted&&gpCommitted.Input.Frame==input.Frame)RememberMixedHistory(committed.Continuity);
+        if(!metered&&committed.Continuity?.GuardPointProof is {} gpCommitted&&gpCommitted.Input.Frame==input.Frame)RememberMixedHistory(committed.Continuity);
         var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))
             .Concat((result.Right!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(1,e)))
             .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx" or "envshake").Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=e.Kind=="envshake"?_programs[1-seat].Actions.Identity:null}))).ToArray();
