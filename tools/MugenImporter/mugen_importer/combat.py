@@ -769,6 +769,7 @@ def main():
     p.add_argument('--load-resources',action='store_true',help='decode and verify all whole-character resources from the same DEF archive')
     p.add_argument('--emit-source-ir',action='store_true',help='retain inert AST, source locations and all controller dependencies in the private output')
     p.add_argument('--action-bank-engine',type=Path,help='emit the positive root action program from a pinned engine and authorized DEF')
+    p.add_argument('--projectile-clash-boxes',type=Path,help='optional bound projectile clash authoring JSON; absent cells retain native Clsn2')
     p.add_argument('--source-domain', type=Path, help='character-level native terminals and entry poses; use the unified capability registry')
     p.add_argument('--admitted-routes',choices=['diagnose','compile'],help='identify isolated runtime proof profiles; optionally compile their private packages')
     p.add_argument('--route-engine',type=Path,help='pinned runtime engine for admitted route package compilation')
@@ -778,6 +779,7 @@ def main():
     p.add_argument('--ordered-negative',action='store_true',help='emit author-owned legacy -3/-2 phases; requires --command-bank-engine; no battle admission')
     p.add_argument('--command-bank-common',action='store_true',help='also append the pinned default engine common.cmd')
     a=p.parse_args()
+    if a.projectile_clash_boxes and not a.action_bank_engine:p.error('--projectile-clash-boxes requires --action-bank-engine')
     if a.ordered_selection and not a.command_bank_engine:p.error('--ordered-selection requires --command-bank-engine')
     if a.ordered_negative and not a.command_bank_engine:p.error('--ordered-negative requires --command-bank-engine')
     if a.command_bank_common and not a.command_bank_engine:p.error('--command-bank-common requires --command-bank-engine')
@@ -829,9 +831,11 @@ def main():
     apply_archive_gaps(f,b,r,missing)
     action_bank_wire=None
     if a.action_bank_engine:
-        from .action_bank import compile_bank as compile_actions, encode as encode_actions, summary as action_summary
+        from .action_bank import compile_bank as compile_actions, encode as encode_actions, summary as action_summary, apply_projectile_clash_boxes
         try:
             actions=compile_actions(a.archive,a.action_bank_engine,a.def_file)
+            if a.projectile_clash_boxes:
+                actions=apply_projectile_clash_boxes(actions,json.loads(a.projectile_clash_boxes.read_bytes()))
             action_bank_wire=encode_actions(actions)
         except (ValueError,KeyError,OSError) as error:p.error(str(error))
         if actions['archive']!=provenance.get('zipSha256'):p.error('archive changed during action bank compilation')

@@ -59,7 +59,11 @@ public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner
         return dx<GuardDistance.Front&&dx>-GuardDistance.Back&&dy>-GuardHeight.Front&&dy<GuardHeight.Back;
     }
     internal IReadOnlyList<SourceActionLocalBox> Boxes(SourceActionBank bank,bool attack)
-        =>bank.ProjectileAirBoxes(Animation,Clock,attack).Select(b=>new SourceActionLocalBox(X+(Facing==1?b.Left:-b.Right),Y+b.Top,X+(Facing==1?b.Right:-b.Left),Y+b.Bottom)).ToArray();
+        =>WorldBoxes(bank.ProjectileAirBoxes(Animation,Clock,attack));
+    internal IReadOnlyList<SourceActionLocalBox> ClashBoxes(SourceActionBank bank)
+        =>WorldBoxes(bank.ProjectileClashAirBoxes(Animation,Clock));
+    private IReadOnlyList<SourceActionLocalBox> WorldBoxes(IReadOnlyList<SourceActionLocalBox> boxes)
+        =>boxes.Select(b=>new SourceActionLocalBox(X+(Facing==1?b.Left:-b.Right),Y+b.Top,X+(Facing==1?b.Right:-b.Left),Y+b.Bottom)).ToArray();
     internal SourceImportedProjectile? Move(SourceActionBank bank,SourceLiveStageBounds bounds)
     {
         var p=this;

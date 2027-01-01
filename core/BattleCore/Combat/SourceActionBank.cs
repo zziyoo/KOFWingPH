@@ -151,7 +151,11 @@ public enum SourceActionBlend { None, Add, Subtract, SubtractAdd }
 public readonly record struct SourceActionAppearance(SourceActionBlend Blend, byte SourceAlpha, byte DestinationAlpha,
     float ScaleX, float ScaleY, float Angle);
 public sealed record SourceActionElement(int Group, int Image, int X, int Y, int Time, string Flip,
-    IReadOnlyList<SourceActionBox> Attack, IReadOnlyList<SourceActionBox> Hurt, SourceActionAppearance Appearance);
+    IReadOnlyList<SourceActionBox> Attack, IReadOnlyList<SourceActionBox> Hurt, SourceActionAppearance Appearance)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SourceActionBox>? ProjectileClash {get;init;}
+}
 public sealed record SourceActionPose(int Animation, int AirTime, int AnimTime, int Element, int ElementTime,
     SourceActionElement Frame);
 public sealed record SourceActionAirView(SourceActionPose Pose, IReadOnlyList<int> Durations, int TotalTime, int LoopElement);
@@ -337,6 +341,11 @@ public sealed partial class SourceActionBank
     internal int AdvanceProjectileAir(int animation,int clock)=>_air[animation].Advance(clock);
     internal IReadOnlyList<SourceActionLocalBox> ProjectileAirBoxes(int animation,int clock,bool attack)
         =>LocalBoxes(attack?ReadAir(animation,clock).Pose.Frame.Attack:ReadAir(animation,clock).Pose.Frame.Hurt);
+    internal IReadOnlyList<SourceActionLocalBox> ProjectileClashAirBoxes(int animation,int clock)
+    {
+        var cell=ReadAir(animation,clock).Pose.Frame;
+        return LocalBoxes(cell.ProjectileClash??cell.Hurt);
+    }
 
     private static SourceActionLocalBox LocalRect(float left, float top, float right, float bottom)
     {
@@ -787,11 +796,11 @@ public sealed partial class SourceActionBank
 
         private static IReadOnlyList<SourceActionBox> Boxes(JsonElement row)
         {
-            Need(row.GetArrayLength() <= 128, "Excessive AIR boxes.");
+            Need(row.ValueKind==JsonValueKind.Array&&row.GetArrayLength()<=128, "Invalid or excessive AIR boxes.");
             var boxes = new List<SourceActionBox>();
             foreach (var box in row.EnumerateArray())
             {
-                Need(box.GetArrayLength() == 4, "Invalid AIR rectangle.");
+                Need(box.ValueKind==JsonValueKind.Array&&box.GetArrayLength()==4&&box.EnumerateArray().All(n=>n.ValueKind==JsonValueKind.Number&&n.TryGetInt32(out _)), "Invalid AIR rectangle.");
                 var b = new SourceActionBox(box[0].GetInt32(), box[1].GetInt32(), box[2].GetInt32(), box[3].GetInt32());
                 Need(b.Left <= b.Right && b.Top <= b.Bottom, "Unordered collision box.");
                 boxes.Add(b);
@@ -813,14 +822,17 @@ public sealed partial class SourceActionBank
             int i = 0;
             foreach (var cell in cells.EnumerateArray())
             {
-                Shape(cell, "group", "image", "x", "y", "time", "flip", "attack", "hurt", "appearance");
+                bool authoredClash=cell.TryGetProperty("projectileClash",out var clash);
+                if(authoredClash)Shape(cell,"group","image","x","y","time","flip","attack","hurt","appearance","projectileClash");
+                else Shape(cell, "group", "image", "x", "y", "time", "flip", "attack", "hurt", "appearance");
                 int duration = cell.GetProperty("time").GetInt32();
                 var flip = cell.GetProperty("flip").GetString();
                 Need((duration is >= 0 and <= 3600 || i == count - 1 && duration == -1) &&
                      flip is "" or "H" or "V" or "HV" or "VH", "Unsupported AIR frame.");
                 _elements[i] = new(cell.GetProperty("group").GetInt32(), cell.GetProperty("image").GetInt32(),
                     cell.GetProperty("x").GetInt32(), cell.GetProperty("y").GetInt32(), duration, flip!,
-                    Boxes(cell.GetProperty("attack")), Boxes(cell.GetProperty("hurt")), Appearance(cell.GetProperty("appearance")));
+                    Boxes(cell.GetProperty("attack")), Boxes(cell.GetProperty("hurt")), Appearance(cell.GetProperty("appearance")))
+                    {ProjectileClash=authoredClash?Boxes(clash):null};
                 _starts[i++] = _total;
                 _total = duration == -1 ? -1 : checked(_total + duration);
             }

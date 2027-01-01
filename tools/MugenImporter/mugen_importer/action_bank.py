@@ -1155,6 +1155,31 @@ def _sources(archive, engine, definition):
     return source, ir, air, common, meta, precedence, air_receipt
 
 
+def apply_projectile_clash_boxes(bank, overlay):
+    """Apply an explicit authoring overlay to a bound character without changing source AIR."""
+    from copy import deepcopy
+    need(isinstance(overlay, dict) and set(overlay)=={'schema','archive','definitionSource','frames'} and
+         overlay['schema']=='source-projectile-clash-v1' and overlay['archive']==bank['archive'] and
+         overlay['definitionSource']==bank['definitionSource'] and isinstance(overlay['frames'],list),
+         'unbound projectile clash overlay')
+    result=deepcopy(bank)
+    actions={a['id']:a['elements'] for a in result['animations']}
+    seen=set()
+    for row in overlay['frames']:
+        need(isinstance(row,dict) and set(row)=={'animation','element','boxes'} and
+             type(row['animation']) is int and type(row['element']) is int, 'invalid projectile clash frame')
+        a,i= row['animation'],row['element']
+        need(a in actions and 1<=i<=len(actions[a]) and (a,i) not in seen,'duplicate or unbound projectile clash frame')
+        boxes=row['boxes']
+        need(isinstance(boxes,list) and len(boxes)<=128,'invalid projectile clash box count')
+        for b in boxes:
+            need(isinstance(b,list) and len(b)==4 and all(type(v) is int and -2**31<=v<2**31 for v in b) and
+                 b[0]<=b[2] and b[1]<=b[3],'invalid projectile clash rectangle')
+        actions[a][i-1]['projectileClash']=deepcopy(boxes)
+        seen.add((a,i))
+    return result
+
+
 def compile_bank(archive, engine, definition=None):
     archive, engine = Path(archive), Path(engine).resolve()
     source, ir, raw_air, common, meta, precedence, equivalent_air = _sources(archive, engine, definition)

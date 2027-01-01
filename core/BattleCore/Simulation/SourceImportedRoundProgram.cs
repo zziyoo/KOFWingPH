@@ -707,7 +707,7 @@ public sealed class SourceImportedRoundProgram
                             actor.Action.ActiveHit!=null&&_programs[actor.Seat].Actions.ProjectileAirBoxes(actor.Action.Animation,actor.Action.AirTime,true)
                             .Any(attack=>hurts.Any(hurt=>Touches(hurt,World(attack,actor.Action))))));
                         if(actorContact||moved.Any(other=>other.Seat!=wave.Seat&&other.Phase==SourceImportedProjectilePhase.Active&&
-                            other.Boxes(_programs[other.Seat].Actions,false).Any(o=>hurts.Any(hurt=>Touches(hurt,o)))))
+                            other.ClashBoxes(_programs[other.Seat].Actions).Any(o=>wave.ClashBoxes(waveBank).Any(box=>Touches(box,o)))))
                             return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked projectile contact during scripted Pause.");
                     }
                     pausedProjectiles=pausedProjectiles with{Instances=moved.Select(p=>p.MovesDuringScriptedPause?
@@ -938,7 +938,7 @@ public sealed class SourceImportedRoundProgram
                 {
                     var pp=items[i];var qq=items[j];
                     if(pp.Seat==qq.Seat||pp.Phase!=SourceImportedProjectilePhase.Active||qq.Phase!=SourceImportedProjectilePhase.Active||
-                        !pp.Boxes(_programs[pp.Seat].Actions,false).Any(x=>qq.Boxes(_programs[qq.Seat].Actions,false).Any(y=>Touches(x,y))))continue;
+                        !pp.ClashBoxes(_programs[pp.Seat].Actions).Any(x=>qq.ClashBoxes(_programs[qq.Seat].Actions).Any(y=>Touches(x,y))))continue;
                     SourceImportedProjectile Lose(SourceImportedProjectile p,SourceImportedProjectile other)
                     {
                         if(p.Priority>other.Priority)return p with{Priority=p.Priority-1};

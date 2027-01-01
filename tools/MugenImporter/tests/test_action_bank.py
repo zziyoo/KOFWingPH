@@ -532,3 +532,39 @@ class ActionArchiveTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class ProjectileClashAuthoringTests(unittest.TestCase):
+    def test_optional_projectile_clash_geometry_is_strict_and_independent(self):
+        from mugen_importer.action_bank import apply_projectile_clash_boxes
+        source={'archive':'a'*64,'definitionSource':'b'*64,'animations':[{'id':9,'elements':[
+            {'attack':[[1,2,3,4]],'hurt':[[5,6,7,8]]},{'attack':[],'hurt':[[1,1,4,4]]},{'attack':[],'hurt':[]}]}]}
+        import copy
+        old=copy.deepcopy(source)
+        overlay={'schema':'source-projectile-clash-v1','archive':source['archive'],'definitionSource':source['definitionSource'],
+                 'frames':[{'animation':9,'element':1,'boxes':[]},{'animation':9,'element':2,'boxes':[[-2,-4,5,8]]}]}
+        patched=apply_projectile_clash_boxes(source,overlay)
+        self.assertEqual(source,old)
+        self.assertEqual(patched['animations'][0]['elements'][0]['projectileClash'],[])
+        self.assertEqual(patched['animations'][0]['elements'][1]['projectileClash'],[[-2,-4,5,8]])
+        self.assertNotIn('projectileClash',patched['animations'][0]['elements'][2])
+        for actual,prior in zip(patched['animations'][0]['elements'],old['animations'][0]['elements']):
+            self.assertEqual(actual['attack'],prior['attack'])
+            self.assertEqual(actual['hurt'],prior['hurt'])
+        self.assertNotEqual(encode(patched),encode(source))
+        for bad in [
+            {'animation':9,'element':0,'boxes':[]},
+            {'animation':10,'element':1,'boxes':[]},
+            {'animation':9,'element':1,'boxes':None},
+            {'animation':9,'element':1,'boxes':[[1,2,0,3]]},
+            {'animation':9,'element':1,'boxes':[[True,2,3,4]]},
+            {'animation':9,'element':1,'boxes':[[0,0,2**31,4]]},
+            {'animation':9,'element':1,'boxes':[[0,0,1,1]]*129},
+            {'animation':9,'element':1,'boxes':[],'attack':[]},
+        ]:
+            with self.assertRaises(ValueError):
+                apply_projectile_clash_boxes(source,{**overlay,'frames':[bad]})
+        with self.assertRaises(ValueError):
+            apply_projectile_clash_boxes(source,{**overlay,'archive':'c'*64})
+        with self.assertRaises(ValueError):
+            apply_projectile_clash_boxes(source,{**overlay,'frames':[overlay['frames'][0]]*2})
+        self.assertEqual(source,old)
