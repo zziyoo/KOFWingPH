@@ -888,7 +888,7 @@ public sealed partial class SourceImportedRoundProgram
         IReadOnlyList<SourceImportedReactionVisual>? Visuals()
         {
             var visuals=new[]{step.Left!.Positive!,step.Right!.Positive!}.SelectMany((act,seat)=>act.Effects
-                .Where(e=>e.Kind is "envshake" or "fallenvshake" or "groundimpactfx" or "gamemakeanim" or "palfx" or "recoveryimpactfx" or "fightfxexplod")
+                .Where(e=>e.Kind is "envcolor" or "envshake" or "fallenvshake" or "groundimpactfx" or "gamemakeanim" or "palfx" or "recoveryimpactfx" or "fightfxexplod")
                 .Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=seat==issuer?a.Identity:b.BorrowedStateOwner??b.Identity})).ToArray();
             return visuals.Length==0?null:visuals;
         }

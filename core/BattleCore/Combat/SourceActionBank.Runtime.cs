@@ -283,7 +283,7 @@ public sealed partial class SourceActionBank
             "Unproved captured TargetState destination.");
         var dest=issuer._states[target];
         var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
-            Enumerable.Repeat(-1,dest.Ordinary).ToArray(),-1,"H","A",0,Enumerable.Repeat(-1,dest.Motion).ToArray())
+            Enumerable.Repeat(-1,dest.Ordinary).ToArray(),-1,"H",before.Execution.StateType,0,Enumerable.Repeat(-1,dest.Motion).ToArray())
             {RepeatCounters=dest.Repeats?new int[dest.Ordinary]:null};
         var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
             MotionRepeatCounters=dest.RepeatsMotion?new int[dest.Motion]:null,ActiveHit=null,InheritedHit=null,ActiveReversal=null,
@@ -450,7 +450,7 @@ public sealed partial class SourceActionBank
             cursor.State is 0 or 10 or 12 or 20 or 40&&e.MoveType=="I"&&(cursor.Control||cursor.State==0&&cursor.PreviousState==20)&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
             cursor.Time==0&&cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&
             e.StartedFrame==cursor.Frame&&!cursor.Control&&cursor.ActiveHit==null&&
-            (foreign&&borrowedReaction&&e.MoveType=="H"&&(e.StateType=="A"||e.StateType=="S"&&cursor.Y==0&&stateBank.OwnsGroundSpecialThrowReceiver(cursor.State))||!foreign&&e.MoveType=="A"&&e.StateType=="S")) &&
+            (foreign&&borrowedReaction&&e.MoveType=="H"&&(e.StateType=="A"||e.StateType=="S"&&cursor.Y==0&&(stateBank.OwnsGroundSpecialThrowReceiver(cursor.State)||stateBank.OwnsGroundSpecialThrowReceiver(cursor.PreviousState)&&Text(stateBank._states[cursor.State].Header["type"],"value")=="A"))||!foreign&&e.MoveType=="A"&&e.StateType=="S")) &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
@@ -868,14 +868,24 @@ public sealed partial class SourceActionBank
                     Enter(state, animation, ctrl < 0 ? null : ctrl != 0,
                         _kind == "changestate" ? SourceActionTransferKind.ChangeState : SourceActionTransferKind.SelfState, index);
                     return true;
+                case "envcolor":
+                    if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_moveType!="A"||
+                        _facts.HelperContext!=null||Frozen||!_facts.AirAwareGroundGuard)
+                        throw Missing("paired throw environment color host");
+                    Effect(index,site);
+                    var color=_effects[^1].Values;
+                    if(color["time"].AsFloat!=1||color["value"].AsFloat!=0||color["value.2"].AsFloat!=0||
+                        color["value.3"].AsFloat!=0||color["under"].AsFloat!=-1)
+                        throw Missing("unproved paired throw environment color operands");
+                    break;
                 case "envshake":
                     bool throwShake=_facts.ThrowAuthority is {IsReceiver:false}&&!_borrowedState&&_moveType=="A";
                     if((!throwShake&&(!_borrowedState||!ForeignReaction(_state)||_moveType!="H"||_facts.Reaction?.FallFacts is not {Valid:true}||fields.Count!=4||!fields.ContainsKey("phase")))||
-                        _facts.HelperContext!=null||!_facts.AirAwareGroundGuard||!new[]{"time","ampl","freq"}.All(fields.ContainsKey))throw Missing("borrowed reaction or paired throw environment shake host");
+                        _facts.HelperContext!=null||!_facts.AirAwareGroundGuard||!new[]{"time","ampl"}.All(fields.ContainsKey)||!throwShake&&!fields.ContainsKey("freq"))throw Missing("borrowed reaction or paired throw environment shake host");
                     Effect(index,site);
                     var shake=_effects[^1].Values;
                     if(shake["time"].AsInt is <1 or >600||shake["time"].AsFloat!=shake["time"].AsInt||
-                        Math.Abs(shake["ampl"].AsFloat)>4096||(shake.TryGetValue("phase",out var phase)&&Math.Abs(phase.AsFloat)>36000)||Math.Abs(shake["freq"].AsFloat)>36000)
+                        Math.Abs(shake["ampl"].AsFloat)>4096||(shake.TryGetValue("phase",out var phase)&&Math.Abs(phase.AsFloat)>36000)||(shake.TryGetValue("freq",out var freq)&&Math.Abs(freq.AsFloat)>36000))
                         throw Missing("bounded borrowed environment shake operands");
                     break;
                 case "changeanim":

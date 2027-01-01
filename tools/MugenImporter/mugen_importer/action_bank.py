@@ -484,6 +484,13 @@ def operands(kind, fields, legacy_cns=True):
         take(('value', 'ctrl', 'anim'), ('value',))
     elif kind == 'changeanim' or kind=='changeanim2' and _REACTION.get():
         take(('elem', 'elemtime', 'value'), ('value',))
+    elif kind=='envcolor' and _THROW.get():
+        need(set(fields)=={'time','value','under'} and fields['time']=='1' and
+             split_values(fields['value'])==['0','0','0'] and fields['under']=='-1',
+             'unproved paired throw EnvColor operands')
+        take(('time',),('time',))
+        vector(out,'value',fields.pop('value'),3)
+        take(('under',),('under',))
     elif kind=='envshake' and (_REACTION.get() or _THROW.get()):
         take(('time','ampl','phase','freq'),('time',))
     elif kind == 'statetypeset':
