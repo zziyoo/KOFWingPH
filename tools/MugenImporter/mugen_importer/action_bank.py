@@ -307,7 +307,9 @@ def hit(values, legacy_cns=True):
             out[key] = expression(parts[0])
             out['priority.type'] = token(parts[1] if len(parts) == 2 else 'HIT', 'HIT|MISS|DODGE')
         elif key in ('hitsound', 'guardsound'):
-            sound(out, key, raw)
+            # Native HitDef defaults the sound sample to zero; an explicit
+            # negative group suppresses playback rather than using defaults.
+            sound(out, key, '-1,0' if legacy_cns and raw.strip()=='-1' else raw)
         elif key in ('sparkno', 'guard.sparkno'):
             match = re.fullmatch(r'([sSfF]?)(.+)', raw)
             need(match, 'spark number')
@@ -380,6 +382,11 @@ def operands(kind, fields, legacy_cns=True):
                 out[key] = expression(fields.pop(key))
 
     if kind == 'hitdef':
+        if legacy_cns:
+            # These are Projectile/visual operands, not HitDef parameters.
+            # The pinned CNS compiler warns and leaves them unused.
+            for unused in ('ownpal', 'offset', 'velocity'):
+                fields.pop(unused, None)
         out = hit(fields, legacy_cns)
     elif kind == 'reversaldef':
         # Native ReversalDef uses HitDef.reset (numhits defaults to 1),
@@ -399,6 +406,9 @@ def operands(kind, fields, legacy_cns=True):
         fields.setdefault('attr','')
         out.update(hit(fields,legacy_cns))
     elif kind=='helper' and legacy_cns:
+        # Helper does not consume the legacy Explod-only supermove alias.
+        # Its native unknown-parameter warning leaves the budget unchanged.
+        fields.pop('supermove', None)
         need(fields.pop('helpertype','normal').lower()=='normal','unproved helper type')
         name=fields.pop('name','""')
         need(re.fullmatch(r'"[^"\\]{0,128}"',name) is not None,'unproved helper name')
@@ -475,7 +485,7 @@ def operands(kind, fields, legacy_cns=True):
             need(set(out)<=set(order),'unlinked projectile pause operand order')
             out={key:out[key] for key in order if key in out}
 
-    elif kind == 'null' and _REACTION.get():
+    elif kind == 'null':
         fields.clear()  # Native nullStateController ignores all non-trigger parameters.
     elif kind == 'hitvelset' and _REACTION.get():
         take(('x', 'y'))
@@ -714,6 +724,10 @@ def operands(kind, fields, legacy_cns=True):
     elif kind == 'destroyself':
         take(('removeexplods',))
     elif kind == 'assertspecial':
+        # The pinned CNS compiler consumes flag, flag2, flag3... but not
+        # flag1. Its permissive legacy mode warns and ignores the latter.
+        if legacy_cns and 'flag' in fields:
+            fields.pop('flag1', None)
         for key in ('flag', 'flag2', 'flag3'):
             if key in fields:
                 out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK|NOBARDISPLAY|UNGUARDABLE|NOFG|NOBG|GLOBALNOSHADOW')
@@ -735,7 +749,20 @@ def compile_site(site, legacy_cns=True, ground_reaction=False, paired_throw=Fals
 
 
 def _compile_site(site, legacy_cns=True):
-    fields = unique([(k, v) for k, v in site['entries'] if not k.startswith('trigger')])
+    entries = [(k, v) for k, v in site['entries'] if not k.startswith('trigger')]
+    if legacy_cns and site['type'] == 'hitdef':
+        # CNS stateSection preserves the first duplicate under its permissive
+        # parser. Bound this exception to the proved HitDef operands.
+        seen = set()
+        filtered = []
+        for key, value in entries:
+            if key in ('ground.velocity', 'attr'):
+                if key in seen:
+                    continue
+                seen.add(key)
+            filtered.append((key, value))
+        entries = filtered
+    fields = unique(entries)
     kind = fields.pop('type', '').lower()
     need(kind and kind == site['type'], 'missing or ambiguous controller')
     # triggerall, repeated numbered clauses and the OR between groups must
@@ -1164,10 +1191,13 @@ def _compiler_source(name, text):
     """
     lines = source_lines(text)
     active = False
+    skipping = False
     for i, raw in enumerate(lines):
         line = raw.partition(';')[0].strip().lower()
         if not line.startswith('['):
+            if skipping: lines[i] = ''
             continue
+        skipping = False
         location = f'{name}:{i+1}: '
         if line.startswith('[statedef '):
             m = re.fullmatch(r'\[statedef\s+([+-]?[0-9]{1,10})\s*(?:,[^\]]*)?\]', line)
@@ -1176,7 +1206,14 @@ def _compiler_source(name, text):
             lines[i] = f'[Statedef {number}]'
             active = True
         elif line.startswith('[state '):
-            need(line.endswith(']') and active, location + 'unbound state controller')
+            # Legacy stateCompileCNS tolerates an open controller header
+            # when ignoreMostErrors is true, then skips it and its loose
+            # rows until the next complete section. Never execute its body.
+            if active and re.fullmatch(r'\[state\s+[+-]?[0-9]{1,10}\s*,[^\[\]=]*', line):
+                lines[i] = ''
+                skipping = True
+            else:
+                need(line.endswith(']') and active, location + 'unbound state controller')
         else:
             need(not re.match(r'^\[\s*state(?:def)?\b', line), location + 'ambiguous state heading')
             if line.endswith(']'):

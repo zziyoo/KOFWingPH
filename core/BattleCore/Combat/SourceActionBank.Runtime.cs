@@ -127,7 +127,7 @@ public sealed partial class SourceActionBank
     // Some native anti-air states keep StateDef physics S while switching
     // StateType to A and explicitly integrate vertical velocity. Allow only
     // their authored descending floor crossing into a state that resets y.
-    internal bool HasAuthoredFloorExit(int state)
+    internal bool HasAuthoredFloorExit(int state,int? requiredTarget=null)
     {
         if(!_states.TryGetValue(state,out var body))return false;
         static bool Compare(JsonElement expr,string op,string symbol)
@@ -139,7 +139,7 @@ public sealed partial class SourceActionBank
         foreach(var site in body.Sites)
         {
             if(site.Barrier!=null||site.Code.Kind!="changestate"||!site.Code.Values.TryGetValue("value",out var value)||
-                Text(value,"kind")!="number"||!int.TryParse(Text(value,"value"),out int target)||!_states.TryGetValue(target,out var landing)||
+                Text(value,"kind")!="number"||!int.TryParse(Text(value,"value"),out int target)||requiredTarget is int expected&&target!=expected||!_states.TryGetValue(target,out var landing)||
                 Text(landing.Header["type"],"value")!="S"||Text(landing.Header["physics"],"value")!="S")continue;
             var condition=site.Code.Condition;
             if(Text(condition,"kind")!="binary"||Text(condition,"value")!="&&")continue;

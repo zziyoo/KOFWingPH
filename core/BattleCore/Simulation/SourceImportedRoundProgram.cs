@@ -743,6 +743,13 @@ public sealed partial class SourceImportedRoundProgram
     internal static bool AuthoredAirMotion(SourceActionCursor actor,SourceActionBank bank)
         =>actor.Execution.StateType=="A"&&actor.Execution.MoveType=="A"&&actor.Y<=bank.Profile.Height&&(actor.Physics=="N"||actor.Physics=="S"&&actor.VelocityY>0&&actor.Y<=actor.VelocityY&&bank.HasAuthoredFloorExit(actor.State));
 
+    // Native attacks may enter MoveType=I before their authored landing.
+    // Admit only one descending overshoot with a proved same-owner floor reset.
+    internal static bool AuthoredAirRecovery(SourceActionCursor actor,SourceActionBank bank)
+        =>actor.BorrowedStateOwner==null&&actor.Execution.StateType=="A"&&actor.Execution.MoveType=="I"&&!actor.Control&&
+          actor.Physics is "N" or "S"&&actor.Y>0&&actor.VelocityY>0&&actor.Y<=actor.VelocityY&&
+          actor.Y<=bank.Profile.Height&&bank.HasAuthoredFloorExit(actor.State);
+
     private static bool Back(SourceCommandKeys keys,int facing)=>keys.HasFlag(facing==1?SourceCommandKeys.Left:SourceCommandKeys.Right)&&
         !keys.HasFlag(facing==1?SourceCommandKeys.Right:SourceCommandKeys.Left);
 
@@ -1636,7 +1643,7 @@ public sealed partial class SourceImportedRoundProgram
                     var actor=roots[seat].Action;var prev=previousGuard.At(seat);
                     if(actor.Execution.StateType is not ("S" or "C")||actor.Y!=0)
                     {
-                        if(airMode&&(actor.Execution.StateType=="A"&&(actor.Y<=0||AuthoredAirMotion(actor,_programs[seat].Actions))||actor.Execution.StateType is "A" or "L"&&scan.Ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)))continue;
+                        if(airMode&&(actor.Execution.StateType=="A"&&(actor.Y<=0||AuthoredAirMotion(actor,_programs[seat].Actions)||AuthoredAirRecovery(actor,_programs[seat].Actions))||actor.Execution.StateType is "A" or "L"&&scan.Ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)))continue;
                         return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked airborne guard preparation.");
                     }
                     if(keys[seat].HasFlag(SourceCommandKeys.Left)&&keys[seat].HasFlag(SourceCommandKeys.Right))
@@ -1734,6 +1741,14 @@ public sealed partial class SourceImportedRoundProgram
             return Stop(SourceImportedRoundStatus.SourceRefused,$"seat {result.RefusedSeat}, {result.RefusedPhase}:{result.RefusedLine}: {result.Reason}");
         var next=result.After;var acts=new[]{result.Left!.Positive!,result.Right!.Positive!};
         for(int seat=0;seat<2;seat++)
+        {
+            var bank=_programs[seat].Actions;var beforeAir=preActions[seat];var afterAir=acts[seat].After;
+            if(AuthoredAirRecovery(beforeAir,bank)&&
+                (afterAir.Y!=0||afterAir.Execution.StateType!="S"||
+                 !acts[seat].Transfers.Any(t=>t.Kind==SourceActionTransferKind.ChangeState&&t.From==beforeAir.State&&bank.HasAuthoredFloorExit(t.From,t.To))))
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Authored airborne recovery did not execute its source floor reset.");
+        }
+        for(int seat=0;seat<2;seat++)
             if(preActions[seat].BorrowedStateOwner!=null&&preActions[seat].Y>0&&BorrowedFloor(seat,preActions[seat]) is {} exit&&
                 (acts[seat].After.Y>0||!acts[seat].Transfers.Any(t=>t.Kind==SourceActionTransferKind.ChangeState&&t.From==preActions[seat].State&&
                     t.To==exit.Target&&t.ControllerIndex==exit.Site&&t.SourceLine==exit.Line)))
@@ -1803,7 +1818,7 @@ public sealed partial class SourceImportedRoundProgram
                 else
                 {
                     var lp=acts[0].After;var rp=acts[1].After;
-                    bool FloorAllowed(int seat,SourceActionCursor actor)=>actor.Y<=0||(actor.BorrowedStateOwner!=null?preActions[seat].BorrowedStateOwner==actor.BorrowedStateOwner&&(preActions[seat].Y<=0&&BorrowedFloor(seat,actor)!=null||BorrowedSelfFloor(seat,actor)!=null):AuthoredAirMotion(actor,_programs[seat].Actions)||ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)&&actor.State is 5030 or 5035 or 5040 or 5050 or 5071 or 5101 or 5200 or 5210 or 291 or 292 or 293&& (actor.State==5101||actor.VelocityY>0)&&actor.Y<=Math.Abs(actor.VelocityY)+(actor.State==5101?Math.Max(_programs[seat].Actions.DownBounceOffsetY,_programs[seat].Actions.DownBounceGroundLevel):actor.State==5200?Math.Max(0,_programs[seat].Actions.GroundRecoverLevel):actor.State==5071?Math.Max(0,_programs[seat].Actions.TripGroundLevel):Math.Max(0,_programs[seat].Actions.AirGetHitGroundLevel)));
+                    bool FloorAllowed(int seat,SourceActionCursor actor)=>actor.Y<=0||(actor.BorrowedStateOwner!=null?preActions[seat].BorrowedStateOwner==actor.BorrowedStateOwner&&(preActions[seat].Y<=0&&BorrowedFloor(seat,actor)!=null||BorrowedSelfFloor(seat,actor)!=null):AuthoredAirMotion(actor,_programs[seat].Actions)||AuthoredAirRecovery(actor,_programs[seat].Actions)||ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)&&actor.State is 5030 or 5035 or 5040 or 5050 or 5071 or 5101 or 5200 or 5210 or 291 or 292 or 293&& (actor.State==5101||actor.VelocityY>0)&&actor.Y<=Math.Abs(actor.VelocityY)+(actor.State==5101?Math.Max(_programs[seat].Actions.DownBounceOffsetY,_programs[seat].Actions.DownBounceGroundLevel):actor.State==5200?Math.Max(0,_programs[seat].Actions.GroundRecoverLevel):actor.State==5071?Math.Max(0,_programs[seat].Actions.TripGroundLevel):Math.Max(0,_programs[seat].Actions.AirGetHitGroundLevel)));
                     if(!FloorAllowed(0,lp)||!FloorAllowed(1,rp))throw new InvalidOperationException("Unlinked native floor penetration.");
                     positions=PushGround(acts,true);
                 }

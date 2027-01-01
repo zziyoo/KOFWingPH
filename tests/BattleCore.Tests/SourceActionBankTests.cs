@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Simulation;
 using Xunit;
 
 namespace NewKOF.BattleCore.Tests;
@@ -37,6 +38,10 @@ public sealed class SourceActionBankTests
             attack = new[] { new[] { -1, -8, 4, 0 } }, hurt = Array.Empty<int[]>(),
             appearance = new uint[] { 0, 255, 0, F(1), F(1), F(0) }
         };
+        object Compare(string op, string name) => new { kind = "binary", value = op, args = new[] { Leaf("symbol", name), Number(0) } };
+        var floor = new { kind = "binary", value = "&&", args = new[] { Compare(">", "vel y"), Compare(">=", "pos y") } };
+        var airRecovery = new { type = Leaf("string", "A"), movetype = Leaf("string", "I"), physics = Leaf("string", "N"), header.anim, header.ctrl };
+        var landing = new { header.type, movetype = Leaf("string", "I"), physics = Leaf("string", "S"), header.anim, header.ctrl };
         var program = new
         {
             schema = "source-action-bank-v1", engine = SourceActionBank.Engine, engineFiles = SourceActionBank.EngineFiles,
@@ -56,7 +61,11 @@ public sealed class SourceActionBankTests
             states = new object[] { new { state = 1, file, line = 1, header, controllers = first },
                                     new { state = 2, file, line = 5, header, controllers = second },
                                     new { state = 3, file, line = 7, header, controllers = strike },
-                                    new { state = 4, file, line = 9, header = hold, controllers = Array.Empty<object>() } },
+                                    new { state = 4, file, line = 9, header = hold, controllers = Array.Empty<object>() },
+                                    new { state = 5, file, line = 10, header = airRecovery, controllers = new[] { Site(11, "changestate", floor, new { value = Number(6) }) } },
+                                    new { state = 6, file, line = 12, header = landing, controllers = new[] { Site(13, "posset", Compare("=", "time"), new { y = Number(0) }) } },
+                                    new { state = 7, file, line = 14, header = airRecovery, controllers = new[] { Site(15, "changestate", floor, new { value = Number(8) }) } },
+                                    new { state = 8, file, line = 16, header = landing, controllers = new[] { Site(17, "posset", Compare("=", "time"), new { y = Number(1) }) } } },
             animations = new[] { new { id = anim, loop = 0, elements = new[] { Cell(0), Cell(2), Cell(1) } } },
             rejected = Array.Empty<object>(), negativeStates = Array.Empty<object>(),
             rejectedAnimations = partial ? new object[] { new { animation = 9, reason = "unknown element" } } : [],
@@ -169,5 +178,21 @@ public sealed class SourceActionBankTests
         Assert.Throws<ArgumentException>(() => b.BeginSelected(Choose(b) with { Definition = null }, Origin(1), facts));
         var before = a.BeginSelected(Choose(a), Origin(1), facts).After;
         Assert.Throws<ArgumentException>(() => b.Step(before, facts));
+    }
+    [Fact]
+    public void IdleAirRecoveryRequiresAuthoredExactFloorResetAndOneDescendingOvershoot()
+    {
+        var bank = Bank();
+        var a = bank.BeginSelected(Choose(bank) with { State = 5 }, Origin(1), new(0, default)).After
+            with { Y = 1, VelocityY = 2 };
+        Assert.True(bank.HasAuthoredFloorExit(5, 6));
+        Assert.False(bank.HasAuthoredFloorExit(5, 8));
+        Assert.False(bank.HasAuthoredFloorExit(7));
+        Assert.True(SourceImportedRoundProgram.AuthoredAirRecovery(a, bank));
+        foreach (var invalid in new[] { a with { Control = true }, a with { Y = 3 },
+            a with { VelocityY = 0 }, a with { BorrowedStateOwner = "foreign" },
+            a with { State = 7 }, a with { Y = -1 }, a with { Physics = "A" },
+            a with { Execution = a.Execution with { MoveType = "H" } } })
+            Assert.False(SourceImportedRoundProgram.AuthoredAirRecovery(invalid, bank));
     }
 }
