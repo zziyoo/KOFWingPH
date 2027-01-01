@@ -246,7 +246,10 @@ internal static class SourceImportedContactResolver
             if(!aerialReceiver&&ground==0)return Unlinked("Unlinked hit type None.");
             if(aerialReceiver&&airType is not (1 or 2))return Unlinked("Unlinked airborne trip.");
             SourceActionFallFacts? fallFacts=null;
-            if(airToGround&&fall&&(aerialReceiver||ground is 1 or 2 or 3))
+            bool groundBorrowedTrip=airToGround&&helper==null&&projectile==null&&!guarded&&!aerialReceiver&&!fall&&ground==3&&d.Y==0&&
+                contact.Proposal is {UseAttackerLibrary:true,KeepState:false} trip&&
+                attackerBank.OwnsHistoricalGroundTripHitDef(contact.AttackerState,contact.Activation.Site,contact.Activation.Time,a.Time,trip.State,receiverBank);
+            if(airToGround&&(fall&&(aerialReceiver||ground is 1 or 2 or 3)||groundBorrowedTrip))
             {
                 if(Int("fall.damage",0)!=0||receiverBank.Profile.LieDownTime is not int downTime)
                     return Unlinked("Unlinked fall damage/down timer.");

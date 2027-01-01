@@ -158,14 +158,16 @@ public sealed partial class SourceActionBank
         {
             var site=body.Sites[i];
             if(site.Barrier!=null||site.Code.Kind!="selfstate"||site.Code.Values.Count!=1||
-                !site.Code.Values.TryGetValue("value",out var value)||Num(value) is not int target||target!=5100||
+                !site.Code.Values.TryGetValue("value",out var value)||Num(value) is not int target||target is not (5100 or 5110)||
                 !receiver._states.TryGetValue(target,out var landing)||Text(landing.Header["movetype"],"value")!="H"||
                 Text(landing.Header["type"],"value")!="L"||Text(landing.Header["physics"],"value")!="N")continue;
             var cond=site.Code.Condition;
             if(Text(cond,"kind") is not ("binary" or "group")||Text(cond,"value")!="&&")continue;
             var args=cond.GetProperty("args");
-            if(args.GetArrayLength()!=2||!Comparison(args[0],">","vel y",out var vy)||Num(vy)!=0||
-                !Comparison(args[1],">=","pos y",out var rhs)||Threshold(rhs) is not int threshold||threshold is <0 or >25)continue;
+            if(args.GetArrayLength()!=2||
+                !(target==5100&&Comparison(args[0],">","vel y",out var vy)&&Num(vy)==0||
+                  target==5110&&Comparison(args[0],">","time",out var time)&&Num(time) is >=0 and <=12)||
+                !Comparison(args[1],">=","pos y",out var rhs)||Threshold(rhs) is not int threshold||threshold is <0 or >25||target==5110&&threshold!=0)continue;
             if(landing.Sites.Any(reset=>reset.Barrier==null&&reset.Code.Kind=="posset"&&reset.Code.Values.Count==1&&
                 reset.Code.Values.TryGetValue("y",out var y)&&Num(y)==0&&Comparison(reset.Code.Condition,"=","time",out var t)&&Num(t)==0))
                 return (target,i,site.Line,threshold);
@@ -254,11 +256,41 @@ public sealed partial class SourceActionBank
             Numeric(Text(v.GetProperty("args")[0],"value")).AsFloat>0);
     }
 
-    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target,bool allowSameOwnerRetarget=false,bool allowGroundLaunch=false)
+    internal bool OwnsGroundBorrowedTrip(int state,SourceActionBank receiver)
+    {
+        if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
+            Text(body.Header["type"],"value")!="A"||Text(body.Header["movetype"],"value")!="H"||Text(body.Header["physics"],"value")!="N"||
+            BorrowedSelfFloorExit(state,0,receiver) is not {Target:5110})return false;
+        bool Zero(string key)=>body.Header.TryGetValue(key,out var v)&&Text(v,"kind")=="number"&&Numeric(Text(v,"value")).AsFloat==0;
+        static int? AtTime(Site site)
+        {
+            var c=site.Code.Condition;
+            if(site.Barrier!=null||site.Code.IgnoreHitPause||Text(c,"kind")!="binary"||Text(c,"value")!="=")return null;
+            var a=c.GetProperty("args");
+            return a.GetArrayLength()==2&&Text(a[0],"kind")=="symbol"&&Text(a[0],"value")=="time"&&
+                Text(a[1],"kind")=="number"&&int.TryParse(Text(a[1],"value"),out int t)?t:null;
+        }
+        return Zero("x")&&Zero("y")&&body.Sites.Any(s=>s.Code.Kind=="changeanim2"&&AtTime(s)==0&&LiteralSite(s,"value") is int a&&_air.ContainsKey(a))&&
+            body.Sites.Any(s=>s.Code.Kind=="veladd"&&AtTime(s) is >0 and <=12&&s.Code.Values.TryGetValue("y",out var v)&&
+                Text(v,"kind")=="unary"&&Text(v,"value")=="-"&&v.GetProperty("args").GetArrayLength()==1&&
+                Text(v.GetProperty("args")[0],"kind")=="number"&&Numeric(Text(v.GetProperty("args")[0],"value")).AsFloat>0);
+    }
+
+    internal bool OwnsHistoricalGroundTripHitDef(int state,int index,int activationTime,int contactTime,int target,SourceActionBank receiver)
+    {
+        if(!OwnsHistoricalBorrowedHitDef(state,index,activationTime,contactTime,target)||!OwnsGroundBorrowedTrip(target,receiver))return false;
+        var values=_states[state].Sites[index].Code.Values;
+        return values.TryGetValue("ground.type",out var type)&&Text(type,"kind")=="string"&&Text(type,"value")=="TRIP"&&
+            !values.ContainsKey("fall")&&!values.ContainsKey("p1stateno")&&!values.ContainsKey("fall.damage");
+    }
+
+    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target,bool allowSameOwnerRetarget=false,bool allowGroundLaunch=false,bool allowGroundTrip=false)
     {
         ValidateCursor(before,allowSameOwnerRetarget?owner:null);
-        Need(before.Execution.MoveType=="H"&&(before.Execution.StateType=="A"||allowGroundLaunch&&before.BorrowedStateOwner==null&&
-            before.Execution.StateType is "S" or "C"&&before.ReactionEntryPending&&before.Y==0&&before.State is 5000 or 5010&&owner.OwnsGroundBorrowedLaunch(target))&&
+        Need((allowGroundTrip&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
+            before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&owner.OwnsGroundBorrowedTrip(target,this)||
+            before.Execution.MoveType=="H"&&(before.Execution.StateType=="A"||allowGroundLaunch&&before.BorrowedStateOwner==null&&
+            before.Execution.StateType is "S" or "C"&&before.ReactionEntryPending&&before.Y==0&&before.State is 5000 or 5010&&owner.OwnsGroundBorrowedLaunch(target)))&&
             (before.BorrowedStateOwner==null||allowSameOwnerRetarget&&before.BorrowedStateOwner==owner.Identity)&&
             owner._states.TryGetValue(target,out var body)&&Text(body.Header["movetype"],"value")=="H"&&
             (Text(body.Header["type"],"value")=="A"||Text(body.Header["type"],"value")=="U"&&owner.BorrowedReactionCandidates.Contains(target))&&
@@ -1154,8 +1186,10 @@ public sealed partial class SourceActionBank
                     Effect(index,site);
                     break;
                 case "screenbound":
-                    if(_facts.ThrowAuthority is not {IsReceiver:true}||!_borrowedState||_facts.HelperContext!=null||Frozen)
-                        throw Missing("paired throw camera request authority");
+                    if((_facts.ThrowAuthority is not {IsReceiver:true}&&
+                        !(_facts.Reaction is {NonFallingTrip:true}&&StateBank.OwnsGroundBorrowedTrip(_state,_bank)))||
+                        !_borrowedState||_facts.HelperContext!=null||Frozen)
+                        throw Missing("borrowed camera request authority");
                     Effect(index,site);
                     break;
                 case "bindtoroot": case "bindtoparent":
