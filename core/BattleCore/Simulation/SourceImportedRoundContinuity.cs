@@ -20,6 +20,17 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedReversalReceipt>? Reversals {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceThrowLifePayment>? ThrowPayments {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedThrowTimeline? CompletedThrowTimeline {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedThrowTimeline>? PreviousCompletedThrowTimelines {get;init;}
+    internal const int ThrowProofLimit=32;
+    internal const int ThrowEntryBytesLimit=24*1024*1024;
+    [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyList<SourceImportedThrowTimeline> CompletedThrows=>CompletedThrowTimeline==null?[]:[..(PreviousCompletedThrowTimelines??[]),CompletedThrowTimeline];
+    internal SourceImportedRoundContinuity WithCompletedThrow(SourceImportedThrowTimeline next)
+    {
+        if(CompletedThrows.Count>=ThrowProofLimit||next.EntryCheckpoint.Length>4000000||
+            CompletedThrows.Sum(t=>(long)t.EntryCheckpoint.Length)+next.EntryCheckpoint.Length>ThrowEntryBytesLimit)
+            throw new ArgumentException("Completed throw proof budget reached.");
+        return this with{PreviousCompletedThrowTimelines=CompletedThrowTimeline==null?null:CompletedThrows,CompletedThrowTimeline=next};
+    }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedTradeProof? TradeProof {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedGuardPointProof? GuardPointProof {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedGuardPointProof>? PreviousGuardPointProofs {get;init;}
@@ -124,7 +135,20 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
                 throw new ArgumentException("Unproved root reversal history.");
         }
         else if(LeftContact.Reversed!=0||RightContact.Reversed!=0)throw new ArgumentException("Unproved reversed contact.");
+        var timelines=CompletedThrows;
+        if(PreviousCompletedThrowTimelines!=null&&(CompletedThrowTimeline==null||PreviousCompletedThrowTimelines.Count==0)||
+            timelines.Count>ThrowProofLimit||timelines.Any(t=>t==null||t.Inputs is not {Count:>0 and <=256}||
+                t.EntryCheckpoint is not {Length:>0 and <=4000000}||!t.Valid(t.StartFrame,t.EndFrame+1)||t.EndFrame>=frame||!t.Released)||
+            timelines.Zip(timelines.Skip(1)).Any(x=>x.First.EndFrame>=x.Second.StartFrame)||
+            timelines.Sum(t=>(long)t.EntryCheckpoint.Length)+(cursor.ThrowCapture?.Timeline?.EntryCheckpoint.Length??0)>ThrowEntryBytesLimit||
+            cursor.ThrowCapture is {} active&&(timelines.Count>=ThrowProofLimit||timelines.Any(t=>t.EndFrame>=active.Frame))||
+            timelines.Any(t=>t.Strike is {} strike&&(!Paid.Contains(strike)&&
+                !(t==CompletedThrowTimeline&&cursor.Ground is {Paid:false} pending&&SourceImportedPaidContact.From(pending,ids[pending.Receipt.ReceiverSeat]??-1)==strike))))
+            throw new ArgumentException("Unproved completed throw timeline history.");
         var throws=ThrowPayments??[];
+        if(throws.Any(p=>p!=null&&!timelines.Any(t=>p.Frame>t.StartFrame&&p.Frame<=t.EndFrame)&&
+            !(cursor.ThrowCapture is {} activeThrow&&p.Frame>activeThrow.Frame&&p.Frame<frame)))
+            throw new ArgumentException("Throw payment outside captured timeline.");
         if(throws.Count>0&&cursor.ThrowCapture==null&&CompletedThrowTimeline==null||throws.Count>1024||throws.Any(p=>p==null||!p.Valid||p.Frame>=frame||
             p.Issuer!=roots[p.IssuerSeat].Identity||p.Receiver!=roots[1-p.IssuerSeat].Identity||p.ReceiverId!=ids[1-p.IssuerSeat])||
             throws.Zip(throws.Skip(1)).Any(x=>x.First.Frame>=x.Second.Frame))
