@@ -320,6 +320,26 @@ public sealed partial class SourceActionBank
             Int("p1facing")==0&&Int("p1getp2facing")==0&&Int("keepstate")==0&&Int("chainid",-1)==-1&&!v.ContainsKey("nochainid")&&
             !v.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal));
     }
+    // Ordinary zero-damage state-transfer attacks remain unsupported on hit
+    // until their paired graph is linked. On native guard, both transfers are
+    // suppressed. Keep this authored operand family separate from Q388.
+    internal bool OwnsGroundGuardableStateTransfer(SourceActionEffect hit)
+    {
+        var v=hit.Values;
+        int Int(string key,int fallback=0)=>v.TryGetValue(key,out var n)?n.AsInt:fallback;
+        string? Flag(string key)=>v.GetValueOrDefault(key).Text;
+        return OwnsRootHit(hit)&&Flag("attr")=="S,SA"&&Flag("guardflag")=="MA"&&
+            (Flag("priority.type")=="MISS"&&Int("priority",4)==3||Flag("priority.type")=="HIT"&&Int("priority",4)==2)&&
+            Flag("hitflag") is null or "HLAF"&&Int("p1stateno",-1)>=0&&Int("p2stateno",-1)>=0&&
+            _states.TryGetValue(Int("p1stateno"),out var issuer)&&Text(issuer.Header["type"],"value")=="S"&&Text(issuer.Header["movetype"],"value")=="A"&&
+            OwnsGroundSpecialThrowReceiver(Int("p2stateno"))&&
+            Int("p2getp1state",1)==1&&Int("numhits",1)==1&&Int("damage")==0&&Int("guarddamage")==0&&
+            !v.ContainsKey("getpower")&&!v.ContainsKey("givepower")&&Int("hitpauseattacker")==12&&Int("hitpausedefender")==3&&
+            !v.ContainsKey("guardpauseattacker")&&!v.ContainsKey("guardpausedefender")&&Int("fall")==0&&Int("p2facing")==1&&
+            Int("p1facing")==0&&Int("p1getp2facing")==0&&Int("keepstate")==0&&Int("chainid",-1)==-1&&!v.ContainsKey("nochainid")&&
+            !v.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal));
+    }
+
     internal bool OwnsGroundStrikingCaptureReceiver(int state)
         =>OwnsGroundSpecialThrowReceiver(state,false)&&_states.Values.Any(body=>body.Sites.Any(site=>site.Barrier==null&&
             site.Code.Kind=="hitdef"&&LiteralSite(site,"p2stateno")==state&&LiteralSite(site,"p1stateno") is int issuer&&
@@ -1149,6 +1169,12 @@ public sealed partial class SourceActionBank
                     if(fields.ContainsKey("nochainid")&&(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null||_borrowedState))
                         throw new InvalidOperationException("Unlinked NoChainID host.");
                     Effect(index,site);break;
+                case "afterimagetime":
+                    if(_borrowedState||_moveType!="A"||_facts.HelperContext!=null||Frozen||!_facts.AirAwareGroundGuard)
+                        throw Missing("own root afterimage termination");
+                    Effect(index,site);
+                    _effects[^1]=_effects[^1] with{VisualOwner=StateBank.Identity};
+                    break;
                 case "playsnd": case "width": case "hitby": case "nothitby":
                 case "assertspecial": case "attackdist": case "makedust": case "afterimage":
                     Effect(index, site);

@@ -710,7 +710,7 @@ public sealed partial class SourceActionBank
                 var values = Values(site.GetProperty("values"));
                 if (barrier == null)
                 {
-                    Need(kind!="afterimage"||!site.GetProperty("ignoreHitPause").GetBoolean(),"Unproved AfterImage hitpause history.");
+                    Need(kind is not ("afterimage" or "afterimagetime")||!site.GetProperty("ignoreHitPause").GetBoolean(),"Unproved AfterImage hitpause history.");
                     ValidateFields(kind, values);
                     Need(kind!="changeanim2"||Text(header["movetype"],"value")=="H"||GroundReactionState(n)||n is 120 or 130 or 131 or 140,
                          "Unproved foreign reaction controller scope.");

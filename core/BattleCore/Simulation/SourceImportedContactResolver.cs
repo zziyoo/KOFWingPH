@@ -135,7 +135,7 @@ internal static class SourceImportedContactResolver
             // The exact ordinary capture HitDef transfers state only on a hit.
             // On real grounded guard, its native zero-hit guarded receipt is ordinary.
             bool captureGuard=projectile==null&&helper==null&&captured==null&&!aerialReceiver&&!forceGp&&
-                !activeReaction&&SourceActionBank.IsGroundStrikingCapture(contact.Activation);
+                !activeReaction&&(SourceActionBank.IsGroundStrikingCapture(contact.Activation)||attackerBank.OwnsGroundGuardableStateTransfer(contact.Activation));
             if(!captureGuard&&(Text("priority.type","HIT")!="HIT"||Int("p1stateno",-1)>=0)||Int("chainid",-1)!=-1||
                Enabled("keepstate")||v.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal))||
                Enabled("p1getp2facing")||Int("p1facing",0)<0)

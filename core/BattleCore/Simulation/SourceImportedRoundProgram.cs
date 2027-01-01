@@ -415,7 +415,7 @@ public sealed partial class SourceImportedRoundProgram
     private static SourceActionContact Contact(int seat,SourceImportedGroundExchange? ground,SourceImportedRoundContinuity? continuity=null)
         =>continuity?.Contact(seat)??(ground is {} g&&g.Receipt.Helper==null&&g.Receipt.AttackerSeat==seat?g.Receipt.Guarded?new(0,g.ContactAge,0):new(g.ContactAge,0,0):default);
     private static SourceActionReactionFacts? Reaction(int seat,SourceImportedGroundExchange? ground)
-        =>ground is {} g&&g.Receipt.ReceiverSeat==seat?g.Reaction:null;
+        =>ground is {Recovered:false} g&&g.Receipt.ReceiverSeat==seat?g.Reaction:null;
 
     private SourceLiveRouteActor Actor(int seat,SourceUnifiedRootCursor cursor,SourceExplodsState effects,SourceImportedGroundExchange? ground=null,SourceImportedGuardSeat? guard=null,SourceImportedRoundContinuity? continuity=null,SourceImportedProjectileState? projectiles=null)
     {
@@ -1215,8 +1215,12 @@ public sealed partial class SourceImportedRoundProgram
                 Need(BoundJuggle(active.Receipt)&&BoundMeter(active.Receipt)&&(active.Receipt.Helper is {} ah?_programs[active.Receipt.AttackerSeat].Actions.OwnsHistoricalHelperHitDef(ah,active.ActivationState,active.ActivationSite,active.ActivationTime,active.Receipt.AttackerTime):active.Receipt.ProjectileInstance!=null?BoundProjectileReceipt(active.Receipt,active.ActivationState,active.ActivationSite,active.ActivationTime):RootReceipt(active.Receipt,active.ActivationSite,active.ActivationTime)),
                     "Unbound continuous active HitDef site.");
             if(before.WinnerSeat!=null)return new(SourceImportedRoundStatus.RoundComplete,before,[],"Imported round KO paid.");
-            if(before.Ground is {Recovered:true,AttackerFreeze:>0})return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked freeze after recovery.");
-            scan=before with{Continuity=continuity,Ground=before.Ground?.Recovered==true?null:before.Ground};
+            if(before.Ground is {Recovered:true,AttackerFreeze:>0} frozen&&(!frozen.Receipt.Guarded||frozen.Receipt.GuardPoint||
+                frozen.Receipt.Damage!=0||frozen.Receipt.Helper!=null||frozen.Receipt.ProjectileInstance!=null))
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked freeze after recovery.");
+            // A zero-chip ordinary guard may recover before the attacker's
+            // independent hitpause expires. Preserve that clock, not reaction.
+            scan=before with{Continuity=continuity,Ground=before.Ground is {Recovered:true,AttackerFreeze:0}?null:before.Ground};
         }
         // A native Pause is queued by its controller this frame and activates
         // at the start of the next world tick, before input-triggered state
@@ -1888,6 +1892,7 @@ public sealed partial class SourceImportedRoundProgram
         }
         else if(contacts.Count!=0&&continuity?.WinnerSeat==null)
         {
+            if(scan.Ground is {Recovered:true,AttackerFreeze:>0})return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked new contact during residual attacker hitpause.",contacts.AsReadOnly());
             if(continuity?.GuardPointProof is {Payment.Receipt.RetainedGuardPoint:true} pendingGp&&(pendingGp.Freeze(0,input.Frame)>0||pendingGp.Freeze(1,input.Frame)>0))
                 return Stop(SourceImportedRoundStatus.ContactPending,"Competing contact during independent GP freeze.",contacts.AsReadOnly());
             if(ground!=null&&!continuousMode)return Stop(SourceImportedRoundStatus.ContactPending,"Further contacts require native target history and continuation.",contacts.AsReadOnly());
@@ -2210,7 +2215,7 @@ public sealed partial class SourceImportedRoundProgram
         if(!metered&&committed.Continuity?.GuardPointProof is {} gpCommitted&&gpCommitted.Input.Frame==input.Frame)RememberMixedHistory(committed.Continuity);
         var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))
             .Concat((result.Right!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(1,e)))
-            .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx" or "envshake").Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=e.Kind=="envshake"?e.VisualOwner??_programs[1-seat].Actions.Identity:null}))).ToArray();
+            .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx" or "envshake" or "afterimagetime").Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=e.VisualOwner??(e.Kind=="envshake"?_programs[1-seat].Actions.Identity:null)}))).ToArray();
         var helperSounds=(result.HelperSteps??[]).SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="playsnd").Select(e=>
             new SourceImportedHelperSound(h.Birth.Seat,h.Birth.NativeId,h.Birth.InstanceId,h.Birth.ActionOwner,e))).ToArray();
         return new(SourceImportedRoundStatus.Advanced,committed,live&&(throwCapture!=null||ground!=null&&!ground.Paid||committed.Continuity?.GuardPointProof is {Payment.Receipt.RetainedGuardPoint:true} retainedProof&&retainedProof.Input.Frame==input.Frame)?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals,HelperSounds=helperSounds.Length==0?null:helperSounds};

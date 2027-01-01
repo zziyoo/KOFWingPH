@@ -540,6 +540,9 @@ def operands(kind, fields, legacy_cns=True):
     elif kind == 'afterimage':
         need(set(fields)=={'time'} and fields['time']=='1', 'unproved AfterImage configuration')
         take(('time',), ('time',))
+    elif kind == 'afterimagetime' and legacy_cns:
+        need(set(fields)=={'time'} and fields['time']=='0', 'unproved AfterImageTime configuration')
+        take(('time',), ('time',))
     elif kind == 'makedust':
         take(('spacing',))
         for key in ('pos', 'pos2'):
@@ -662,7 +665,7 @@ def _compile_site(site, legacy_cns=True):
             fields['anim']=fields['anim'][1:]
     if kind=='modifyexplod' and explicit_ihp:fields['ignorehitpause']='1' if ignore else '0'
     try:
-        need(kind!='afterimage' or not ignore, 'unproved AfterImage hitpause history')
+        need(kind not in ('afterimage','afterimagetime') or not ignore, 'unproved AfterImage hitpause history')
         values = operands(kind, fields, legacy_cns)
         barrier = None
     except ValueError as exc:

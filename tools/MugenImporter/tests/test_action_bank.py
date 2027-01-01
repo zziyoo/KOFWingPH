@@ -223,6 +223,15 @@ class ActionBankUnitTests(unittest.TestCase):
         self.assertEqual(['time','ampl','freq'],list(compile_site(shake)['values']))
         self.assertIsNotNone(compile_site(shake,legacy_cns=False)['barrier'])
 
+    def test_legacy_afterimage_termination_only(self):
+        row=dict(line=1,type='afterimagetime',entries=[('type','afterimagetime'),('trigger1','time=0'),('time','0')])
+        self.assertIsNone(compile_site(row)['barrier'])
+        self.assertIsNotNone(compile_site(row,legacy_cns=False)['barrier'])
+        bad={**row,'entries':[('type','afterimagetime'),('trigger1','time=0'),('time','1')]}
+        self.assertIsNotNone(compile_site(bad)['barrier'])
+        frozen={**row,'entries':row['entries']+[('ignorehitpause','1')]}
+        self.assertIsNotNone(compile_site(frozen)['barrier'])
+
     def test_guard_distance_compilation_is_scoped(self):
         row=dict(line=1,type='changestate',entries=[('type','changestate'),('trigger1','inguarddist'),('value','130')])
         self.assertEqual('inguarddist',compile_site(row,ground_reaction=True)['condition']['value'])
