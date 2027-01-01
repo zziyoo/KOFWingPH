@@ -231,6 +231,7 @@ public sealed record SourceActionEffect(int State, int Time, int Site, int Line,
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceProjectileBirthOrigin? ProjectileOrigin {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<int>? CallPath {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int CallOrdinal {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? VisualOwner {get;init;}
 }
 /// <summary>The currently active own-source HitDef and AttackDist. A known empty activation is distinct
 /// from an unknown host hit state. Preserve its original source state, slot, time and RNG result.</summary>
@@ -327,6 +328,7 @@ public sealed partial class SourceActionBank
     internal float DownBounceGroundLevel=>_movement["down.bounce.groundlevel"];
     internal float GroundRecoverLevel=>_movement["air.gethit.groundrecover.groundlevel"];
     internal float AirGetHitGroundLevel=>_movement["air.gethit.groundlevel"];
+    internal float TripGroundLevel=>_movement["air.gethit.trip.groundlevel"];
     internal float Gravity=>_movement["yaccel"];
     internal float GroundFriction(string posture)=>_movement[posture=="C"?"crouch.friction":"stand.friction"];
     internal bool UsesMugen1HitPause=>!_truncateDistance;
@@ -599,6 +601,7 @@ public sealed partial class SourceActionBank
         Profile = ReadProfile(root.GetProperty("profile"));
         var movement = root.GetProperty("movement");
         string[] movementFields=["stand.friction", "crouch.friction", "yaccel", "stand.friction.threshold", "crouch.friction.threshold"];
+        if(movement.TryGetProperty("air.gethit.trip.groundlevel",out _))movementFields=[..movementFields,"air.gethit.trip.groundlevel"];
         if(movement.TryGetProperty("air.gethit.groundlevel",out _))movementFields=[..movementFields,"air.gethit.groundlevel"];
         if(movement.TryGetProperty("down.bounce.offset.x",out _))movementFields=[..movementFields,"air.gethit.groundrecover.ground.threshold","air.gethit.airrecover.threshold","down.bounce.offset.x","down.bounce.offset.y","down.bounce.yaccel","down.bounce.groundlevel","down.friction.threshold"];
         if(movement.TryGetProperty("air.gethit.airrecover.yaccel",out _))movementFields=[..movementFields,"air.gethit.groundrecover.groundlevel","air.gethit.airrecover.yaccel"];

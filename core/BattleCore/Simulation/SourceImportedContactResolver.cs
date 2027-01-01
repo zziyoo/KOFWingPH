@@ -246,7 +246,7 @@ internal static class SourceImportedContactResolver
             if(!aerialReceiver&&ground==0)return Unlinked("Unlinked hit type None.");
             if(aerialReceiver&&airType is not (1 or 2))return Unlinked("Unlinked airborne trip.");
             SourceActionFallFacts? fallFacts=null;
-            if(airToGround&&fall&&(aerialReceiver||ground is 1 or 2))
+            if(airToGround&&fall&&(aerialReceiver||ground is 1 or 2 or 3))
             {
                 if(Int("fall.damage",0)!=0||receiverBank.Profile.LieDownTime is not int downTime)
                     return Unlinked("Unlinked fall damage/down timer.");

@@ -218,6 +218,11 @@ class ActionBankUnitTests(unittest.TestCase):
         self.assertEqual(['time','ampl','phase','freq'],list(compile_site(shake,ground_reaction=True)['values']))
         self.assertIsNotNone(compile_site(shake)['barrier'])
 
+    def test_legacy_root_attack_shake_without_phase(self):
+        shake=dict(line=1,type='envshake',entries=[('type','envshake'),('trigger1','1'),('time','12'),('ampl','4'),('freq','85')])
+        self.assertEqual(['time','ampl','freq'],list(compile_site(shake)['values']))
+        self.assertIsNotNone(compile_site(shake,legacy_cns=False)['barrier'])
+
     def test_guard_distance_compilation_is_scoped(self):
         row=dict(line=1,type='changestate',entries=[('type','changestate'),('trigger1','inguarddist'),('value','130')])
         self.assertEqual('inguarddist',compile_site(row,ground_reaction=True)['condition']['value'])
@@ -228,14 +233,14 @@ class ActionBankUnitTests(unittest.TestCase):
     def test_pinned_ground_guard_and_reaction_calls_keep_actual_source_order(self):
         raw=(Path(ENGINE)/'data/common1.cns.zss').read_text('utf-8-sig')
         rows={r['number']:r for r in _common_rows(raw)}
-        for n in (120,130,131,140,150,151,152,153,5000,5001,5010,5011,5020,5030,5035,5040,5050,5100,5101,5110,5120):
+        for n in (120,130,131,140,150,151,152,153,5000,5001,5010,5011,5020,5030,5035,5040,5050,5070,5071,5100,5101,5110,5120):
             self.assertIn(n,rows)
             row=rows[n]
             sites=[compile_site(c,False,True) for c in row['controllers']]
             self.assertTrue(sites)
             self.assertTrue(all(c['barrier'] is None for c in sites), (n,sites))
             origins=[c for c in sites if 'callPath' in c]
-            if n not in (130,131,5030,5035,5040,5050,5100,5101,5110,5120):
+            if n not in (130,131,5030,5035,5040,5050,5070,5071,5100,5101,5110,5120):
                 self.assertTrue(origins,n)
             self.assertEqual(sorted((c['line'],c.get('callOrdinal',0)) for c in sites),
                              [(c['line'],c.get('callOrdinal',0)) for c in sites])

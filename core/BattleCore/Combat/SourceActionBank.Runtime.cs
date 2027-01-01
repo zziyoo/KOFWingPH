@@ -382,12 +382,12 @@ public sealed partial class SourceActionBank
             before.InheritedHit==null&&before.ActiveReversal==null&&before.BorrowedAnimation==null&&before.BorrowedStateOwner==null&&target is 5000 or 5010;
         bool guardPoint=forcedGuardPoint&&target is 150 or 152&&before.Execution.MoveType=="A"&&before.ActiveReversal==null&&
             before.InheritedHit==null&&before.BorrowedAnimation==null&&before.BorrowedStateOwner==null;
-        Need(GroundReactionState(target)&&target is 150 or 152 or 5000 or 5010 or 5020&&
+        Need(GroundReactionState(target)&&target is 150 or 152 or 5000 or 5010 or 5020 or 5070&&
             (before.Execution.MoveType=="I"||continued&&before.Execution.MoveType=="H"&&!before.ReactionEntryPending||reversedReceiver&&before.Execution.MoveType=="A"&&before.ActiveHit==null&&before.ActiveReversal==null||lostPriority||guardPoint)&&(target==5020?before.Execution.StateType=="A"&&before.Y<=0:before.Y==0)&&_states.TryGetValue(target,out _),"Unproved ground receiver entry.");
         var body=_states[target];
         Need(Text(body.Header["movetype"],"value")=="H","Ground receiver state is not a reaction.");
         var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
-            Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"H",target==5020?"A":target is 150 or 5000?"S":"C",0,Enumerable.Repeat(-1,body.Motion).ToArray())
+            Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"H",target is 5020 or 5070?"A":target is 150 or 5000?"S":"C",0,Enumerable.Repeat(-1,body.Motion).ToArray())
             {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
         var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,ActiveHit=null,ActiveReversal=null,
             InheritedHit=null,MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,HitCounts=new(0,0,0),
@@ -914,17 +914,19 @@ public sealed partial class SourceActionBank
                         throw Missing("unproved paired throw environment color operands");
                     break;
                 case "envshake":
+                    bool rootShake=_facts.ThrowAuthority==null&&!_borrowedState&&_moveType=="A"&&!Frozen;
                     bool throwShake=_facts.ThrowAuthority is {IsReceiver:false}&&!_borrowedState&&_moveType=="A";
                     bool capturedShake=_facts.ThrowAuthority is {IsReceiver:true} shakeAuthority&&_borrowedState&&
                         shakeAuthority.Issuer==StateBank.Identity&&_moveType=="H"&&!Frozen;
-                    if((!throwShake&&(!_borrowedState||!ForeignReaction(_state)||_moveType!="H"||_facts.Reaction?.FallFacts is not {Valid:true}||
+                    if((!rootShake&&!throwShake&&(!_borrowedState||!ForeignReaction(_state)||_moveType!="H"||_facts.Reaction?.FallFacts is not {Valid:true}||
                         !capturedShake&&(fields.Count!=4||!fields.ContainsKey("phase"))))||
-                        _facts.HelperContext!=null||!_facts.AirAwareGroundGuard||!new[]{"time","ampl"}.All(fields.ContainsKey)||!throwShake&&!fields.ContainsKey("freq"))throw Missing("borrowed reaction or paired throw environment shake host");
+                        _facts.HelperContext!=null||!_facts.AirAwareGroundGuard||!new[]{"time","ampl"}.All(fields.ContainsKey)||!throwShake&&!fields.ContainsKey("freq"))throw Missing("root attack, borrowed reaction or paired throw environment shake host");
                     Effect(index,site);
                     var shake=_effects[^1].Values;
                     if(shake["time"].AsInt is <1 or >600||shake["time"].AsFloat!=shake["time"].AsInt||
                         Math.Abs(shake["ampl"].AsFloat)>4096||(shake.TryGetValue("phase",out var phase)&&Math.Abs(phase.AsFloat)>36000)||(shake.TryGetValue("freq",out var freq)&&Math.Abs(freq.AsFloat)>36000))
-                        throw Missing("bounded borrowed environment shake operands");
+                        throw Missing("bounded environment shake operands");
+                    if(rootShake)_effects[^1]=_effects[^1] with{VisualOwner=StateBank.Identity};
                     break;
                 case "changeanim":
                 case "changeanim2":
@@ -1325,7 +1327,7 @@ public sealed partial class SourceActionBank
                     if(!Frozen&&NativeGuardState(_state))guarding=true;
                     }
                 }
-                if(_moveType=="H"&&(_stateType is "A" or "L")&&(!_facts.AirAwareGroundGuard||_state is not (5000 or 5010 or 5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110 or 5200 or 5201 or 290 or 291 or 292 or 293)&&!ForeignReaction(_state)||_facts.Reaction?.Fall==true&&_facts.Reaction.FallFacts==null))throw new InvalidOperationException("Unlinked airborne reaction motion.");
+                if(_moveType=="H"&&(_stateType is "A" or "L")&&(!_facts.AirAwareGroundGuard||_state is not (5000 or 5010 or 5020 or 5030 or 5035 or 5040 or 5050 or 5070 or 5071 or 5100 or 5101 or 5110 or 5200 or 5201 or 290 or 291 or 292 or 293)&&!ForeignReaction(_state)||_facts.Reaction?.Fall==true&&_facts.Reaction.FallFacts==null))throw new InvalidOperationException("Unlinked airborne reaction motion.");
                 if (!Frozen&&!_destroyed) Integrate();
                 var pose = Air.Pose(_airTime, _airElement);
                 int nextClock = Frozen ? _airTime : Air.Advance(_airTime);
