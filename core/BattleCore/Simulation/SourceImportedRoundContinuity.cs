@@ -149,7 +149,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
         }
         var timelines=CompletedThrows;
         if(PreviousCompletedThrowTimelines!=null&&(CompletedThrowTimeline==null||PreviousCompletedThrowTimelines.Count==0)||
-            timelines.Count>ThrowProofLimit||timelines.Any(t=>t==null||t.Inputs is not {Count:>0 and <=256}||
+            timelines.Count>ThrowProofLimit||timelines.Any(t=>t==null||t.Inputs is not {Count:>0 and <=SourceImportedThrowTimeline.ReleasedRecoveryInputLimit}||
                 t.EntryCheckpoint is not {Length:>0 and <=4000000}||!t.Valid(t.StartFrame,t.EndFrame+1)||t.EndFrame>=frame||!t.Released)||
             timelines.Zip(timelines.Skip(1)).Any(x=>x.First.EndFrame>=x.Second.StartFrame)||
             AllProofCount>ThrowProofLimit||AllProofBytes+(cursor.ThrowCapture?.Timeline?.EntryCheckpoint.Length??0)>ThrowEntryBytesLimit||

@@ -150,7 +150,10 @@ public sealed record SourceImportedThrowTimeline(byte[] EntryCheckpoint,IReadOnl
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedPaidContact? Strike {get;init;}
     [JsonIgnore] internal int StartFrame=>Inputs[0].Frame-1;
     [JsonIgnore] internal int EndFrame=>Inputs[^1].Frame;
-    internal bool Valid(int captureFrame,int frame)=>EntryCheckpoint is {Length:>0 and <=4000000}&&Inputs is {Count:>0 and <=256}&&ScriptedFreezeTicks>=0&&ScriptedFreezeTicks<=Inputs.Count&&(ScriptedFreezeTicks==0||Released)&&DownTicks>=0&&DownTicks<=Inputs.Count-ScriptedFreezeTicks&&
+    internal const int CaptureInputLimit=256;
+    internal const int ReleasedRecoveryInputLimit=384;
+    internal bool Valid(int captureFrame,int frame)=>EntryCheckpoint is {Length:>0 and <=4000000}&&Inputs is {Count:>0 and <=ReleasedRecoveryInputLimit}&&
+        (Inputs.Count<=CaptureInputLimit||Released)&&ScriptedFreezeTicks>=0&&ScriptedFreezeTicks<=Inputs.Count&&(ScriptedFreezeTicks==0||Released)&&DownTicks>=0&&DownTicks<=Inputs.Count-ScriptedFreezeTicks&&
         frame==captureFrame+1+Inputs.Count&&Inputs.Select(x=>x.Frame).SequenceEqual(Enumerable.Range(captureFrame+1,Inputs.Count));
 }
 public sealed record SourceImportedDelayedCarry(SourceDelayedCarryPlan Plan,SourceImportedGroundExchange Initial);
@@ -986,13 +989,32 @@ public sealed partial class SourceImportedRoundProgram
         }
         catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return false;}
     }
+    private bool CanExtendNativeReleasedThrowRecovery(SourceImportedRoundCursor cursor,SourceImportedThrowCapture capture)
+    {
+        if(capture.Timeline is not {Released:true} timeline||timeline.Inputs.Count>=SourceImportedThrowTimeline.ReleasedRecoveryInputLimit||
+            cursor.Pause!=null||cursor.SuperPause!=null||cursor.WinnerSeat!=null)return false;
+        int issuer=capture.AttackerSeat,receiver=1-issuer;
+        var a=issuer==0?cursor.Left.Action:cursor.Right.Action;var b=receiver==0?cursor.Left.Action:cursor.Right.Action;
+        if(a.State!=0||!a.Control||a.Execution.MoveType!="I"||a.ActiveHit!=null||a.BorrowedStateOwner!=null||
+            b.BorrowedStateOwner!=null||b.BorrowedAnimation!=null||b.Control||b.ActiveHit!=null||b.Y!=0||b.VelocityY!=0||
+            b.Execution.StateType!="L"||_programs[receiver].Actions.Profile.LieDownTime is not int authoredDown||authoredDown is <1 or >128)
+            return false;
+        // Extend only the already-released, native own lying/get-up tail. The
+        // capture and payment proof remains bounded by the original limit.
+        return timeline.Inputs.Count<Math.Min(SourceImportedThrowTimeline.ReleasedRecoveryInputLimit,
+                    SourceImportedThrowTimeline.CaptureInputLimit+authoredDown+48)&&
+            (b.State==5110&&b.Execution.MoveType=="H"&&b.Time<=authoredDown+16&&timeline.DownTicks<=authoredDown+16||
+             b.State==5120&&b.Execution.MoveType=="I"&&b.Time<=64);
+    }
+
     private SourceImportedRoundStep AdvanceThrowFrame(SourceImportedRoundCursor before,SourceImportedRoundInput input)
     {
         SourceImportedRoundStep Stop(string why,SourceImportedRoundStatus status=SourceImportedRoundStatus.ContactPending)=>new(status,before,[],why);
         var capture=before.ThrowCapture!;
         if(capture.Counted!=null)return AdvanceCountedStrikeFrame(before,input);
         if(capture.Delayed!=null)return AdvanceDelayedCarryFrame(before,input);
-        if(capture.Timeline?.Inputs.Count>=256)return Stop("Bounded throw timeline budget reached.");
+        if(capture.Timeline?.Inputs.Count>=SourceImportedThrowTimeline.CaptureInputLimit&&!CanExtendNativeReleasedThrowRecovery(before,capture))
+            return Stop("Bounded throw timeline budget reached.");
         int issuer=capture.AttackerSeat,receiver=1-issuer;
         var roots=new[]{before.Left,before.Right};
         var c=before.Continuity!;

@@ -114,6 +114,17 @@ public sealed class SourceImportedNeutralHoldTests
     }
 
     [Fact]
+    public void ReleasedRecoveryTimelineHasSeparateBoundedExtension()
+    {
+        var samples=Enumerable.Range(11,257).Select(f=>new SourceImportedRoundInput(f,default,default)).ToArray();
+        var t=new SourceImportedThrowTimeline([1],samples,null);
+        Assert.False(t.Valid(10,268));
+        Assert.True((t with{Released=true}).Valid(10,268));
+        var huge=Enumerable.Range(11,385).Select(f=>new SourceImportedRoundInput(f,default,default)).ToArray();
+        Assert.False((t with{Released=true,Inputs=huge}).Valid(10,396));
+    }
+
+    [Fact]
     public void NeutralHoldMarkerCannotBroadenOtherReceiptDomains()
     {
         var r=Receipt();

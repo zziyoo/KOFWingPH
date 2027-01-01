@@ -1,0 +1,7 @@
+# Q419: bounded native own recovery after completed release
+
+The original 256-frame paired capture budget remains in force for active and unreleased source capture, and for the separate delayed/counted capture hosts. Permit a bounded additional interval only after the original capture has released, the issuer is in controllable own standing, and the receiver is in its own source-defined lying/get-up state with no active hit or foreign state/animation. The actual recipient LieDownTime and bounded own state clocks constrain the extension; the absolute input limit is 384. Serialized timelines over 256 are admissible only when released; replay still enforces the live predicate and rejects unrelated active capture.
+
+The two previously blocked actual clone-zero special throw routes against Iori now complete, because Iori's own LieDownTime is 60 and the old arbitrary capture budget expired when its own lying state was only at time 37. Each actual mirrored near route returns both actors to standing at frame 359, with 302 timeline inputs and one target-life payment. Both far misses remain unchanged. Independent fresh-host rollback at timeline inputs 257 and 300 and after completion passed; targeted four routes cover 904 strict logical frames.
+
+Final five-role versus Iori receiver matrix: 96/96 complete (48 hits/48 misses), 12,966 frames and exact rollback on every frame. 45 focused C# tests pass, including the separate released-only serialized bound. No airborne defense or private material in Git.
