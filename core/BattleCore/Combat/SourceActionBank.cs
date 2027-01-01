@@ -160,12 +160,14 @@ internal sealed record SourceThrowActionAuthority(string Issuer,string Receiver,
 {
     internal bool AsymmetricIssuer {get;init;}
     internal SourceDelayedCarryPlan? DelayedCarry {get;init;}
+    internal SourceCountedStrikeCapturePlan? CountedStrike {get;init;}
     internal SourceActionEffect? PersistentCarryBind {get;init;}
     internal bool Matches(SourceActionCursor a)=>a.Frame==Frame&&a.State==State&&a.Identity==(IsReceiver?Receiver:Issuer)&&
         (IsReceiver?(a.BorrowedStateOwner==Issuer&&a.Execution.MoveType=="H"&&!a.Control||
             a.BorrowedStateOwner==null&&(a.Execution.MoveType=="H"&&!a.Control||a.Execution.MoveType=="I")):
             a.BorrowedStateOwner==null&&a.Execution.MoveType is "A" or "I");
 }
+public sealed record SourceCountedStrikeCapturePlan(int Initial,int HitSite,int HitId,int Finish,int Hold,int Release);
 public sealed record SourceDelayedCarryPlan(int Initial,int HitId,int ReceiverEntry,int Carry,int Finish,int Hold,int Release,int Recover);
 internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target,int? NeutralHoldNext=null,bool NeutralHoldRepeat=false,bool ConditionalHelper=false);
 internal sealed record SourceConditionalHelperContactAuthority(int NativeId,SourceBorrowedHitAuthority Hit);
@@ -911,6 +913,19 @@ public sealed partial class SourceActionBank
                     yield return(j,LiteralSite(hit,"id")??0,finish,hold,release);
             }
         }
+    }
+
+    internal SourceCountedStrikeCapturePlan? CountedStrikeCapturePlan(int initial,int hitSite,int hitId)
+    {
+        if(!_states.TryGetValue(initial,out var body))return null;
+        var routes=CountedStrikeCaptureRoutes(body).Where(r=>r.HitSite==hitSite&&r.HitId==hitId).ToArray();
+        if(routes.Length!=1)return null;
+        var r=routes[0];
+        bool AirReceiver(int n)=>BorrowedReactionCandidates.Contains(n)&&_states.TryGetValue(n,out var receiver)&&
+            Text(receiver.Header["type"],"value")=="A"&&Text(receiver.Header["movetype"],"value")=="H"&&Text(receiver.Header["physics"],"value")=="N"&&
+            receiver.Sites.All(s=>s.Barrier==null);
+        if(!AirReceiver(r.Hold)||!AirReceiver(r.Release))return null;
+        return new(initial,hitSite,hitId,r.Finish,r.Hold,r.Release);
     }
 
     // Exact delayed zero-damage strike -> foreign capture -> authored

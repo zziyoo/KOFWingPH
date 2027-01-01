@@ -134,5 +134,17 @@ internal sealed class SourceRootExplodTransaction
             v["sprpriority"].AsInt<0,x,y,facing,_actor.Archive,_actor.Root.Owner){AuthoredExplod=effect});
         _changed=true;
     }
+    internal void RequestBorrowedFightFx(SourceActionBank definition,SourceActionEffect effect,float x,float y,int facing)
+    {
+        if(_helper!=null||_actor.NativeActorId is not int native||_actor.Body.Scale!=1||
+            _actor.Body.RootDrawOffsetX!=0||_actor.Body.RootDrawOffsetY!=0||definition.Identity==_actor.Root.Owner||
+            !definition.OwnsThrowFightFx(effect))
+            throw new InvalidOperationException("Unproved borrowed shared fightfx source owner.");
+        var v=effect.Values;
+        _frame.RequestExternal(new(_actor.Seat,native,_actor.BoundaryTick,effect.State,effect.Site,effect.Line,v["anim"].AsInt,
+            v["sprpriority"].AsInt<0,x,y,facing,_actor.Archive,_actor.Root.Owner){AuthoredExplod=effect,DefinitionArchive=definition.Archive,DefinitionOwner=definition.Identity});
+        _changed=true;
+    }
+
     internal SourceExplodsState? Snapshot()=>_changed?_frame.Snapshot():null;
 }

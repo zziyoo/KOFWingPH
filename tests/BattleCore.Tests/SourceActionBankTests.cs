@@ -171,7 +171,12 @@ public sealed class SourceActionBankTests
     [Fact]
     public void CountedStrikeCaptureRequiresCompleteSourceGraph()
     {
-        Assert.Equal(new[]{82,83},Bank(strikeCaptureVariant:"valid").BorrowedReactionCandidates);
+        var bank=Bank(strikeCaptureVariant:"valid");
+        Assert.Equal(new[]{82,83},bank.BorrowedReactionCandidates);
+        Assert.Equal(new SourceCountedStrikeCapturePlan(80,0,0,81,82,83),bank.CountedStrikeCapturePlan(80,0,0));
+        Assert.Null(bank.CountedStrikeCapturePlan(80,1,0));
+        Assert.Null(bank.CountedStrikeCapturePlan(80,0,1));
+        Assert.Null(bank.CountedStrikeCapturePlan(81,0,0));
         foreach(var mutant in new[]{"projectile","lethal","branch","late","same","no-bind"})
             Assert.Throws<ArgumentException>(()=>Bank(strikeCaptureVariant:mutant));
     }

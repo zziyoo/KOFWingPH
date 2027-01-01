@@ -6,6 +6,27 @@ namespace NewKOF.BattleCore.Tests;
 public class Q338ExternalFightFxTests
 {
     [Fact]
+    public void BorrowedFightFxPreservesSeparateActorAndDefinitionOwnership()
+    {
+        string actor=new('a',64),definition=new('b',64);
+        var values=new Dictionary<string,SourceActionValue>();
+        foreach(var k in new[]{"postype","x","y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause"})
+            values[k]=new SourceActionValue(0);
+        values["postype"]=new SourceActionValue(0,Text:"P1");
+        values["anim"]=new SourceActionValue(61);
+        var authored=new SourceActionEffect(200,4,3,42,"fightfxexplod",values);
+        var request=new SourceExternalFightFx(1,64,17,200,3,42,61,true,3.25f,0,-1,actor,actor)
+            {AuthoredExplod=authored,DefinitionOwner=definition,DefinitionArchive=definition};
+        Assert.True(request.Valid);
+        Assert.False((request with{DefinitionOwner=actor}).Valid);
+        Assert.False((request with{DefinitionArchive=null}).Valid);
+        Assert.False((request with{AuthoredExplod=null}).Valid);
+        var frame=new SourceExplodFrame(new SourceExplodsState(1,[],[]));
+        frame.RequestExternal(request);
+        Assert.Equal(request,Assert.Single(frame.Snapshot().ExternalFightFx!));
+    }
+
+    [Fact]
     public void MissingCommonClipCannotFabricateCountOrLifetime()
     {
         string source=new('a',64);

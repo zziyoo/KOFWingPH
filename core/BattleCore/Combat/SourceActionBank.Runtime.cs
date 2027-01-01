@@ -628,6 +628,29 @@ public sealed partial class SourceActionBank
         ValidateCursor(prepared,owner);return prepared;
     }
 
+    internal SourceActionCursor PrepareCountedStrikeReceiver(SourceActionCursor before,SourceActionBank issuer,SourceCountedStrikeCapturePlan plan,SourceActionEffect effect)
+    {
+        int target=effect.Values["value"].AsInt;
+        bool first=target==plan.Hold;
+        ValidateCursor(before,first?null:issuer);
+        Need(issuer.CountedStrikeCapturePlan(plan.Initial,plan.HitSite,plan.HitId)==plan&&issuer.OwnsThrowTargetState(effect)&&effect.State==plan.Finish&&
+            before.Execution.MoveType=="H"&&!before.Control&&before.ActiveHit==null&&!before.ThrowEntryPending&&!before.ReactionEntryPending&&
+            (first?before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&before.State is 5000 or 5010&&before.Y==0&&effect.Time==0:
+                target==plan.Release&&before.BorrowedStateOwner==issuer.Identity&&before.State==plan.Hold&&before.Execution.StateType=="A")&&
+            issuer._states.TryGetValue(target,out var receiver)&&Text(receiver.Header["type"],"value")=="A"&&
+            Text(receiver.Header["movetype"],"value")=="H"&&Text(receiver.Header["physics"],"value")=="N",
+            "Unproved counted strike receiver state.");
+        var body=issuer._states[target];
+        var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
+            Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"H",before.Execution.StateType,0,Enumerable.Repeat(-1,body.Motion).ToArray())
+            {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
+        var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
+            ActiveHit=null,ActiveReversal=null,InheritedHit=null,MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,
+            HitCounts=new(0,0,0),AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,
+            ReactionEntryPending=true,BorrowedStateOwner=issuer.Identity};
+        ValidateCursor(prepared,issuer);return prepared;
+    }
+
     internal SourceActionCursor PrepareDelayedCarryReceiver(SourceActionCursor before,SourceActionBank issuer,SourceDelayedCarryPlan plan,int target)
     {
         bool first=target==plan.ReceiverEntry;
@@ -1387,6 +1410,15 @@ public sealed partial class SourceActionBank
                     _effects.Add(new(_state,_time,index,site.Line,_kind,new ReadOnlyDictionary<string,SourceActionValue>(helperValues)));
                     break;
                 case "fightfxexplod":
+                    if(_borrowedState&&_facts.ThrowAuthority is {IsReceiver:true,CountedStrike:{} fxPlan}&&
+                        _state==fxPlan.Release&&_moveType=="H"&&_facts.HelperContext==null&&!Frozen&&
+                        StateBank.CountedStrikeCapturePlan(fxPlan.Initial,fxPlan.HitSite,fxPlan.HitId)==fxPlan&&
+                        _facts.ExplodContext is {} borrowedFx)
+                    {
+                        Effect(index,site);
+                        borrowedFx.RequestBorrowedFightFx(StateBank,_effects[^1],_x,_y,_facing);
+                        break;
+                    }
                     if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen||
                         _facts.ExplodContext is not {} fxContext)throw Missing("paired throw shared fightfx authority");
                     Effect(index,site);
@@ -1473,6 +1505,18 @@ public sealed partial class SourceActionBank
                     if(_facts.HelperContext!=null||!_facts.AirAwareGroundGuard)throw Missing("root player push scope");
                     _pushDisabled=!Value().Truth;break;
                 case "palfx":
+                    if(_borrowedState&&_facts.ThrowAuthority is {IsReceiver:true,CountedStrike:{} capturedPlan}&&
+                        _state==capturedPlan.Release&&_moveType=="H"&&_facts.HelperContext==null&&
+                        StateBank.CountedStrikeCapturePlan(capturedPlan.Initial,capturedPlan.HitSite,capturedPlan.HitId)==capturedPlan&&
+                        fields.Count==5&&new[]{"time","color","add","add.2","add.3"}.All(fields.ContainsKey))
+                    {
+                        Effect(index,site);var palette=_effects[^1].Values;
+                        bool Bounded(string key,int lo,int hi)=>palette[key].Text==null&&!palette[key].LegacyUndefined&&
+                            palette[key].AsFloat==palette[key].AsInt&&palette[key].AsInt>=lo&&palette[key].AsInt<=hi;
+                        if(!Bounded("time",1,1)||!Bounded("color",1,1)||new[]{"add","add.2","add.3"}.Any(k=>!Bounded(k,-255,255)))
+                            throw Missing("unproved counted strike receiver palette");
+                        _effects[^1]=_effects[^1] with{VisualOwner=_bank.Identity};break;
+                    }
                     if(_borrowedState&&_facts.ConditionalHelperReceiverState==_state&&_moveType=="H"&&
                         _facts.HelperContext==null&&StateBank.OwnsConditionalHelperParalysisBody(_state))
                     {
