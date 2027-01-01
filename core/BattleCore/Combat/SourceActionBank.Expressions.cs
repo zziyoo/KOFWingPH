@@ -221,8 +221,9 @@ public sealed partial class SourceActionBank
             "targetlifeadd" => values.Count==5&&Ordered("value","absolute","kill","dizzy","redlife")&&Text(values["absolute"],"value")=="0"&&Text(values["kill"],"value") is "0" or "1"&&new[]{"dizzy","redlife"}.All(k=>Text(values[k],"value")=="1"),
             "targetstate" => Has("value")&&Text(values["value"],"kind")=="number"&&
                 (values.Count==1||values.Count==2&&Has("id")&&Ordered("id","value")&&Text(values["id"],"kind")=="number"&&Numeric(Text(values["id"],"value")).AsInt>=0),
+            "hitadd" => values.Count==1&&Has("value")&&Text(values["value"],"kind")=="number"&&Text(values["value"],"value")=="1",
             "targetbind" => values.Count==3&&Ordered("time","x","y")&&Text(values["time"],"value")=="1",
-            "screenbound" => values.Count==2&&Ordered("movecamera","movecamera.2")&&Text(values["movecamera"],"value")=="1"&&Text(values["movecamera.2"],"value")=="0",
+            "screenbound" => values.Count==2&&Ordered("movecamera","movecamera.2")&&Text(values["movecamera"],"value") is "0" or "1"&&Text(values["movecamera.2"],"value")=="0",
             "bindtoroot" or "bindtoparent" => Has("x")&&Has("y")&&Ordered("time","facing","x","y"),
             "destroyself" => Ordered("removeexplods"),
             "assertspecial" => Has("flag") && Ordered("flag", "flag2", "flag3") && values.Values.All(a =>

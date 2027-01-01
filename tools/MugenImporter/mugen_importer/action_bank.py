@@ -600,15 +600,22 @@ def operands(kind, fields, legacy_cns=True):
             raw=fields.pop(key,default)
             need(raw==default or key=='kill' and raw=='0','unproved TargetLifeAdd '+key)
             out[key]=Expr('number',raw).document()
+    elif kind == 'hitadd' and _THROW.get():
+        need(fields.get('value')=='1','unproved paired capture HitAdd')
+        take(('value',),('value',))
     elif kind == 'targetbind':
+        # Legacy source sometimes uses an ignored bindtime key; native TargetBind
+        # reads time only (default 1), never bindtime.
+        if legacy_cns and _THROW.get() and fields.get('bindtime')=='-1':fields.pop('bindtime')
         need(fields.pop('id','-1')=='-1' and fields.pop('index','-1')=='-1' and fields.pop('time','1')=='1',
              'unproved addressed or multiframe TargetBind')
         out['time']=Expr('number','1').document()
         out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))
     elif kind == 'screenbound':
         need(fields.pop('value','1')=='1','unproved ScreenBound value')
-        need(fields.pop('movecamera','').replace(' ','')=='1,0','unproved ScreenBound camera flags')
-        out['movecamera']=Expr('number','1').document()
+        camera=fields.pop('movecamera','').replace(' ','')
+        need(camera=='1,0' or legacy_cns and _REACTION.get() and camera=='0,0','unproved ScreenBound camera flags')
+        out['movecamera']=Expr('number',camera[0]).document()
         out['movecamera.2']=Expr('number','0').document()
     elif kind in ('bindtoroot','bindtoparent'):
         take(('time','facing'))
@@ -1386,7 +1393,12 @@ def _foreign_reaction_closure(states):
             if owner is not None and _literal_state(owner)!=1:continue
             dest=destination(c,'p2stateno')
             if dest in h:roots.add(dest)
-            if c['values'].get('attr',{}).get('value')=='S,NT' and 'p1stateno' in c['values']:
+            values=c['values']
+            strike_capture=(values.get('attr',{}).get('value')=='S,SA' and
+                values.get('priority.type',{}).get('value')=='MISS' and values.get('guardflag',{}).get('value')=='MA' and
+                _literal_state(values.get('damage'))==0 and _literal_state(values.get('numhits'))==0 and
+                _literal_state(values.get('hitpausedefender'))==12 and destination(c,'p2stateno') in h)
+            if (values.get('attr',{}).get('value')=='S,NT' or strike_capture) and 'p1stateno' in values:
                 roots.update(throw_destinations(c['values'].get('p2stateno'))&h)
                 throw_issuers.update(throw_destinations(c['values'].get('p1stateno')))
     for n in throw_issuers:

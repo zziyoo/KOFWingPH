@@ -132,7 +132,39 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     if(seat==0){ra=ra with{Action=target};r=TransferActor(r);rf=rf with{OwnState=false};}
                     else{la=la with{Action=target};l=TransferActor(l);lf=lf with{OwnState=false};}
                 }
+                var payments=step.Positive?.Effects.Where(e=>e.Kind=="targetlifeadd").ToArray()??[];
+                void PayCaptured()
+                {
+                    if(payments.Length==0)return;
+                    var owner=step.After.Action;var victim=seat==0?ra:la;
+                    var issuerFacts=seat==0?lf:rf;var victimFacts=seat==0?rf:lf;
+                    var issuerBank=seat==0?left.Actions:right.Actions;var victimBank=seat==0?right.Actions:left.Actions;
+                    var victimActor=seat==0?r:l;
+                    if(payments.Length!=1||throwPayment!=null||issuerFacts.ThrowAuthority is not {IsReceiver:false} authority||
+                        victimFacts.ThrowAuthority is not {IsReceiver:true} victimAuthority||authority.Issuer!=victimAuthority.Issuer||
+                        authority.Receiver!=victimAuthority.Receiver||owner.Identity!=authority.Issuer||victim.Action.Identity!=authority.Receiver||
+                        victim.Action.Frame!=tick||victim.Action.BorrowedStateOwner!=owner.Identity||
+                        !issuerBank.OwnsThrowLifeAdd(payments[0])||victimBank.Profile.DataDefence is not int defenseBase||
+                        victim.NativeActorId is not int targetId)
+                        throw new InvalidOperationException("Unbound ordered throw TargetLifeAdd.");
+                    var v=payments[0].Values;int add=v["value"].AsInt,life=victimActor.Body.LifeMax-victimActor.Round.Damage;
+                    if(add>0||life<=0)throw new InvalidOperationException("Unlinked healing or dead throw target.");
+                    double defense=(victim.Defense??new SourceRootDefense(1f,false)).FinalDefense(defenseBase,1f,1f,victim.Action.Execution.MoveType);
+                    int damage=ComputeThrowDamage(add,defense,life,v["kill"].AsInt!=0);
+                    int remaining=life-damage;
+                    if(remaining==0)throw new InvalidOperationException("Unlinked lethal throw recovery.");
+                    throwPayment=new(tick,seat,owner.Identity,victim.Action.Identity,targetId,payments[0],life,remaining);
+                    victimActor=victimActor with{Round=victimActor.Round with{Damage=victimActor.Round.Damage+damage}};
+                    if(seat==0){r=victimActor;rf=rf with{Life=remaining};}
+                    else{l=victimActor;lf=lf with{Life=remaining};}
+                }
                 var stateEffects=step.Positive?.Effects.Where(e=>e.Kind=="targetstate").ToArray()??[];
+                var orderedEffects=step.Positive?.Effects.ToArray()??[];
+                bool payBeforeTransfer=stateEffects.Length==1&&payments.Length==1&&
+                    (seat==0?rf:lf).Reaction?.NonFallingCapture==true&&
+                    Array.IndexOf(orderedEffects,payments[0])<Array.IndexOf(orderedEffects,stateEffects[0])&&
+                    !orderedEffects.Any(e=>e.Kind=="targetbind");
+                if(payBeforeTransfer)PayCaptured();
                 if(stateEffects.Length>0)
                 {
                     var issuerFacts=seat==0?lf:rf;var targetFacts=seat==0?rf:lf;
@@ -163,9 +195,9 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                         targetFacts.ThrowAuthority is not {IsReceiver:true} targetAuthority||authority.Issuer!=targetAuthority.Issuer||
                         authority.Receiver!=targetAuthority.Receiver||recipient.Identity!=authority.Receiver||owner.Identity!=authority.Issuer||
                         recipient.Frame!=tick||targetFacts.HitPause!=0||recipient.BorrowedStateOwner!=owner.Identity||
-                        !issuerBank.OwnsThrowTargetState(stateEffects[0])||step.Positive!.Effects.Any(e=>e.Kind is "targetbind" or "targetlifeadd"))
+                        !issuerBank.OwnsThrowTargetState(stateEffects[0])||step.Positive!.Effects.Any(e=>e.Kind=="targetbind"||e.Kind=="targetlifeadd"&&!payBeforeTransfer))
                         throw new InvalidOperationException("Unbound ordered throw TargetState.");
-                    recipient=recipientBank.PrepareThrowTargetState(recipient,issuerBank,stateEffects[0]);
+                    recipient=recipientBank.PrepareThrowTargetState(recipient,issuerBank,stateEffects[0],targetFacts.Reaction?.NonFallingCapture==true);
                     SourceLiveRouteActor Transfer(SourceLiveRouteActor actor)=>actor with{
                         Root=actor.Root with{State=recipient.State,PreviousState=recipient.PreviousState,Time=0},Body=actor.Body with{OwnState=false}};
                     SourceActionFacts Facts(SourceActionFacts f)=>f with{ThrowAuthority=targetAuthority with{State=recipient.State},OwnState=false};
@@ -199,31 +231,7 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     if(seat==0){ra=ra with{Action=boundTarget};r=Bound(r);rf=rf with{ThrowBoundThisFrame=true};}
                     else{la=la with{Action=boundTarget};l=Bound(l);lf=lf with{ThrowBoundThisFrame=true};}
                 }
-                var payments=step.Positive?.Effects.Where(e=>e.Kind=="targetlifeadd").ToArray()??[];
-                if(payments.Length>0)
-                {
-                    var owner=step.After.Action;var victim=seat==0?ra:la;
-                    var issuerFacts=seat==0?lf:rf;var victimFacts=seat==0?rf:lf;
-                    var issuerBank=seat==0?left.Actions:right.Actions;var victimBank=seat==0?right.Actions:left.Actions;
-                    var victimActor=seat==0?r:l;
-                    if(payments.Length!=1||throwPayment!=null||issuerFacts.ThrowAuthority is not {IsReceiver:false} authority||
-                        victimFacts.ThrowAuthority is not {IsReceiver:true} victimAuthority||authority.Issuer!=victimAuthority.Issuer||
-                        authority.Receiver!=victimAuthority.Receiver||owner.Identity!=authority.Issuer||victim.Action.Identity!=authority.Receiver||
-                        victim.Action.Frame!=tick||victim.Action.BorrowedStateOwner!=owner.Identity||
-                        !issuerBank.OwnsThrowLifeAdd(payments[0])||victimBank.Profile.DataDefence is not int defenseBase||
-                        victim.NativeActorId is not int targetId)
-                        throw new InvalidOperationException("Unbound ordered throw TargetLifeAdd.");
-                    var v=payments[0].Values;int add=v["value"].AsInt,life=victimActor.Body.LifeMax-victimActor.Round.Damage;
-                    if(add>0||life<=0)throw new InvalidOperationException("Unlinked healing or dead throw target.");
-                    double defense=(victim.Defense??new SourceRootDefense(1f,false)).FinalDefense(defenseBase,1f,1f,victim.Action.Execution.MoveType);
-                    int damage=ComputeThrowDamage(add,defense,life,v["kill"].AsInt!=0);
-                    int remaining=life-damage;
-                    if(remaining==0)throw new InvalidOperationException("Unlinked lethal throw recovery.");
-                    throwPayment=new(tick,seat,owner.Identity,victim.Action.Identity,targetId,payments[0],life,remaining);
-                    victimActor=victimActor with{Round=victimActor.Round with{Damage=victimActor.Round.Damage+damage}};
-                    if(seat==0){r=victimActor;rf=rf with{Life=remaining};}
-                    else{l=victimActor;lf=lf with{Life=remaining};}
-                }
+                if(!payBeforeTransfer)PayCaptured();
                 rng=step.After.Action.Random??rng;staged=step.ExplodsAfterControllers??staged;
                 changed|=step.ExplodsAfterControllers!=null;
             }

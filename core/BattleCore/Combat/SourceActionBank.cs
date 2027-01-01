@@ -94,7 +94,8 @@ public sealed record SourceActionReactionFacts(int ShakeTime,int HitTime,int Sli
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionFallFacts? FallFacts {get;init;}
-    public bool Valid => (FallFacts==null||Fall&&FallFacts.Valid)&&AirType is >=0 and <=4&&ShakeTime>=0&&HitTime>=-1&&SlideTime>=0&&ControlTime>=0&&Damage>=0&&
+    [JsonIgnore] internal bool NonFallingCapture {get;init;}
+    public bool Valid => (FallFacts==null||(Fall||NonFallingCapture)&&FallFacts.Valid)&&(!NonFallingCapture||!Fall)&&AirType is >=0 and <=4&&ShakeTime>=0&&HitTime>=-1&&SlideTime>=0&&ControlTime>=0&&Damage>=0&&
         AnimType is >=0 and <=5&&GroundType is >=0 and <=4&&
         float.IsFinite(XVelocity)&&float.IsFinite(YVelocity)&&float.IsFinite(XAcceleration)&&float.IsFinite(YAcceleration);
 }
@@ -785,7 +786,11 @@ public sealed partial class SourceActionBank
                 if(!site.Code.Values.ContainsKey("p2getp1state")||LiteralSite(site,"p2getp1state")==1)
                 {
                     Add(LiteralSite(site,"p2stateno"));
-                    if(site.Code.Values.TryGetValue("attr",out var attr)&&attr.TryGetProperty("value",out var av)&&av.ValueKind==JsonValueKind.String&&av.GetString()=="S,NT"&&site.Code.Values.ContainsKey("p1stateno"))
+                    if(site.Code.Values.TryGetValue("attr",out var attr)&&attr.TryGetProperty("value",out var av)&&av.ValueKind==JsonValueKind.String&&
+                        (av.GetString()=="S,NT"||av.GetString()=="S,SA"&&site.Code.Values.TryGetValue("priority.type",out var priority)&&Text(priority,"value")=="MISS"&&
+                            site.Code.Values.TryGetValue("guardflag",out var guard)&&guard.TryGetProperty("value",out var gv)&&gv.GetString()=="MA"&&LiteralSite(site,"damage")==0&&
+                            LiteralSite(site,"numhits")==0&&LiteralSite(site,"hitpausedefender")==12&&LiteralSite(site,"p2stateno") is int capturedVictim&&
+                            _states.TryGetValue(capturedVictim,out var capturedBody)&&IsH(capturedBody))&&site.Code.Values.ContainsKey("p1stateno"))
                     {
                         // Some native throws seize first, then issue TargetState
                         // from their own destination body (no initial p2stateno).

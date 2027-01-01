@@ -754,25 +754,34 @@ public sealed partial class SourceImportedRoundProgram
         var hit=capture.Hit.Values;
         int Int(string key,int fallback=0)=>hit.TryGetValue(key,out var v)?v.AsInt:fallback;
         float Real(string key,float fallback)=>hit.TryGetValue(key,out var v)?v.AsFloat:fallback;
-        if(Int("fall")!=1||Int("fall.damage")!=0||_programs[receiver].Actions.Profile.LieDownTime is not int downTime)
+        bool striking=SourceActionBank.IsGroundStrikingCapture(capture.Hit);
+        if(Int("fall")!=(striking?0:1)||Int("fall.damage")!=0||_programs[receiver].Actions.Profile.LieDownTime is not int downTime)
             return Stop("Unlinked native throw fall operands.");
         var fall=new SourceActionFallFacts(Int("fall.recover",1)!=0,Int("fall.recovertime",4),(capture.Timeline?.Inputs.Count??0)-(capture.Timeline?.ScriptedFreezeTicks??0),
             Math.Max(0,downTime-(capture.Timeline?.DownTicks??0)),hit.ContainsKey("fall.xvelocity")?Real("fall.xvelocity",0):null,Real("fall.yvelocity",-4.5f));
         int receiverFreeze=capture.ReceiverFreeze(input.Frame);
-        var reaction=new SourceActionReactionFacts(receiverFreeze,-1,0,0,0,4,1,0,0,0,.35f,false,true){AirType=1,FallFacts=fall};
+        int activeElapsed=Math.Max(0,(capture.Timeline?.Inputs.Count??0)-(capture.Timeline?.ScriptedFreezeTicks??0)-capture.ReceiverInitialFreeze);
+        int nativeHitTime=striking?Math.Max(-1,Int("ground.hittime")+1-activeElapsed):-1;
+        var reaction=striking?
+            new SourceActionReactionFacts(receiverFreeze,nativeHitTime,Int("ground.slidetime"),Int("ground.hittime"),0,0,1,
+                Real("ground.velocity",0)*-capture.AttackerBefore.Facing,Real("ground.velocity.2",0),0,Real("yaccel",.35f),false,false)
+                {AirType=0,FallFacts=fall,NonFallingCapture=true}:
+            new SourceActionReactionFacts(receiverFreeze,-1,0,0,0,4,1,0,0,0,.35f,false,true){AirType=1,FallFacts=fall};
         SourceLiveRouteActor Root(int seat)
         {
             var a=Actor(seat,roots[seat],before.Pair.Explods,null,before.Guard?.At(seat),c,before.Projectiles);
             return seat==issuer?a with{TargetHitIds=[hitId],SingleTargetNativeId=ActorId(receiver)}:
-                a with{Root=a.Root with{ContactFreeze=receiverFreeze},Body=a.Body with{GetHitTime=-1,HitShakeOver=receiverFreeze==0?1:0,HitOver=true,
-                    HitPauseLastControllerIndex=receiverFreeze>0?-1:null,GetHitVariables=a.Body.GetHitVariables! with{HitShakeTime=receiverFreeze}}};
+                a with{Root=a.Root with{ContactFreeze=receiverFreeze},Body=a.Body with{GetHitTime=nativeHitTime,HitShakeOver=receiverFreeze==0?1:0,HitOver=nativeHitTime<0,
+                    HitPauseLastControllerIndex=receiverFreeze>0?-1:null,GetHitVariables=a.Body.GetHitVariables! with{HitShakeTime=receiverFreeze,
+                        HitCount=striking?1:a.Body.GetHitVariables!.HitCount,AnimType=striking?reaction.AnimType:a.Body.GetHitVariables!.AnimType,
+                        SlideTime=striking?reaction.SlideTime:a.Body.GetHitVariables!.SlideTime}}};
         }
         SourceActionFacts Host(int seat)
         {
             var own=roots[seat].Action;
             var f=LiveFacts(seat,before,new(before.Guard!.At(seat).InGuardDistance,Back(seat==0?input.Left:input.Right,own.Facing))) with{
                 AirAwareGroundGuard=true,ThrowAuthority=new(capture.AttackerBefore.Identity,capture.ReceiverBefore.Identity,input.Frame,own.State,seat==receiver)};
-            if(seat==receiver)f=f with{Reaction=reaction,HitOver=true,HitPause=receiverFreeze};
+            if(seat==receiver)f=f with{Reaction=reaction,HitOver=nativeHitTime<0,HitPause=receiverFreeze};
             if(seat==issuer&&f.Subjects is {} subjects&&subjects.Enemies is {Count:1} enemies)
                 f=f with{Subjects=subjects with{Targets=[new(hitId,enemies[0])] }};
             return f;

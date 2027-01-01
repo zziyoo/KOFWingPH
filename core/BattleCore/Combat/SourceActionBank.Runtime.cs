@@ -272,14 +272,27 @@ public sealed partial class SourceActionBank
         ValidateCursor(prepared,owner);return prepared;
     }
 
-    internal SourceActionCursor PrepareThrowTargetState(SourceActionCursor before,SourceActionBank issuer,SourceActionEffect effect)
+    internal bool OwnsGroundStrikingCaptureRelease(int state)
+    {
+        if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
+            Text(body.Header["type"],"value")!="S"||Text(body.Header["movetype"],"value")!="H"||Text(body.Header["physics"],"value")!="N")return false;
+        bool Entry(Site site)=>site.Barrier==null&&!site.Code.IgnoreHitPause&&Text(site.Code.Condition,"kind")=="binary"&&
+            Text(site.Code.Condition,"value")=="="&&site.Code.Condition.GetProperty("args").GetArrayLength()==2&&
+            Text(site.Code.Condition.GetProperty("args")[0],"kind")=="symbol"&&Text(site.Code.Condition.GetProperty("args")[0],"value")=="time"&&
+            Text(site.Code.Condition.GetProperty("args")[1],"kind")=="number"&&Text(site.Code.Condition.GetProperty("args")[1],"value")=="0";
+        return body.Sites.Any(s=>Entry(s)&&s.Code.Kind=="changeanim2"&&LiteralSite(s,"value") is int a&&_air.ContainsKey(a))&&
+            body.Sites.Any(s=>Entry(s)&&s.Code.Kind=="selfstate"&&LiteralSite(s,"value")==5100);
+    }
+
+    internal SourceActionCursor PrepareThrowTargetState(SourceActionCursor before,SourceActionBank issuer,SourceActionEffect effect,bool nonFallingStrike=false)
     {
         ValidateCursor(before,issuer);
         int target=effect.Values["value"].AsInt;
         Need(issuer.OwnsThrowTargetState(effect)&&before.BorrowedStateOwner==issuer.Identity&&
             before.Execution.MoveType=="H"&&!before.Control&&!before.ThrowEntryPending&&before.ActiveHit==null&&
             issuer._states.TryGetValue(target,out var body)&&Text(body.Header["movetype"],"value")=="H"&&
-            Text(body.Header["type"],"value")=="A"&&issuer.BorrowedReactionCandidates.Contains(target),
+            (Text(body.Header["type"],"value")=="A"||nonFallingStrike&&issuer.OwnsGroundStrikingCaptureReceiver(before.State)&&issuer.OwnsGroundStrikingCaptureRelease(target))&&
+            issuer.BorrowedReactionCandidates.Contains(target),
             "Unproved captured TargetState destination.");
         var dest=issuer._states[target];
         var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
@@ -472,7 +485,7 @@ public sealed partial class SourceActionBank
             cursor.State is 0 or 10 or 12 or 20 or 40&&e.MoveType=="I"&&(cursor.Control||cursor.State==0&&cursor.PreviousState==20)&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
             cursor.Time==0&&cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&
             e.StartedFrame==cursor.Frame&&!cursor.Control&&cursor.ActiveHit==null&&
-            (foreign&&borrowedReaction&&e.MoveType=="H"&&(e.StateType=="A"||e.StateType=="S"&&cursor.Y==0&&(stateBank.OwnsGroundSpecialThrowReceiver(cursor.State)||stateBank.OwnsGroundStrikingCaptureReceiver(cursor.State)||stateBank.OwnsGroundSpecialThrowReceiver(cursor.PreviousState)&&Text(stateBank._states[cursor.State].Header["type"],"value")=="A"))||!foreign&&e.MoveType=="A"&&e.StateType=="S")) &&
+            (foreign&&borrowedReaction&&e.MoveType=="H"&&(e.StateType=="A"||e.StateType=="S"&&(cursor.Y==0&&(stateBank.OwnsGroundSpecialThrowReceiver(cursor.State)||stateBank.OwnsGroundStrikingCaptureReceiver(cursor.State)||stateBank.OwnsGroundSpecialThrowReceiver(cursor.PreviousState)&&Text(stateBank._states[cursor.State].Header["type"],"value")=="A")||stateBank.OwnsGroundStrikingCaptureReceiver(cursor.PreviousState)&&stateBank.OwnsGroundStrikingCaptureRelease(cursor.State)))||!foreign&&e.MoveType=="A"&&e.StateType=="S")) &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
@@ -582,7 +595,7 @@ public sealed partial class SourceActionBank
         {
             ArgumentNullException.ThrowIfNull(facts);
             CheckCounts(facts.HitCounts);
-            Need(facts.Reaction==null||facts.Reaction.Valid&&(facts.HitOver==null||facts.HitOver==(facts.Reaction.HitTime<0)),"Invalid reaction facts.");
+            Need(facts.Reaction==null||facts.Reaction.Valid&&(!facts.Reaction.NonFallingCapture||facts.ThrowAuthority is {IsReceiver:true})&&(facts.HitOver==null||facts.HitOver==(facts.Reaction.HitTime<0)),"Invalid reaction facts.");
             var (hit, guarded, reversed) = facts.Contact;
             Need(hit >= 0 && guarded >= 0 && reversed >= 0 &&
                 (hit == 0 || guarded == 0) && (reversed == 0 || hit == 0 && guarded == 0) &&
@@ -1087,6 +1100,13 @@ public sealed partial class SourceActionBank
                         throw Missing("paired throw TargetLifeAdd authority");
                     Effect(index,site);
                     break;
+                case "hitadd":
+                    if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen||
+                        _counts is not {} capturedCounts||Value().AsInt!=1)
+                        throw Missing("paired capture HitAdd authority");
+                    _counts=capturedCounts with{Hits=checked(capturedCounts.Hits+1),UniqueHits=checked(capturedCounts.UniqueHits+1)};
+                    Effect(index,site);
+                    break;
                 case "targetbind":
                     if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)
                         throw Missing("paired throw TargetBind authority");
@@ -1279,7 +1299,10 @@ public sealed partial class SourceActionBank
                 {
                     if(_stateType is not ("S" or "C")||_y!=0)
                     {
-                        if(!_facts.AirAwareGroundGuard||_stateType is not ("A" or "L"))throw new InvalidOperationException("Unlinked airborne guard geometry.");
+                        bool boundStandingReceiver=_stateType=="S"&&_y<0&&_borrowedState&&_moveType=="H"&&!_ctrl&&
+                            _facts.ThrowAuthority is {IsReceiver:true} captureAuthority&&captureAuthority.Issuer==StateBank.Identity&&
+                            _facts.Reaction?.NonFallingCapture==true;
+                        if(!_facts.AirAwareGroundGuard||_stateType is not ("A" or "L")&&!boundStandingReceiver)throw new InvalidOperationException("Unlinked airborne guard geometry.");
                         guarding=false;
                     }
                     else
