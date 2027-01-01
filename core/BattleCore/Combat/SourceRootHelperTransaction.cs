@@ -226,7 +226,7 @@ internal sealed class SourceRootHelperTransaction
         I("id",b.NativeId);I("ishelper",1);I("ctrl",c is null||c.Control?1:0);
         I("stateno",c?.State??b.EntryState);I("prevstateno",c?.PreviousState??0);
         I("anim",c?.Animation??0);I("time",c?.Time??0);I("facing",c?.Facing??b.Facing);
-        I("roundstate",host.RoundState);I("gametime",host.GameTime);I("roundno",actor.Body.RoundNo);
+        I("roundstate",host.RoundState);I("gametime",host.GameTime);I("pausetime",host.ScriptedPauseTime);I("roundno",actor.Body.RoundNo);
         I("roundsexisted",actor.Body.RoundsExisted);I("teamside",actor.Body.TeamSide);
         I("life",b.LifeMax);I("lifemax",b.LifeMax);I("power",root.Action.Power);I("powermax",b.PowerMax);
         I("palno",actor.Body.Palette);I("alive",1);I("numenemy",enemy!=null?1:null);I("numpartner",0);
@@ -379,7 +379,7 @@ internal sealed class SourceRootHelperTransaction
                 Math.Max(0,peerBody.Body.LifeMax-peerBody.Round.Damage),box.Right,-box.Left),commandNames,b.LifeMax,b.LifeMax,
                 host.RoundState,actor.Body.Palette,host.GameTime,AutoTurn:false,CameraX:host.CameraX,SharedRandom:rng,Alive:true,
                 Subjects:new(Helpers:Subjects(seat),Enemies:enemies,NearestEnemies:enemies,TargetHitIds:targets.Select(t=>t.HitId).ToArray(),ProjectileIds:[],ExplodIds:effectContext.Ids()){Targets=targets},
-                HitCounts:h.Cursor?.HitCounts??new(0,0,0),NativeActorId:b.NativeId){HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,NumPartner=0,NumEnemy=enemies?.Count,DrawGame=host.RoundState is >=0 and <3?false:actor.Body.DrawGame,HitOver=true,Win=actor.Body.Win,WinKo=actor.Body.WinKo,Lose=actor.Body.Lose,MatchOver=actor.Body.MatchOver};
+                HitCounts:h.Cursor?.HitCounts??new(0,0,0),NativeActorId:b.NativeId){ScriptedPauseTime=scriptedPause?0:host.ScriptedPauseTime,HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,NumPartner=0,NumEnemy=enemies?.Count,DrawGame=host.RoundState is >=0 and <3?false:actor.Body.DrawGame,HitOver=true,Win=actor.Body.Win,WinKo=actor.Body.WinKo,Lose=actor.Body.Lose,MatchOver=actor.Body.MatchOver};
             SourceActionSelection? selected=null;
             if(h.Commands is {} commandClock)
             {

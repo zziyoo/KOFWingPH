@@ -220,7 +220,7 @@ public sealed class SourceImportedRoundProgram
         var b=_programs[seat].Actions;
         return new(0,default,opponent,[],b.Profile.Life,b.Profile.Life,2,1,self?.Frame??0,
             AutoTurn:false,CameraX:0,Alive:true,HitCounts:self?.HitCounts??new(0,0,0),NativeActorId:ActorId(seat))
-        {TeamSide=seat+1,TeamMode=SourceRouteTeamMode.Single,NumEnemy=1,NumPartner=0,Win=false,WinKo=false,
+        {ScriptedPauseTime=0,TeamSide=seat+1,TeamMode=SourceRouteTeamMode.Single,NumEnemy=1,NumPartner=0,Win=false,WinKo=false,
             Lose=false,MatchOver=false,DrawGame=false,HitOver=true};
     }
 
@@ -563,7 +563,8 @@ public sealed class SourceImportedRoundProgram
         // hitshake, slide, fall or contact age and cannot pay a receipt twice.
         bool PauseDomain(SourceImportedRoundCursor state)
         {
-            if(!airMode||metered||state.Meters!=null||state.Pair.Helpers==null||state.Pair.Explods.Instances.Count!=0||
+            if(!airMode||metered||state.Meters!=null||state.Pair.Helpers==null||
+                state.Pair.Explods.Instances.Count!=0&&state.Ground is {AttackerFreeze:>0}||
                 state.Pair.Explods.ExternalFightFx is {Count:>0}||state.Projectiles?.Instances.Count>0||
                 state.Continuity?.Freeze(0,input.Frame)>0||state.Continuity?.Freeze(1,input.Frame)>0||
                 state.Ground is {} exchange&&(!exchange.Paid||exchange.Recovered||exchange.Receipt.ProjectileInstance!=null))
@@ -606,7 +607,7 @@ public sealed class SourceImportedRoundProgram
                 // activation, write its parent and update its own clocks, but a
                 // new hostile activation or new effect needs its own pause host.
                 if(hs==null||hs.NextInstanceId!=before.Pair.Helpers!.NextInstanceId||
-                    staged.Instances.Count!=0||staged.ExternalFightFx is {Count:>0}||
+                    staged.NextInstanceId!=before.Pair.Explods.NextInstanceId||staged.ExternalFightFx is {Count:>0}||
                     steps.Any(h=>h.Action.After.Execution.MoveType=="A"&&h.Action.After.ActiveHit is {} hit&&
                         before.Continuity?.ConsumedHelper(h.Birth,h.Action.After,hit,before.Ground)!=true))
                     return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked helper collision, birth or effect during scripted Pause.");

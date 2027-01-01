@@ -31,6 +31,13 @@ def site(text):
 
 
 class ActionBankUnitTests(unittest.TestCase):
+    def test_scripted_pause_time_is_distinct_from_hitpause(self):
+        self.assertEqual('pausetime',expression('PauseTime')['value'])
+        self.assertEqual('hitpausetime',expression('HitPauseTime')['value'])
+        row=site('type=ParentVarAdd\ntrigger1=PauseTime=0\nv=1\nvalue=1')
+        self.assertIsNone(row['barrier'])
+        self.assertNotIn('unresolved',json.dumps(row))
+
     def test_live_target_redirect_and_enemy_velocity(self):
         t=expression('target,alive')
         self.assertEqual(('subject','target'),(t['kind'],t['value']))

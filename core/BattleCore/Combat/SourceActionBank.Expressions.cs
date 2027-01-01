@@ -24,7 +24,7 @@ public sealed partial class SourceActionBank
     private static bool SymbolKnown(string key) => key is "name" or "authorname" or "id" or "time" or "animtime" or "anim" or "stateno" or
         "prevstateno" or "statetype" or "movetype" or "ctrl" or "facing" or "movecontact" or "movehit" or
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
-        "hitpausetime" or "random" or "power" or "powermax" or "alive" or
+        "hitpausetime" or "pausetime" or "random" or "power" or "powermax" or "alive" or
         "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or
         "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "hitshakeover" or "hitfall" or "canrecover" or "mugenversionmajor" or "local.ateq0orsv0" or "inguarddist" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
@@ -332,6 +332,7 @@ public sealed partial class SourceActionBank
                 "uniqhitcount" => new(_counts?.UniqueHits ?? throw Missing(op)),
                 "guardcount" => new(_counts?.Guards ?? throw Missing(op)),
                 "movereversed" => new(_contact.Reversed), "hitpausetime" => new(_facts.HitPause),
+                "pausetime" => new(_facts.ScriptedPauseTime??throw Missing(op)),
                 "random" => new((_random ?? throw Missing("shared RNG")).Next()),
                 "numproj" => new(Projectiles.Count),
                 "power" => new(_facts.HelperContext?.Power()??_power), "powermax" => new(_powerMax),

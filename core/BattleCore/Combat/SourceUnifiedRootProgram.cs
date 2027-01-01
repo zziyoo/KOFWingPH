@@ -142,6 +142,11 @@ public sealed class SourceUnifiedRootProgram
         var constants=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal);
         var scalarConstants=new Dictionary<string,float>(route.Floats,StringComparer.Ordinal);
         Actions.BindRouteConstants(constants,scalarConstants);
+        if(facts.ScriptedPauseTime is int observedPause)
+        {
+            Need(observedPause==0,"Unlinked executing root PauseTime.");
+            constants["pausetime"]=observedPause;
+        }
         if(peerBank!=null)
         {
             Need(peerBank.Archive==peer.Archive&&peerBank.Identity==peer.Root.Owner,"Unbound peer source constants.");

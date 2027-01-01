@@ -324,7 +324,7 @@ public sealed partial class SourceActionBank
             var (hit, guarded, reversed) = facts.Contact;
             Need(hit >= 0 && guarded >= 0 && reversed >= 0 &&
                 (hit == 0 || guarded == 0) && (reversed == 0 || hit == 0 && guarded == 0) &&
-                facts.HitPause >= 0 && float.IsFinite(facts.CameraX) &&
+                facts.HitPause >= 0 && facts.ScriptedPauseTime is null or 0 && float.IsFinite(facts.CameraX) &&
                 (facts.Front == null || float.IsFinite(facts.Front.Value)), "Invalid positive phase facts.");
             if (facts.Opponent is { } p)
                 Need(p.Facing is -1 or 1 && float.IsFinite(p.X) && float.IsFinite(p.Y) &&

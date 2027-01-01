@@ -113,6 +113,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     SourceActionHitCounts? HitCounts = null,int? NativeActorId = null)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionReactionFacts? Reaction {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? ScriptedPauseTime {get;init;}
     [JsonIgnore] internal SourceLiveRootLabels? RootLabels {get;init;}
     [JsonIgnore] internal SourceActionBank? BorrowedStateBank {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionGuardFacts? GroundGuard {get;init;}

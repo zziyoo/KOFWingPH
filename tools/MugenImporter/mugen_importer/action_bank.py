@@ -48,7 +48,7 @@ VELOCITY_FIELDS = {'velocity.' + name + '.' + axis for name, axes in VELOCITY.it
 PROFILE_FIELDS = set('''data.life data.power data.attack data.defence size.xscale size.yscale size.height size.ground.front size.ground.back
     size.air.front size.air.back size.attack.dist size.attack.dist.width.front size.attack.dist.width.back'''.split())
 SYMBOLS = set('''name authorname id time animtime anim stateno prevstateno statetype movetype ctrl facing
-    movecontact movehit moveguarded movereversed hitcount uniqhitcount guardcount hitpausetime random power powermax
+    movecontact movehit moveguarded movereversed hitcount uniqhitcount guardcount hitpausetime pausetime random power powermax
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life palno
     gametime ishelper teamside numpartner numenemy teammode hitover win winko lose drawgame matchover'''.split()) | {
     'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
