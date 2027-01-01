@@ -132,7 +132,11 @@ internal static class SourceImportedContactResolver
                     return Unlinked("Unlinked NoChainID receiver history.");
                 if(prior.HitDefId==Int("nochainid",-1))return Miss("Native NoChainID excludes the last same-owner hit.");
             }
-            if(Text("priority.type","HIT")!="HIT"||Int("chainid",-1)!=-1||Int("p1stateno",-1)>=0||
+            // The exact ordinary capture HitDef transfers state only on a hit.
+            // On real grounded guard, its native zero-hit guarded receipt is ordinary.
+            bool captureGuard=projectile==null&&helper==null&&captured==null&&!aerialReceiver&&!forceGp&&
+                !activeReaction&&SourceActionBank.IsGroundStrikingCapture(contact.Activation);
+            if(!captureGuard&&(Text("priority.type","HIT")!="HIT"||Int("p1stateno",-1)>=0)||Int("chainid",-1)!=-1||
                Enabled("keepstate")||v.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal))||
                Enabled("p1getp2facing")||Int("p1facing",0)<0)
                 return Unlinked("Unlinked contact priority, chaining, binding or facing override.");
@@ -170,6 +174,7 @@ internal static class SourceImportedContactResolver
             bool guardKo=guarded&&Compute(guardDamage,Int("guard.kill",1)!=0)>=life;
             bool kill=Int(guarded?"guard.kill":"kill",1)!=0;
             if(forceGp&&guardKo)return Unlinked("Unlinked guard point KO.");
+            if(captureGuard&&(!guarded||guardKo))return Unlinked("Capture guard requires an actual nonlethal grounded guard.");
             if(guardKo)guarded=false;
             int damage=Compute(guarded?guardDamage:hitDamage,kill);
             if(damage>=life&&!airToGround)return Unlinked("Unlinked KO and guard-KO outcome.");

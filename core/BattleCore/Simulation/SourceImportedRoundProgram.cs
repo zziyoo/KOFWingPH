@@ -2068,7 +2068,7 @@ public sealed partial class SourceImportedRoundProgram
                (borrowed||receipt.ReceiverStateOwnerSeat==receipt.ReceiverSeat&&receipt.ReceiverAnimationOwnerSeat==receipt.ReceiverSeat)&&(!continued||borrowed||!SourceImportedGroundExchange.IsAirReaction(receipt)||airMode&&ground is {} previous&&(!SourceImportedGroundExchange.IsAirReaction(previous.Receipt)&&receipt.ReceiverState is 5000 or 5010||receipt.ReceiverState==5020&&receipt.Juggle!=null))&&
                (receipt.Guarded?receipt.ReceiverState is 150 or 152:receipt.ReceiverState is 5000 or 5010||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&((c.Projectile!=null||c.Helper!=null)&&airMode||SourceActionBank.RoundStrikeAttribute(c.Activation.Values["attr"].Text,airMode))&&(!receipt.Fall||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&(receipt.YVelocity==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&receipt.XAcceleration==0&&
                (receipt.AttackerFreeze==0||_programs[c.AttackerSeat].Actions.Profile.HitPauseInput!=null)&&(receipt.ReceiverLifeAfter>0||airMode&&receipt.ReceiverLifeAfter==0)&&(receipt.ReceiverY==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&roots[c.ReceiverSeat].Action.Facing==receipt.ReceiverFacing&&
-               (c.Projectile!=null||c.Helper!=null||roots[c.AttackerSeat].Action.InheritedHit==null)&&(!c.Activation.Values.TryGetValue("numhits",out var hits)||hits.AsInt==1))
+               (c.Projectile!=null||c.Helper!=null||roots[c.AttackerSeat].Action.InheritedHit==null)&&(!c.Activation.Values.TryGetValue("numhits",out var hits)||hits.AsInt==1||receipt.Guarded&&SourceActionBank.IsGroundStrikingCapture(c.Activation)))
             {
                 try
                 {
@@ -2098,7 +2098,7 @@ public sealed partial class SourceImportedRoundProgram
                     else if(c.Projectile==null)
                     {
                     var count=attacker.Action.HitCounts??throw new InvalidOperationException("Unknown native hit counters.");
-                    count=receipt.Guarded?count with{Guards=checked(count.Guards+1)}:count with{Hits=checked(count.Hits+1),UniqueHits=checked(count.UniqueHits+1)};
+                    count=receipt.Guarded?count with{Guards=checked(count.Guards+(SourceActionBank.IsGroundStrikingCapture(c.Activation)?0:1))}:count with{Hits=checked(count.Hits+1),UniqueHits=checked(count.UniqueHits+1)};
                     roots[c.AttackerSeat]=attacker with{Action=attacker.Action with{HitCounts=count,Juggle=receipt.Juggle?.Falling==true?0:attacker.Action.Juggle}};
                     }
                     else
