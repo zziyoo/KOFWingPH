@@ -616,3 +616,10 @@ class CollisionLayerAuthoringTests(unittest.TestCase):
         for invalid in [{**rule,'mode':'keepState'},{**rule,'postures':'SS'},{**rule,'classes':'NT'},{**rule,'classes':'NA,NA'}]:
             with self.assertRaises(ValueError):apply_collision_layers(bank,{**overlay,'frames':[{**row,'guardPointRule':invalid}]})
         with self.assertRaises(ValueError):apply_collision_layers(bank,{**overlay,'frames':[{**row,'guardPoint':[],'guardPointRule':rule}]})
+        projectile={**row,'projectileCancel':[[-10,-5,100,0]],'projectileCancelHurt':[]}
+        data=apply_collision_layers(bank,{**overlay,'frames':[projectile]})['animations'][0]['elements'][0]
+        self.assertEqual(data['projectileCancel'],projectile['projectileCancel'])
+        self.assertEqual(data['projectileCancelHurt'],[])
+        self.assertEqual(data['attack'],old['animations'][0]['elements'][0]['attack'])
+        self.assertEqual(data['projectileClash'],[])
+        with self.assertRaises(ValueError):apply_collision_layers(bank,{**overlay,'frames':[{**row,'projectileCancelHurt':[[2,0,1,0]]}]})

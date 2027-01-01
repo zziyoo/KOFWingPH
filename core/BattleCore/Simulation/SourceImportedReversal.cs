@@ -21,12 +21,23 @@ public sealed record SourceImportedReversalReceipt(int Frame,int CounterSeat,str
     }
 }
 
+public sealed record SourceImportedProjectileCancelGeometry(int DefinitionSeat,string DefinitionOwner,SourceActionEffect Birth,
+    int WaveAnimation,int WaveClock,float WaveX,float WaveY,int WaveFacing,
+    int RootAnimation,int RootClock,int RootElement,float RootX,float RootY,int RootFacing)
+{
+    internal bool Valid=>DefinitionSeat is 0 or 1&&DefinitionOwner is {Length:64}&&Birth?.ProjectileOrigin!=null&&
+        WaveAnimation>=0&&WaveClock>=0&&RootAnimation>=0&&RootClock>=0&&RootElement>0&&
+        WaveFacing is 1 or -1&&RootFacing is 1 or -1&&float.IsFinite(WaveX)&&float.IsFinite(WaveY)&&
+        float.IsFinite(RootX)&&float.IsFinite(RootY);
+}
+
 /// <summary>Root HitDef with P flag cancelled an enemy projectile against its
 /// Clsn2. This is cancellation, not reflection, and awards no MoveContact.</summary>
 public sealed record SourceImportedRootProjectileCancel(int Frame,int Seat,string Owner,int ProjectileInstance,int ProjectileSeat,
     SourceActionEffect Hit,int Started)
 {
-    internal bool Valid=>Frame>=0&&Seat is 0 or 1&&ProjectileSeat==1-Seat&&Owner.Length==64&&ProjectileInstance>0&&
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedProjectileCancelGeometry? Geometry {get;init;}
+    internal bool Valid=>Geometry is {Valid:true}&&Geometry.Birth.ProjectileOrigin!.Frame<=Frame&&Frame>=0&&Seat is 0 or 1&&ProjectileSeat==1-Seat&&Owner.Length==64&&ProjectileInstance>0&&
         Started>=0&&Started<=Frame&&Hit is {Kind:"hitdef",State:>=0,Site:>=0,Time:>=0}&&
         Hit.Values.TryGetValue("hitflag",out var flag)&&flag.Text?.Contains('P')==true;
 }

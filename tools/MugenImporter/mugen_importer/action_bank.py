@@ -1243,7 +1243,7 @@ def apply_collision_layers(bank, overlay):
     result=deepcopy(bank)
     actions={a['id']:a['elements'] for a in result['animations']}
     seen=set()
-    fields={'throwAttack','throwHurt','guard','guardPoint','reversal'}
+    fields={'throwAttack','throwHurt','guard','guardPoint','reversal','projectileCancel','projectileCancelHurt'}
     for row in overlay['frames']:
         need(isinstance(row,dict) and {'animation','element'}<=set(row)<=({'animation','element','guardPointRule'}|fields) and
              bool(set(row)&fields) and type(row['animation']) is int and type(row['element']) is int,'invalid collision layer frame')

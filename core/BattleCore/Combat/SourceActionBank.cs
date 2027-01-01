@@ -180,6 +180,8 @@ public sealed record SourceActionElement(int Group, int Image, int X, int Y, int
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? Guard {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? GuardPoint {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceGuardPointRule? GuardPointRule {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? ProjectileCancel {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? ProjectileCancelHurt {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? Reversal {get;init;}
 }
 public sealed record SourceActionPose(int Animation, int AirTime, int AnimTime, int Element, int ElementTime,
@@ -194,6 +196,8 @@ public sealed record SourceActionCollision(IReadOnlyList<SourceActionLocalBox> A
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionLocalBox>? Guard {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionLocalBox>? GuardPoint {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionLocalBox>? Reversal {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionLocalBox>? ProjectileCancel {get;init;}
+    [JsonIgnore] internal IReadOnlyList<SourceActionLocalBox> RootProjectileCancelBoxes=>ProjectileCancel??Attack;
     internal static bool IsThrow(SourceActionEffect hit)=>hit.Values.GetValueOrDefault("attr").Text?.Split(',').LastOrDefault() is "NT" or "ST" or "HT";
     internal IReadOnlyList<SourceActionLocalBox> HitAttackBoxes(SourceActionEffect hit)=>IsThrow(hit)?ThrowAttack??Attack:Attack;
     internal IReadOnlyList<SourceActionLocalBox> HitHurtBoxes(SourceActionEffect hit)=>IsThrow(hit)?ThrowHurt??Hurt:Hurt;
@@ -378,6 +382,11 @@ public sealed partial class SourceActionBank
     internal int AdvanceProjectileAir(int animation,int clock)=>_air[animation].Advance(clock);
     internal IReadOnlyList<SourceActionLocalBox> ProjectileAirBoxes(int animation,int clock,bool attack,int? element=null)
         =>LocalBoxes(attack?ReadAir(animation,clock,element).Pose.Frame.Attack:ReadAir(animation,clock,element).Pose.Frame.Hurt);
+    internal IReadOnlyList<SourceActionLocalBox> ProjectileCancelAirBoxes(int animation,int clock,bool attack,int? element=null)
+    {
+        var cell=ReadAir(animation,clock,element).Pose.Frame;
+        return LocalBoxes(attack?cell.ProjectileCancel??cell.Attack:cell.ProjectileCancelHurt??cell.Hurt);
+    }
     internal IReadOnlyList<SourceActionLocalBox> ProjectileClashAirBoxes(int animation,int clock)
     {
         var cell=ReadAir(animation,clock).Pose.Frame;
@@ -412,7 +421,7 @@ public sealed partial class SourceActionBank
     internal SourceActionCollision CollisionLayers(SourceActionElement pose,SourceActionLocalBox player)=>
         new(LocalBoxes(pose.Attack),LocalBoxes(pose.Hurt),player)
         {ThrowAttack=OptionalLocalBoxes(pose.ThrowAttack),ThrowHurt=OptionalLocalBoxes(pose.ThrowHurt),Guard=OptionalLocalBoxes(pose.Guard),
-         GuardPoint=OptionalLocalBoxes(pose.GuardPoint),Reversal=OptionalLocalBoxes(pose.Reversal)};
+         GuardPoint=OptionalLocalBoxes(pose.GuardPoint),Reversal=OptionalLocalBoxes(pose.Reversal),ProjectileCancel=OptionalLocalBoxes(pose.ProjectileCancel)};
     private IReadOnlyList<SourceActionLocalBox> LocalBoxes(IReadOnlyList<SourceActionBox> raw)
     {
         if (raw.Count == 0) return Array.Empty<SourceActionLocalBox>();
@@ -887,7 +896,7 @@ public sealed partial class SourceActionBank
                 bool authoredClash=cell.TryGetProperty("projectileClash",out var clash);
                 bool reflect=cell.TryGetProperty("projectileReflect",out var reflectNode),reflectable=cell.TryGetProperty("projectileReflectable",out var reflectableNode);
                 string[] fields=["group","image","x","y","time","flip","attack","hurt","appearance",..(authoredClash?new[]{"projectileClash"}:[]),..(reflect?new[]{"projectileReflect"}:[]),..(reflectable?new[]{"projectileReflectable"}:[])];
-                string[] layers=["throwAttack","throwHurt","guard","guardPoint","reversal"];
+                string[] layers=["throwAttack","throwHurt","guard","guardPoint","reversal","projectileCancel","projectileCancelHurt"];
                 bool hasGpRule=cell.TryGetProperty("guardPointRule",out var gpRule);
                 Shape(cell,[..fields,..layers.Where(k=>cell.TryGetProperty(k,out _)),..(hasGpRule?new[]{"guardPointRule"}:[])]);
                 SourceGuardPointRule? guardRule=null;
@@ -907,7 +916,7 @@ public sealed partial class SourceActionBank
                     cell.GetProperty("x").GetInt32(), cell.GetProperty("y").GetInt32(), duration, flip!,
                     Boxes(cell.GetProperty("attack")), Boxes(cell.GetProperty("hurt")), Appearance(cell.GetProperty("appearance")))
                     {ProjectileClash=authoredClash?Boxes(clash):null,ProjectileReflect=reflect&&reflectNode.GetBoolean(),ProjectileReflectable=reflectable&&reflectableNode.GetBoolean(),
-                     ThrowAttack=Optional("throwAttack"),ThrowHurt=Optional("throwHurt"),Guard=Optional("guard"),GuardPoint=Optional("guardPoint"),GuardPointRule=guardRule,Reversal=Optional("reversal")};
+                     ThrowAttack=Optional("throwAttack"),ThrowHurt=Optional("throwHurt"),Guard=Optional("guard"),GuardPoint=Optional("guardPoint"),GuardPointRule=guardRule,Reversal=Optional("reversal"),ProjectileCancel=Optional("projectileCancel"),ProjectileCancelHurt=Optional("projectileCancelHurt")};
                 _starts[i++] = _total;
                 _total = duration == -1 ? -1 : checked(_total + duration);
             }

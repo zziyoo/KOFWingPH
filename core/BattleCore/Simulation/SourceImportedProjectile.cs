@@ -74,6 +74,8 @@ public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner
     }
     internal IReadOnlyList<SourceActionLocalBox> Boxes(SourceActionBank bank,bool attack)
         =>WorldBoxes(bank.ProjectileAirBoxes(Animation,Clock,attack));
+    internal IReadOnlyList<SourceActionLocalBox> RootCancelHurtBoxes(SourceActionBank bank)
+        =>WorldBoxes(bank.ProjectileCancelAirBoxes(Animation,Clock,false));
     internal IReadOnlyList<SourceActionLocalBox> ClashBoxes(SourceActionBank bank)
         =>WorldBoxes(bank.ProjectileClashAirBoxes(Animation,Clock));
     private IReadOnlyList<SourceActionLocalBox> WorldBoxes(IReadOnlyList<SourceActionLocalBox> boxes)

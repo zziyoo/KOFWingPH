@@ -958,8 +958,35 @@ public sealed partial class SourceImportedRoundProgram
             if(!wave.ProjectileReflectable||!root.ProjectileReflect||x.Birth.Values.GetValueOrDefault("projanim").AsInt!=x.WaveAnimation||
                 x.Birth.ProjectileOrigin!.Facing!=x.WaveFacing||x.WaveY!=x.Birth.ProjectileOrigin.Y+x.Birth.Values.GetValueOrDefault("offset.2").AsFloat)return false;
             SourceActionLocalBox At(SourceActionLocalBox box,float ox,float oy,int facing)=>new(ox+(facing==1?box.Left:-box.Right),oy+box.Top,ox+(facing==1?box.Right:-box.Left),oy+box.Bottom);
-            return reflector.ProjectileAirBoxes(x.ReflectorAnimation,x.ReflectorClock,true,x.ReflectorElement).Any(a=>
-                source.ProjectileAirBoxes(x.WaveAnimation,x.WaveClock,false).Any(b=>Touches(At(a,x.ReflectorX,x.ReflectorY,x.ReflectorFacing),At(b,x.WaveX,x.WaveY,x.WaveFacing))));
+            return reflector.ProjectileCancelAirBoxes(x.ReflectorAnimation,x.ReflectorClock,true,x.ReflectorElement).Any(a=>
+                source.ProjectileCancelAirBoxes(x.WaveAnimation,x.WaveClock,false).Any(b=>Touches(At(a,x.ReflectorX,x.ReflectorY,x.ReflectorFacing),At(b,x.WaveX,x.WaveY,x.WaveFacing))));
+        }
+        bool BoundCancel(SourceImportedRootProjectileCancel cancel)
+        {
+            if(!cancel.Valid||cancel.Geometry is not {} g)return false;
+            try
+            {
+                var wave=_programs[g.DefinitionSeat].Actions;var root=_programs[cancel.Seat].Actions;
+                if(wave.Identity!=g.DefinitionOwner||root.Identity!=cancel.Owner||!wave.OwnsProjectileSite(g.Birth)||!root.OwnsRootHit(cancel.Hit)||
+                    g.Birth.Values.GetValueOrDefault("projanim").AsInt!=g.WaveAnimation||
+                    g.WaveY!=g.Birth.ProjectileOrigin!.Y+g.Birth.Values.GetValueOrDefault("offset.2").AsFloat)return false;
+                if(g.DefinitionSeat==cancel.ProjectileSeat)
+                {
+                    if(g.Birth.ProjectileOrigin.Facing!=g.WaveFacing)return false;
+                }
+                else
+                {
+                    var prior=before.Projectiles?.Reflections?.SingleOrDefault(x=>x.Instance==cancel.ProjectileInstance);
+                    if(prior==null||prior.Frame>=cancel.Frame||prior.SourceSeat!=g.DefinitionSeat||prior.SourceOwner!=g.DefinitionOwner||
+                        prior.ReflectorOwner!=_programs[cancel.ProjectileSeat].Actions.Identity||prior.Birth.State!=g.Birth.State||
+                        prior.Birth.Site!=g.Birth.Site||prior.Birth.Time!=g.Birth.Time||prior.Birth.ProjectileOrigin!=g.Birth.ProjectileOrigin||
+                        !prior.Birth.Values.OrderBy(x=>x.Key).SequenceEqual(g.Birth.Values.OrderBy(x=>x.Key))||g.WaveFacing!=-prior.WaveFacing)return false;
+                }
+                SourceActionLocalBox At(SourceActionLocalBox box,float x,float y,int face)=>new(x+(face==1?box.Left:-box.Right),y+box.Top,x+(face==1?box.Right:-box.Left),y+box.Bottom);
+                return root.ProjectileCancelAirBoxes(g.RootAnimation,g.RootClock,true,g.RootElement).Any(a=>
+                    wave.ProjectileCancelAirBoxes(g.WaveAnimation,g.WaveClock,false).Any(b=>Touches(At(a,g.RootX,g.RootY,g.RootFacing),At(b,g.WaveX,g.WaveY,g.WaveFacing))));
+            }
+            catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return false;}
         }
         bool BoundProjectileReceipt(SourceImportedContactReceipt receipt,int state,int site,int time)
         {
@@ -994,7 +1021,7 @@ public sealed partial class SourceImportedRoundProgram
                     rev.CounterFreeze==Pause("hitpauseattacker")&&rev.TargetFreeze==Pause("hitpausedefender"),"Unbound reversal receipt.");
             }
             foreach(var cancel in before.Projectiles?.RootCancels??[])
-                Need(_programs[cancel.Seat].Actions.OwnsRootHit(cancel.Hit),"Unbound root anti-projectile receipt.");
+                Need(BoundCancel(cancel),"Unbound root anti-projectile receipt.");
             bool RootReceipt(SourceImportedContactReceipt receipt,int site,int activationTime)
             {
                 var bank=_programs[receipt.AttackerSeat].Actions;
@@ -1111,7 +1138,7 @@ public sealed partial class SourceImportedRoundProgram
                     foreach(var wave in moved.Where(p=>p.Phase==SourceImportedProjectilePhase.Active))
                     {
                         var waveBank=_programs[wave.DefinitionSeat].Actions;
-                        var attacks=wave.Boxes(waveBank,true);var hurts=wave.Boxes(waveBank,false);
+                        var attacks=wave.Boxes(waveBank,true);var hurts=wave.Boxes(waveBank,false);var cancelHurt=wave.RootCancelHurtBoxes(waveBank);
                         bool actorContact=actors.Any(actor=>{
                             if(actor.Seat==wave.Seat)return false;
                             var bank=_programs[actor.Seat].Actions;
@@ -1120,7 +1147,9 @@ public sealed partial class SourceImportedRoundProgram
                             bool grounded=actor.Action.Y==0&&actor.Action.Execution.StateType is "S" or "C";
                             bool guarded=actor.Root?before.Guard?.At(actor.Seat).Guarding==true:SourceActionBank.NativeGuardState(actor.Action.State);
                             return Contact(layer.Hurt)||grounded&&(Contact(layer.GuardPoint)||guarded&&Contact(layer.Guard))||
-                                actor.Action.ActiveHit!=null&&layer.Attack.Any(attack=>hurts.Any(hurt=>Touches(hurt,World(attack,actor.Action))));
+                                actor.Action.ActiveHit is {} active&&(actor.Root&&active.Values.GetValueOrDefault("hitflag").Text?.Contains('P')==true?
+                                layer.RootProjectileCancelBoxes.Any(attack=>cancelHurt.Any(hurt=>Touches(hurt,World(attack,actor.Action)))):
+                                layer.Attack.Any(attack=>hurts.Any(hurt=>Touches(hurt,World(attack,actor.Action)))));
                         });
                         if(actorContact||moved.Any(other=>other.Seat!=wave.Seat&&other.Phase==SourceImportedProjectilePhase.Active&&
                             other.ClashBoxes(_programs[other.DefinitionSeat].Actions).Any(o=>wave.ClashBoxes(waveBank).Any(box=>Touches(box,o)))))
@@ -1481,7 +1510,7 @@ public sealed partial class SourceImportedRoundProgram
         {
             var other=acts[1-projectile.Seat];
             if(projectile.Phase==SourceImportedProjectilePhase.Active&&other.After.ActiveHit is {} anti&&anti.Values.TryGetValue("hitflag",out var flag)&&flag.Text?.Contains('P')==true&&
-                other.Local.Attack.Any(x=>projectile.Boxes(_programs[projectile.DefinitionSeat].Actions,false).Any(y=>Touches(World(x,other.After),y))))
+                other.Local.RootProjectileCancelBoxes.Any(x=>projectile.RootCancelHurtBoxes(_programs[projectile.DefinitionSeat].Actions).Any(y=>Touches(World(x,other.After),y))))
             {
                 if(!airMode||projectiles==null||other.After.Execution.MoveType!="A"||other.After.InheritedHit!=null||
                     anti.Values.ContainsKey("p1stateno")||(projectiles.RootCancels?.Count??0)>=1024)
@@ -1504,7 +1533,11 @@ public sealed partial class SourceImportedRoundProgram
                     continue;
                 }
                 var cancel=new SourceImportedRootProjectileCancel(input.Frame,1-projectile.Seat,other.After.Identity,
-                    projectile.Instance,projectile.Seat,anti,other.After.Execution.StartedFrame);
+                    projectile.Instance,projectile.Seat,anti,other.After.Execution.StartedFrame)
+                    {Geometry=new(projectile.DefinitionSeat,projectile.DefinitionOwner,projectile.Birth,projectile.Animation,projectile.Clock,
+                        projectile.X,projectile.Y,projectile.Facing,other.Display.Animation,other.Display.AirTime,other.Display.Element,
+                        other.After.X,other.After.Y,other.After.Facing)};
+                if(!BoundCancel(cancel))return Stop(SourceImportedRoundStatus.ContactPending,"Unbound authored cancellation geometry.",contacts.AsReadOnly());
                 projectiles=projectiles.Contact(projectile.Seat,projectile.Id,SourceProjectileContactKind.Cancelled) with{
                     Instances=projectiles.Instances.Select(p=>p.Instance==projectile.Instance?p with{Hits=0,Phase=SourceImportedProjectilePhase.Cancel}:p).ToArray(),
                     RootCancels=(projectiles.RootCancels??[]).Append(cancel).ToArray()};
