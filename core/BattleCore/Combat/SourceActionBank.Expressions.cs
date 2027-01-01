@@ -6,6 +6,13 @@ namespace NewKOF.BattleCore.Combat;
 
 public sealed partial class SourceActionBank
 {
+    internal static int FrontEdgeBodyDistance(SourceLiveStageBounds bounds,float x,int facing,float frontWidth)
+    {
+        if(!bounds.Valid||!float.IsFinite(x)||!float.IsFinite(frontWidth)||facing is not (1 or -1))
+            throw new InvalidOperationException("Unproved positive ground edge geometry.");
+        return checked((int)((facing==1?bounds.XMax-x:x-bounds.XMin)-frontWidth));
+    }
+
     private static bool Register(string key, out bool real, out int index)
     {
         real = key.StartsWith("fvar(", StringComparison.Ordinal);
@@ -26,7 +33,7 @@ public sealed partial class SourceActionBank
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
         "hitpausetime" or "pausetime" or "random" or "power" or "powermax" or "alive" or
         "life" or "lifemax" or "roundstate" or "p2movetype" or "p2statetype" or "p2stateno" or "p2life" or "p2name" or
-        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "hitshakeover" or "hitfall" or "canrecover" or "mugenversionmajor" or "local.ateq0orsv0" or "inguarddist" or "win" or "winko" or "lose" or "matchover" or "numproj" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
+        "palno" or "gametime" or "ishelper" or "teamside" or "numpartner" or "numenemy" or "teammode" or "drawgame" or "hitover" or "hitshakeover" or "hitfall" or "canrecover" or "mugenversionmajor" or "local.ateq0orsv0" or "inguarddist" or "win" or "winko" or "lose" or "matchover" or "numproj" or "frontedgebodydist" or "pos x" or "pos y" or "vel x" or "vel y" or "p2dist x" or
         "p2dist y" or "p2bodydist x" or "p2bodydist y" or "movement.stand.friction" or
         "movement.crouch.friction" or "movement.yaccel" or "movement.stand.friction.threshold" or
         "movement.crouch.friction.threshold" or "movement.air.gethit.groundlevel" or "movement.air.gethit.trip.groundlevel" or "movement.air.gethit.groundrecover.ground.threshold" or "movement.air.gethit.airrecover.threshold" or "movement.air.gethit.airrecover.yaccel" or "movement.air.gethit.groundrecover.groundlevel" or "movement.down.bounce.offset.x" or "movement.down.bounce.offset.y" or "movement.down.bounce.yaccel" or "movement.down.bounce.groundlevel" or "movement.down.friction.threshold" or "velocity.walk.fwd.x" or "velocity.walk.back.x" or
@@ -248,7 +255,8 @@ public sealed partial class SourceActionBank
             "targetstate" => Has("value")&&Text(values["value"],"kind")=="number"&&
                 (values.Count==1||values.Count==2&&Has("id")&&Ordered("id","value")&&Text(values["id"],"kind")=="number"&&Numeric(Text(values["id"],"value")).AsInt>=0),
             "hitadd" => values.Count==1&&Has("value")&&Text(values["value"],"kind")=="number"&&Text(values["value"],"value")=="1",
-            "bindtotarget" or "targetbind" => values.Count==3&&Ordered("time","x","y")&&Text(values["time"],"value")=="1",
+            "bindtotarget" => values.Count==3&&Ordered("time","x","y")&&Text(values["time"],"value")=="1",
+            "targetbind" => values.Count==3&&Ordered("time","x","y")&&Text(values["time"],"kind")=="number"&&Text(values["time"],"value") is "1" or "-1",
             "screenbound" => values.Count==2&&Ordered("movecamera","movecamera.2")&&Text(values["movecamera"],"value") is "0" or "1"&&Text(values["movecamera.2"],"value")=="0",
             "bindtoroot" or "bindtoparent" => Has("x")&&Has("y")&&Ordered("time","facing","x","y"),
             "destroyself" => Ordered("removeexplods"),
@@ -378,6 +386,8 @@ public sealed partial class SourceActionBank
                 "anim" => new(_animation), "stateno" => new(_state), "prevstateno" => new(_previous),
                 "statetype" => SourceActionValue.Literal(_stateType), "movetype" => SourceActionValue.Literal(_moveType),
                 "ctrl" => SourceActionValue.Flag(_ctrl), "facing" => new(_facing),
+                "frontedgebodydist" => new(_facts.PositiveStageBounds is {} stage&&_stateType is "S" or "C"&&
+                    !_borrowedState&&_facts.HelperContext==null?FrontEdgeBodyDistance(stage,_x,_facing,_width.EdgeFront):throw Missing(op)),
                 "movecontact" => new(Math.Max(_contact.Hit, _contact.Guarded)),
                 "movehit" => new(_contact.Hit), "moveguarded" => new(_contact.Guarded),
                 "hitcount" => new(_counts?.Hits ?? throw Missing(op)),

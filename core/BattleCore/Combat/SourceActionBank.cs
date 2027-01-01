@@ -132,6 +132,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal int? CommonLockAnimation {get;init;}
     [JsonIgnore] internal float CornerPushOffset {get;init;}
     [JsonIgnore] internal SourceActionWidth? PreparedWidth {get;init;}
+    [JsonIgnore] internal SourceLiveStageBounds? PositiveStageBounds {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedVelocity {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedPosition {get;init;}
     [JsonIgnore] internal SourceRootHelperTransaction? RootHelperSpawner {get;init;}
@@ -817,6 +818,10 @@ public sealed partial class SourceActionBank
             foreach(var site in b.Sites.Where(s=>s.Code.Kind=="targetstate"&&s.Barrier==null))
                 if(LiteralSite(site,"id") is int id&&hitIds.Contains(id))Add(LiteralSite(site,"value"));
         }
+        foreach(var body in _states.Values)
+            foreach(var route in DelayedCarryRoutes(body))
+                foreach(var site in route.Finish.Sites.Where(s=>s.Code.Kind=="targetstate"&&s.Barrier==null))
+                    Add(LiteralSite(site,"value"));
         foreach(int n in throwIssuers)
             if(_states.TryGetValue(n,out var issuer))
                 foreach(var site in issuer.Sites.Where(s=>s.Code.Kind=="targetstate"&&s.Barrier==null))
@@ -831,6 +836,54 @@ public sealed partial class SourceActionBank
             (!RecoveryHeader(b)||GroundReactionState(b.State)||recovery.Contains(b.State)) )).Select(b=>b.State).ToArray();
         Need(disconnected.Length==0,"Unproved compiled borrowed reaction reachability: "+string.Join(",",disconnected));
         return (Array.AsReadOnly(reached.Order().ToArray()),Array.AsReadOnly(recovery.Order().ToArray()));
+    }
+
+    // Exact delayed zero-damage strike -> foreign capture -> authored
+    // own carry branch -> edge transition -> bound-damage body.
+    private IEnumerable<(int HitId,int Victim,Body Carry,Body Finish)> DelayedCarryRoutes(Body body)
+    {
+        static bool Compare(JsonElement c,string op,string symbol,int value)
+        {
+            if(Text(c,"kind")!="binary"||Text(c,"value")!=op)return false;
+            var a=c.GetProperty("args");
+            return a.GetArrayLength()==2&&Text(a[0],"kind")=="symbol"&&Text(a[0],"value")==symbol&&
+                Text(a[1],"kind")=="number"&&Text(a[1],"value")==value.ToString(CultureInfo.InvariantCulture);
+        }
+        static bool AfterCapture(JsonElement c,int victim)
+        {
+            if(Text(c,"kind") is not ("binary" or "group")||Text(c,"value")!="&&")return false;
+            var a=c.GetProperty("args");
+            return a.GetArrayLength()==2&&Text(a[0],"kind")=="symbol"&&Text(a[0],"value")=="movehit"&&Compare(a[1],"=","p2stateno",victim);
+        }
+        if(Text(body.Header["movetype"],"value")!="A")yield break;
+        var sites=body.Sites;
+        for(int i=0;i<sites.Length;i++)
+        {
+            var transfer=sites[i];
+            if(transfer.Barrier!=null||transfer.Code.Kind!="targetstate"||LiteralSite(transfer,"id") is not int hitId||
+                LiteralSite(transfer,"value") is not int victim||!_states.TryGetValue(victim,out var captured)||
+                Text(captured.Header["movetype"],"value")!="H"||!Compare(transfer.Code.Condition,"=","movehit",1))continue;
+            if(!sites.Take(i).Any(s=>s.Barrier==null&&s.Code.Kind=="hitdef"&&LiteralSite(s,"id")==hitId&&
+                s.Code.Values.TryGetValue("attr",out var attr)&&Text(attr,"value")=="S,SA"&&
+                s.Code.Values.TryGetValue("priority.type",out var priority)&&Text(priority,"value")=="MISS"&&
+                LiteralSite(s,"fall")==1&&(!s.Code.Values.ContainsKey("damage")||LiteralSite(s,"damage")==0)&&
+                !s.Code.Values.ContainsKey("p1stateno")&&!s.Code.Values.ContainsKey("p2stateno")))continue;
+            foreach(var branch in sites.Skip(i+1))
+            {
+                if(branch.Barrier!=null||branch.Code.Kind!="changestate"||!AfterCapture(branch.Code.Condition,victim)||
+                    LiteralSite(branch,"value") is not int carryId||!_states.TryGetValue(carryId,out var carry)||
+                    Text(carry.Header["movetype"],"value")!="A"||!carry.Sites.Any(s=>s.Barrier==null&&s.Code.Kind=="targetbind"&&
+                        s.Code.Values.TryGetValue("time",out var t)&&Text(t,"value")=="-1"))continue;
+                foreach(var edge in carry.Sites)
+                {
+                    if(edge.Barrier!=null||edge.Code.Kind!="changestate"||!Compare(edge.Code.Condition,"<=","frontedgebodydist",0)||
+                        LiteralSite(edge,"value") is not int finishId||!_states.TryGetValue(finishId,out var finish)||
+                        Text(finish.Header["movetype"],"value")!="A"||!finish.Sites.Any(s=>s.Barrier==null&&s.Code.Kind=="targetbind")||
+                        !finish.Sites.Any(s=>s.Barrier==null&&s.Code.Kind=="targetlifeadd"))continue;
+                    yield return(hitId,victim,carry,finish);
+                }
+            }
+        }
     }
 
     // A suppressed definition never authorizes a second body. Tie the chosen

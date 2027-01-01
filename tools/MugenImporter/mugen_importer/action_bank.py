@@ -52,7 +52,7 @@ SYMBOLS = set('''name authorname id time animtime anim stateno prevstateno state
     movecontact movehit moveguarded movereversed hitcount uniqhitcount guardcount hitpausetime pausetime random power powermax
     alive life lifemax roundstate p2movetype p2statetype p2stateno p2life p2name palno
     gametime ishelper teamside numpartner numenemy teammode hitover win winko lose drawgame matchover'''.split()) | {
-    'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
+    'frontedgebodydist', 'pos x', 'pos y', 'vel x', 'vel y', 'p2dist x', 'p2dist y', 'p2bodydist x', 'p2bodydist y'}
 CALLS = {'abs': 1, 'ceil': 1, 'floor': 1, 'ifelse': 3, 'cond': 3, 'min': 2, 'max': 2,
          'animelemtime': 1, 'animelemno': 1, 'animexist': 1, 'selfanimexist': 1, 'var': 1, 'fvar': 1,
          'numexplod': 1, 'numhelper': 1, 'numprojid': 1, 'numtarget': 1, 'sysvar':1,'ishelper':1}
@@ -694,9 +694,11 @@ def operands(kind, fields, legacy_cns=True):
         # Legacy source sometimes uses an ignored bindtime key; native TargetBind
         # reads time only (default 1), never bindtime.
         if legacy_cns and _THROW.get() and fields.get('bindtime')=='-1':fields.pop('bindtime')
-        need(fields.pop('id','-1')=='-1' and fields.pop('index','-1')=='-1' and fields.pop('time','1')=='1',
+        duration=fields.pop('time','1')
+        need(fields.pop('id','-1')=='-1' and fields.pop('index','-1')=='-1' and
+             (duration=='1' or legacy_cns and duration=='-1'),
              'unproved addressed or multiframe TargetBind')
-        out['time']=Expr('number','1').document()
+        out['time']=Expr('number',duration).document()
         out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))
     elif kind == 'screenbound':
         need(fields.pop('value','1')=='1','unproved ScreenBound value')
@@ -1488,6 +1490,33 @@ def _foreign_reaction_closure(states):
             if (values.get('attr',{}).get('value')=='S,NT' or strike_capture) and 'p1stateno' in values:
                 roots.update(throw_destinations(c['values'].get('p2stateno'))&h)
                 throw_issuers.update(throw_destinations(c['values'].get('p1stateno')))
+    # Delayed capture: the zero-damage MISS strike names its own target,
+    # and a later ChangeState branches on that exact TargetState result.
+    # Discover only the authored carry-to-edge and bound damage body.
+    def compare(c,op,symbol,value):
+        return c==Expr('binary',op,(Expr('symbol',symbol),Expr('number',str(value)))).document()
+    def after_capture(c,target):
+        return c.get('kind') in ('binary','group') and c.get('value')=='&&' and len(c.get('args',[]))==2 and (
+            c['args'][0]==Expr('symbol','movehit').document() and compare(c['args'][1],'=','p2stateno',target))
+    for row in states.values():
+        if row['header']['movetype']['value']!='A':continue
+        sites=row['controllers']
+        for j,transfer in enumerate(sites):
+            if transfer['kind']!='targetstate' or (hit_id:=destination(transfer,'id')) is None or (victim:=destination(transfer,'value')) not in h or not compare(transfer['condition'],'=','movehit',1):continue
+            if not any(c['kind']=='hitdef' and destination(c,'id')==hit_id and
+                c['values'].get('attr',{}).get('value')=='S,SA' and c['values'].get('priority.type',{}).get('value')=='MISS' and
+                c['values'].get('fall',{}).get('value')=='1' and c['values'].get('damage',{}).get('value','0')=='0' and
+                not {'p1stateno','p2stateno'}.intersection(c['values']) for c in sites[:j]):continue
+            for branch in sites[j+1:]:
+                if branch['kind']!='changestate' or not after_capture(branch['condition'],victim):continue
+                carry=states.get(destination(branch,'value'))
+                if not carry or carry['header']['movetype']['value']!='A' or not any(c['kind']=='targetbind' and c['barrier'] is None and c['values'].get('time',{}).get('value')=='-1' for c in carry['controllers']):continue
+                for edge in carry['controllers']:
+                    if edge['kind']!='changestate' or not compare(edge['condition'],'<=','frontedgebodydist',0):continue
+                    finish=states.get(destination(edge,'value'))
+                    if not finish or finish['header']['movetype']['value']!='A' or not any(c['kind']=='targetbind' and c['barrier'] is None for c in finish['controllers']) or not any(c['kind']=='targetlifeadd' and c['barrier'] is None for c in finish['controllers']):continue
+                    for c in finish['controllers']:
+                        if c['kind']=='targetstate' and (target:=destination(c,'value')) in h:roots.add(target)
     for n in throw_issuers:
         for c in states.get(n,{}).get('controllers',[]):
             if c['kind']=='targetstate' and (dest:=destination(c,'value')) in h:roots.add(dest)
@@ -1515,7 +1544,7 @@ def _borrowed_reaction_candidates(by_number):
         move=entry['movetype']['value']
         recovery=move=='I' and entry['type']['value']=='L' and entry['physics']['value']=='N'
         paired_throw=any(c['type']=='targetlifeadd' for c in row['controllers']) and any(c['type']=='targetbind' for c in row['controllers'])
-        relevant=None if recovery else ('changestate',) if move=='H' else ('hitdef','targetstate')
+        relevant=None if recovery else ('changestate',) if move=='H' else ('hitdef','targetstate','changestate','targetbind','targetlifeadd')
         controllers=[]
         for c in row['controllers']:
             if relevant is not None and c['type'] not in relevant:continue
