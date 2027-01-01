@@ -198,13 +198,18 @@ public sealed partial class SourceActionBank
             "makedust" => Ordered("spacing", "pos", "pos.2", "pos2", "pos2.2"),
             "hitby" or "nothitby" => Has("value") != Has("value2") && Ordered("value", "value2", "time") &&
                 Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
-            "explod" => Ordered("postype","x","y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause")&&
-                values.Count==16&&Flag("postype","P1|P2|LEFT|RIGHT")&&values.Values.All(Pure),
+            "explod" or "fightfxexplod" => Ordered("postype","x","y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause")&&
+                values.Count==16&&Flag("postype","P1|P2|LEFT|RIGHT")&&values.Values.All(Pure)&&
+                (kind=="explod"||Flag("postype","P1")&&Text(values["anim"],"kind")=="number"&&
+                    new[]{"bindtime","facing","ignorehitpause"}.All(k=>Text(values[k],"value")=="1")&&
+                    new[]{"pausemovetime","supermovetime","ontop"}.All(k=>Text(values[k],"value")=="0")&&
+                    Text(values["id"],"kind")=="unary"&&Text(values["id"],"value")=="-"&&Text(values["id"].GetProperty("args")[0],"value")=="1"&&
+                    Text(values["removetime"],"kind")=="unary"&&Text(values["removetime"],"value")=="-"&&Text(values["removetime"].GetProperty("args")[0],"value")=="2"),
             "helper" => values.Count==11&&Ordered("name","postype","ownpal","stateno","keyctrl","id","x","y","facing","pausemovetime","supermovetime")&&
                 Flag("name",@".{0,128}")&&Flag("postype","P1|LEFT|RIGHT")&&Text(values["keyctrl"],"kind")=="number"&&Text(values["keyctrl"],"value") is "0" or "1",
             "removeexplod" => values.Count==1&&Has("id"),
             "modifyexplod" => Has("id")&&Has("scalex")&&Has("scaley")&&Ordered("id","scalex","scaley","ignorehitpause")&&values.Values.All(Pure),
-            "targetlifeadd" => values.Count==5&&Ordered("value","absolute","kill","dizzy","redlife")&&Text(values["absolute"],"value")=="0"&&new[]{"kill","dizzy","redlife"}.All(k=>Text(values[k],"value")=="1"),
+            "targetlifeadd" => values.Count==5&&Ordered("value","absolute","kill","dizzy","redlife")&&Text(values["absolute"],"value")=="0"&&Text(values["kill"],"value") is "0" or "1"&&new[]{"dizzy","redlife"}.All(k=>Text(values[k],"value")=="1"),
             "targetbind" => values.Count==3&&Ordered("time","x","y")&&Text(values["time"],"value")=="1",
             "screenbound" => values.Count==2&&Ordered("movecamera","movecamera.2")&&Text(values["movecamera"],"value")=="1"&&Text(values["movecamera.2"],"value")=="0",
             "bindtoroot" or "bindtoparent" => Has("x")&&Has("y")&&Ordered("time","facing","x","y"),

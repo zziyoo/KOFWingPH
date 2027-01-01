@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Combat;
 
 namespace NewKOF.BattleCore.State;
 
@@ -85,8 +86,11 @@ public sealed record SourceExplodInstance(int InstanceId, SourceExplodOwner Owne
 public sealed record SourceExternalFightFx(int Seat,int NativeId,int Frame,int State,int Site,int Line,int Animation,bool Under,
     float X,float Y,int Facing,string Archive,string ActionOwner)
 {
-    internal bool Valid=>Seat is 0 or 1&&NativeId>=0&&Frame>=0&&State is 5100 or 5110&&Site is >=0 and <=65535&&Line>0&&
-        Animation is >=60 and <=62&&float.IsFinite(X)&&float.IsFinite(Y)&&Math.Abs(X)<=1000000&&Math.Abs(Y)<=1000000&&Facing is -1 or 1&&
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionEffect? AuthoredExplod {get;init;}
+    internal bool Valid=>Seat is 0 or 1&&NativeId>=0&&Frame>=0&&Site is >=0 and <=65535&&Line>0&&
+        (AuthoredExplod==null?State is 5100 or 5110&&Animation is >=60 and <=62:
+            AuthoredExplod.Kind=="fightfxexplod"&&AuthoredExplod.State==State&&AuthoredExplod.Site==Site&&AuthoredExplod.Line==Line&&
+            Animation>=0&&AuthoredExplod.Values.Count==16&&AuthoredExplod.Values.GetValueOrDefault("anim").AsInt==Animation&&AuthoredExplod.Values.GetValueOrDefault("postype").Text=="P1")&&float.IsFinite(X)&&float.IsFinite(Y)&&Math.Abs(X)<=1000000&&Math.Abs(Y)<=1000000&&Facing is -1 or 1&&
         Archive is {Length:64}&&Archive.All(Uri.IsHexDigit)&&ActionOwner is {Length:64}&&ActionOwner.All(Uri.IsHexDigit);
 }
 

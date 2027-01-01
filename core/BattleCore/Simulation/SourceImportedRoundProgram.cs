@@ -682,7 +682,8 @@ public sealed class SourceImportedRoundProgram
         var attack=issuer==0?step.Left!.Positive!:step.Right!.Positive!;
         var defense=issuer==0?step.Right!.Positive!:step.Left!.Positive!;
         var effects=attack.Effects.Where(e=>e.Kind=="targetbind").ToArray();
-        bool released=capture.Timeline?.Released==true||effects.Length==0&&b.VelocityY>0;
+        bool released=capture.Timeline?.Released==true||effects.Length==0&&(b.VelocityY!=0||
+            b.State!=capture.ReceiverState&&defense.Transfers.Any(t=>t.To==b.State));
         if((!released&&(a.State!=capture.AttackerState||b.State!=capture.ReceiverState||a.Execution.MoveType!="A"||b.Execution.MoveType!="H"||
             b.BorrowedStateOwner!=a.Identity||b.BorrowedAnimation?.Owner!=a.Identity||a.Control||b.Control))||
             released&&(a.Execution.MoveType is not ("A" or "I")||b.BorrowedStateOwner==null&&b.State is not (5100 or 5101 or 5110 or 5120 or 0))||
@@ -737,7 +738,7 @@ public sealed class SourceImportedRoundProgram
                 if(_verifiedThrowFrames.Count>4)_verifiedThrowFrames.RemoveAt(0);
             }
         var visuals=new[]{step.Left!.Positive!,step.Right!.Positive!}.SelectMany((act,seat)=>act.Effects
-            .Where(e=>e.Kind is "envshake" or "fallenvshake" or "groundimpactfx" or "gamemakeanim" or "palfx" or "recoveryimpactfx")
+            .Where(e=>e.Kind is "envshake" or "fallenvshake" or "groundimpactfx" or "gamemakeanim" or "palfx" or "recoveryimpactfx" or "fightfxexplod")
             .Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=seat==issuer?a.Identity:b.BorrowedStateOwner??b.Identity})).ToArray();
         return new(SourceImportedRoundStatus.Advanced,after,[]){ReactionVisuals=visuals.Length==0?null:visuals};
     }
@@ -838,6 +839,9 @@ public sealed class SourceImportedRoundProgram
             Need(BoundThrowTimeline(before),"Unbound throw capture source, geometry or timeline.");
             return AdvanceThrowFrame(before,input);
         }
+        foreach(var fx in before.Pair.Explods.ExternalFightFx??[])
+            if(fx.AuthoredExplod is {} source)Need(_programs[fx.Seat].Actions.Archive==fx.Archive&&
+                _programs[fx.Seat].Actions.OwnsThrowFightFx(source),"Unbound throw shared fightfx request.");
         if(before.Continuity is {} history)Need(BoundCompletedThrow(history),"Unbound completed throw payment history.");
         if(before.Projectiles?.Reflections is {} priorReflections)
             foreach(var x in priorReflections)

@@ -67,6 +67,7 @@ public sealed partial class SourceActionBank
     internal bool OwnsReversal(SourceActionEffect effect)=>OwnsCapturedContact(effect,"reversaldef");
     internal bool OwnsThrowBind(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetbind");
     internal bool OwnsThrowLifeAdd(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetlifeadd");
+    internal bool OwnsThrowFightFx(SourceActionEffect effect)=>OwnsCapturedContact(effect,"fightfxexplod");
     internal bool OwnsRootHit(SourceActionEffect effect)=>OwnsCapturedContact(effect,"hitdef");
     internal bool OwnsHelperSound(SourceActionEffect effect)=>effect.Values.Count==3&&
         effect.Values.TryGetValue("value.bank",out var bank)&&bank.Text=="S"&&
@@ -772,6 +773,12 @@ public sealed partial class SourceActionBank
                     var helperValues=fields.ToDictionary(p=>p.Key,p=>Eval(p.Value),StringComparer.Ordinal);
                     spawner.Create(seat,0,site.Line,helperValues["name"].Text!,helperValues,helperValues["postype"].Text!.ToLowerInvariant(),null,(_x,_y),_facing,_state,index);
                     _effects.Add(new(_state,_time,index,site.Line,_kind,new ReadOnlyDictionary<string,SourceActionValue>(helperValues)));
+                    break;
+                case "fightfxexplod":
+                    if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen||
+                        _facts.ExplodContext is not {} fxContext)throw Missing("paired throw shared fightfx authority");
+                    Effect(index,site);
+                    fxContext.RequestThrowFightFx(_effects[^1],_x,_y,_facing);
                     break;
                 case "explod":
                     var effectContext=_facts.ExplodContext??throw Missing("positive Explod transaction");

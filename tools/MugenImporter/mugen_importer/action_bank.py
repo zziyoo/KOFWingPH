@@ -523,7 +523,7 @@ def operands(kind, fields, legacy_cns=True):
         key, = values
         out[key] = token(fields.pop(key), MASK)
         take(('time',))
-    elif kind == 'explod':
+    elif kind in ('explod','fightfxexplod'):
         need('anim' in fields,'missing owned Explod animation')
         out['postype']=token(fields.pop('postype','p1'),'P1|P2|LEFT|RIGHT')
         out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))
@@ -532,6 +532,8 @@ def operands(kind, fields, legacy_cns=True):
                   'pausemovetime':'0','supermovetime':'0','sprpriority':'0','facing':'1','ignorehitpause':'1'}
         for field, default in defaults.items():out[field]=expression(fields.pop(field,default))
         need(all(pure_effect(x) for x in out.values()),'unproved Explod operand evaluation order')
+        if kind=='fightfxexplod':
+            need(out['postype']['value']=='P1' and all(out[k]==expression(v) for k,v in {'id':'-1','bindtime':'1','removetime':'-2','pausemovetime':'0','supermovetime':'0','ontop':'0','facing':'1','ignorehitpause':'1'}.items()),'unproved shared fightfx Explod operands')
     elif kind == 'removeexplod':
         out['id']=expression(fields.pop('id','-1'))
     elif kind == 'modifyexplod':
@@ -545,14 +547,15 @@ def operands(kind, fields, legacy_cns=True):
         take(('value',),('value',))
         for key,default in [('absolute','0'),('kill','1'),('dizzy','1'),('redlife','1')]:
             raw=fields.pop(key,default)
-            need(raw==default,'unproved TargetLifeAdd '+key)
-            out[key]=Expr('number',default).document()
+            need(raw==default or key=='kill' and raw=='0','unproved TargetLifeAdd '+key)
+            out[key]=Expr('number',raw).document()
     elif kind == 'targetbind':
         need(fields.pop('id','-1')=='-1' and fields.pop('index','-1')=='-1' and fields.pop('time','1')=='1',
              'unproved addressed or multiframe TargetBind')
         out['time']=Expr('number','1').document()
         out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))
     elif kind == 'screenbound':
+        need(fields.pop('value','1')=='1','unproved ScreenBound value')
         need(fields.pop('movecamera','').replace(' ','')=='1,0','unproved ScreenBound camera flags')
         out['movecamera']=Expr('number','1').document()
         out['movecamera.2']=Expr('number','0').document()
@@ -594,7 +597,11 @@ def _compile_site(site, legacy_cns=True):
     persistent = literal(fields.pop('persistent', '1'), 0, 128)
     explicit_ihp='ignorehitpause' in fields
     ignore = bool(literal(fields.pop('ignorehitpause', '0'), 0, 1))
-    if kind=='explod':fields['ignorehitpause']='1' if ignore or not explicit_ihp else '0'
+    if kind=='explod':
+        fields['ignorehitpause']='1' if ignore or not explicit_ihp else '0'
+        if _THROW.get() and re.fullmatch(r'f[0-9]+',fields.get('anim',''),re.I):
+            kind='fightfxexplod'
+            fields['anim']=fields['anim'][1:]
     if kind=='modifyexplod' and explicit_ihp:fields['ignorehitpause']='1' if ignore else '0'
     try:
         need(kind!='afterimage' or not ignore, 'unproved AfterImage hitpause history')

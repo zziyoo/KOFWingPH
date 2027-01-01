@@ -19,7 +19,7 @@ public sealed record SourceThrowLifePayment(int Frame,int IssuerSeat,string Issu
     public int Damage=>LifeBefore-LifeAfter;
     internal bool Valid=>Frame>0&&IssuerSeat is 0 or 1&&ReceiverId>=0&&Issuer!=Receiver&&
         Effect.Kind=="targetlifeadd"&&Effect.Values.Count==5&&Effect.Values["value"].AsInt<=0&&
-        Effect.Values["absolute"].AsInt==0&&new[]{"kill","dizzy","redlife"}.All(k=>Effect.Values[k].AsInt==1)&&
+        Effect.Values["absolute"].AsInt==0&&Effect.Values["kill"].AsInt is 0 or 1&&new[]{"dizzy","redlife"}.All(k=>Effect.Values[k].AsInt==1)&&
         LifeBefore>0&&LifeAfter>=0&&LifeAfter<=LifeBefore;
 }
 public sealed record SourceUnifiedRootPairStep(SourceUnifiedRootStatus Status,SourceUnifiedRootPairCursor After,
@@ -36,6 +36,13 @@ public sealed record SourceUnifiedRootPairStep(SourceUnifiedRootStatus Status,So
 /// physical interaction, rendering or match timeline is admitted by this candidate.</summary>
 public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,SourceUnifiedRootProgram right)
 {
+    internal static int ComputeThrowDamage(int add,double defense,int life,bool kill)
+    {
+        if(add>0||life<=0||!double.IsFinite(defense)||defense<=0)
+            throw new ArgumentException("Unproved throw damage operands.");
+        int limit=kill?life:life-1;
+        return checked((int)Math.Round(Math.Min(limit,add==0?0:Math.Max(1,-(double)add/defense)),MidpointRounding.AwayFromZero));
+    }
     private static bool Same(SourceExplodsState? a,SourceExplodsState b)=>a is not null&&
         a.NextInstanceId==b.NextInstanceId&&a.Instances.SequenceEqual(b.Instances)&&a.Removals.SequenceEqual(b.Removals);
     public SourceUnifiedRootPairStep Step(SourceUnifiedRootPairCursor before,SourceLiveRouteActor l,SourceLiveRouteActor r,
@@ -166,7 +173,7 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     var v=payments[0].Values;int add=v["value"].AsInt,life=victimActor.Body.LifeMax-victimActor.Round.Damage;
                     if(add>0||life<=0)throw new InvalidOperationException("Unlinked healing or dead throw target.");
                     double defense=(victim.Defense??new SourceRootDefense(1f,false)).FinalDefense(defenseBase,1f,1f,victim.Action.Execution.MoveType);
-                    int damage=checked((int)Math.Round(Math.Min(life,add==0?0:Math.Max(1,-(double)add/defense)),MidpointRounding.AwayFromZero));
+                    int damage=ComputeThrowDamage(add,defense,life,v["kill"].AsInt!=0);
                     int remaining=life-damage;
                     if(remaining==0)throw new InvalidOperationException("Unlinked lethal throw recovery.");
                     throwPayment=new(tick,seat,owner.Identity,victim.Action.Identity,targetId,payments[0],life,remaining);
