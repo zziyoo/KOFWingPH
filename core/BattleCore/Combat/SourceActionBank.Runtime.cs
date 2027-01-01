@@ -122,7 +122,8 @@ public sealed partial class SourceActionBank
         ValidateCursor(before);
         Need(before.Execution.MoveType=="H"&&before.Execution.StateType=="A"&&before.BorrowedStateOwner==null&&
             owner._states.TryGetValue(target,out var body)&&Text(body.Header["movetype"],"value")=="H"&&
-            Text(body.Header["type"],"value")=="A"&&before.ActiveHit==null,"Unproved borrowed receiver transfer.");
+            (Text(body.Header["type"],"value")=="A"||Text(body.Header["type"],"value")=="U"&&owner.BorrowedReactionCandidates.Contains(target))&&
+            (GroundReactionState(target)||owner.BorrowedReactionCandidates.Contains(target))&&before.ActiveHit==null,"Unproved borrowed receiver transfer.");
         var b=owner._states[target];
         var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
             Enumerable.Repeat(-1,b.Ordinary).ToArray(),-1,"H","A",0,Enumerable.Repeat(-1,b.Motion).ToArray())
@@ -202,10 +203,10 @@ public sealed partial class SourceActionBank
         };
     }
     private static void CheckActor(int frame, int state, int facing, float x, float y, float vx, float vy,
-        string type, string move, string physics, int power, int maximum, IReadOnlyDictionary<int, float> floats)
+        string type, string move, string physics, int power, int maximum, IReadOnlyDictionary<int, float> floats,bool borrowedReaction=false)
     {
         Need(frame >= 0 && state >= 0 && facing is -1 or 1 && type is "S" or "C" or "A" or "L" &&
-            (move is "A" or "I" || move=="H"&&GroundReactionState(state)) && physics is "S" or "C" or "A" or "N" &&
+            (move is "A" or "I" || move=="H"&&(GroundReactionState(state)||borrowedReaction)) && physics is "S" or "C" or "A" or "N" &&
             float.IsFinite(x) && float.IsFinite(y) && float.IsFinite(vx) && float.IsFinite(vy) &&
             power >= 0 && power <= maximum && floats is not null &&
             floats.All(v => v.Key is >= 0 and < 40 && float.IsFinite(v.Value)), "Invalid own-root actor.");
@@ -219,24 +220,29 @@ public sealed partial class SourceActionBank
         bool foreign=cursor.BorrowedStateOwner!=null;
         Need(!foreign||borrowed!=null&&cursor.BorrowedStateOwner==borrowed.Identity&&e.MoveType=="H"&&cursor.ActiveHit==null&&cursor.InheritedHit==null,"Unbound borrowed state owner.");
         var stateBank=foreign?borrowed!:this;
+        bool borrowedReaction=foreign&&stateBank.BorrowedReactionCandidates.Contains(cursor.State);
+        bool reactionState=GroundReactionState(cursor.State)||borrowedReaction;
+        var animationBank=AnimationBank(cursor,borrowed);
+        Need(cursor.BorrowedAnimation==null||e.MoveType is "H" or "I"&&cursor.ActiveHit==null&&cursor.InheritedHit==null,
+            "Borrowed AIR attack authority is unlinked.");
         CheckActor(cursor.Frame, cursor.State, cursor.Facing, cursor.X, cursor.Y, cursor.VelocityX, cursor.VelocityY,
-            e.StateType, e.MoveType, cursor.Physics, cursor.Power, cursor.PowerMax, cursor.Floats);
+            e.StateType, e.MoveType, cursor.Physics, cursor.Power, cursor.PowerMax, cursor.Floats,borrowedReaction);
         Need(cursor.Identity == Identity && stateBank._states.ContainsKey(cursor.State) && cursor.PreviousState >= 0 &&
-            _air.ContainsKey(cursor.Animation) && (cursor.Time>0&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending||
-            cursor.Time==0&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&cursor.ReactionEntryPending&&GroundReactionState(cursor.State)&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
+            animationBank._air.ContainsKey(cursor.Animation) && (cursor.Time>0&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending||
+            cursor.Time==0&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&cursor.ReactionEntryPending&&reactionState&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
             cursor.Time==0&&!cursor.ReactionEntryPending&&!cursor.DirectionEntryPending&&cursor.GuardEntryPending&&cursor.State==120&&e.MoveType=="I"&&cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
             cursor.Time==0&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&cursor.DirectionEntryPending&&
             cursor.State is 0 or 10 or 12 or 20 or 40&&e.MoveType=="I"&&(cursor.Control||cursor.State==0&&cursor.PreviousState==20)&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null) &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");
-        _air[cursor.Animation].Check(cursor.AirTime, cursor.AirElement);
+        animationBank._air[cursor.Animation].Check(cursor.AirTime, cursor.AirElement);
         CheckCounts(cursor.HitCounts);
         Need(cursor.HitCounts.HasValue || stateBank._states[cursor.State].Header.ContainsKey("hitcountpersist"),
             "Missing locally reset hit counters.");
         Need(float.IsFinite(cursor.Width.PlayerFront) && float.IsFinite(cursor.Width.PlayerBack) &&
              float.IsFinite(cursor.Width.EdgeFront) && float.IsFinite(cursor.Width.EdgeBack), "Invalid Width modifier.");
-        e.ValidatePositive(cursor.Time,GroundReactionState(cursor.State));
+        e.ValidatePositive(cursor.Time,reactionState);
         cursor.Random?.Validate();
         var body = stateBank._states[cursor.State];
         Need(e.FiredTicks.Count == body.Ordinary && e.MotionFiredTicks.Count == body.Motion &&
@@ -312,6 +318,9 @@ public sealed partial class SourceActionBank
         private SourceActionRange _attackDistance;
         private SourceActionRange? _guardHeight;
         private bool _borrowedState;
+        private SourceBorrowedAnimation? _borrowedAnimation;
+        private SourceActionBank AirBank=>_borrowedAnimation==null?_bank:_facts.BorrowedStateBank??throw Missing("borrowed AIR bank");
+        private bool ForeignReaction(int state)=>_borrowedState&&StateBank.BorrowedReactionCandidates.Contains(state);
         private SourceActionBank StateBank=>_borrowedState?_facts.BorrowedStateBank??throw Missing("borrowed state bank"):_bank;
         private bool _ctrl, _freezePosition, _noFaceP2, _noAutoTurn;
         private SourceActionContact _contact;
@@ -325,9 +334,9 @@ public sealed partial class SourceActionBank
         private SourceActionValue? _fallLocal;
         private bool _pushDisabled;
         private bool Frozen => _facts.HitPause > 0;
-        private ActionAir Air => _bank._air.TryGetValue(_animation, out var a) ? a :
+        private ActionAir Air => AirBank._air.TryGetValue(_animation, out var a) ? a :
             throw new InvalidOperationException("Missing AIR " + _animation + ": " +
-                _bank.RejectedAnimations.GetValueOrDefault(_animation, "unbound animation"));
+                AirBank.RejectedAnimations.GetValueOrDefault(_animation, "unbound animation"));
 
         private static SourceRandomFrame? Prepare(SourceActionFacts facts, SourceRandomState? random)
         {
@@ -404,6 +413,7 @@ public sealed partial class SourceActionBank
             (_bank, _facts, _contact) = (bank, facts, facts.Contact);
             _pushDisabled=Frozen&&c.PushDisabled;
             _borrowedState=c.BorrowedStateOwner!=null;
+            _borrowedAnimation=c.BorrowedAnimation;
             (_frame, _state, _stateType, _moveType) = (c.Frame, c.State, c.Execution.StateType, c.Execution.MoveType);
             (_physics, _ctrl, _facing) = (c.Physics, c.Control, c.Facing);
             (_x, _y, _vx, _vy) = (c.X, c.Y, c.VelocityX, c.VelocityY);
@@ -440,8 +450,9 @@ public sealed partial class SourceActionBank
             _vx = -_vx;
         }
 
-        private void ChangeAnimation(int animation, int? element = null, int elapsed = 0)
+        private void ChangeAnimation(int animation, int? element = null, int elapsed = 0,SourceBorrowedAnimation? borrowed=null)
         {
+            _borrowedAnimation=borrowed;
             _animation = animation;
             (_airTime, _airElement) = Air.Start(element, elapsed);
         }
@@ -464,7 +475,7 @@ public sealed partial class SourceActionBank
                 (_facts.RoundState ?? throw Missing("roundstate")) <= 2 && Distance(true) < 0)
             {
                 int turn = _stateType == "S" ? 5 : 6;
-                if (turn != _animation) ChangeAnimation(turn);
+                if (turn != _animation||_borrowedAnimation!=null) ChangeAnimation(turn);
                 Turn();
             }
             if (animation is int anim && anim != -1) ChangeAnimation(anim);
@@ -480,7 +491,7 @@ public sealed partial class SourceActionBank
             string Axis(string key, string inherited) => Text(h[key], "value") is var flag && flag != "U" ? flag : inherited;
             _stateType = Axis("type", _stateType);
             _moveType = Axis("movetype", _moveType);
-            if(_moveType=="H"&&(!GroundReactionState(state)||_facts.Reaction==null))throw Missing("ground reaction state authority");
+            if(_moveType=="H"&&(!(GroundReactionState(state)||ForeignReaction(state))||_facts.Reaction==null))throw Missing("ground reaction state authority");
             _physics = Axis("physics", _physics);
             if (_moveType != "A") _juggle = 0;
             // Header expressions can observe earlier effects. In particular
@@ -634,15 +645,17 @@ public sealed partial class SourceActionBank
                     Enter(state, animation, ctrl < 0 ? null : ctrl != 0,
                         _kind == "changestate" ? SourceActionTransferKind.ChangeState : SourceActionTransferKind.SelfState, index);
                     return true;
-                case "changeanim2":
-                    throw Missing("borrowed AIR animation owner");
                 case "envshake":
                     throw Missing("borrowed reaction environment shake host");
                 case "changeanim":
+                case "changeanim2":
+                    if(_kind=="changeanim2"&&(_moveType!="H"||_facts.Reaction==null||_facts.HelperContext!=null||_borrowedState&&Text(fields["value"],"kind")!="number"))throw Missing("borrowed AIR animation authority");
                     int? elem = fields.TryGetValue("elem", out var e) ? Eval(e).AsInt :
                         fields.ContainsKey("elemtime") ? 0 : null;
                     int elapsed = fields.TryGetValue("elemtime", out var t) ? Eval(t).AsInt : 0;
-                    ChangeAnimation(Value().AsInt, elem, elapsed);
+                    int selectedAnim=Value().AsInt;
+                    var borrowedAnim=_kind=="changeanim2"&&_borrowedState?new SourceBorrowedAnimation(StateBank.Identity,_state,index,site.Line,_frame,selectedAnim):null;
+                    ChangeAnimation(selectedAnim,elem,elapsed,borrowedAnim);
                     break;
                 case "statetypeset":
                     if (fields.TryGetValue("statetype", out var type)) _stateType = Text(type, "value");
@@ -924,7 +937,7 @@ public sealed partial class SourceActionBank
                 }
                 if(_moveType=="H"&&_facts.Reaction==null)throw Missing("ground reaction state authority");
                 int lockAir=_airTime,lockElement=_airElement;
-                bool keepLock=_facts.CommonLockAnimation==_animation;
+                bool keepLock=_facts.CommonLockAnimation==_animation&&_borrowedAnimation==null;
                 if(_facts.CommonLockAnimation!=null&&(selected!=null||_ctrl||Frozen||_state is not(0 or 11)||_moveType!="I"))
                     throw new InvalidOperationException("Unproved common lock entry.");
                 Controllers();
@@ -933,7 +946,7 @@ public sealed partial class SourceActionBank
                     if(_state is not(0 or 11)||_moveType!="I"||_stateType is not("S" or "C")||_y!=0)
                         throw new InvalidOperationException("Unlinked source movement during common lock.");
                     _ctrl=false;_vx=0;_vy=0;
-                    if(_animation!=locked){ChangeAnimation(locked);if(keepLock){_airTime=lockAir;_airElement=lockElement;}}
+                    if(_animation!=locked||_borrowedAnimation!=null){ChangeAnimation(locked);if(keepLock){_airTime=lockAir;_airElement=lockElement;}}
                 }
                 if(!Frozen&&_state==5110&&_time>=1&&_facts.Reaction?.FallFacts is {DownTime:0}&&_facts.Life>0)
                 {Enter(5120,null,null,SourceActionTransferKind.ChangeState);Controllers();}
@@ -957,7 +970,7 @@ public sealed partial class SourceActionBank
                     // Native actionRun guard-end exit precedes its one position update.
                     if(!Frozen&&_state==140)
                     {
-                        int total=_bank.ReadAir(_animation,_airTime,_airElement).TotalTime;
+                        int total=AirBank.ReadAir(_animation,_airTime,_airElement).TotalTime;
                         if(total<0||_time>=total){Enter(_stateType=="C"?11:0,null,null,SourceActionTransferKind.ChangeState);Controllers();}
                     }
                     // Native update() sets SCF_guard in all guard states for active actors,
@@ -965,7 +978,7 @@ public sealed partial class SourceActionBank
                     if(!Frozen&&NativeGuardState(_state))guarding=true;
                     }
                 }
-                if(_moveType=="H"&&(_stateType is "A" or "L")&&(!_facts.AirAwareGroundGuard||_state is not (5000 or 5010 or 5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110 or 5200 or 5201 or 290 or 291 or 292 or 293)||_facts.Reaction?.Fall==true&&_facts.Reaction.FallFacts==null))throw new InvalidOperationException("Unlinked airborne reaction motion.");
+                if(_moveType=="H"&&(_stateType is "A" or "L")&&(!_facts.AirAwareGroundGuard||_state is not (5000 or 5010 or 5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110 or 5200 or 5201 or 290 or 291 or 292 or 293)&&!ForeignReaction(_state)||_facts.Reaction?.Fall==true&&_facts.Reaction.FallFacts==null))throw new InvalidOperationException("Unlinked airborne reaction motion.");
                 if (!Frozen&&!_destroyed) Integrate();
                 var pose = Air.Pose(_airTime, _airElement);
                 int nextClock = Frozen ? _airTime : Air.Advance(_airTime);
@@ -980,8 +993,8 @@ public sealed partial class SourceActionBank
                     _ctrl, _facing, _physics, _x, _y, _vx, _vy,
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
                     _active, _counts, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats),
-                    _inherited ? _captured : null){ActiveReversal=_reversal,PushDisabled=_pushDisabled,GuardHeight=_guardHeight,BorrowedStateOwner=_borrowedState?StateBank.Identity:null};
-                _bank.ValidateCursor(after,_borrowedState?StateBank:null);
+                    _inherited ? _captured : null){ActiveReversal=_reversal,PushDisabled=_pushDisabled,GuardHeight=_guardHeight,BorrowedStateOwner=_borrowedState?StateBank.Identity:null,BorrowedAnimation=_borrowedAnimation};
+                _bank.ValidateCursor(after,_borrowedState||_borrowedAnimation!=null?_facts.BorrowedStateBank:null);
                 var local = new SourceActionCollision(_bank.LocalBoxes(pose.Frame.Attack), _bank.LocalBoxes(pose.Frame.Hurt),
                     _bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));
                 return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly(), local){Destroyed=_destroyed,Guarding=guarding};

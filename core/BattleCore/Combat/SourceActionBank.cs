@@ -201,6 +201,8 @@ public sealed record SourceActionHitState(string Identity, SourceActionEffect? A
     }
 }
 public sealed record SourceActionIssue(int State, string File, int Line, string Kind, string Reason);
+/// <summary>AIR belongs to the state-owner bank; the sprite owner remains the actor.</summary>
+public sealed record SourceBorrowedAnimation(string Owner,int State,int Site,int Line,int Frame,int Animation);
 public sealed record SourceActionCursor(string Identity, int Frame, int State, int PreviousState, int Time,
     int Animation, int AirTime, int AirElement, bool Control, int Facing, string Physics, float X, float Y,
     float VelocityX, float VelocityY, int Power, int PowerMax, int SpritePriority, int Juggle,
@@ -214,6 +216,7 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool GuardEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool DirectionEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? BorrowedStateOwner {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceBorrowedAnimation? BorrowedAnimation {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PushDisabled {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionRange? GuardHeight {get;init;}
     // Execution binds only controllers of this state. An inherited activation
@@ -297,6 +300,25 @@ public sealed partial class SourceActionBank
     public IReadOnlyDictionary<int, string> RejectedAnimations { get; }
     /// <summary>Own AIR inventory for the host. Null if a partial list could yield a false SelfAnimExist.</summary>
     public IReadOnlyList<int>? OwnActions { get; }
+
+    private SourceActionBank AnimationBank(SourceActionCursor cursor,SourceActionBank? peer)
+    {
+        if(cursor.BorrowedAnimation is not {} origin)return this;
+        Need(peer!=null&&origin.Owner==peer.Identity&&origin.Frame>=0&&origin.Frame<cursor.Frame&&
+             origin.Animation==cursor.Animation&&peer._states.TryGetValue(origin.State,out var state)&&
+             Text(state.Header["movetype"],"value")=="H"&&(GroundReactionState(origin.State)||peer.BorrowedReactionCandidates.Contains(origin.State))&&
+             origin.Site>=0&&origin.Site<state.Sites.Length&&state.Sites[origin.Site] is {} site&&
+             site.Barrier==null&&site.Line==origin.Line&&site.Code.Kind=="changeanim2"&&
+             site.Code.Values.TryGetValue("value",out var operand)&&
+             Text(operand,"kind")=="number"&&Numeric(Text(operand,"value")).AsInt==origin.Animation&&
+             peer._air.ContainsKey(origin.Animation),"Unbound borrowed AIR origin.");
+        return peer!;
+    }
+    public SourceActionAirView ReadCursorAir(SourceActionCursor cursor,SourceActionBank? peer=null)
+    {
+        Need(cursor.Identity==Identity,"Unbound AIR actor.");
+        return AnimationBank(cursor,peer).ReadAir(cursor.Animation,cursor.AirTime,cursor.AirElement);
+    }
 
     internal bool HasKnownAction(int animation) => _air.ContainsKey(animation);
 

@@ -91,7 +91,8 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
     [JsonIgnore] public SourceUnifiedRootCursor Right=>Pair.Right;
     internal void Validate()
     {
-        if(Left.Action.BorrowedStateOwner is {} lo&&lo!=Right.Action.Identity||Right.Action.BorrowedStateOwner is {} ro&&ro!=Left.Action.Identity||Left.Action.GuardEntryPending||Right.Action.GuardEntryPending||Left.Action.DirectionEntryPending||Right.Action.DirectionEntryPending||
+        if(Left.Action.BorrowedStateOwner is {} lo&&lo!=Right.Action.Identity||Right.Action.BorrowedStateOwner is {} ro&&ro!=Left.Action.Identity||
+           Left.Action.BorrowedAnimation is {} la&&la.Owner!=Right.Action.Identity||Right.Action.BorrowedAnimation is {} ra&&ra.Owner!=Left.Action.Identity||Left.Action.GuardEntryPending||Right.Action.GuardEntryPending||Left.Action.DirectionEntryPending||Right.Action.DirectionEntryPending||
            AirborneMovement&&!CornerPushing||CornerPushing&&!Pushing||Pushing&&!Directional||Directional&&(Continuity==null||Guard==null)||!Stage.Valid||Stage.XMin!=-Stage.XMax||!SourceCandidateHitBySlot.ValidSlots(LeftHitBy)||!SourceCandidateHitBySlot.ValidSlots(RightHitBy))
             throw new ArgumentException("Unproved imported round checkpoint.");
         if(Projectiles is {} ps&&(!AirborneMovement||!ps.Valid||ps.Instances.Any(p=>p.Owner!=(p.Seat==0?Left.Action.Identity:Right.Action.Identity)||p.Birth.ProjectileOrigin!.Frame>=Left.Action.Frame)))throw new ArgumentException("Unproved imported projectile checkpoint.");
@@ -268,7 +269,7 @@ public sealed class SourceImportedRoundProgram
     private SourceLiveRouteActor Actor(int seat,SourceUnifiedRootCursor cursor,SourceExplodsState effects,SourceImportedGroundExchange? ground=null,SourceImportedGuardSeat? guard=null,SourceImportedRoundContinuity? continuity=null,SourceImportedProjectileState? projectiles=null)
     {
         var p=_programs[seat];var b=p.Actions;var c=cursor.Action;
-        var box=b.PlayerBox(c.Execution.StateType,c.Width);var air=b.ReadAir(c.Animation,c.AirTime,c.AirElement);
+        var box=b.PlayerBox(c.Execution.StateType,c.Width);var air=b.ReadCursorAir(c,_programs[1-seat].Actions);
         var reaction=Reaction(seat,ground);var contact=Contact(seat,ground,continuity);
         var variables=Enumerable.Range(0,60).Select(i=>c.Execution.Variables[$"var({i})"]).ToArray();
         return SourceLiveRouteActor.FromHost(seat,b.Archive,
@@ -384,10 +385,10 @@ public sealed class SourceImportedRoundProgram
                 if(animation==null&&!unlock)return root;
                 int target=animation??(actor.Execution.StateType=="C"?11:0);
                 if(actor.State is not(0 or 11)||actor.Y!=0||actor.Execution.MoveType!="I")throw new ArgumentException("Unproved common pose boundary.");
-                if(actor.Animation!=target)
+                if(actor.Animation!=target||actor.BorrowedAnimation!=null)
                 {
                     var air=_programs[seat].Actions.ReadAir(target,0).Pose;
-                    actor=actor with{Animation=target,AirTime=0,AirElement=air.Element};
+                    actor=actor with{Animation=target,AirTime=0,AirElement=air.Element,BorrowedAnimation=null};
                 }
                 return root with{Action=actor with{Control=unlock,VelocityX=0,VelocityY=0}};
             }
@@ -585,7 +586,7 @@ public sealed class SourceImportedRoundProgram
                 return false;
             bool Actor(int seat,SourceActionCursor a)
             {
-                if(a.Time<=0||a.BorrowedStateOwner!=null||a.ActiveReversal!=null||a.ReactionEntryPending||a.GuardEntryPending||a.DirectionEntryPending)
+                if(a.Time<=0||a.BorrowedStateOwner!=null||a.BorrowedAnimation!=null||a.ActiveReversal!=null||a.ReactionEntryPending||a.GuardEntryPending||a.DirectionEntryPending)
                     return false;
                 if(a.Execution.MoveType=="H"&&state.Ground?.Receipt.ReceiverSeat!=seat)return false;
                 return a.ActiveHit is not {} hit||state.Continuity?.Consumed(seat,ActorId(1-seat),a,hit,state.Ground)==true;
@@ -699,12 +700,12 @@ public sealed class SourceImportedRoundProgram
                 var a=root.Action;
                 if(!a.Control||a.Execution.StateType is not ("S" or "C")||a.Y!=0||
                     (enemy.X-a.X)*a.Facing>=0||a.BorrowedStateOwner!=null||Freeze(seat,scan.Ground,continuity,input.Frame)>0)return root;
-                if(a.State is not (0 or 11 or 20)&&!(a.State==52&&_programs[seat].Actions.ReadAir(a.Animation,a.AirTime,a.AirElement).Pose.AnimTime==0))return root;
+                if(a.State is not (0 or 11 or 20)&&!(a.State==52&&_programs[seat].Actions.ReadCursorAir(a,_programs[1-seat].Actions).Pose.AnimTime==0))return root;
                 int anim=a.Execution.StateType=="S"?5:6;
-                if(a.Animation!=anim)
+                if(a.Animation!=anim||a.BorrowedAnimation!=null)
                 {
                     var pose=_programs[seat].Actions.ReadAir(anim,0).Pose;
-                    a=a with{Animation=anim,AirTime=0,AirElement=pose.Element};
+                    a=a with{Animation=anim,AirTime=0,AirElement=pose.Element,BorrowedAnimation=null};
                 }
                 return root with{Action=a with{Facing=-a.Facing,VelocityX=-a.VelocityX}};
             }

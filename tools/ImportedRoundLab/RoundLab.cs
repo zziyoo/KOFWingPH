@@ -499,7 +499,7 @@ public partial class RoundLab : Node2D
     }
     private void Fighter(int seat,SourceActionCursor actor,bool debug=true)
     {
-        var a=_banks[seat].Actions.ReadAir(actor.Animation,actor.AirTime,actor.AirElement).Pose.Frame;
+        var a=_banks[seat].Actions.ReadCursorAir(actor,_banks[1-seat].Actions).Pose.Frame;
         int face=actor.Facing;
         if(!DrawPose(seat,a,Screen(actor.X,actor.Y),face))return;
         if(_debug&&debug)

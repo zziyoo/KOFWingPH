@@ -104,7 +104,7 @@ public sealed class SourceUnifiedRootProgram
         Need(self.FloatVariables is {} floats&&floats.Count==a.Floats.Count&&floats.All(v=>a.Floats.TryGetValue(v.Key,out float f)&&Bits(f)==v.Value),"Mixed float cells.");
         if(self.Air is {} air)
         {
-            var actual=Actions.ReadAir(a.Animation,a.AirTime,a.AirElement);
+            var actual=Actions.ReadCursorAir(a,peerBank);
             Need(air.CurrentTime==a.AirTime&&air.TotalTime==actual.TotalTime&&air.Durations.SequenceEqual(actual.Durations)&&
                 (Actions.OwnActions is null||air.OwnActions is null||air.OwnActions.Order().SequenceEqual(Actions.OwnActions.Order())),"Mixed root AIR cursor.");
         }

@@ -531,9 +531,10 @@ public sealed partial class SourceActionBank
                         case "animelemno": return new(Air.ElementNo(_airTime, _airElement, x.AsInt));
                         case "animexist":
                         case "selfanimexist":
-                            if (x.AsInt < 0 || _bank.RejectedAnimations.ContainsKey(x.AsInt))
+                            var inventory=op=="animexist"?AirBank:_bank;
+                            if (x.AsInt < 0 || inventory.RejectedAnimations.ContainsKey(x.AsInt))
                                 throw new InvalidOperationException("Unproved AIR existence.");
-                            return SourceActionValue.Flag(_bank._air.ContainsKey(x.AsInt));
+                            return SourceActionValue.Flag(inventory._air.ContainsKey(x.AsInt));
                         case "min":
                         case "max":
                             float rhs = Eval(args[1]).AsFloat;

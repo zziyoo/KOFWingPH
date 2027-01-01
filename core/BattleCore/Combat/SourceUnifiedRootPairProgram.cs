@@ -149,6 +149,11 @@ public static class SourceUnifiedRootPairCheckpoint
     private static void Validate(SourceUnifiedRootPairCursor state)
     {
         int tick=state.Left.Action.Frame;
+        bool BoundAir(SourceActionCursor actor,SourceActionCursor peer)=>actor.BorrowedAnimation is not {} origin||
+            origin.Owner==peer.Identity&&origin.Frame>=0&&origin.Frame<actor.Frame&&origin.Animation==actor.Animation&&
+            origin.State>=0&&origin.Site>=0&&origin.Line>0&&actor.Execution.MoveType is "H" or "I"&&actor.ActiveHit==null&&actor.InheritedHit==null;
+        if(!BoundAir(state.Left.Action,state.Right.Action)||!BoundAir(state.Right.Action,state.Left.Action))
+            throw new ArgumentException("Unproved borrowed AIR checkpoint owner.");
         if(tick<0||state.Right.Action.Frame!=tick||state.Left.NativeActorId is not int l||state.Right.NativeActorId is not int r||l==r||
            state.Left.Attack is {} la&&!la.Valid||state.Right.Attack is {} ra&&!ra.Valid||
            state.Explods.ExternalFightFx?.Any(e=>e.NativeId!=(e.Seat==0?l:r)||e.ActionOwner!=(e.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)||e.Frame>=tick)==true||
