@@ -38,6 +38,26 @@ public sealed class SourceImportedNeutralHoldTests
     }
 
     [Fact]
+    public void CountedRepeatRequiresSameOriginalCaptureAndContributesOne()
+    {
+        var first=Receipt();
+        var repeat=first with{Frame=11,AttackerState=102,NeutralHoldEntryFrame=10,AirType=2,
+            Damage=40,ReceiverLifeAfter=60};
+        Assert.True(SourceImportedGroundExchange.ContinuesNeutralHold(repeat,first));
+        Assert.Equal(1,repeat.HitCountContribution);
+        Assert.Equal(0,first.HitCountContribution);
+        var chain=new SourceImportedRoundContinuity(100,100,
+            [new(first,0,0,0,false,2),new(repeat,1,1,1,true,2)],default,default);
+        Assert.Equal(1,chain.ReceivedHitCount(1));
+        Assert.Equal(60,chain.Life(1));
+        Assert.False(SourceImportedGroundExchange.ContinuesNeutralHold(repeat with{NeutralHoldEntryFrame=9},first));
+        Assert.False(SourceImportedGroundExchange.ContinuesNeutralHold(repeat with{AttackerOwner="other"},first));
+        Assert.False(SourceImportedGroundExchange.ContinuesNeutralHold(repeat with{NeutralHoldNext=105},first));
+        Assert.False(SourceImportedGroundExchange.ContinuesNeutralHold(repeat,first with{NeutralHoldNext=null}));
+        Assert.False(SourceImportedGroundExchange.OwnReceiptDomains(repeat with{NeutralHoldNext=null}));
+    }
+
+    [Fact]
     public void NeutralHoldMarkerCannotBroadenOtherReceiptDomains()
     {
         var r=Receipt();

@@ -281,18 +281,23 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                         hold==victimHold with{IsReceiver=false}&&owner.Identity==hold.Issuer&&boundTarget.Identity==hold.Receiver&&
                         owner.State==hold.Continuation&&boundTarget.State==hold.Hold&&boundTarget.BorrowedAnimation?.Owner==owner.Identity&&
                         owner.Y==0&&boundTarget.Y==0&&owner.VelocityX==0&&owner.VelocityY==0&&boundTarget.VelocityX==0&&boundTarget.VelocityY==0&&
-                        issuerBank.BorrowedAirNeutralHoldContinuation(hold.Entry,hold.EntrySite,hold.Hold)==hold.Continuation&&
+                        issuerBank.BorrowedAirNeutralHoldContinuation(hold.Entry,hold.EntrySite,hold.EntryTarget)==hold.Continuation&&
                         attackerActor.SingleTargetNativeId==targetActor.NativeActorId&&attackerActor.TargetHitIds is {Count:1}&&
                         stateEffects.Length==0&&payments.Length==0&&bindToEffects.Length==0;
                     bool paired=issuerFacts.ThrowAuthority is {IsReceiver:false} authority&&receiverFacts.ThrowAuthority is {IsReceiver:true} victimAuthority&&
                         authority.Issuer==victimAuthority.Issuer&&authority.Receiver==victimAuthority.Receiver&&
                         owner.Identity==authority.Issuer&&boundTarget.Identity==authority.Receiver;
-                    if(bindEffects.Length!=1||(!neutral&&!paired)||boundTarget.Frame!=tick||
-                        boundTarget.BorrowedStateOwner!=owner.Identity||!issuerBank.OwnsThrowBind(bindEffects[0]))
+                    if((neutral?bindEffects.Length is <1 or >2:bindEffects.Length!=1)||(!neutral&&!paired)||boundTarget.Frame!=tick||
+                        boundTarget.BorrowedStateOwner!=owner.Identity||bindEffects.Any(e=>!issuerBank.OwnsThrowBind(e)))
                         throw new InvalidOperationException("Unbound ordered throw TargetBind.");
-                    var v=bindEffects[0].Values;float x=v["x"].AsFloat,y=v["y"].AsFloat;
-                    if(neutral&&(v["time"].AsInt!=1||y!=0||owner.State!=bindEffects[0].State))
+                    // Native targetBind writes a single bindPos/time; a second
+                    // authored one-tick controller on the same recipient replaces
+                    // the first before the receiver runs. Preserve ordered effects.
+                    if(neutral&&(bindEffects.Any(e=>e.Values["time"].AsInt!=1||e.Values["y"].AsFloat!=0||
+                        Math.Abs(e.Values["x"].AsFloat)>4096||!float.IsFinite(e.Values["x"].AsFloat)||owner.State!=e.State)||
+                        bindEffects.Length==2&&bindEffects[0].Site>=bindEffects[1].Site))
                         throw new InvalidOperationException("Unproved stationary neutral hold TargetBind.");
+                    var v=bindEffects[^1].Values;float x=v["x"].AsFloat,y=v["y"].AsFloat;
                     bool indefinite=issuerFacts.ThrowAuthority?.DelayedCarry is {} carry&&v["time"].AsInt==-1&&owner.State==carry.Carry&&boundTarget.State==carry.ReceiverEntry;
                     if(v["time"].AsInt!=1&&!indefinite||!float.IsFinite(x)||!float.IsFinite(y)||Math.Abs(x)>4096||Math.Abs(y)>4096)
                         throw new InvalidOperationException("Unlinked TargetBind duration or position.");

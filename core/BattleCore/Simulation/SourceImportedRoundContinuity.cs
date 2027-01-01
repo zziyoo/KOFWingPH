@@ -187,14 +187,14 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
             PayThrowsBefore(r.Frame);
             if(r.Frame<last||r.Frame==last&&!tradeHistory.Any(t=>p==t.RightAttack&&prior==t.LeftAttack.Receipt)||(r.Frame>=frame-1&&!(r.Frame==frame-1&&r.RetainedGuardPoint&&GuardPointProof?.Payment==p))||r.AttackerSeat is not (0 or 1)||r.ReceiverSeat!=1-r.AttackerSeat||
                r.RetainedGuardPoint&&(!r.GuardPoint||!r.Guarded||!gpHistory.Any(g=>g.Payment==p))||r.AttackerOwner!=roots[r.AttackerSeat].Identity||r.ReceiverOwner!=roots[r.ReceiverSeat].Identity||
-               !SourceImportedGroundExchange.OwnReceiptDomains(r)||SourceImportedGroundExchange.IsBorrowedNeutralHold(r)&&(!cursor.AirborneMovement||p!.ComboHit)||SourceImportedGroundExchange.IsBorrowedGroundTrip(r)&&(!cursor.AirborneMovement||p!.ComboHit)||SourceImportedGroundExchange.IsBorrowedFallingReaction(r)&&(!cursor.AirborneMovement||p!.ComboHit!=SourceImportedGroundExchange.IsBorrowedAirReaction(r))||
+               !SourceImportedGroundExchange.OwnReceiptDomains(r)||SourceImportedGroundExchange.IsBorrowedNeutralHold(r)&&(!cursor.AirborneMovement||p!.ComboHit!=r.NeutralHoldEntryFrame.HasValue||r.NeutralHoldEntryFrame.HasValue&&!SourceImportedGroundExchange.ContinuesNeutralHold(r,prior))||SourceImportedGroundExchange.IsBorrowedGroundTrip(r)&&(!cursor.AirborneMovement||p!.ComboHit)||SourceImportedGroundExchange.IsBorrowedFallingReaction(r)&&(!cursor.AirborneMovement||p!.ComboHit!=SourceImportedGroundExchange.IsBorrowedAirReaction(r))||
                p!.TargetActorId!=ids[r.ReceiverSeat]||p.ActivationSite<0||p.ActivationTime<0||p.ActivationStarted<0||p.ActivationStarted>r.Frame||
                !seen.Add((r.AttackerSeat,r.Helper?.InstanceId??0,r.AttackerState,p.ActivationSite,p.ActivationTime,p.ActivationStarted))||
                r.Helper is {} h&&(r.ProjectileInstance!=null||h.Seat!=r.AttackerSeat||h.ActionOwner!=r.AttackerOwner||h.Archive!=r.AttackerArchive||!h.Valid||h.Phase!=0||cursor.Pair.Helpers==null||h.InstanceId>=cursor.Pair.Helpers.NextInstanceId||h.NativeId>=cursor.Pair.Helpers.NextNativeId||h.CreatedFrame>r.Frame||r.AttackerFreeze!=0)||
                r.ProjectileInstance is int pi&&(cursor.Projectiles==null||pi<1||pi>=cursor.Projectiles.NextId||!projectilePayments.Add(pi))||
                life.Any(x=>x==0)||r.ReceiverLifeBefore!=life[r.ReceiverSeat]||r.ReceiverLifeAfter<0||r.ReceiverLifeAfter==0&&!cursor.AirborneMovement||r.GuardKo&&(r.Guarded||r.ReceiverLifeAfter!=0)||r.Juggle is {Valid:false}||r.Juggle is {} j&&(p.ComboHit?prior?.Juggle is not {} pj||j.Before!=pj.After:j.Before!=j.Limit)||r.Damage<0||
                r.ReceiverLifeAfter!=r.ReceiverLifeBefore-r.Damage||
-               (p.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat))||
+               (p.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0&&!SourceImportedGroundExchange.ContinuesNeutralHold(r,prior)||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat))||
                r.AttackerPowerAfter<r.AttackerPowerBefore||r.ReceiverPowerAfter<r.ReceiverPowerBefore)
                 throw new ArgumentException("Unproved continuous payment chain.");
             life[r.ReceiverSeat]=r.ReceiverLifeAfter;last=r.Frame;prior=r;
@@ -209,7 +209,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
                (g.Paid?Paid.Count==0||Paid[^1]!=SourceImportedPaidContact.From(g,ids[r.ReceiverSeat]??throw new ArgumentException("Missing source receiver ID.")):
                 r.ReceiverLifeBefore!=life[r.ReceiverSeat]||r.Juggle is {} j&&(g.ComboHit?prior?.Juggle is not {} pj||j.Before!=pj.After:j.Before!=j.Limit)||r.ProjectileInstance is int pending&&projectilePayments.Contains(pending)||
                 r.Frame<=last||seen.Contains((r.AttackerSeat,r.Helper?.InstanceId??0,r.AttackerState,g.ActivationSite,g.ActivationTime,g.ActivationStarted))||
-                g.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat)))
+                g.ComboHit&&(r.Guarded||hitCount[r.ReceiverSeat]==0&&!SourceImportedGroundExchange.ContinuesNeutralHold(r,prior)||prior==null||prior.Guarded||prior.ReceiverSeat!=r.ReceiverSeat)))
                 throw new ArgumentException("Unproved continuous active exchange.");
         }
     }

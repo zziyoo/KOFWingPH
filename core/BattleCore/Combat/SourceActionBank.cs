@@ -163,8 +163,9 @@ internal sealed record SourceThrowActionAuthority(string Issuer,string Receiver,
             a.BorrowedStateOwner==null&&a.Execution.MoveType is "A" or "I");
 }
 public sealed record SourceDelayedCarryPlan(int Initial,int HitId,int ReceiverEntry,int Carry,int Finish,int Hold,int Release,int Recover);
-internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target,int? NeutralHoldNext=null);
-internal sealed record SourceNeutralHoldAuthority(string Issuer,string Receiver,int Entry,int EntrySite,int Hold,int Continuation,bool IsReceiver);
+internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target,int? NeutralHoldNext=null,bool NeutralHoldRepeat=false);
+internal sealed record SourceNeutralHoldAuthority(string Issuer,string Receiver,int Entry,int EntrySite,int Hold,int Continuation,bool IsReceiver)
+{internal int EntryTarget {get;init;}=Hold;}
 internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
     Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power,int ScriptId)
 {

@@ -344,6 +344,27 @@ public sealed partial class SourceActionBank
         return next;
     }
 
+    // A counted, nonlethal continuation strike may retarget the same
+    // authenticated neutral-hold graph to another proved stationary H body.
+    internal bool OwnsBorrowedAirNeutralHoldRepeat(int state,int siteIndex,int target)
+    {
+        if(!OwnsBorrowedAirNeutralHold(target)||!_states.TryGetValue(state,out var body)||
+            Text(body.Header["type"],"value")!="S"||Text(body.Header["movetype"],"value")!="A"||
+            siteIndex<0||siteIndex>=body.Sites.Length)return false;
+        var s=body.Sites[siteIndex];var f=s.Code.Values;
+        bool Flag(string key,string text)=>f.TryGetValue(key,out var v)&&Text(v,"kind")=="string"&&Text(v,"value")==text;
+        bool Int(string key,int value,int fallback=0)=>f.ContainsKey(key)?LiteralSite(s,key)==value:fallback==value;
+        return s.Barrier==null&&s.Code.Kind=="hitdef"&&!s.Code.IgnoreHitPause&&Flag("attr","S,HA")&&
+            Flag("hitflag","MAF")&&Flag("priority.type","HIT")&&Flag("ground.type","LOW")&&Int("priority",3,4)&&
+            !f.ContainsKey("guardflag")&&Int("numhits",1,1)&&LiteralSite(s,"damage") is >0 and <=10000&&
+            Int("guarddamage",0)&&Int("getpower",0,-1)&&Int("kill",0,1)&&
+            Int("p2stateno",target,-1)&&Int("p2getp1state",1,1)&&Int("fall",0)&&Int("air.fall",0)&&Int("keepstate",0)&&
+            Int("ground.velocity",0,-1)&&Int("ground.velocity.2",0)&&Int("air.velocity",0)&&Int("air.velocity.2",0)&&
+            !f.ContainsKey("p1stateno")&&!f.ContainsKey("chainid")&&!f.ContainsKey("nochainid")&&
+            !f.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal))&&
+            body.Sites.Any(t=>t.Barrier==null&&t.Code.Kind=="targetbind");
+    }
+
     // A ground fall contact may be redirected before the receiver runs its
     // pending common hit entry. Only a proven foreign A/H/N launch with a
     // zero-velocity header and authored negative vertical impulse qualifies.
@@ -1444,7 +1465,7 @@ public sealed partial class SourceActionBank
                     break;
                 case "targetbind":
                     bool neutralBind=_facts.NeutralHoldAuthority is {IsReceiver:false} hold&&hold.Issuer==_bank.Identity&&
-                        _state==hold.Continuation&&_bank.BorrowedAirNeutralHoldContinuation(hold.Entry,hold.EntrySite,hold.Hold)==hold.Continuation;
+                        _state==hold.Continuation&&_bank.BorrowedAirNeutralHoldContinuation(hold.Entry,hold.EntrySite,hold.EntryTarget)==hold.Continuation;
                     if((_facts.ThrowAuthority is not {IsReceiver:false}&&!neutralBind)||_borrowedState||_facts.HelperContext!=null||Frozen)
                         throw Missing("paired throw TargetBind authority");
                     Effect(index,site);
@@ -1606,7 +1627,8 @@ public sealed partial class SourceActionBank
                         authority.Owner==_bank.Identity&&authority.State==activation.State&&authority.Site==activation.Site&&authority.Time==activation.Time&&
                         authority.Started==_started&&authority.Target==transfer.State&&
                         (authority.NeutralHoldNext is int next?activation.Time>=0&&_time>activation.Time&&
-                            _bank.BorrowedAirNeutralHoldContinuation(activation.State,activation.Site,transfer.State)==next:
+                            (authority.NeutralHoldRepeat?activation.State==next&&_bank.OwnsBorrowedAirNeutralHoldRepeat(activation.State,activation.Site,transfer.State):
+                            _bank.BorrowedAirNeutralHoldContinuation(activation.State,activation.Site,transfer.State)==next):
                             _bank.OwnsHistoricalBorrowedHitDef(activation.State,activation.Site,activation.Time,_time,transfer.State))))
                     throw new InvalidOperationException("Unlinked source HitDef receiver state transfer on contact.");
                 // For example -2 host writes, followed by -1 writes even on ticks
