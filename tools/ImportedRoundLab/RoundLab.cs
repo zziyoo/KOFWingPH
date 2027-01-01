@@ -41,7 +41,7 @@ public partial class RoundLab : Node2D
     private SourceImportedRoundProgram? _program;
     private SourceImportedRoundCursor? _round;
     private string _status="Loading";
-    private bool _selectSmoke,_pairedSmoke,_gpSmoke,_forceGp,_pairedLock,_throwSmoke,_throwSeen;
+    private bool _selectSmoke,_pairedSmoke,_gpSmoke,_forceGp,_pairedLock,_throwSmoke,_throwStrikeSmoke,_throwSeen;
     private int _pairedActiveTicks;
     private string _dataRoot="";
     private string[] _roles=["3","0"];
@@ -106,8 +106,8 @@ public partial class RoundLab : Node2D
             var roles=_roles;
             _helperWaveSmoke=args.Contains("--helper-wave-smoke");_helperWaveWhiff=args.Contains("--helper-wave-whiff");_helperWaveStrong=args.Contains("--helper-wave-strong");
             _startupSmoke=args.Contains("--startup-smoke");_selectSmoke=args.Contains("--select-smoke");
-            _throwSmoke=args.Contains("--throw-smoke");_gpSmoke=args.Contains("--gp-smoke");_forceGp=args.Contains("--gp-force");_pairedSmoke=_throwSmoke||_gpSmoke||args.Contains("--trade-smoke");_pairedLock=args.Contains("--paired-lock");
-            if(_pairedSmoke){roles[0]="0";roles[1]=_throwSmoke?"3":"1";}
+            _throwStrikeSmoke=args.Contains("--throw-strike-smoke");_throwSmoke=_throwStrikeSmoke||args.Contains("--throw-smoke");_gpSmoke=args.Contains("--gp-smoke");_forceGp=args.Contains("--gp-force");_pairedSmoke=_throwSmoke||_gpSmoke||args.Contains("--trade-smoke");_pairedLock=args.Contains("--paired-lock");
+            if(_pairedSmoke){roles[0]=_throwStrikeSmoke?"1":"0";roles[1]=_throwStrikeSmoke?"0":_throwSmoke?"3":"1";}
             _movementSmoke=args.Contains("--movement-smoke");
             _guardSmoke=args.Contains("--guard-smoke");_lowGuard=args.Contains("--low");
             _basicSmoke=args.Contains("--basic-smoke");_koSmoke=args.Contains("--ko-smoke");_meterSmoke=args.Contains("--meter-smoke")||args.Contains("--meter-guard-smoke");_meterGuard=args.Contains("--meter-guard-smoke");_reversalSmoke=args.Contains("--reversal-smoke");_antiwaveSmoke=args.Contains("--antiwave-smoke");_projectileSmoke=_koSmoke||_meterSmoke||_reversalSmoke||_antiwaveSmoke||args.Contains("--projectile-smoke");_projectileGuard=args.Contains("--projectile-guard");_projectileClash=args.Contains("--projectile-clash");_projectileHeavy=args.Contains("--projectile-heavy");_specialSmoke=args.Contains("--special-smoke");_specialGuard=args.Contains("--special-guard");
@@ -116,8 +116,8 @@ public partial class RoundLab : Node2D
             _borrowedSmoke=args.Contains("--borrowed-smoke");_airGroundGuard=args.Contains("--air-ground-guard");_airBackSmoke=args.Contains("--air-back-smoke");_pushSmoke=args.Contains("--push-smoke");_groundLaunch=args.Contains("--ground-launch");_denyUkemi=args.Contains("--deny-ukemi");_ukemiSmoke=args.Contains("--ukemi-air")||args.Contains("--ukemi-ground")||_denyUkemi;_ukemiGround=args.Contains("--ukemi-ground");_fallSmoke=args.Contains("--fall-smoke")||_ukemiSmoke;_anonymousSmoke=args.Contains("--anonymous-smoke");_airReceiver=args.Contains("--air-receiver");_jumpSmoke=_airPushSmoke||_crossSmoke||args.Contains("--jump-smoke")||_jumpAttack||_jumpHit||_airReceiver;_forwardJump=_crossSmoke||args.Contains("--forward");
             _basicKey=Arg("--button","a") switch{"x"=>Key.U,"y"=>Key.I,"b"=>Key.K,"c"=>Key.L,"z"=>Key.O,_=>Key.J};
             _smoke=_selectSmoke||_pairedSmoke||_helperWaveSmoke||_projectileSmoke||_specialSmoke||args.Contains("--smoke")||_startupSmoke||_movementSmoke||_guardSmoke||_basicSmoke||_jumpSmoke;
-            _metered=_meterSmoke||_pairedSmoke&&!_throwSmoke&&!args.Contains("--no-meters")||!_smoke&&!args.Contains("--no-meters");
-            if(_pairedSmoke){_x0=_throwSmoke?-18:-30;_x1=-_x0;}else if(_helperWaveSmoke){if(roles[0]!="4"||roles[1]!="0")throw new ArgumentException("Helper smoke requires Terry/Krizalid.");float hspace=_helperWaveWhiff?100:_helperWaveStrong?50:35;_x0=-hspace;_x1=hspace;}else if(_reversalSmoke){_x0=-30;_x1=30;}else if(_projectileSmoke){float spacing=float.Parse(Arg("--spacing","90"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <50 or >130)throw new ArgumentException("Invalid projectile spacing.");_x0=-spacing;_x1=spacing;}else if(_specialSmoke||_airPushSmoke||_crossSmoke||_jumpHit||_airReceiver){float spacing=float.Parse(Arg("--spacing","34"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <20 or >100||!float.IsFinite(spacing))throw new ArgumentException("Invalid jump test spacing.");_x0=-spacing;_x1=spacing;
+            _metered=_meterSmoke||_pairedSmoke&&!args.Contains("--no-meters")||!_smoke&&!args.Contains("--no-meters");
+            if(_pairedSmoke){_x0=_throwStrikeSmoke?-24:_throwSmoke?-18:-30;_x1=-_x0;}else if(_helperWaveSmoke){if(roles[0]!="4"||roles[1]!="0")throw new ArgumentException("Helper smoke requires Terry/Krizalid.");float hspace=_helperWaveWhiff?100:_helperWaveStrong?50:35;_x0=-hspace;_x1=hspace;}else if(_reversalSmoke){_x0=-30;_x1=30;}else if(_projectileSmoke){float spacing=float.Parse(Arg("--spacing","90"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <50 or >130)throw new ArgumentException("Invalid projectile spacing.");_x0=-spacing;_x1=spacing;}else if(_specialSmoke||_airPushSmoke||_crossSmoke||_jumpHit||_airReceiver){float spacing=float.Parse(Arg("--spacing","34"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <20 or >100||!float.IsFinite(spacing))throw new ArgumentException("Invalid jump test spacing.");_x0=-spacing;_x1=spacing;
                 _basicKey=Arg("--button","x") switch{"a"=>Key.J,"b"=>Key.K,"y"=>Key.I,"c"=>Key.L,"z"=>Key.O,_=>Key.U};}else if(_jumpSmoke){_x0=-115;_x1=115;}else if(_guardSmoke||_basicSmoke){_x0=-35;_x1=35;}else if(_smoke&&!_startupSmoke&&!_movementSmoke){_x0=55;_x1=120;}
             LoadPair(roles);
             GD.Print($"LAB READY {_names[0]} vs {_names[1]}, atlas pages {_art[0].Pages.Count}+{_art[1].Pages.Count}");
@@ -360,7 +360,7 @@ public partial class RoundLab : Node2D
             if(_throwSmoke)
             {
                 if(_smokeTick==1){Press(Key.D,true);Press(Key.I,true);}
-                if(_smokeTick==2)Press(Key.I,false);
+                if(_smokeTick==2){Press(Key.I,false);if(_throwStrikeSmoke)Press(Key.D,false);}
                 if(_smokeTick==3)Press(Key.D,false);
             }
             else
@@ -386,18 +386,18 @@ public partial class RoundLab : Node2D
             _round=step.After;_smokeTick++;_rollbackSteps++;
             var ledger=_round.Continuity!;int count=ledger.Paid.Count;
             _throwSeen|=_round.ThrowCapture!=null;
-            bool settled=_throwSmoke?_throwSeen&&_round.ThrowCapture==null&&ledger.ThrowPayments is {Count:1}&&ledger.ThrowPayments[0].Damage==95&&count==0:_gpSmoke?count==1&&ledger.Paid[0].Receipt.GuardPoint&&ledger.Paid[0].Receipt.RetainedGuardPoint!=_forceGp:
+            bool settled=_throwStrikeSmoke?_throwSeen&&_round.ThrowCapture==null&&ledger.CompletedThrowTimeline?.Strike?.Receipt.Damage==100&&count==1&&ledger.Paid[0].Receipt.Damage==100:_throwSmoke?_throwSeen&&_round.ThrowCapture==null&&ledger.ThrowPayments is {Count:1}&&ledger.ThrowPayments[0].Damage==95&&count==0:_gpSmoke?count==1&&ledger.Paid[0].Receipt.GuardPoint&&ledger.Paid[0].Receipt.RetainedGuardPoint!=_forceGp:
                 count==2&&ledger.TradeProof!=null;
             if(_metered&&_round.Meters is {} meters)
             {
-                if(_gpSmoke?meters.Right.Phase==SourceImportedMeterPhase.GuardBreak:meters.Left.Phase==SourceImportedMeterPhase.Dizzy&&meters.Right.Phase==SourceImportedMeterPhase.Dizzy)_pairedActiveTicks++;
+                if(_gpSmoke?meters.Right.Phase==SourceImportedMeterPhase.GuardBreak:_throwStrikeSmoke?meters.Right.Phase==SourceImportedMeterPhase.Dizzy:meters.Left.Phase==SourceImportedMeterPhase.Dizzy&&meters.Right.Phase==SourceImportedMeterPhase.Dizzy)_pairedActiveTicks++;
             }
             if(settled&&_round.Left.Action.State==0&&_round.Right.Action.State==0&&_round.Left.Action.Control&&_round.Right.Action.Control||
-               _smokeTick>=260)
+               _smokeTick>=(_throwStrikeSmoke?380:260))
             {
-                bool pass=settled&&_round.Left.Action.Control&&_round.Right.Action.Control&&(!_pairedLock||_pairedActiveTicks==(_gpSmoke?80:180))&&
+                bool pass=settled&&_round.Left.Action.Control&&_round.Right.Action.Control&&(!_pairedLock||_pairedActiveTicks==(_gpSmoke?80:_throwSmoke&&!_throwStrikeSmoke?0:180))&&
                     (!_metered||ledger.Paid.All(x=>x.Receipt.MeterDamage!=null));
-                GD.Print($"LAB PAIRED {(pass?"PASS":"FAIL")} throw={_throwSmoke} gp={_gpSmoke} force={_forceGp} paid={count} throwPaid={ledger.ThrowPayments?.Count??0} ticks={_smokeTick} locks={_pairedActiveTicks} rollback={_rollbackSteps}");
+                GD.Print($"LAB PAIRED {(pass?"PASS":"FAIL")} throw={_throwSmoke} throwStrike={_throwStrikeSmoke} metered={_metered} gp={_gpSmoke} force={_forceGp} paid={count} throwPaid={ledger.ThrowPayments?.Count??0} ticks={_smokeTick} locks={_pairedActiveTicks} rollback={_rollbackSteps}");
                 GetTree().Quit(pass?0:15);
             }
             QueueRedraw();return;
@@ -694,7 +694,7 @@ public partial class RoundLab : Node2D
                 DrawString(font,new(x,110),$"HP {life}/{max}   POWER {actors[i].Power}   STATE {actors[i].State}",fontSize:15);
             }
             DrawString(font,new(355,147),$"FRAME {_round.Left.Action.Frame}   CONTACT {_round.Continuity?.Paid.Count??0}",fontSize:15);
-            DrawString(font,new(355,170),_metered?"METERED (throws limited)":"COMBAT (meters off)",fontSize:14,modulate:Colors.LightSkyBlue);
+            DrawString(font,new(355,170),_metered?"METERED COMBAT":"COMBAT (meters off)",fontSize:14,modulate:Colors.LightSkyBlue);
             if(_round.ThrowCapture!=null)DrawString(font,new(400,191),"THROW CAPTURE",fontSize:15,modulate:Colors.MediumPurple);
             if(_round.Trade!=null)DrawString(font,new(400,191),"DUAL CONTACT",fontSize:15,modulate:Colors.Gold);
         }

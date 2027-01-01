@@ -1,11 +1,13 @@
-# WingPH 独立通用导入实机测试入口（Q369 实验版）
+# WingPH 独立通用导入实机测试入口（Q370 实验版）
 本独立工程不修改正式 Boot/main 场景或替换正式客户端。Godot 4.7.2 .NET + .NET 8。直接运行最新通用源回合入口，保留真实 AIR/SFF 素材；不承诺所有人物及招式可用。遇到真实未接通控制器或碰撞事务即停止在上一合法帧并显示原因，R 重置。未提供空防、正式地图、音频及完整对局 UI。
 
-**操作**：P1 WASD + JKL/UIO，P2 方向键 + 小键盘 123/456，R 重置，Ctrl 或 F1 判定框，F2 切 P1，F3 切 P2，F4 切换回合模式并重置。默认开计量的 METERED，支持已接通 GP、同优先级双向命中、晕值/崩防；暂不支持计量投技。COMBAT 模式关闭计量但保留已验证投技、独立投技状态、普通碰撞和道具等；切换不自动篡改当前回合。角色编号 0～4 均可现场切换，含较新的 Terry、古利查力度、京、克隆零银行。F2/F3/4 只在显式按键时重开回合。角色素材按原包身份 SHA 绑定、无替换贴图。判定框颜色青受击、红攻击、紫投技、蓝格挡、金 GP、绿反击、橙消波；飞行道具互消紫红。框为当前源 AIR 图层预览，不代表每一帧 HitDef 都已生效。
+**操作**：P1 WASD + JKL/UIO，P2 方向键 + 小键盘 123/456，R 重置，Ctrl 或 F1 判定框，F2 切 P1，F3 切 P2，F4 切换回合模式并重置。默认开计量的 METERED，支持已接通 GP、同优先级双向命中、投技和晕值/崩防。已验收投技可直接在默认模式使用；COMBAT 模式仅作无计量调试对照；切换不自动篡改当前回合。角色编号 0～4 均可现场切换，含较新的 Terry、古利查力度、京、克隆零银行。F2/F3/4 只在显式按键时重开回合。角色素材按原包身份 SHA 绑定、无替换贴图。判定框颜色青受击、红攻击、紫投技、蓝格挡、金 GP、绿反击、橙消波；飞行道具互消紫红。框为当前源 AIR 图层预览，不代表每一帧 HitDef 都已生效。
+
+**Q370 追加验收**：默认计量模式真实投技 124 帧、捕获后真实打击和眩晕 331 帧；无计量调试旧投技及 GP / 同时命中回归通过，共 1039 帧逐帧回滚。
 
 **Q369 云端验收**：真实 Godot 4.7.2 .NET 构建、无头场景 InputEventKey 输入，五角色选择/模式切换，双人移动/蹲姿，普通命中与格挡，卢卡尔飞行道具，古利查力度投技 95 伤害（124 帧逐帧回滚），作者 GP（强制格挡/保留动作）阈值触发崩防 80 帧（99/111 帧逐帧回滚），双方真命中触发眩晕 180 帧（210 帧回滚）。本机虚拟显示器无法启动，尚未验证真实可见窗口、键盘硬件和帧率。测试覆盖路线之外仍可能拒绝。
 
-实验命令（诊断用作者叠加，不改私有源文件）：`--select-smoke`、`--throw-smoke`、`--gp-smoke --paired-lock`、`--gp-smoke --gp-force --paired-lock`、`--trade-smoke --paired-lock`。
+实验命令（诊断用作者叠加，不改私有源文件）：`--select-smoke`、`--throw-smoke --paired-lock`、`--throw-strike-smoke --paired-lock`、`--gp-smoke --paired-lock`、`--gp-smoke --gp-force --paired-lock`、`--trade-smoke --paired-lock`。
 私有包解压后，从 Godot .NET 编辑器打开 tools/ImportedRoundLab/project.godot 并生成 C# 项目（先安装 .NET 8 SDK）。也可双击 start-windows.bat（如 Godot 未加入 PATH，把 Godot .NET exe 拖到 bat 上），脚本先编译再启动。Linux 同理使用 start-linux.sh。下列为旧阶段诊断入口的历史记录，不代表所有旧验收已经在本版本复跑。
 
 运行：在 Godot .NET 编辑器导入该 project.godot 并运行；默认 data 在 private-data，或通过 `-- --data /absolute/path --left 3 --right 0` 指定数据。private-data/banks/<role> 放同一归档生成的五个 source-*.json，art/<role> 放同归档 prepare_visuals.py 生成的 manifest/atlas 文件。真实源包、贴图和编译产品均不得提交公开仓库。编号 0 古利查力度、1 草薙京、2 卢卡尔、3 克隆零、4 特瑞。本入口默认 3 对 0。
