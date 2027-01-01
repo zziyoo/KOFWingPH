@@ -26,10 +26,11 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
         public readonly DuelChannels Link;
 
         public Endpoint(DuelTransport mode = DuelTransport.Redundant, int delay = 0, bool opened = true,
-            int window = 8, Func<int, bool>? prioritize = null)
+            int window = 8, Func<int, bool>? prioritize = null, Func<int, int, bool>? recover = null)
         {
             Link = new DuelChannels(mode, (channel, packet) =>
-                Sent.Add((channel, DuelPacket.Decode(packet.Encode())))) { CanPrioritizeRefresh = prioritize };
+                Sent.Add((channel, DuelPacket.Decode(packet.Encode()))))
+                { CanPrioritizeRefresh = prioritize, RecoverRetiredRefresh = recover };
             Link.Send(Hello(mode, delay, window), 0);
             Link.Send(Open(), 0);
             if (opened) Receive(Control, Open());
@@ -314,7 +315,7 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
         var sender = new Endpoint(delay: 2, prioritize: end =>
         {
             offered.Add(end);
-            return !aware || FriendThrottle.AllowsRefresh(limit, counter, 0);
+            return !aware || FriendThrottle.Predict(limit, counter, 0) != false;
         });
         var sent = new List<int>();
         var repairs = new List<int>();
@@ -370,19 +371,148 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
         Assert.Equal(Enumerable.Range(1074, 20), repairs);
     }
 
+    [Theory]
+    [InlineData(false, 263, 265, 267)]
+    [InlineData(true, 259, 263, 265)]
+    public void RetiredWhileAdvancingAtF256(bool enabled, int first, int second, int third)
+    {
+        // D4/W8, R1. P2 still samples after all six covers of F256
+        // retire locally. At +234 ms a due interleave can now pass.
+        var coverage = new FriendThrottle();
+        var borrowed = new List<(int End, int Displaced)>();
+        int cap = 32, before = 0, ahead = 0;
+        var sender = new Endpoint(delay: 4, recover: (end, displaced) =>
+        {
+            if (!enabled || !coverage.AllRetired(end) || FriendThrottle.Predict(cap, before, ahead) != true)
+                return false;
+            borrowed.Add((end, displaced));
+            return true;
+        });
+        int f = 4;
+        void Ack(int through) => sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, through));
+        for (; f < 241; f++) { sender.Sample(f, (ushort)f); Ack(f); }
+        for (; f < 245; f++) sender.Sample(f, (ushort)f);
+        sender.Sent.Clear();
+        var covers = new List<int>();
+        var repairs = new List<int>();
+        int counter = 7;
+        void Tick(int at, int through, int expected, int limit, int after, int rtt)
+        {
+            int now = 205 + at;
+            int queued = through - f + 1;
+            (cap, before, ahead) = (limit, counter, queued);
+            for (; f <= through; f++) sender.Sample(f, (ushort)(f & 255), now);
+            sender.Link.Repair(now, rtt);
+            var groups = sender.Sent.Where(x => x.Channel == Inputs).Select(x => x.Packet).ToList();
+            Assert.Equal(queued + (expected >= 0 ? 1 : 0), groups.Count);
+            if (expected >= 0) Assert.Equal(expected, groups[^1].Frame);
+            bool dropped = false;
+            foreach (var packet in groups)
+            {
+                if (!dropped) { counter = (counter + 7) % 32; dropped = counter > limit; }
+                coverage.Submitted(packet.Frame, !dropped);
+                for (int k = 0; k < 4; k++)
+                    Assert.Equal((ushort)((packet.Frame - k) & 255), (ushort)(packet.Value >> (16 * k)));
+                if (packet.Frame is >= 256 and <= 259)
+                    covers.Add(dropped ? -packet.Frame : packet.Frame);
+            }
+            Assert.Equal(after, counter);
+            repairs.AddRange(sender.Sent.Where(x => x.Channel == Control).Select(x => x.Packet.Frame));
+            sender.Sent.Clear();
+        }
+        // Rounded flush offsets, final sample, refresh end, throttle,
+        // post-Flush counter and RTT from consecutive R1 updates.
+        Tick(-161, 248, 241, 32, 10, 141);
+        Ack(241);
+        Tick(-132, 250, 243, 32, 31, 141);
+        Ack(245);
+        Tick(-74, 253, 247, 32, 27, 127);
+        Tick(-45, 255, 249, 32, 16, 123);
+        Ack(247);
+        Tick(0, 257, 251, 22, 23, 177);
+        Ack(253);
+        Tick(112, 263, 255, 11, 30, 274);
+        Tick(119, 265, 257, 11, 12, 274);
+        Tick(128, 265, -1, 11, 12, 274);
+        Ack(255);
+        Tick(155, 266, 259, 11, 19, 274);
+        Tick(187, 268, 261, 11, 26, 254);
+        Assert.Equal(new[] { -256, -257, -258, -259, -257, -259 }, covers);
+        Tick(234, 271, first, 31, 22, 157);
+        Tick(386, 276, second, 31, 0, 189);
+        Tick(564, 279, third, 30, 28, 254);
+        Tick(660, 279, 259, 30, 3, 254);
+        Assert.Equal(Enumerable.Repeat((259, 263), enabled ? 1 : 0), borrowed);
+        Assert.Equal(Enumerable.Repeat(259, enabled ? 2 : 1), covers.Skip(6));
+        Assert.Equal(new[] { 256, 257 }, repairs);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(null)]
+    public void OnlyKnownLocalDropsAreRetiredAndOnePossibleForwardIsEnough(bool? allowed)
+    {
+        int size = RollbackSession.History + RollbackSession.MaxInputDelay;
+        var coverage = new FriendThrottle();
+        for (int frame = 0; frame < 4; frame++)
+        {
+            Assert.False(coverage.AllRetired(3));
+            coverage.Submitted(frame, false);
+        }
+        Assert.True(coverage.AllRetired(3));
+        coverage.Submitted(2, allowed);
+        coverage.Submitted(2, false);
+        Assert.False(coverage.AllRetired(3));
+        for (int frame = size; frame < size + 4; frame++) coverage.Submitted(frame, false);
+        Assert.True(coverage.AllRetired(size + 3));
+        Assert.False(coverage.AllRetired(3));
+        coverage.Open();
+        Assert.False(coverage.AllRetired(size + 3));
+    }
+
+    [Theory]
+    [InlineData(8, 0, true)]
+    [InlineData(8, 1, false)]
+    [InlineData(4, 0, false)]
+    public void RecoveryRequiresAPossibleHoleBeforeReliableHandoff(int window, int repair, bool borrow)
+    {
+        int offers = 0;
+        var sender = new Endpoint(window: window, recover: (_, _) => { offers++; return true; });
+        // Each advancing flush is due one interleave. Cursor reaches F5
+        // after F1 and F3. A reliable handoff or N > 2W rules out priority.
+        for (int f = 0; f < 7; f++) sender.Sample(f, (ushort)f);
+        sender.Link.Repair(40, 300);
+        sender.Sample(7, 7, 50);
+        sender.Link.Repair(50 + repair * 100, repair == 1 ? 0 : 300);
+        sender.Sent.Clear();
+        sender.Sample(8, 8, 160);
+        sender.Sample(9, 9, 160);
+        sender.Link.Repair(160, 300);
+        Assert.Equal(borrow ? 1 : 0, offers);
+        Assert.Equal(new[] { 8, 9, borrow ? 3 : 5 }, sender.Sent.Select(x => x.Packet.Frame));
+        Assert.Equal(repair * 7, sender.Link.RepairsSent);
+        sender.Sent.Clear();
+        sender.Sample(10, 10, 200);
+        sender.Sample(11, 11, 200);
+        sender.Link.Repair(200, 300);
+        Assert.Equal(borrow ? 1 : 0, offers);
+        Assert.Equal(new[] { 10, 11, borrow ? 5 : 7 }, sender.Sent.Select(x => x.Packet.Frame));
+    }
+
     [Fact]
     public void QueueHintIncludesEveryEarlierCopyAndFallsBackOnUnknownStatistics()
     {
         // The counter need only equal the limit to pass, even at zero.
-        Assert.True(FriendThrottle.AllowsRefresh(0, 25, 0));
-        Assert.True(FriendThrottle.AllowsRefresh(30, 23, 0));
-        Assert.True(FriendThrottle.AllowsRefresh(31, 24, 17));
-        Assert.False(FriendThrottle.AllowsRefresh(24, 16, 1)); // 23 then 30
-        Assert.False(FriendThrottle.AllowsRefresh(24, 23, 1)); // 30 retires the suffix before 5
-        Assert.False(FriendThrottle.AllowsRefresh(0, 25, 1));
-        Assert.True(FriendThrottle.AllowsRefresh(-1, 20, 0));
-        Assert.True(FriendThrottle.AllowsRefresh(0, 32, 0));
-        Assert.True(FriendThrottle.AllowsRefresh(0, 0, int.MaxValue));
+        Assert.True(FriendThrottle.Predict(0, 25, 0));
+        Assert.True(FriendThrottle.Predict(30, 23, 0));
+        Assert.True(FriendThrottle.Predict(31, 24, 17));
+        Assert.False(FriendThrottle.Predict(24, 16, 1)); // 23 then 30
+        Assert.False(FriendThrottle.Predict(24, 23, 1)); // 30 retires the suffix before 5
+        Assert.False(FriendThrottle.Predict(0, 25, 1));
+        Assert.Null(FriendThrottle.Predict(-1, 20, 0));
+        Assert.Null(FriendThrottle.Predict(33, 0, 0));
+        Assert.Null(FriendThrottle.Predict(0, 32, 0));
+        Assert.Null(FriendThrottle.Predict(0, 0, int.MaxValue));
     }
 
     private static Endpoint StoppedAtGap(int gap, Func<int, bool> prioritize)
@@ -407,7 +537,7 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
         {
             Assert.Equal(487, end);
             offers++;
-            return FriendThrottle.AllowsRefresh(limit, counter, 0);
+            return FriendThrottle.Predict(limit, counter, 0) != false;
         });
         for (int i = 0; i < 5; i++)
         {

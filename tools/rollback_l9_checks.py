@@ -297,6 +297,43 @@ def mutations(source):
         audit(target)
 
 
+def check_recovered():
+    from rollback_l9_route import predicted_groups
+
+    # Lose every cover of F0 (four samples and two interleaves).
+    # Then let the advancing F8, F9, retry F3 batch pass as one.
+    tx, ticks = [], []
+    for i, (entry, n, ends, cap, counter) in enumerate([
+            (0, 4, [0, 1, 2, 3], 0, 7), (4, 7, [4, 5, 6, 1], 0, 14),
+            (7, 8, [7, 3], 0, 21), (8, 10, [8, 9, 3], 31, 10)]):
+        stamp = i * 50_000_000
+        ticks.append(dict(round=1, entryNext=entry, next=n, verified=-1, qpc=stamp, updateMs=1,
+                          enetIntervalMs=250, enetThrottle=cap, enetCounter=counter,
+                          restoredEnd=-1, displacedEnd=-1))
+        tx.extend(dict(round=1, frame=f, op='InputBundle', qpc=stamp + j) for j, f in enumerate(ends))
+    ticks[-1].update(restoredEnd=3, displacedEnd=5)
+    require(predicted_groups('test', ticks, tx) == {11, 12, 13}, 'Wrong recovered groups')
+    for variant in ('possible', 'dropped', 'cursor', 'ack'):
+        test = deepcopy(ticks)
+        if variant == 'possible':
+            test[1].update(enetThrottle=31, enetCounter=3)
+            test[2].update(enetCounter=10)
+            test[3].update(enetCounter=31)
+        elif variant == 'dropped':
+            test[3].update(enetThrottle=0, enetCounter=28)
+        elif variant == 'cursor':
+            test[3].update(displacedEnd=4)
+        else:
+            test[3].update(verified=0)
+        try:
+            predicted_groups('test', test, tx)
+        except ValueError as e:
+            reason = 'displaced' if variant == 'cursor' else 'recovered'
+            require(f'invalid {reason} refresh' in str(e), 'Unexpected recovery error')
+            continue
+        raise ValueError('Accepted invalid recovery')
+
+
 def challenge_route(source):
     """Use a separate copy of a step capture. Do not edit the measured run."""
     _, receipt = audit(source)
@@ -313,6 +350,11 @@ def challenge_route(source):
         if 'deferredRetryEnd' in next(rows(source/'p1/ticks.csv')):
             reject('p1/ticks.csv', 'invalid deferred refresh', lambda r: r.update(deferredRetryEnd=0),
                    lambda r: r['entryNext'] != r['next'])
+        if 'restoredEnd' in next(rows(source/'p1/ticks.csv')):
+            reject('p1/ticks.csv', 'invalid recovered refresh', lambda r: r.update(restoredEnd=3),
+                   lambda r: r['entryNext'] == '0')
+            reject('p1/ticks.csv', 'invalid recovered refresh', lambda r: r.update(displacedEnd=5),
+                   lambda r: r['entryNext'] == '0')
         reject('unsequenced.csv', 'one unwrapped ENet group', lambda r: r.update(group=65536))
         reject('unsequenced.csv', 'premature step forwarding', lambda r: r.update(sentNs=r['arrivalNs']))
         reject('route.json', 'Unexpected throttle configuration', lambda r: r['configured'][0].append([500, 0, 0]))
@@ -475,6 +517,7 @@ if __name__ == '__main__':
     check_overlap()
     check_clock()
     check_wrap()
+    check_recovered()
     check_held_paths()
     check_checkpoints()
     if args.controls:

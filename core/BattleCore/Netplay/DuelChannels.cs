@@ -126,6 +126,11 @@ public sealed class DuelChannels
     /// This is never a receipt and cannot suppress a packet.</summary>
     public Func<int, bool>? CanPrioritizeRefresh { get; init; }
 
+    /// <summary>Optional adapter hint for ongoing sampling. Offer the earliest
+    /// outstanding block only when all of its prior covers were retired locally.
+    /// Arguments are the two candidate end frames, priority and regular.</summary>
+    public Func<int, int, bool>? RecoverRetiredRefresh { get; init; }
+
     public DuelTransport Transport { get; }
     public DuelDelivery Delivery { get; } = new();
     public int UnreliableSent { get; private set; }
@@ -272,7 +277,14 @@ public sealed class DuelChannels
             gap >= _unacknowledged && _sweep >= gap + 2 * DuelPacket.BundleSize - 1;
         int retryEnd = (lendSweep ? gap : _unacknowledged) + DuelPacket.BundleSize - 1;
         bool atRest = (lendCopy || lendSweep) && CanPrioritizeRefresh?.Invoke(retryEnd) != false;
-        if (interleave && !atRest)
+        // While still advancing we can pass an entire hole without any
+        // copy reaching the wire. Borrow a due interleave only while the
+        // gap is possible, before reliable repair and on the same cooldown.
+        // Keep the displaced cursor for the next turn. No receipt is inferred.
+        bool restore = advanced && interleave && retry && _copyEnd > retryEnd &&
+            _unacknowledged >= gap && _nextRepair == _unacknowledged &&
+            RecoverRetiredRefresh?.Invoke(retryEnd, _copyEnd) == true;
+        if (interleave && !atRest && !restore)
         {
             SendHistory(_copyEnd);
             _copyEnd += 2;

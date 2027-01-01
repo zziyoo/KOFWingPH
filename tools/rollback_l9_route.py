@@ -118,6 +118,7 @@ def predicted_groups(base, ticks, tx):
     """Predict which unsequenced groups leave the application, before loopback shaping."""
     interval = int(ticks[0]['enetIntervalMs'])
     predicted = set()
+    eligible = {}
     index = counter = 0
     for tick in ticks:
         start = int(tick['qpc'])
@@ -143,6 +144,29 @@ def predicted_groups(base, ticks, tx):
                                   int(tx[index-1]['frame']) > end and
                                   tick['entryNext'] == tick['next']),
                     f'{base}: invalid deferred refresh at group {index}')
+        if 'restoredEnd' in tick or 'displacedEnd' in tick:
+            require('restoredEnd' in tick and 'displacedEnd' in tick, 'Missing recovery column')
+            end, displaced = int(tick['restoredEnd']), int(tick['displacedEnd'])
+            if (end, displaced) != (-1, -1):
+                # W8 fixture. Infer D from the first fresh sample, check all
+                # previous submissions (including repeats) before this retry.
+                rd, entry, n = map(int, (tick['round'], tick['entryNext'], tick['next']))
+                start = end - 3
+                bundles = [int(t['frame']) for t in tx[before:index] if t['op'] == 'InputBundle']
+                require(entry < n and index in predicted and bundles and tx[index-1]['op'] == 'InputBundle' and
+                        int(tx[index-1]['round']) == rd and bundles[-1] == end and
+                        int(tick['verified']) < start and
+                        all(eligible.get((rd, f)) is False for f in range(start, end + 1)),
+                        f'{base}: invalid recovered refresh at group {index}')
+                delay = bundles[0] - entry
+                require(0 <= delay <= 8 and bundles[:-1] == list(range(entry + delay, n + delay)) and
+                        start >= delay and 9 <= n + delay - start <= 2 * (8 + delay) and
+                        end < displaced <= n + delay - 5 and (displaced - delay) % 2 == 1,
+                        f'{base}: invalid displaced refresh at group {index}')
+            for k in range(before, index):
+                if tx[k]['op'] == 'InputBundle':
+                    key = int(tx[k]['round']), int(tx[k]['frame'])
+                    eligible[key] = eligible.get(key, False) or k + 1 in predicted
         require(counter == int(tick['enetCounter']), f'{base}: counter mismatch after group {index}')
     require(index == len(tx), f'{base}: unaccounted unsequenced submissions')
     return predicted
