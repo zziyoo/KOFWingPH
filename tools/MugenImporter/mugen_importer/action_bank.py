@@ -1247,7 +1247,7 @@ def _air(ir, raw):
             need(all(0 <= f['time'] <= 3600 or i == len(frames)-1 and f['time'] == -1
                      for i, f in enumerate(frames)), 'unsupported AIR duration')
             need(any(f['time'] != 0 for f in frames[loop:]), 'AIR loop does not advance')
-            attack, hurt = (collision_boxes(action, i, normalize_edges=True, allow_degenerate=True)
+            attack, hurt = (collision_boxes(action, i, normalize_edges=True, allow_degenerate=True, native_index_fallback=True)
                             for i in (1, 2))
             need(all(len(row) <= 128 for row in attack + hurt), 'collision budget')
             def element(frame, hit, body, style):

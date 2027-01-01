@@ -91,7 +91,7 @@ def timeline(action, first_element, next_element):
     return (sum(times[:first_element-1]), sum(times[first_element-1:next_element-1]), sum(times[next_element-1:]))
 
 
-def collision_boxes(action, number, *, normalize_edges=False, allow_degenerate=False):
+def collision_boxes(action, number, *, normalize_edges=False, allow_degenerate=False, native_index_fallback=False):
     declaration = re.compile(rf'Clsn{number}(Default)?\s*:\s*(\d+)', re.I)
     box = re.compile(rf'Clsn{number}\[\s*(\d+)\s*\]\s*=\s*(.*)', re.I)
     groups, last_declaration, current = {}, {}, None
@@ -106,7 +106,10 @@ def collision_boxes(action, number, *, normalize_edges=False, allow_degenerate=F
             default, count = matched.groups()
             current = (element, bool(default))
             require(current not in groups, f'duplicate Clsn{number} declaration on element {element+1}')
-            groups[current] = (int(count), [])
+            count = int(count)
+            if native_index_fallback:
+                require(count <= 128, 'collision budget')
+            groups[current] = (count, [None]*count if native_index_fallback else [])
             last_declaration[element] = current
             continue
         matched = box.fullmatch(line)
@@ -114,7 +117,15 @@ def collision_boxes(action, number, *, normalize_edges=False, allow_degenerate=F
                 f'invalid Clsn{number} declaration on element {element+1}')
         index, edges = matched.groups()
         target = groups[current][1]
-        require(int(index) == len(target), f'Clsn{number} indices must be contiguous')
+        slot = int(index)
+        if native_index_fallback:
+            # Pinned AnimCompiler.readClsn: preserve valid index; a repeated
+            # or out-of-range requested slot falls back to the first free slot.
+            require(None in target, f'Clsn{number} has excess rectangle rows')
+            if slot >= len(target) or target[slot] is not None:
+                slot = target.index(None)
+        else:
+            require(slot == len(target), f'Clsn{number} indices must be contiguous')
         values = [int(edge.strip()) for edge in edges.split(',')]
         if normalize_edges and len(values) == 4:
             left, right = sorted(values[::2])
@@ -127,10 +138,14 @@ def collision_boxes(action, number, *, normalize_edges=False, allow_degenerate=F
             values[0] <= values[2] and values[1] <= values[3] if allow_degenerate
             else values[0] < values[2] and values[1] < values[3])
         require(valid, f'Clsn{number} must have positive area on element {element+1}')
-        target.append(values)
+        if native_index_fallback:
+            target[slot] = values
+        else:
+            target.append(values)
     result, default_boxes = [], []
     for (element, _), (count, boxes) in groups.items():
-        require(count == len(boxes), f'Clsn{number} element {element+1}: declared {count}, found {len(boxes)}')
+        found = sum(box is not None for box in boxes)
+        require(count == found, f'Clsn{number} element {element+1}: declared {count}, found {found}')
     for element in range(len(action['frames'])):
         if (element, True) in groups:
             default_boxes = groups[element, True][1]
