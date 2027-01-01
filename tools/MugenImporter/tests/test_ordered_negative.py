@@ -70,3 +70,20 @@ class OrderedNegativeTest(unittest.TestCase):
         effect=self.build(raw)['phases'][1]['controllers'][0]['effect']
         self.assertEqual({'kind':'poweradd-root','value':ordered_selection.expression('1')},effect)
         self.assertEqual('unsupported',self.build(raw+'redirectid=1\n')['phases'][1]['controllers'][0]['effect']['kind'])
+
+    def test_legacy_projectile_time_comma_is_not_a_redirect(self):
+        x=ordered_selection.expression('ProjHit = 1,1')
+        self.assertEqual('binary',x['kind'])
+        self.assertEqual('&&',x['value'])
+        self.assertEqual('>=',x['args'][0]['value'])
+        self.assertEqual('projhittime',x['args'][0]['args'][0]['value'])
+        self.assertEqual('0',x['args'][0]['args'][0]['args'][0]['value'])
+        self.assertEqual('=',x['args'][1]['value'])
+        self.assertEqual('1',x['args'][1]['args'][1]['value'])
+        x=ordered_selection.expression('ProjGuarded12 = 0, <= 4')
+        self.assertEqual('unary',x['kind'])
+        self.assertEqual('!',x['value'])
+        self.assertEqual('projguardedtime',x['args'][0]['args'][0]['args'][0]['value'])
+        self.assertEqual('12',x['args'][0]['args'][0]['args'][0]['args'][0]['value'])
+        self.assertEqual('<=',x['args'][0]['args'][1]['value'])
+        self.assertEqual('redirect',ordered_selection.expression('projhit = 2,1')['kind'])

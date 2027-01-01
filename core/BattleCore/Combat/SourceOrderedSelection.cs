@@ -897,7 +897,8 @@ public sealed class SourceOrderedSelection
                     }
                     // Native legacy ProjContactID = 1 is ProjContactTime(ID)==0,
                     // not an integer comparison against a status or the timer's age.
-                    // =0 negates this default comparison; comma variants stay out of scope.
+                    // =0 negates this default comparison; the ordered compiler lowers
+                    // bounded literal comma variants to explicit guarded timer ASTs.
                     if(args[0].GetProperty("kind").GetString()=="symbol")
                     {
                         string key=args[0].GetProperty("value").GetString()!;

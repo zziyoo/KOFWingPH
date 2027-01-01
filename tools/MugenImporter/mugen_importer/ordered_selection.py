@@ -10,6 +10,21 @@ from .command_bank import ENGINE, COMPILER_PIN, need
 
 def expression(raw):
     try:
+        # Legacy ProjHit/Guarded/Contact = 0|1, [operator] age.
+        # The pinned compiler compares the contact timer only when it is
+        # nonnegative, and negates the *whole* guarded comparison for =0.
+        # Admit only a complete literal form; other comma syntax remains
+        # subject to normal expression validation, never a fabricated timer.
+        match=re.fullmatch(r"\s*(projhit|projguarded|projcontact)([0-9]{0,10})\s*=\s*([01])\s*,\s*(<=|>=|!=|=|<|>)?\s*([+-]?[0-9]{1,10})\s*",raw,re.I|re.ASCII) if len(raw)<=2048 else None
+        if match:
+            name,suffix,truth,op,age=match.groups()
+            identifier=int(suffix or '0');value=int(age)
+            if identifier>2147483647 or not -2147483648<=value<=2147483647:
+                return Expr('unsupported','legacy projectile comparison outside integer range').document()
+            timer=Expr('call',name.lower()+'time',(Expr('number',str(identifier)),))
+            guarded=Expr('binary','&&',(Expr('binary','>=',(timer,Expr('number','0'))),
+                Expr('binary',op or '=', (timer,Expr('number',str(value))))))
+            return (Expr('unary','!', (guarded,)) if truth=='0' else guarded).document()
         # Pinned CNS expPostNot emits boolean-not after an atomic value
         # in legacy ignoreMostErrors mode. Keep the general expression
         # parser strict and admit only a complete standalone atom here.
