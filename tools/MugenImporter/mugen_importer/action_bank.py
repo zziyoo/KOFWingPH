@@ -539,6 +539,15 @@ def operands(kind, fields, legacy_cns=True):
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale'))
         if 'ignorehitpause' in fields:out['ignorehitpause']=expression(fields.pop('ignorehitpause'))
         need(all(pure_effect(x) for x in out.values()),'unproved ModifyExplod operand evaluation order')
+    elif kind == 'targetbind':
+        need(fields.pop('id','-1')=='-1' and fields.pop('index','-1')=='-1' and fields.pop('time','1')=='1',
+             'unproved addressed or multiframe TargetBind')
+        out['time']=Expr('number','1').document()
+        out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))
+    elif kind == 'screenbound':
+        need(fields.pop('movecamera','').replace(' ','')=='1,0','unproved ScreenBound camera flags')
+        out['movecamera']=Expr('number','1').document()
+        out['movecamera.2']=Expr('number','0').document()
     elif kind in ('bindtoroot','bindtoparent'):
         take(('time','facing'))
         out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))

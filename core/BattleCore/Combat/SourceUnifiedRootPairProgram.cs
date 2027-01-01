@@ -114,6 +114,30 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     if(seat==0){ra=ra with{Action=target};r=TransferActor(r);rf=rf with{OwnState=false};}
                     else{la=la with{Action=target};l=TransferActor(l);lf=lf with{OwnState=false};}
                 }
+                var bindEffects=step.Positive?.Effects.Where(e=>e.Kind=="targetbind").ToArray()??[];
+                if(bindEffects.Length>0)
+                {
+                    var owner=step.After.Action;var boundTarget=seat==0?ra.Action:la.Action;
+                    var issuerFacts=seat==0?lf:rf;var receiverFacts=seat==0?rf:lf;
+                    var issuerBank=seat==0?left.Actions:right.Actions;
+                    if(bindEffects.Length!=1||issuerFacts.ThrowAuthority is not {IsReceiver:false} authority||
+                        receiverFacts.ThrowAuthority is not {IsReceiver:true} victimAuthority||
+                        authority.Issuer!=victimAuthority.Issuer||authority.Receiver!=victimAuthority.Receiver||
+                        owner.Identity!=authority.Issuer||boundTarget.Identity!=authority.Receiver||boundTarget.Frame!=tick||
+                        boundTarget.BorrowedStateOwner!=owner.Identity||!issuerBank.OwnsThrowBind(bindEffects[0]))
+                        throw new InvalidOperationException("Unbound ordered throw TargetBind.");
+                    var v=bindEffects[0].Values;float x=v["x"].AsFloat,y=v["y"].AsFloat;
+                    if(v["time"].AsInt!=1||!float.IsFinite(x)||!float.IsFinite(y)||Math.Abs(x)>4096||Math.Abs(y)>4096)
+                        throw new InvalidOperationException("Unlinked TargetBind duration or position.");
+                    boundTarget=boundTarget with{X=owner.X+owner.Facing*x,Y=owner.Y+y,
+                        VelocityX=owner.VelocityX*owner.Facing*boundTarget.Facing,VelocityY=owner.VelocityY};
+                    uint Bits(float f)=>BitConverter.SingleToUInt32Bits(f);
+                    SourceLiveRouteActor Bound(SourceLiveRouteActor actor)=>actor with{
+                        Root=actor.Root with{PositionX=Bits(boundTarget.X),VelocityX=Bits(boundTarget.VelocityX)},
+                        Body=actor.Body with{PositionY=boundTarget.Y,VelocityY=boundTarget.VelocityY,Unbound=false}};
+                    if(seat==0){ra=ra with{Action=boundTarget};r=Bound(r);rf=rf with{ThrowBoundThisFrame=true};}
+                    else{la=la with{Action=boundTarget};l=Bound(l);lf=lf with{ThrowBoundThisFrame=true};}
+                }
                 rng=step.After.Action.Random??rng;staged=step.ExplodsAfterControllers??staged;
                 changed|=step.ExplodsAfterControllers!=null;
             }

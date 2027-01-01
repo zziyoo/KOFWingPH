@@ -20,7 +20,7 @@ public sealed partial class SourceActionBank
     {
         ArgumentNullException.ThrowIfNull(before);
         ValidateCursor(before,facts.BorrowedStateBank);
-        Need(!before.ThrowEntryPending,"Throw entry requires the paired capture timeline.");
+        Need((!before.ThrowEntryPending||facts.ThrowAuthority!=null)&&(facts.ThrowAuthority==null||facts.ThrowAuthority.Matches(before)), "Throw entry requires the paired capture timeline.");
         return new Transaction(this, before, facts).Run(selected);
     }
 
@@ -65,6 +65,7 @@ public sealed partial class SourceActionBank
     }
 
     internal bool OwnsReversal(SourceActionEffect effect)=>OwnsCapturedContact(effect,"reversaldef");
+    internal bool OwnsThrowBind(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetbind");
     internal bool OwnsRootHit(SourceActionEffect effect)=>OwnsCapturedContact(effect,"hitdef");
     internal bool OwnsHelperSound(SourceActionEffect effect)=>effect.Values.Count==3&&
         effect.Values.TryGetValue("value.bank",out var bank)&&bank.Text=="S"&&
@@ -407,7 +408,7 @@ public sealed partial class SourceActionBank
         private bool _hitKnown, _inherited, _destroyed;
         private int[] _fired = [], _motion = [];
         private int[]? _repeats, _motionRepeats;
-        private bool _reactionEntryPending,_guardEntryPending,_directionEntryPending;
+        private bool _reactionEntryPending,_guardEntryPending,_directionEntryPending,_throwEntryPending;
         private SourceActionValue? _fallLocal;
         private bool _pushDisabled;
         private bool Frozen => _facts.HitPause > 0;
@@ -499,7 +500,7 @@ public sealed partial class SourceActionBank
             _airElement = c.AirElement;
             _variables = new(c.Execution.Variables, StringComparer.Ordinal);
             _floats = new(c.Floats);
-            _reactionEntryPending=c.ReactionEntryPending;
+            _reactionEntryPending=c.ReactionEntryPending;_throwEntryPending=c.ThrowEntryPending;
             _guardEntryPending=c.GuardEntryPending;
             _directionEntryPending=c.DirectionEntryPending;
             _previous = c.PreviousState;
@@ -573,7 +574,7 @@ public sealed partial class SourceActionBank
             string Axis(string key, string inherited) => Text(h[key], "value") is var flag && flag != "U" ? flag : inherited;
             _stateType = Axis("type", _stateType);
             _moveType = Axis("movetype", _moveType);
-            if(_moveType=="H"&&(!(GroundReactionState(state)||ForeignReaction(state))||_facts.Reaction==null))throw Missing("ground reaction state authority");
+            if(_moveType=="H"&&(!(GroundReactionState(state)||ForeignReaction(state))||_facts.Reaction==null&&_facts.ThrowAuthority is not {IsReceiver:true}))throw Missing("ground reaction state authority");
             _physics = Axis("physics", _physics);
             if (_moveType != "A") _juggle = 0;
             // Header expressions can observe earlier effects. In particular
@@ -739,7 +740,7 @@ public sealed partial class SourceActionBank
                     break;
                 case "changeanim":
                 case "changeanim2":
-                    if(_kind=="changeanim2"&&(_moveType!="H"||_facts.Reaction==null||_facts.HelperContext!=null||_borrowedState&&Text(fields["value"],"kind")!="number"))throw Missing("borrowed AIR animation authority");
+                    if(_kind=="changeanim2"&&(_moveType!="H"||_facts.Reaction==null&&_facts.ThrowAuthority is not {IsReceiver:true}||_facts.HelperContext!=null||_borrowedState&&Text(fields["value"],"kind")!="number"))throw Missing("borrowed AIR animation authority");
                     int? elem = fields.TryGetValue("elem", out var e) ? Eval(e).AsInt :
                         fields.ContainsKey("elemtime") ? 0 : null;
                     int elapsed = fields.TryGetValue("elemtime", out var t) ? Eval(t).AsInt : 0;
@@ -884,6 +885,16 @@ public sealed partial class SourceActionBank
                 case "gravity": _vy += _bank._movement["yaccel"]; break;
                 case "turn": Turn(); break;
                 case "veladd": case "velset": case "velmul": case "posset": case "posadd": Motion(fields); break;
+                case "targetbind":
+                    if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)
+                        throw Missing("paired throw TargetBind authority");
+                    Effect(index,site);
+                    break;
+                case "screenbound":
+                    if(_facts.ThrowAuthority is not {IsReceiver:true}||!_borrowedState||_facts.HelperContext!=null||Frozen)
+                        throw Missing("paired throw camera request authority");
+                    Effect(index,site);
+                    break;
                 case "bindtoroot": case "bindtoparent":
                     if(_facts.HelperContext==null)throw new InvalidOperationException("Unproved positive root binding host.");
                     Effect(index,site);
@@ -947,7 +958,7 @@ public sealed partial class SourceActionBank
 
         private void Integrate()
         {
-            if (!_freezePosition)
+            if (!_freezePosition&&!_facts.ThrowBoundThisFrame)
             {
                 _x += _vx * _facing;
                 _y += _vy;
@@ -1005,6 +1016,11 @@ public sealed partial class SourceActionBank
                         Need(index is >= 0 and < 40 && float.IsFinite(value), "Invalid float write.");
                         _floats[index] = value;
                     }
+                if(_throwEntryPending)
+                {
+                    if(selected!=null||_facts.ThrowAuthority==null||Frozen)throw Missing("paired deferred throw header");
+                    Enter(_state,null,false,SourceActionTransferKind.Selection,previousOverride:_previous);
+                }
                 if(_reactionEntryPending)
                 {
                     if(selected!=null||_facts.Reaction==null||Frozen)throw new InvalidOperationException("Unlinked competing ground reception entry.");
@@ -1028,7 +1044,7 @@ public sealed partial class SourceActionBank
                         foreach (var (index, value) in selected.VariableWrites) Write(Slot(index), new(value), false);
                     Enter(selected.State, selected.Animation, selected.Control, SourceActionTransferKind.Selection);
                 }
-                if((_moveType=="H"||_borrowedState&&StateBank.BorrowedRecoveryCandidates.Contains(_state))&&_facts.Reaction==null)throw Missing("ground reaction state authority");
+                if((_moveType=="H"||_borrowedState&&StateBank.BorrowedRecoveryCandidates.Contains(_state))&&_facts.Reaction==null&&_facts.ThrowAuthority is not {IsReceiver:true})throw Missing("ground reaction state authority");
                 int lockAir=_airTime,lockElement=_airElement;
                 bool keepLock=_facts.CommonLockAnimation==_animation&&_borrowedAnimation==null;
                 if(_facts.CommonLockAnimation!=null&&(selected!=null||_ctrl||Frozen||_state is not(0 or 11)||_moveType!="I"))

@@ -34,7 +34,7 @@ foreach(bool swap in new[]{false,true}){
    var saved=SourceImportedRoundCheckpoint.Capture(r.After);
    var restored=SourceImportedRoundCheckpoint.Restore(saved);
    var tail=p.StepAirCombat(restored,new(restored.Left.Action.Frame,K.None,K.None));
-   Need(tail.Status==SourceImportedRoundStatus.ContactPending&&tail.Reason?.Contains("TargetBind")==true&&saved.SequenceEqual(SourceImportedRoundCheckpoint.Capture(tail.After)),"unlinked timeline must stop atomically");
+   Need(tail.Status==SourceImportedRoundStatus.SourceRefused&&tail.Reason?.Contains("targetbind",StringComparison.OrdinalIgnoreCase)==true&&saved.SequenceEqual(SourceImportedRoundCheckpoint.Capture(tail.After)),"unlinked timeline must stop atomically");
    bool rejected=false;
    try {
     var forged=restored with{ThrowCapture=receipt with{AttackIndex=999}};

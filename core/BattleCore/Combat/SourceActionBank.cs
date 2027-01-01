@@ -117,6 +117,8 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal SourceLiveRootLabels? RootLabels {get;init;}
     [JsonIgnore] internal SourceActionBank? BorrowedStateBank {get;init;}
     [JsonIgnore] internal SourceBorrowedHitAuthority? BorrowedHitAuthority {get;init;}
+    [JsonIgnore] internal SourceThrowActionAuthority? ThrowAuthority {get;init;}
+    [JsonIgnore] internal bool ThrowBoundThisFrame {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionGuardFacts? GroundGuard {get;init;}
     [JsonIgnore] internal int? PreparedGroundDirection {get;init;}
     [JsonIgnore] internal bool AirAwareGroundGuard {get;init;}
@@ -140,6 +142,11 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? WinKo {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Lose {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? MatchOver {get;init;}
+}
+internal sealed record SourceThrowActionAuthority(string Issuer,string Receiver,int Frame,int State,bool IsReceiver)
+{
+    internal bool Matches(SourceActionCursor a)=>a.Frame==Frame&&a.State==State&&a.Identity==(IsReceiver?Receiver:Issuer)&&
+        (IsReceiver?a.BorrowedStateOwner==Issuer&&a.Execution.MoveType=="H":a.BorrowedStateOwner==null&&a.Execution.MoveType=="A")&&!a.Control;
 }
 internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target);
 internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
