@@ -249,7 +249,10 @@ internal static class SourceImportedContactResolver
             bool groundBorrowedTrip=airToGround&&helper==null&&projectile==null&&!guarded&&!aerialReceiver&&!fall&&ground==3&&d.Y==0&&
                 contact.Proposal is {UseAttackerLibrary:true,KeepState:false} trip&&
                 attackerBank.OwnsHistoricalGroundTripHitDef(contact.AttackerState,contact.Activation.Site,contact.Activation.Time,a.Time,trip.State,receiverBank);
-            if(airToGround&&(fall&&(aerialReceiver||ground is 1 or 2 or 3)||groundBorrowedTrip))
+            bool nonFallingLaunch=airToGround&&helper==null&&projectile==null&&!guarded&&!aerialReceiver&&!fall&&
+                ground is 1 or 2&&d.Y==0&&y<0&&contact.Proposal==null&&
+                attackerBank.OwnsHistoricalNonFallingLaunch(contact.AttackerState,contact.Activation.Site,contact.Activation.Time,a.Time,Int("id",0));
+            if(airToGround&&(fall&&(aerialReceiver||ground is 1 or 2 or 3)||groundBorrowedTrip||nonFallingLaunch))
             {
                 if(Int("fall.damage",0)!=0||receiverBank.Profile.LieDownTime is not int downTime)
                     return Unlinked("Unlinked fall damage/down timer.");

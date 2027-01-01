@@ -152,7 +152,7 @@ public sealed partial class SourceActionBank
     // A foreign air-fall controller can keep descending past y=0 until its
     // authored SelfState threshold, as long as the actual receiver's state
     // has a proved entry-time floor reset. No replacement or clamping.
-    internal (int Target,int Site,int Line,int Threshold)? BorrowedSelfFloorExit(int state,int anim,SourceActionBank receiver)
+    internal (int Target,int Site,int Line,int Threshold)? BorrowedSelfFloorExit(int state,int anim,SourceActionBank receiver,int? borrowedAirTime=null)
     {
         if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
             Text(body.Header["movetype"],"value")!="H"||Text(body.Header["type"],"value")!="A"||Text(body.Header["physics"],"value")!="N")return null;
@@ -196,8 +196,21 @@ public sealed partial class SourceActionBank
             var cond=site.Code.Condition;
             if(Text(cond,"kind") is not ("binary" or "group")||Text(cond,"value")!="&&")continue;
             var args=cond.GetProperty("args");
+            bool Downward(JsonElement node)
+            {
+                if(Comparison(node,">","vel y",out var vy)&&Num(vy)==0)return true;
+                if(borrowedAirTime is not int clock||!_air.TryGetValue(anim,out var air)||
+                    Text(node,"kind") is not ("binary" or "group")||Text(node,"value")!="&&")return false;
+                var parts=node.GetProperty("args");
+                if(parts.GetArrayLength()!=2||!Comparison(parts[1],">","vel y",out vy)||Num(vy)!=0)return false;
+                var condition=parts[0];
+                if(Text(condition,"kind")!="legacy-animelem"||Text(condition,"value")!=">=")return false;
+                var terms=condition.GetProperty("args");
+                return terms.GetArrayLength()==2&&Num(terms[0]) is int elem&&Num(terms[1])==0&&
+                    air.ContainsElement(elem)&&air.ElementTime(clock,elem)>=0;
+            }
             if(args.GetArrayLength()!=2||
-                !(target==5100&&Comparison(args[0],">","vel y",out var vy)&&Num(vy)==0||
+                !(target==5100&&Downward(args[0])||
                   target==5110&&Comparison(args[0],">","time",out var time)&&Num(time) is >=0 and <=12)||
                 !Comparison(args[1],">=","pos y",out var rhs)||Threshold(rhs) is not int threshold||threshold is <0 or >25||target==5110&&threshold!=0)continue;
             if(landing.Sites.Any(reset=>reset.Barrier==null&&reset.Code.Kind=="posset"&&reset.Code.Values.Count==1&&
@@ -276,7 +289,7 @@ public sealed partial class SourceActionBank
             Text(body.Header["type"],"value")!="A"||Text(body.Header["movetype"],"value")!="H"||
             Text(body.Header["physics"],"value")!="N")return false;
         bool Zero(string key)=>body.Header.TryGetValue(key,out var v)&&Text(v,"kind")=="number"&&Numeric(Text(v,"value")).AsFloat==0;
-        if(!Zero("x")||!Zero("y"))return false;
+        if(!Zero("x")||!Zero("y"))return OwnsShakeThenGroundBorrowedLaunch(body);
         static bool Number(JsonElement n,int value)=>Text(n,"kind")=="number"&&Text(n,"value")==value.ToString(CultureInfo.InvariantCulture);
         bool ChangeAtEntry(Site site)
         {
@@ -294,6 +307,50 @@ public sealed partial class SourceActionBank
             site.Code.Values.TryGetValue("y",out var v)&&Text(v,"kind")=="unary"&&Text(v,"value")=="-"&&
             v.GetProperty("args").GetArrayLength()==1&&Text(v.GetProperty("args")[0],"kind")=="number"&&
             Numeric(Text(v.GetProperty("args")[0],"value")).AsFloat>0);
+    }
+
+    internal bool OwnsShakeThenGroundBorrowedLaunch(int state)=>BorrowedReactionCandidates.Contains(state)&&
+        _states.TryGetValue(state,out var body)&&Text(body.Header["type"],"value")=="A"&&
+        Text(body.Header["movetype"],"value")=="H"&&Text(body.Header["physics"],"value")=="N"&&
+        OwnsShakeThenGroundBorrowedLaunch(body);
+
+    internal bool OwnsHistoricalNonFallingLaunch(int state,int index,int activationTime,int contactTime,int hitId)
+    {
+        if(!OwnsHistoricalGroundHitDef(state,index,activationTime,contactTime,true))return false;
+        var body=_states[state];
+        return LiteralSite(body.Sites[index],"id")==hitId&&body.Sites.Any(site=>site.Barrier==null&&
+            site.Code.Kind=="targetstate"&&LiteralSite(site,"id")==hitId&&
+            LiteralSite(site,"value") is int dest&&OwnsShakeThenGroundBorrowedLaunch(dest));
+    }
+
+    // A source-authored frozen entry may defer its launch until hitshake ends.
+    // The entry and successor are both reached through the original foreign state graph.
+    private bool OwnsShakeThenGroundBorrowedLaunch(Body body)
+    {
+        static bool Num(JsonElement n,int v)=>Text(n,"kind")=="number"&&Numeric(Text(n,"value")).AsFloat==v;
+        static bool At(Site site,string symbol,int value)
+        {
+            var c=site.Code.Condition;
+            if(site.Barrier!=null||site.Code.IgnoreHitPause||Text(c,"kind")!="binary"||Text(c,"value")!="=")return false;
+            var a=c.GetProperty("args");
+            return a.GetArrayLength()==2&&Text(a[0],"kind")=="symbol"&&Text(a[0],"value")==symbol&&Num(a[1],value);
+        }
+        bool Animation(Site site)=>site.Code.Kind=="changeanim2"&&At(site,"time",0)&&
+            site.Code.Values.Count==1&&LiteralSite(site,"value") is int a&&_air.ContainsKey(a);
+        bool Velocity(Site site,bool launch)=>site.Code.Kind=="velset"&&At(site,"time",0)&&
+            site.Code.Values.Count==2&&site.Code.Values.TryGetValue("x",out var x)&&Num(x,0)&&
+            site.Code.Values.TryGetValue("y",out var y)&&(launch?
+                Text(y,"kind")=="unary"&&Text(y,"value")=="-"&&y.GetProperty("args").GetArrayLength()==1&&
+                Text(y.GetProperty("args")[0],"kind")=="number"&&Numeric(Text(y.GetProperty("args")[0],"value")).AsFloat>0:Num(y,0));
+        if(body.Header.ContainsKey("x")||body.Header.ContainsKey("y")||body.Sites.Length!=3||
+            !Velocity(body.Sites[0],false)||!Animation(body.Sites[1]))return false;
+        var transfer=body.Sites[2];
+        if(transfer.Code.Kind!="changestate"||!At(transfer,"ghv.hitshaketime",0)||transfer.Code.Values.Count!=1||
+            LiteralSite(transfer,"value") is not int target||!BorrowedReactionCandidates.Contains(target)||
+            !_states.TryGetValue(target,out var next)||Text(next.Header["type"],"value")!="A"||
+            Text(next.Header["movetype"],"value")!="H"||Text(next.Header["physics"],"value")!="N"||
+            next.Header.ContainsKey("x")||next.Header.ContainsKey("y")||next.Sites.Length<2)return false;
+        return Animation(next.Sites[0])&&Velocity(next.Sites[1],true);
     }
 
     internal bool OwnsGroundBorrowedTrip(int state,SourceActionBank receiver)

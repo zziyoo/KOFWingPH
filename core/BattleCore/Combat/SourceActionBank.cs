@@ -96,7 +96,9 @@ public sealed record SourceActionReactionFacts(int ShakeTime,int HitTime,int Sli
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionFallFacts? FallFacts {get;init;}
     [JsonIgnore] internal bool NonFallingCapture {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool NonFallingTrip {get;init;}
-    public bool Valid => (FallFacts==null||(Fall||NonFallingCapture||NonFallingTrip)&&FallFacts.Valid)&&(!(NonFallingCapture||NonFallingTrip)||!Fall)&&(!NonFallingTrip||!Guarded&&GroundType==3&&FallFacts!=null)&&AirType is >=0 and <=4&&ShakeTime>=0&&HitTime>=-1&&SlideTime>=0&&ControlTime>=0&&Damage>=0&&
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool NonFallingLaunch {get;init;}
+    public bool Valid => (FallFacts==null||(Fall||NonFallingCapture||NonFallingTrip||NonFallingLaunch)&&FallFacts.Valid)&&
+        (!NonFallingLaunch||!Fall&&!Guarded&&AirType==0&&GroundType is 1 or 2&&YVelocity<0&&FallFacts is {Elapsed:0}&&!NonFallingTrip&&!NonFallingCapture)&&(!(NonFallingCapture||NonFallingTrip)||!Fall)&&(!NonFallingTrip||!Guarded&&GroundType==3&&FallFacts!=null)&&AirType is >=0 and <=4&&ShakeTime>=0&&HitTime>=-1&&SlideTime>=0&&ControlTime>=0&&Damage>=0&&
         AnimType is >=0 and <=5&&GroundType is >=0 and <=4&&
         float.IsFinite(XVelocity)&&float.IsFinite(YVelocity)&&float.IsFinite(XAcceleration)&&float.IsFinite(YAcceleration);
 }

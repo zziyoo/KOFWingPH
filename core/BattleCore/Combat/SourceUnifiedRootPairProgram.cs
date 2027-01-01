@@ -178,12 +178,12 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                             targetFacts.Reaction is not {Guarded:false}||attackerActor.SingleTargetNativeId!=targetActor.NativeActorId||
                             attackerActor.TargetHitIds is not {Count:1} idsForTransfer||idsForTransfer[0]!=targetId.AsInt||
                             recipient.Frame!=tick||recipient.BorrowedStateOwner is {} priorOwner&&priorOwner!=owner.Identity||
-                            recipient.Execution.StateType!="A"&&!(targetFacts.Reaction is {Fall:true,FallFacts:{Valid:true}}&&recipient.ReactionEntryPending&&recipient.Y==0&&
+                            recipient.Execution.StateType!="A"&&!(targetFacts.Reaction is {Guarded:false} launchReaction&&(launchReaction.Fall&&launchReaction.FallFacts is {Valid:true}||launchReaction.NonFallingLaunch&&issuerBank.OwnsShakeThenGroundBorrowedLaunch(selected.Values["value"].AsInt))&&recipient.ReactionEntryPending&&recipient.Y==0&&
                                 recipient.Execution.StateType is "S" or "C"&&recipient.State is 5000 or 5010&&
                                 issuerBank.OwnsGroundBorrowedLaunch(selected.Values["value"].AsInt))||
                             !issuerBank.OwnsThrowTargetState(selected)||step.Positive!.Effects.Any(e=>e.Kind is "targetbind" or "targetlifeadd"))
                             throw new InvalidOperationException("Unbound ordered normal TargetState.");
-                        try{recipient=recipientBank.PrepareBorrowedReception(recipient,issuerBank,selected.Values["value"].AsInt,allowSameOwnerRetarget:true,allowGroundLaunch:targetFacts.Reaction is {Fall:true,FallFacts:{Valid:true}});}
+                        try{recipient=recipientBank.PrepareBorrowedReception(recipient,issuerBank,selected.Values["value"].AsInt,allowSameOwnerRetarget:true,allowGroundLaunch:targetFacts.Reaction is {Guarded:false} launchFacts&&(launchFacts.Fall&&launchFacts.FallFacts is {Valid:true}||launchFacts.NonFallingLaunch&&issuerBank.OwnsShakeThenGroundBorrowedLaunch(selected.Values["value"].AsInt)));}
                         catch(ArgumentException e){throw new InvalidOperationException("Unproved normal TargetState transfer: "+e.Message,e);}
                         SourceLiveRouteActor TransferNormal(SourceLiveRouteActor actor)=>actor with{
                             Root=actor.Root with{State=recipient.State,PreviousState=recipient.PreviousState,Time=0},Body=actor.Body with{OwnState=false,StateType=recipient.Execution.StateType}};
