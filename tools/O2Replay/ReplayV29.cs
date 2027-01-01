@@ -25,7 +25,7 @@ internal static class ReplayV29
         [typeof(BattleState)] = [
             "RootThrow", "ImportedThrow", "NormalThrow", "SourceObjects", "SourceOpening", "SourceRandom",
             "SourceGameTimeBase", "TargetAcquisitions", "SourceTargets", "SourceTargetedBy",
-            "SourceTargetRoundSerial", "SourceTargetSelection"],
+            "SourceTargetRoundSerial", "SourceTargetSelection", "SourceAdmittedRoute"],
         [typeof(LaunchReactionProfile)] = ["GroundSlam"],
         [typeof(ProjectileState)] = ["IsHelperReturn"],
         [typeof(FighterState)] = [
@@ -33,14 +33,17 @@ internal static class ReplayV29
             "HitContext", "RootReversal", "SourceLiteral", "SourceAction", "SourceAttackSamples",
             "SourceCommandClock", "SourceEntryLife", "SourceLocalPaletteFx", "SourceNeutral",
             "PendingNativeRoundAir", "PendingNativeRoundContext", "LastHitContactEpoch",
-            "SourceVelocityX", "SourceVelocityY", "SourceVelocitySet"],
+            "SourceVelocityX", "SourceVelocityY", "SourceVelocitySet",
+            "SourceActualNeutralHost", "SourceGroundHitReaction", "SourceGuardReaction", "SourceRugalOwnedHost"],
         [typeof(RecognitionState)] = ["_stepCommandGate"],
         [typeof(RoundOutroState)] = [
             "WinnerTick", "WinnerBranch", "SelectorRound", "KnockoutWaitSourceId", "SourceExit"],
         [typeof(ScriptedPauseState)] = ["BufferSourceCommandsThisTick"],
         [typeof(SuperPauseState)] = ["EndCommandBufferFrames"],
-        [typeof(BattleStepResult)] = ["RootTraces", "ReceiverObservation", "ObjectContacts", "TargetAcquisitions"],
-        [typeof(BattleEvent)] = ["SourceObjectId", "CounterPhase"],
+        [typeof(BattleStepResult)] = ["RootTraces", "ReceiverObservation", "ObjectContacts", "TargetAcquisitions",
+            "OwnedSchedule", "PublicOpeningRequests", "RugalOpeningSchedule", "RugalOwnedSchedule",
+            "RugalReactionGeometry", "SourceContactWrites"],
+        [typeof(BattleEvent)] = ["SourceObjectId", "CounterPhase", "ActualAux", "ActualSound"],
         [typeof(AttackContactBox)] = ["SourceObjectId"],
         [typeof(EventAnchor)] = ["SourceObjectId"]
     };

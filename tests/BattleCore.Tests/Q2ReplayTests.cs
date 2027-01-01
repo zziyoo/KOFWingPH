@@ -124,4 +124,22 @@ public sealed class Q2ReplayTests
             Reject(new SuperPauseState(0, 2, 0) { EndCommandBufferFrames = 1 });
         }
     }
+    [Fact]
+    public void ImportedExtensionsAreRejectedWithoutChangingThePinnedV29Layout()
+    {
+        var s = BattleState.CreateDefault();
+        var step = new BattleStepResult(0, 0, default, s);
+        var cue = new BattleEvent(0, 0, BattleEventType.MoveStarted, 0, 1, null, 0);
+        foreach (var options in new[] { ReplayV29.Trace, ReplayV29.Fields })
+        {
+            void Reject(object value) => Assert.Throws<NotSupportedException>(() =>
+                JsonSerializer.SerializeToUtf8Bytes(value, options));
+            _ = JsonSerializer.SerializeToUtf8Bytes(step, options);
+            Reject(step with { OwnedSchedule = [] });
+            Reject(step with { PublicOpeningRequests = [] });
+            Reject(step with { SourceContactWrites = [] });
+            Reject(cue with { ActualSound = new(1, 2, 3, 4) });
+            Reject(cue with { ActualAux = new("shake", 1, 0, 0, 0, 0) });
+        }
+    }
 }
