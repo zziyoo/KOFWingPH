@@ -178,6 +178,31 @@ class ActionBankUnitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compile_site(row)
 
+    def test_borrowed_reaction_reachability(self):
+        from mugen_importer.action_bank import _borrowed_reaction_candidates
+        def state(n, move, extra):
+            return (f'[Statedef {n}]\ntype=A\nmovetype={move}\nphysics=N\n' + extra)
+        def hit(n, owner=''):
+            return f'[State 200]\ntype=HitDef\ntrigger1=1\nattr=A,SA\ndamage=10\np2stateno={n}\n' + owner
+        def change(n, kind='ChangeState'):
+            return f'[State 6000]\ntype={kind}\ntrigger1=1\nvalue={n}\n'
+        src=state(200,'A',hit(6000)+hit(7000,'p2getp1state=0\n')+hit('var(1)'))
+        src+=state(6000,'H',change(6001)+change(6002,'SelfState')+change(6003))
+        src+=state(6001,'H',change(6000))+state(6002,'H','')+state(6003,'I',change(6004))+state(6004,'H','')+state(7000,'H','')
+        ir=build_ir({'actor':src},'')
+        by={x['number']:[x] for x in ir['states']}
+        self.assertEqual({6000,6001},_borrowed_reaction_candidates(by))
+
+    def test_borrowed_anim_operands_are_scoped(self):
+        row=dict(line=1,type='changeanim2',entries=[('type','changeanim2'),('trigger1','1'),('elem','2'),('elemtime','1'),('value','100')])
+        compiled=compile_site(row,ground_reaction=True)
+        self.assertIsNone(compiled['barrier'])
+        self.assertEqual(['elem','elemtime','value'],list(compiled['values']))
+        self.assertIsNotNone(compile_site(row)['barrier'])
+        shake=dict(line=1,type='envshake',entries=[('type','envshake'),('trigger1','1'),('time','12'),('ampl','-6'),('freq','90'),('phase','90')])
+        self.assertEqual(['time','ampl','phase','freq'],list(compile_site(shake,ground_reaction=True)['values']))
+        self.assertIsNotNone(compile_site(shake)['barrier'])
+
     def test_guard_distance_compilation_is_scoped(self):
         row=dict(line=1,type='changestate',entries=[('type','changestate'),('trigger1','inguarddist'),('value','130')])
         self.assertEqual('inguarddist',compile_site(row,ground_reaction=True)['condition']['value'])

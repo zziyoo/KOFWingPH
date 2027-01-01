@@ -173,7 +173,8 @@ public sealed partial class SourceActionBank
             "varrandom" => Has("v") && Ordered("v", "range", "range.2"),
             "varrangeset" => Has("value") != Has("fvalue") && Ordered("first", "last", "value", "fvalue"),
             "changestate" or "selfstate" => Has("value") && Ordered("value", "ctrl", "anim"),
-            "changeanim" => Has("value") && Ordered("elem", "elemtime", "value"),
+            "changeanim" or "changeanim2" => Has("value") && Ordered("elem", "elemtime", "value"),
+            "envshake" => Has("time")&&Ordered("time","ampl","phase","freq"),
             "ctrlset" or "poweradd" or "powerset" or "sprpriority" or "posfreeze" => Has("value") && Ordered("value"),
             "attackdist" => (Has("value") || Has("width")) && Ordered("value", "value.2", "width", "width.2"),
             "playsnd" => Sound("value") &&

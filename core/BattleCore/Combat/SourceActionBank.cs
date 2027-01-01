@@ -289,6 +289,8 @@ public sealed partial class SourceActionBank
     public bool GlobalEffectsLinked => false;
     public bool BattleAdmitted => false;
     public IReadOnlyCollection<int> States => _states.Keys;
+    /// <summary>Source-identified foreign reaction bodies; not live match admission.</summary>
+    public IReadOnlyList<int> BorrowedReactionCandidates { get; }
     public IReadOnlyList<SourceActionIssue> Rejected { get; }
     public IReadOnlyList<SourceActionIssue> Guarded { get; }
     public IReadOnlyList<SourceActionIssue> ExternalControllers { get; }
@@ -577,7 +579,7 @@ public sealed partial class SourceActionBank
                  "Invalid positive state definition.");
             var header = Values(row.GetProperty("header"));
             ValidateFields("statedef", header);
-            Need(Text(header["movetype"],"value")!="H"||GroundReactionState(n),"Unproved reaction state header.");
+            Need(Text(header["movetype"],"value")!="H"||GroundReactionState(n)||order.Contains(file),"Unproved reaction state header.");
             if (header.TryGetValue("anim", out var entry) && Text(entry, "kind") == "number" &&
                 int.TryParse(Text(entry, "value"), NumberStyles.None, CultureInfo.InvariantCulture, out int id))
                 Need(_air.ContainsKey(id), "Missing StateDef AIR.");
@@ -612,6 +614,8 @@ public sealed partial class SourceActionBank
                 {
                     Need(kind!="afterimage"||!site.GetProperty("ignoreHitPause").GetBoolean(),"Unproved AfterImage hitpause history.");
                     ValidateFields(kind, values);
+                    Need(kind is not ("changeanim2" or "envshake")||Text(header["movetype"],"value")=="H"||GroundReactionState(n)||n is 120 or 130 or 131 or 140,
+                         "Unproved foreign reaction controller scope.");
                 }
                 else
                 {
@@ -626,12 +630,36 @@ public sealed partial class SourceActionBank
                 sites.Any(s => s.Slot >= 0 && s.Code.Persistent > 1), sites.Any(s => s.Slot < 0 && s.Code.Persistent > 1)));
         }
         Need(failures.All(r => r.State >= 0 && !_states.ContainsKey(r.State)), "Rejected body was also installed.");
+        BorrowedReactionCandidates=ValidateBorrowedReactionCandidates();
         Rejected = failures.AsReadOnly();
         Guarded = guarded.AsReadOnly();
         ExternalControllers = external.AsReadOnly();
         RejectedAnimations = new ReadOnlyDictionary<int, string>(badAir);
         OwnActions = badAir.Count == 0 ? Array.AsReadOnly(_air.Keys.Order().ToArray()) : null;
         ValidatePrecedence(root, order);
+    }
+
+    private IReadOnlyList<int> ValidateBorrowedReactionCandidates()
+    {
+        int? Literal(Site s,string name)=>s.Barrier==null&&s.Code.Values.TryGetValue(name,out var v)&&Text(v,"kind")=="number"&&
+            int.TryParse(Text(v,"value"),NumberStyles.None,CultureInfo.InvariantCulture,out int id)?id:null;
+        bool IsH(Body b)=>Text(b.Header["movetype"],"value")=="H";
+        var reached=new HashSet<int>();
+        var queue=new Queue<int>();
+        void Add(int? n)
+        {
+            if(n is int id&&_states.TryGetValue(id,out var target)&&IsH(target)&&reached.Add(id))queue.Enqueue(id);
+        }
+        foreach(var b in _states.Values.Where(b=>Text(b.Header["movetype"],"value") is "A" or "I" or "U"))
+            foreach(var site in b.Sites.Where(s=>s.Code.Kind=="hitdef"&&s.Barrier==null))
+                if(!site.Code.Values.ContainsKey("p2getp1state")||Literal(site,"p2getp1state")==1)
+                    Add(Literal(site,"p2stateno"));
+        while(queue.TryDequeue(out int state))
+            foreach(var site in _states[state].Sites.Where(s=>s.Code.Kind=="changestate"))
+                Add(Literal(site,"value"));
+        Need(_states.Values.All(b=>!IsH(b)||GroundReactionState(b.State)||reached.Contains(b.State)),
+            "Unproved compiled borrowed reaction reachability.");
+        return Array.AsReadOnly(reached.Order().ToArray());
     }
 
     // A suppressed definition never authorizes a second body. Tie the chosen

@@ -634,6 +634,10 @@ public sealed partial class SourceActionBank
                     Enter(state, animation, ctrl < 0 ? null : ctrl != 0,
                         _kind == "changestate" ? SourceActionTransferKind.ChangeState : SourceActionTransferKind.SelfState, index);
                     return true;
+                case "changeanim2":
+                    throw Missing("borrowed AIR animation owner");
+                case "envshake":
+                    throw Missing("borrowed reaction environment shake host");
                 case "changeanim":
                     int? elem = fields.TryGetValue("elem", out var e) ? Eval(e).AsInt :
                         fields.ContainsKey("elemtime") ? 0 : null;

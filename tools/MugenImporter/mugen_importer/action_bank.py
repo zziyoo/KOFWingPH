@@ -453,8 +453,10 @@ def operands(kind, fields, legacy_cns=True):
             out[variable(*match.groups())] = expression(raw)
     elif kind in ('changestate', 'selfstate'):
         take(('value', 'ctrl', 'anim'), ('value',))
-    elif kind == 'changeanim':
+    elif kind == 'changeanim' or kind=='changeanim2' and _REACTION.get():
         take(('elem', 'elemtime', 'value'), ('value',))
+    elif kind=='envshake' and _REACTION.get():
+        take(('time','ampl','phase','freq'),('time',))
     elif kind == 'statetypeset':
         for key, chars in AXES.items():
             param = 'statetype' if key == 'type' else key
@@ -1164,6 +1166,59 @@ def compile_bank(archive, engine, definition=None):
         _POWER_LEGACY.reset(token)
 
 
+def _literal_state(operand):
+    if operand and operand['kind']=='number' and re.fullmatch(r'[0-9]+',operand['value']):
+        return int(operand['value'])
+    return None
+
+
+def _foreign_reaction_closure(states):
+    """Follow only compiled literal foreign HitDef entries and H-to-H ChangeState.
+    Receiver-owned SelfState, unresolved/indirect destinations and non-H bodies
+    are not authority to import a foreign reaction."""
+    def destination(c,field):
+        return None if c['barrier'] is not None else _literal_state(c['values'].get(field))
+    h={n for n,r in states.items() if r['header']['movetype']['value']=='H'}
+    roots=set()
+    for row in states.values():
+        if row['header']['movetype']['value'] not in ('A','I','U'):continue
+        for c in row['controllers']:
+            if c['kind']!='hitdef' or c['barrier'] is not None:continue
+            owner=c['values'].get('p2getp1state')
+            if owner is not None and _literal_state(owner)!=1:continue
+            dest=destination(c,'p2stateno')
+            if dest in h:roots.add(dest)
+    closure=set(roots)
+    todo=list(roots)
+    while todo:
+        for c in states[todo.pop()]['controllers']:
+            if c['kind']!='changestate':continue
+            dest=destination(c,'value')
+            if dest in h and dest not in closure:
+                closure.add(dest);todo.append(dest)
+    return closure
+
+
+def _borrowed_reaction_candidates(by_number):
+    # Speculative discovery never changes normal state compilation; recheck
+    # reachability after complete bodies have passed compilation.
+    states={}
+    for n,rows in by_number.items():
+        if len(rows)!=1:continue
+        row=rows[0]
+        try:entry=header(row['entries'],True)
+        except ValueError:continue
+        move=entry['movetype']['value']
+        relevant=('changestate',) if move=='H' else ('hitdef',)
+        controllers=[]
+        for c in row['controllers']:
+            if c['type'] not in relevant:continue
+            try:controllers.append(compile_site(c,not row['file'].lower().endswith('.zss'),move=='H'))
+            except ValueError:continue
+        states[n]=dict(header=entry,controllers=controllers)
+    return _foreign_reaction_closure(states)
+
+
 def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air,engine):
     info = ir['sourceInfo']
     by_number = defaultdict(list)
@@ -1181,6 +1236,8 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
     air, air_rejections = _air(ir, raw_air)
     available = {a['id'] for a in air}
     states, rejected = [], []
+    borrowed = _borrowed_reaction_candidates(by_number)
+    reaction_states = GROUND_REACTION_STATES | BORROWED_REACTION_STATES | borrowed
     for number, rows in sorted(by_number.items()):
         row = rows[0]
         problems = []
@@ -1193,7 +1250,7 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
         try:
             need(len(rows) == 1, 'unresolved duplicate positive definition')
             need(number <= 9_999_999, 'state outside supported range')
-            entry = header(row['entries'], number in GROUND_REACTION_STATES | BORROWED_REACTION_STATES)
+            entry = header(row['entries'], number in reaction_states)
             anim = entry.get('anim')
             if anim and anim['kind'] == 'number' and anim['value'].isdigit():
                 need(int(anim['value']) in available, 'missing or unsupported entry AIR ' + anim['value'])
@@ -1201,7 +1258,7 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
             reject(row, exc)
         for site in row['controllers']:
             try:
-                controllers.append(compile_site(site, not row["file"].lower().endswith(".zss"), number in GROUND_REACTION_STATES | BORROWED_REACTION_STATES | GROUND_GUARD_STATES))
+                controllers.append(compile_site(site, not row["file"].lower().endswith(".zss"), number in reaction_states | GROUND_GUARD_STATES))
             except ValueError as exc:
                 reject(site, exc)
         motions = sum(c['kind'] in MOTION for c in controllers)
@@ -1212,6 +1269,12 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
         else:
             states.append(dict(state=number, file=row['file'], line=row['line'],
                                header=entry, controllers=controllers))
+    proved = _foreign_reaction_closure({r['state']:r for r in states})
+    disconnected = borrowed - proved - GROUND_REACTION_STATES - BORROWED_REACTION_STATES
+    for row in states[:]:
+        if row['state'] in disconnected:
+            states.remove(row)
+            rejected.append(dict(state=row['state'],file=row['file'],line=row['line'],kind='statedef',reason='unproved compiled borrowed reaction reachability'))
     constants=_constants(source, info['characterCnsMember'])
     power=_contact_power(source, info['characterCnsMember'], engine)
     if power is not None:
