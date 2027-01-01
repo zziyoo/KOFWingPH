@@ -62,7 +62,7 @@ HEADER_ORDER = ('hitcountpersist', 'movehitpersist', 'hitdefpersist', 'sprpriori
 # Keep the native parameter order (including potential RNG draws), independent
 # of the order of the key/value lines in the CNS. No receiver is executed here.
 HIT_ORDER = '''attr guardflag hitflag ground.type air.type animtype air.animtype fall.animtype
-    id chainid kill guard.kill fall.kill keepstate hitonce air.juggle getpower damage givepower
+    id chainid nochainid kill guard.kill fall.kill keepstate hitonce air.juggle getpower damage givepower
     numhits hitsound guardsound priority p1stateno p2stateno p2getp1state sprpriority p2sprpriority forcestand forcecrouch forcenofall
     fall.damage fall.xvelocity fall.yvelocity fall.recover fall.recovertime sparkno guard.sparkno
     sparkxy down.hittime p1facing p1getp2facing mindist maxdist snap p2facing air.hittime fall
@@ -154,6 +154,8 @@ def lower(node, depth=0):
         target, member = args
         need(target.kind in ('call', 'symbol') and target.value in ('enemynear', 'enemy', 'helper','root','parent','target')
              and len(target.args) <= 1 and (target.value not in ('root','parent') or not target.args), 'unresolved positive redirect')
+        if target.value=='parent' and member.kind=='legacy-animelem' and member.value=='=' and len(member.args)==2 and member.args[0].kind=='number' and member.args[1]==Expr('number','0'):
+            return Expr('parent-animelem','=',(Expr('number',str(literal(member.args[0].value,1,9999999))),))
         need(member.kind == 'symbol' and (member.value in READABLE_PEER or target.value in ('root','parent','target') and member.value in ('palno','pos x','pos y','alive','lifemax')
              or target.value in ('enemy','enemynear','target') and member.value in ('vel x','vel y'))
              or member.kind == 'call' and member.value in ('var', 'fvar'), 'unresolved redirected read')
@@ -293,6 +295,12 @@ def hit(values, legacy_cns=True):
                 need(bool(raw_type) and raw_type[0] in types,'invalid native AnimType '+raw_type)
                 raw_type=types[raw_type[0]]
             out[key] = token(raw_type,'LIGHT|MEDIUM|HARD|BACK|UP|DIAGUP')
+        elif key == 'nochainid':
+            need(legacy_cns and out.get('attr',{}).get('value')=='S,SA' and out.get('id',{}).get('kind')=='number',
+                 'unproved NoChainID domain')
+            n=literal(raw,0,2147483647)
+            need(str(n)==out['id']['value'],'unproved NoChainID selector')
+            out[key]=Expr('number',str(n)).document()
         elif key == 'priority':
             parts = split_values(raw)
             need(1 <= len(parts) <= 2, 'priority arity')
@@ -530,6 +538,16 @@ def operands(kind, fields, legacy_cns=True):
         for key in ('pos', 'pos2'):
             if key in fields:
                 vector(out, key, fields.pop(key))
+    elif kind == 'hitoverride' and legacy_cns:
+        # Bounded legacy projectile catcher only. Do not imply that contact
+        # or state transfer is supported by admitting the register write.
+        need(fields.pop('slot','0')=='0' and fields.pop('forceair','0')=='0' and
+             fields.pop('keepstate','0')=='0' and fields.pop('forceguard','0')=='0',
+             'unproved HitOverride flags')
+        out['attr']=token(fields.pop('attr',''),'SCA,AP')
+        out['slot']=expression('0')
+        out['stateno']=Expr('number',str(literal(fields.pop('stateno','-1'),0,9999999))).document()
+        out['time']=Expr('number',str(literal(fields.pop('time','1'),1,3600))).document()
     elif kind in ('hitby', 'nothitby'):
         values = [k for k in ('value', 'value2') if k in fields]
         if kind == 'hitby' and values == ['value', 'value2'] and fields['value'] == fields['value2'] == '':

@@ -64,6 +64,10 @@ public sealed partial class SourceActionBank
             LiteralMatches("keyctrl",birth.KeyControl?1:0)&&LiteralMatches("pausemovetime",birth.PauseMoveTime)&&LiteralMatches("supermovetime",birth.SuperMoveTime);
     }
 
+    internal bool OwnsHelperOverride(SourceActionEffect effect)=>OwnsCapturedContact(effect,"hitoverride")&&
+        effect.Values["attr"].Text=="SCA,AP"&&effect.Values["slot"].AsInt==0&&
+        effect.Values["time"].AsInt is >=1 and <=3600&&_states.TryGetValue(effect.Values["stateno"].AsInt,out var dest)&&
+        Text(dest.Header["type"],"value")=="S"&&Text(dest.Header["movetype"],"value")=="A"&&Text(dest.Header["physics"],"value")=="S";
     internal bool OwnsReversal(SourceActionEffect effect)=>OwnsCapturedContact(effect,"reversaldef");
     internal bool OwnsThrowBind(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetbind");
     internal bool OwnsThrowTargetState(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetstate");
@@ -1022,7 +1026,17 @@ public sealed partial class SourceActionBank
                 case "projectile":
                     if(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null)throw new InvalidOperationException("Unlinked projectile host.");
                     Effect(index,site);break;
-                case "hitdef": case "playsnd": case "width": case "hitby": case "nothitby":
+                case "hitoverride":
+                    if(!_facts.AirAwareGroundGuard||_facts.HelperContext==null||_borrowedState||Frozen)
+                        throw new InvalidOperationException("Unlinked helper HitOverride host.");
+                    Effect(index,site);
+                    if(!StateBank.OwnsHelperOverride(_effects[^1]))throw new InvalidOperationException("Unproved helper HitOverride target.");
+                    break;
+                case "hitdef":
+                    if(fields.ContainsKey("nochainid")&&(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null||_borrowedState))
+                        throw new InvalidOperationException("Unlinked NoChainID host.");
+                    Effect(index,site);break;
+                case "playsnd": case "width": case "hitby": case "nothitby":
                 case "assertspecial": case "attackdist": case "makedust": case "afterimage":
                     Effect(index, site);
                     break;

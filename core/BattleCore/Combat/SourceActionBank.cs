@@ -152,7 +152,10 @@ internal sealed record SourceThrowActionAuthority(string Issuer,string Receiver,
 }
 internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target);
 internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
-    Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power,int ScriptId);
+    Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power,int ScriptId)
+{
+    internal Func<int,SourceActionValue>? ParentAnimElem {get;init;}
+}
 
 
 public readonly record struct SourceActionBox(int Left, int Top, int Right, int Bottom);
@@ -368,6 +371,11 @@ public sealed partial class SourceActionBank
         return AnimationBank(cursor,peer).ReadAir(cursor.Animation,cursor.AirTime,cursor.AirElement);
     }
 
+    internal SourceActionValue LegacyElementStart(SourceActionPose pose,int element)
+    {
+        var air=_air[pose.Animation];
+        return air.ContainsElement(element)?SourceActionValue.Flag(air.ElementTime(pose.AirTime,element)==0):new SourceActionValue(){LegacyUndefined=true};
+    }
     internal bool HasKnownAction(int animation) => _air.ContainsKey(animation);
 
     public SourceActionAirView ReadAir(int animation, int clock, int? element = null)

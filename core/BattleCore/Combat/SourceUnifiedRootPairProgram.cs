@@ -225,7 +225,7 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
             var final=staged;
             if(helpers!=null)
             {
-                (la,ra,helperState,rng,helperSteps,final)=helpers.Advance(la,ra,lf,rf,rng,final,changed);
+                (la,ra,helperState,rng,helperSteps,final)=helpers.Advance(la,ra,lf,rf,rng,final,changed,rootPoses:[first?.Positive?.Display,second?.Positive?.Display]);
                 changed=true;
             }
             var committed=SourceRootExplodClock.Advance(final,tick,l,r,la.Action,ra.Action,SourceObjectPause.None,changed,helperState);

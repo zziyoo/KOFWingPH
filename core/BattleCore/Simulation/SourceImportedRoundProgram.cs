@@ -1502,6 +1502,24 @@ public sealed partial class SourceImportedRoundProgram
             if(grounded&&guardMode&&nextGuard!.At(receiverSeat).Guarding)Scan(defender.Local.Guard,SourceImportedContactLayer.Guard);
             Scan(defender.Local.Hurt,defender.Local.Guard!=null?SourceImportedContactLayer.Body:null);
         }
+        // A native projectile catcher has an independent vulnerable body,
+        // even while idle. Never silently skip its matching projectile contact.
+        foreach(var h in result.HelperSteps??[])
+        {
+            if(h.Action.Destroyed)continue;
+            var catcher=next.Helpers?.Instances.SingleOrDefault(x=>x.Birth==h.Birth);
+            if(catcher?.HitOverride==null)continue;
+            int seat=h.Birth.Seat;
+            if(Transformed(h.Action))return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked transformed helper HitOverride boxes.");
+            bool TouchesHelper(SourceActionLocalBox box)=>h.Action.Local.Hurt.Any(b=>Touches(box,World(b,h.Action.After)));
+            if(projectiles?.Instances.Any(p=>p.Seat!=seat&&p.Phase==SourceImportedProjectilePhase.Active&&
+                p.Boxes(_programs[p.DefinitionSeat].Actions,true).Any(TouchesHelper))==true)
+                return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked projectile contact with helper HitOverride.");
+            var root=acts[1-seat];
+            if(root.After.ActiveHit is {} incoming&&incoming.Values.TryGetValue("attr",out var incomingAttr)&&
+                incomingAttr.Text is {Length:4} attrText&&attrText[3]=='P'&&root.Local.HitAttackBoxes(incoming).Any(b=>TouchesHelper(World(b,root.After))))
+                return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked root projectile-attribute contact with helper HitOverride.");
+        }
         // A live helper owns its independent activation and AIR. Do not
         // alias it to the root HitDef or a projectile instance. Until its
         // contact settlement host is linked, report genuine contact atomically.

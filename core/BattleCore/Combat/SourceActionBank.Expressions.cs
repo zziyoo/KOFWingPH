@@ -72,6 +72,7 @@ public sealed partial class SourceActionBank
                 "<=" or ">=" or "&" or "|" or "^" or "&&" or "||" or "^^",
             "group" => guarded != null && n == 2 && op is "&&" or "||",
             "assign" => n == 2 && op == ":=" && Text(a[0], "kind") == "symbol" && Register(Text(a[0], "value"), out _, out _),
+            "parent-animelem" => n==1&&op=="="&&Text(a[0],"kind")=="number"&&Numeric(Text(a[0],"value")).AsInt is >=1 and <=9999999,
             "legacy-animelem" => n==2&&op is "=" or "!=" or "<" or ">" or "<=" or ">=",
             "interval" => n == 3 && op is "=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()",
             "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" or "parent" or "root" or "target" &&
@@ -96,7 +97,7 @@ public sealed partial class SourceActionBank
         "stateno" or "statetype" or "movetype" or "anim" || Register(key, out _, out _);
 
     private static readonly string[] HitFields = ("""
-        attr guardflag hitflag ground.type air.type animtype air.animtype fall.animtype id chainid kill guard.kill
+        attr guardflag hitflag ground.type air.type animtype air.animtype fall.animtype id chainid nochainid kill guard.kill
         fall.kill keepstate hitonce air.juggle getpower getpower.2 damage guarddamage givepower givepower.2
         numhits hitsound.bank hitsound.group hitsound.number guardsound.bank guardsound.group guardsound.number
         priority priority.type p1stateno p2stateno p2getp1state sprpriority p2sprpriority forcestand forcecrouch forcenofall fall.damage fall.xvelocity
@@ -184,6 +185,8 @@ public sealed partial class SourceActionBank
                     "abspan", "volume", "volumescale", "freqmul", "loop", "priority"),
             "hitdef" => Flag("attr", "(?:[SCA]+,[NSH][ATP])?") && Ordered(HitFields) &&
                 OptionalSound("hitsound") && OptionalSound("guardsound") &&
+                (!Has("nochainid")||Flag("attr","S,SA")&&Has("id")&&Text(values["id"],"kind")=="number"&&Text(values["nochainid"],"kind")=="number"&&
+                    Text(values["id"],"value")==Text(values["nochainid"],"value")&&Numeric(Text(values["nochainid"],"value")).AsInt>=0)&&
                 Has("priority") == Has("priority.type") && (!Has("priority") || Flag("priority.type", "HIT|MISS|DODGE")) &&
                 (!Has("guarddamage") || Has("damage")) && (!Has("hitpausedefender") || Has("hitpauseattacker")) &&
                 (!Has("guardpausedefender") || Has("guardpauseattacker")) &&
@@ -198,6 +201,9 @@ public sealed partial class SourceActionBank
                 new[]{"movetime","pausebg","endcmdbuftime"}.All(k=>Has(k)&&Text(values[k],"kind")=="number"&&Text(values[k],"value")== (k=="pausebg"?"1":"0")),
             "afterimage" => Ordered("time") && Has("time") && Text(values["time"], "kind")=="number" && Text(values["time"], "value")=="1",
             "makedust" => Ordered("spacing", "pos", "pos.2", "pos2", "pos2.2"),
+            "hitoverride" => values.Count==4&&Ordered("attr","slot","stateno","time")&&Flag("attr","SCA,AP")&&
+                new[]{"slot","stateno","time"}.All(k=>Text(values[k],"kind")=="number")&&Text(values["slot"],"value")=="0"&&
+                Numeric(Text(values["stateno"],"value")).AsInt is >=0 and <=9999999&&Numeric(Text(values["time"],"value")).AsInt is >=1 and <=3600,
             "hitby" or "nothitby" => Has("value") != Has("value2") && Ordered("value", "value2", "time") &&
                 Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
             "explod" or "fightfxexplod" => Ordered("postype","x","y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause")&&
@@ -480,6 +486,8 @@ public sealed partial class SourceActionBank
                 case "string": return SourceActionValue.Literal(op);
                 case "symbol": return Symbol(op);
                 case "unresolved": throw new InvalidOperationException(op);
+                case "parent-animelem":
+                    return (_facts.HelperContext?.ParentAnimElem??throw Missing("parent AIR controller phase"))(Eval(args[0]).AsInt);
                 case "legacy-animelem":
                     int elem=Eval(args[0]).AsInt;
                     if(elem<=0)throw new InvalidOperationException("Invalid legacy AnimElem index.");

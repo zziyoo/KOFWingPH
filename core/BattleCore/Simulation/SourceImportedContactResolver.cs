@@ -121,6 +121,17 @@ internal static class SourceImportedContactResolver
                 forceGp=true;
                 if(rule.Mode=="retainGuard"){if(projectile!=null||d.Execution.MoveType!="A")return Unlinked("Unlinked retained GP receiver.");retained=rule;}
             }
+            if(v.ContainsKey("nochainid"))
+            {
+                // Only the previous paid uninterrupted root strike has known
+                // GetHitVar.hitid and player ownership. All other contact
+                // histories remain explicitly unsupported.
+                if(!activeReaction||prior==null||prior.Guarded||prior.Helper!=null||prior.ProjectileInstance!=null||
+                    prior.AttackerSeat!=contact.AttackerSeat||prior.ReceiverSeat!=contact.ReceiverSeat||
+                    prior.AttackerOwner!=a.Identity||prior.ReceiverOwner!=d.Identity||helper!=null||projectile!=null)
+                    return Unlinked("Unlinked NoChainID receiver history.");
+                if(prior.HitDefId==Int("nochainid",-1))return Miss("Native NoChainID excludes the last same-owner hit.");
+            }
             if(Text("priority.type","HIT")!="HIT"||Int("chainid",-1)!=-1||Int("p1stateno",-1)>=0||
                Enabled("keepstate")||v.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal))||
                Enabled("p1getp2facing")||Int("p1facing",0)<0)

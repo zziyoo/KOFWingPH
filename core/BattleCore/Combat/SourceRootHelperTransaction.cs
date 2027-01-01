@@ -36,6 +36,7 @@ public sealed record SourceRootHelper(SourceRootHelperBirth Birth,SourceActionCu
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCommandBankCursor? Commands {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceCandidateHitBySlot>? HitBy {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public SourceCandidateHelperPresentation Presentation {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCandidateHelperOverride? HitOverride {get;init;}
 }
 
 /// <summary>The native ID allocator and live, completed helper cursors are explicit checkpoint state.
@@ -60,7 +61,7 @@ public sealed class SourceRootHelpersState
               x.Contact.Hit<0||x.Contact.Guarded<0||x.Contact.Reversed!=0||x.Contact.Hit>x.Cursor.Frame-x.Birth.CreatedFrame||x.Contact.Guarded>x.Cursor.Frame-x.Birth.CreatedFrame||x.Contact.Hit>0&&x.Contact.Guarded>0||
               x.PauseBudget<0||x.PauseBudget>x.Birth.PauseMoveTime||
               (x.TargetNativeId==null)!=(x.TargetHitId==null)||x.TargetNativeId is <0||
-              !SourceCandidateHitBySlot.ValidSlots(x.HitBy)||!SourceCandidateHelperPresentationRules.Valid(x.Presentation))||
+              x.HitOverride is {Valid:false}||!SourceCandidateHitBySlot.ValidSlots(x.HitBy)||!SourceCandidateHelperPresentationRules.Valid(x.Presentation))||
            instances.Any(x=>x.Birth.ParentNativeId is int p&&instances.Any(y=>y.Birth.NativeId==p&&y.Birth.Seat!=x.Birth.Seat))||
            instances.Select(x=>x.Birth.NativeId).Distinct().Count()!=instances.Count||
            !instances.Select(x=>x.Birth.InstanceId).SequenceEqual(instances.Select(x=>x.Birth.InstanceId).Distinct().Order()))
@@ -76,7 +77,7 @@ public sealed record SourceRootHelperStep(SourceRootHelperBirth Birth,SourceActi
 internal sealed class SourceRootHelperTransaction
 {
     private sealed record Pending(SourceRootHelperBirth Birth,SourceActionCursor? Cursor,SourceCommandBankCursor? Commands,
-        IReadOnlyList<SourceCandidateHitBySlot>? HitBy=null,SourceCandidateHelperPresentation Presentation=default,SourceActionContact Contact=default,int? TargetNativeId=null,int? TargetHitId=null,bool Unguardable=false,int? PauseRemaining=null);
+        IReadOnlyList<SourceCandidateHitBySlot>? HitBy=null,SourceCandidateHelperPresentation Presentation=default,SourceActionContact Contact=default,int? TargetNativeId=null,int? TargetHitId=null,bool Unguardable=false,int? PauseRemaining=null,SourceCandidateHelperOverride? HitOverride=null);
     private readonly List<Pending> _live;
     private readonly SourceLiveRouteActor[] _actors;
     private readonly SourceUnifiedRootProgram[] _programs;
@@ -103,7 +104,7 @@ internal sealed class SourceRootHelperTransaction
                 throw new InvalidOperationException("Unbound helper target native ID.");
             bool keep=opponent.Body.MoveType=="H";
             return new Pending(h.Birth,h.Cursor,h.Commands,h.HitBy,h.Presentation,h.Contact,
-                keep?h.TargetNativeId:null,keep?h.TargetHitId:null,h.Unguardable,h.PauseMoveTimeRemaining);
+                keep?h.TargetNativeId:null,keep?h.TargetHitId:null,h.Unguardable,h.PauseMoveTimeRemaining,h.HitOverride);
         }).ToList();
         _reactionBoundary=l.Root.ContactFreeze!=0||r.Root.ContactFreeze!=0||l.Body.MoveType=="H"||r.Body.MoveType=="H";
         if(l.NativeActorId is not int lid||r.NativeActorId is not int rid||lid>=rid||_native<0||
@@ -118,6 +119,8 @@ internal sealed class SourceRootHelperTransaction
                b.Archive!=bank.Archive||b.ActionOwner!=bank.Identity||b.Phase==0&&!bank.OwnsPositiveHelperBirth(b)||h.Cursor.Frame!=actor.BoundaryTick||
                h.Cursor.Execution.MoveType is not ("I" or "A")||!SourceRootHelper.BoundedHit(b,h.Cursor)||h.Cursor.ActiveHit is {} hit&&!bank.OwnsHelperHit(hit)||h.Cursor.Control||h.Cursor.PowerMax!=b.PowerMax)
                 throw new InvalidOperationException("Unproved saved native helper owner, clock, or attack-priority scheduling.");
+            if(h.HitOverride is {} savedOverride&&!bank.OwnsHelperOverride(savedOverride.Source))
+                throw new InvalidOperationException("Unbound saved helper HitOverride.");
             bank.ValidateCursor(h.Cursor);
             if(h.Commands is {} clock)
             {
@@ -298,7 +301,7 @@ internal sealed class SourceRootHelperTransaction
             SubjectCommands=subjectCommands};
     }
     internal (SourceUnifiedRootCursor Left,SourceUnifiedRootCursor Right,SourceRootHelpersState? State,SourceRandomState? Random,IReadOnlyList<SourceRootHelperStep> Steps,SourceExplodsState Explods)
-        Advance(SourceUnifiedRootCursor l,SourceUnifiedRootCursor r,SourceActionFacts lf,SourceActionFacts rf,SourceRandomState? rng,SourceExplodsState staged,bool currentRemovals,int? beforeRootSeat=null,bool scriptedPause=false)
+        Advance(SourceUnifiedRootCursor l,SourceUnifiedRootCursor r,SourceActionFacts lf,SourceActionFacts rf,SourceRandomState? rng,SourceExplodsState staged,bool currentRemovals,int? beforeRootSeat=null,bool scriptedPause=false,SourceActionPose?[]? rootPoses=null)
     {
         var roots=new[]{l,r};var rootFacts=new[]{lf,rf};
         var frame=new SourceExplodFrame(staged,preserveRemovals:currentRemovals);
@@ -366,7 +369,11 @@ internal sealed class SourceRootHelperTransaction
                 _live[pi]=p with{Cursor=Write(pc,slot,value,add)};
             }
             var effectContext=new SourceRootExplodTransaction(actor,bank,frame,b,scriptedPause?null:peerBody,scriptedPause?null:peer);
-            var context=new SourceActionHelperContext(Parent,Root,ParentWrite,()=>roots[seat].Action.Power,b.SourceId);
+            var context=new SourceActionHelperContext(Parent,Root,ParentWrite,()=>roots[seat].Action.Power,b.SourceId)
+            {
+                ParentAnimElem=b.ParentNativeId==null&&rootPoses?[seat] is {} parentPose&&roots[seat].Action.BorrowedAnimation==null?
+                    element=>bank.LegacyElementStart(parentPose,element):null
+            };
             // Helpers have independent life and register banks. Power reads redirect to the
             // owning root in the supported single-player team domain.
             if(actor.Body.TeamMode!=SourceRouteTeamMode.Single||host.GlobalPaused||host.HitPause!=0&&!_admitGroundReaction||roots[seat].Action.PowerMax!=b.PowerMax)
@@ -388,7 +395,7 @@ internal sealed class SourceRootHelperTransaction
                 Math.Max(0,peerBody.Body.LifeMax-peerBody.Round.Damage),box.Right,-box.Left),commandNames,b.LifeMax,b.LifeMax,
                 host.RoundState,actor.Body.Palette,host.GameTime,AutoTurn:false,CameraX:host.CameraX,SharedRandom:rng,Alive:true,
                 Subjects:new(Helpers:Subjects(seat),Enemies:enemies,NearestEnemies:enemies,TargetHitIds:targets.Select(t=>t.HitId).ToArray(),ProjectileIds:[],ExplodIds:effectContext.Ids()){Targets=targets},
-                HitCounts:h.Cursor?.HitCounts??new(0,0,0),NativeActorId:b.NativeId){ScriptedPauseTime=scriptedPause?0:host.ScriptedPauseTime,HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,NumPartner=0,NumEnemy=enemies?.Count,DrawGame=host.RoundState is >=0 and <3?false:actor.Body.DrawGame,HitOver=true,Win=actor.Body.Win,WinKo=actor.Body.WinKo,Lose=actor.Body.Lose,MatchOver=actor.Body.MatchOver};
+                HitCounts:h.Cursor?.HitCounts??new(0,0,0),NativeActorId:b.NativeId){AirAwareGroundGuard=host.AirAwareGroundGuard,ScriptedPauseTime=scriptedPause?0:host.ScriptedPauseTime,HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,NumPartner=0,NumEnemy=enemies?.Count,DrawGame=host.RoundState is >=0 and <3?false:actor.Body.DrawGame,HitOver=true,Win=actor.Body.Win,WinKo=actor.Body.WinKo,Lose=actor.Body.Lose,MatchOver=actor.Body.MatchOver};
             SourceActionSelection? selected=null;
             if(h.Commands is {} commandClock)
             {
@@ -420,9 +427,10 @@ internal sealed class SourceRootHelperTransaction
                 step=bank.BeginSelected(selection,origin,facts);
             }
             if(step.After.Execution.MoveType is not ("I" or "A")||step.After.Control||!SourceRootHelper.BoundedHit(b,step.After)||step.After.ActiveHit is {} hit&&!bank.OwnsHelperHit(hit)||
-                step.Effects.Any(e=>!(e.Kind=="hitdef"&&b.Phase==0&&(e.Values.TryGetValue("attr",out var helperAttr)&&helperAttr.Text==""||bank.OwnsHelperHit(e)))&&!(e.Kind=="playsnd"&&!scriptedPause&&bank.OwnsHelperSound(e))&&e.Kind is not ("assertspecial" or "explod" or "removeexplod" or "modifyexplod" or "hitby" or "nothitby" or "bindtoroot" or "bindtoparent" or "attackdist")))
+                step.Effects.Any(e=>!(e.Kind=="hitdef"&&b.Phase==0&&(e.Values.TryGetValue("attr",out var helperAttr)&&helperAttr.Text==""||bank.OwnsHelperHit(e)))&&!(e.Kind=="playsnd"&&!scriptedPause&&bank.OwnsHelperSound(e))&&e.Kind is not ("assertspecial" or "explod" or "removeexplod" or "modifyexplod" or "hitby" or "nothitby" or "hitoverride" or "bindtoroot" or "bindtoparent" or "attackdist")))
                 throw new InvalidOperationException($"Helper body needs unlinked combat/effect/command host: {b.SourceId}/{step.After.State} {step.After.Execution.MoveType} effects={string.Join(",",step.Effects.Select(e=>e.Kind))}");
             var slots=SourceCandidateHitBySlot.Advance(h.HitBy,step.Effects);
+            var hitOverride=SourceCandidateHelperOverride.Advance(h.HitOverride,step.Effects);
             var presentation=SourceCandidateHelperPresentationRules.Read(step.Effects);
             var bindings=step.Effects.Where(e=>e.Kind is "bindtoroot" or "bindtoparent").ToArray();
             if(bindings.Length!=0)
@@ -451,9 +459,9 @@ internal sealed class SourceRootHelperTransaction
                 var contact=step.Contact;
                 int Age(int n)=>n>0?checked(n+1):0;
                 bool unguardable=step.Effects.Any(e=>e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text?.Equals("unguardable",StringComparison.OrdinalIgnoreCase)==true));
-                _live[index]=h with{Cursor=step.After,HitBy=slots,Presentation=presentation,Contact=new(Age(contact.Hit),Age(contact.Guarded),Age(contact.Reversed)),Unguardable=unguardable,PauseRemaining=pauseRemaining};
+                _live[index]=h with{Cursor=step.After,HitBy=slots,HitOverride=hitOverride,Presentation=presentation,Contact=new(Age(contact.Hit),Age(contact.Guarded),Age(contact.Reversed)),Unguardable=unguardable,PauseRemaining=pauseRemaining};
             }
         }
-        return (roots[0],roots[1],beforeRootSeat!=null?null:new(_next,_native,_capacity,_live.Select(h=>new SourceRootHelper(h.Birth,h.Cursor!){Commands=h.Commands,HitBy=h.HitBy,Presentation=h.Presentation,Contact=h.Contact,TargetNativeId=h.TargetNativeId,TargetHitId=h.TargetHitId,Unguardable=h.Unguardable,PauseMoveTimeRemaining=h.PauseRemaining}).ToArray()),rng,_steps.AsReadOnly(),frame.Snapshot());
+        return (roots[0],roots[1],beforeRootSeat!=null?null:new(_next,_native,_capacity,_live.Select(h=>new SourceRootHelper(h.Birth,h.Cursor!){Commands=h.Commands,HitBy=h.HitBy,HitOverride=h.HitOverride,Presentation=h.Presentation,Contact=h.Contact,TargetNativeId=h.TargetNativeId,TargetHitId=h.TargetHitId,Unguardable=h.Unguardable,PauseMoveTimeRemaining=h.PauseRemaining}).ToArray()),rng,_steps.AsReadOnly(),frame.Snapshot());
     }
 }

@@ -66,3 +66,25 @@ public sealed record SourceCandidateHitBySlot(int Slot,int Time,int Postures,int
         return slots.Count==0?null:Array.AsReadOnly(slots.Values.OrderBy(s=>s.Slot).ToArray());
     }
 }
+
+
+/// <summary>Finite authored projectile-only HitOverride register. Contact
+/// remains an explicit boundary until helper receipt and state transfer are linked.</summary>
+public sealed record SourceCandidateHelperOverride(SourceActionEffect Source,int Time)
+{
+    internal bool Valid=>Source is {Kind:"hitoverride"}&&Source.Values.Count==4&&
+        Source.Values.TryGetValue("attr",out var a)&&a.Text=="SCA,AP"&&
+        Source.Values.TryGetValue("slot",out var s)&&s.AsInt==0&&
+        Source.Values.TryGetValue("stateno",out var target)&&target.AsInt>=0&&
+        Source.Values.TryGetValue("time",out var duration)&&duration.AsInt is >=1 and <=3600&&Time>0&&Time<=duration.AsInt;
+    internal static SourceCandidateHelperOverride? Advance(SourceCandidateHelperOverride? old,IEnumerable<SourceActionEffect> effects)
+    {
+        var next=old is {Time:>1}?old with{Time=old.Time-1}:null;
+        foreach(var effect in effects.Where(e=>e.Kind=="hitoverride"))
+        {
+            next=new(effect,effect.Values["time"].AsInt);
+            if(!next.Valid)throw new InvalidOperationException("Invalid helper HitOverride register.");
+        }
+        return next;
+    }
+}
