@@ -172,6 +172,10 @@ def lower(node, depth=0):
         legacy=_POWER_LEGACY.get()
         need(legacy is not None,'unproved native exponent dialect')
         pair=tuple(lower(a,depth+1) for a in args)
+        # A positive decimal literal forces the native float branch regardless
+        # of the source version. Keep dynamic integer-only pow unadmitted.
+        if pair[0].kind=='number' and '.' in pair[0].value and float(pair[0].value)>0:
+            return Expr('call','native-float-power',pair)
         need(all(x.kind=='number' and re.fullmatch(r'[0-9]{1,10}',x.value) for x in pair),
              'unproved nonliteral integer exponent')
         base,exponent=(literal(x.value,0,2147483647) for x in pair)
@@ -253,6 +257,17 @@ def sound(out, key, raw):
 
 def hit(values, legacy_cns=True):
     need('attr' in values, 'HitDef missing attr')
+    # Pinned CNS compatibility mode warns about unknown parameters and
+    # leaves the correctly spelled HitDef parameters and defaults untouched.
+    if legacy_cns and 'fall.recver' in values:
+        need(values['fall.recver'].strip() in ('0', '1'), 'unproved malformed fall.recover field')
+        values.pop('fall.recver')
+    if legacy_cns and 'guardpausetime' in values:
+        parts = split_values(values['guardpausetime'])
+        need(len(parts) == 2, 'unproved malformed guard.pausetime arity')
+        for part in parts:
+            literal(part, 0, 3600)
+        values.pop('guardpausetime')
     if 'guard,cornerpush.veloff' in values:
         need(re.fullmatch(r'[+-]?\d+(?:\.\d+)?',values['guard,cornerpush.veloff']), 'unproved malformed cornerpush field')
         values.pop('guard,cornerpush.veloff') # native HitDef parser has no comma-key parameter
@@ -466,7 +481,7 @@ def operands(kind, fields, legacy_cns=True):
             if param in fields:
                 out[param] = token(fields.pop(param), '[' + chars.replace('U', '') + ']')
         need(out, 'missing StateTypeSet axes')
-    elif kind=='playerpush' and _REACTION.get():
+    elif kind=='playerpush' and (_REACTION.get() or legacy_cns):
         take(('value',),('value',))
     elif kind=='gamemakeanim' and _REACTION.get() and legacy_cns:
         # Preserve the native default F fightfx request; only the zero-offset

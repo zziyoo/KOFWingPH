@@ -81,6 +81,8 @@ public sealed partial class SourceActionBank
             "call" => n == 1 && op is "animelemtime" or "animelemtime-direct" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
                     or "numhelper" or "numexplod" or "numtarget" or "numprojid" or "ishelper" ||
                 n == 2 && op is "min" or "max" ||
+                n == 2 && op=="native-float-power" && Text(a[0],"kind")=="number" &&
+                    Numeric(Text(a[0],"value")).Real is float positive && positive>0 ||
                 n == 3 && op is "ifelse" or "cond",
             _ => false
         }, "Unknown or malformed source operand " + kind);
@@ -531,6 +533,14 @@ public sealed partial class SourceActionBank
                 case "call":
                     switch (op)
                     {
+                        case "native-float-power":
+                            float powBase=x.AsFloat, exponent=Eval(args[1]).AsFloat;
+                            double precise=powBase;
+                            // Match pinned native Pow fast paths and float32 boundary.
+                            float result=exponent switch
+                            {0=>1,1=>powBase,2=>powBase*powBase,3=>(float)(precise*precise*precise),
+                             4=>(float)((precise*precise)*(precise*precise)),_ => (float)Math.Pow(precise,exponent)};
+                            return SourceActionValue.Number(result);
                         case "cond": return Eval(args[x.Truth ? 1 : 2]);
                         case "ifelse":
                             var yes = Eval(args[1]);

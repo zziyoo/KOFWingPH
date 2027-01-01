@@ -776,9 +776,12 @@ public sealed partial class SourceActionBank
                 if(!site.Code.Values.ContainsKey("p2getp1state")||LiteralSite(site,"p2getp1state")==1)
                 {
                     Add(LiteralSite(site,"p2stateno"));
-                    if(site.Code.Values.TryGetValue("attr",out var attr)&&attr.TryGetProperty("value",out var av)&&av.ValueKind==JsonValueKind.String&&av.GetString()=="S,NT"&&site.Code.Values.ContainsKey("p1stateno")&&site.Code.Values.TryGetValue("p2stateno",out var target))
+                    if(site.Code.Values.TryGetValue("attr",out var attr)&&attr.TryGetProperty("value",out var av)&&av.ValueKind==JsonValueKind.String&&av.GetString()=="S,NT"&&site.Code.Values.ContainsKey("p1stateno"))
                     {
-                        foreach(int n in ThrowDestinations(target))Add(n);
+                        // Some native throws seize first, then issue TargetState
+                        // from their own destination body (no initial p2stateno).
+                        if(site.Code.Values.TryGetValue("p2stateno",out var target))
+                            foreach(int n in ThrowDestinations(target))Add(n);
                         foreach(int n in ThrowDestinations(site.Code.Values["p1stateno"]))throwIssuers.Add(n);
                     }
                 }
@@ -792,8 +795,9 @@ public sealed partial class SourceActionBank
                 var target=LiteralSite(site,"value");Add(target);
                 if(target is int id&&!GroundReactionState(id)&&_states.TryGetValue(id,out var body)&&TerminalForeignRecovery(body))recovery.Add(id);
             }
-        Need(_states.Values.All(b=>(!IsH(b)||GroundReactionState(b.State)||reached.Contains(b.State))&&
-            (!RecoveryHeader(b)||GroundReactionState(b.State)||recovery.Contains(b.State))),"Unproved compiled borrowed reaction reachability.");
+        var disconnected=_states.Values.Where(b=>!( (!IsH(b)||GroundReactionState(b.State)||reached.Contains(b.State))&&
+            (!RecoveryHeader(b)||GroundReactionState(b.State)||recovery.Contains(b.State)) )).Select(b=>b.State).ToArray();
+        Need(disconnected.Length==0,"Unproved compiled borrowed reaction reachability: "+string.Join(",",disconnected));
         return (Array.AsReadOnly(reached.Order().ToArray()),Array.AsReadOnly(recovery.Order().ToArray()));
     }
 

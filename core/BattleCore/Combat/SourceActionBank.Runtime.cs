@@ -874,7 +874,7 @@ public sealed partial class SourceActionBank
                         throw Missing("native get-up fallflag reset");
                     Effect(index,site);break;
                 case "playerpush":
-                    if(_state!=5201||_facts.HelperContext!=null||!_facts.AirAwareGroundGuard)throw Missing("recovery player push scope");
+                    if(_facts.HelperContext!=null||!_facts.AirAwareGroundGuard)throw Missing("root player push scope");
                     _pushDisabled=!Value().Truth;break;
                 case "palfx":
                     if(_state is not (5201 or 5210)&&!(_state==5120&&_time==0&&_moveType=="I"&&_facts.HelperContext==null&&
