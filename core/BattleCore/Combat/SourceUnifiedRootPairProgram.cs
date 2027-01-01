@@ -12,6 +12,7 @@ public sealed record SourceUnifiedRootPairCursor(SourceUnifiedRootCursor Left,So
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootHelpersState? Helpers {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool HelperNoBarDisplay {get;init;}
+    [JsonIgnore] public bool MusicSuppressed=>(Left.Assertions|Right.Assertions).HasFlag(SourceRootAssertions.NoMusic);
 }
 public sealed record SourceThrowLifePayment(int Frame,int IssuerSeat,string Issuer,string Receiver,int ReceiverId,
     SourceActionEffect Effect,int LifeBefore,int LifeAfter)
@@ -297,7 +298,7 @@ public static class SourceUnifiedRootPairCheckpoint
             origin.State>=0&&origin.Site>=0&&origin.Line>0&&actor.Execution.MoveType is "H" or "I"&&actor.ActiveHit==null&&actor.InheritedHit==null;
         if(!BoundAir(state.Left.Action,state.Right.Action)||!BoundAir(state.Right.Action,state.Left.Action))
             throw new ArgumentException("Unproved borrowed AIR checkpoint owner.");
-        if(tick<0||state.Right.Action.Frame!=tick||state.Left.NativeActorId is not int l||state.Right.NativeActorId is not int r||l==r||
+        if(state.Left.Palette is <1 or >12||state.Right.Palette is <1 or >12||tick<0||state.Right.Action.Frame!=tick||state.Left.NativeActorId is not int l||state.Right.NativeActorId is not int r||l==r||
            state.Left.Attack is {} la&&!la.Valid||state.Right.Attack is {} ra&&!ra.Valid||
            state.Explods.ExternalFightFx?.Any(e=>e.NativeId!=(e.Seat==0?l:r)||e.ActionOwner!=(e.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)||e.Frame>=tick)==true||
            state.Explods.Instances.Any(e=>e.RootVisual is not {} v||e.Owner.RootId!=e.Owner.Seat||e.CreatedFrame>=tick||e.Time>tick-e.CreatedFrame||

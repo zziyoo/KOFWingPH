@@ -235,6 +235,6 @@ public static class SourceLiveRouteFacts
             }
             return null;
         }
-        return new(new ReadOnlyDictionary<string,int>(ints),new ReadOnlyDictionary<string,float>(floats),new ReadOnlyDictionary<string,string>(strings),actor.Root.ContactFreeze>0,actor.Body.OwnState,actor.Body.KeyControl,globalPaused,actor.Body.HitPauseLastControllerIndex){LiveInteger=Dynamic,KnownUndefinedLegacyAnimElem=index=>actor.Air is {} current&&(index<1||index>current.Durations.Count)};
+        return new(new ReadOnlyDictionary<string,int>(ints),new ReadOnlyDictionary<string,float>(floats),new ReadOnlyDictionary<string,string>(strings),actor.Root.ContactFreeze>0,actor.Body.OwnState,actor.Body.KeyControl,globalPaused,actor.Body.HitPauseLastControllerIndex){ProvenSingleEnemyNames=actor.Body.P2RootAuthority&&enemy.Body.P2RootAuthority&&actor.Body.TeamMode==SourceRouteTeamMode.Single&&enemy.Body.TeamMode==SourceRouteTeamMode.Single,LiveInteger=Dynamic,KnownUndefinedLegacyAnimElem=index=>actor.Air is {} current&&(index<1||index>current.Durations.Count)};
     }
 }

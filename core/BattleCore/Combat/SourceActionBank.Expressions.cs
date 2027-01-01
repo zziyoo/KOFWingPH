@@ -78,7 +78,7 @@ public sealed partial class SourceActionBank
             "subject" => n == 2 && op is "helper" or "enemy" or "enemynear" or "parent" or "root" or "target" &&
                 Text(a[1], "kind") == "symbol" && (PeerField(Text(a[1], "value")) ||
                 op is "root" or "parent" or "target" && Text(a[1],"value") is "palno" or "pos x" or "pos y" or "alive" or "lifemax" ||
-                op is "enemy" or "enemynear" or "target" && Text(a[1],"value") is "vel x" or "vel y"),
+                op is "enemy" or "enemynear" or "target" && Text(a[1],"value") is "vel x" or "vel y" or "pos y"),
             "call" => n == 1 && op is "animelemtime" or "animelemtime-direct" or "animelemno" or "animexist" or "selfanimexist" or "abs" or "ceil" or "floor"
                     or "numhelper" or "numexplod" or "numtarget" or "numprojid" or "ishelper" ||
                 n == 2 && op is "min" or "max" ||

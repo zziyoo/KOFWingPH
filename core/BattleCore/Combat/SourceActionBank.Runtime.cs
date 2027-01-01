@@ -107,7 +107,7 @@ public sealed partial class SourceActionBank
     internal bool OwnsThrowLifeAdd(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetlifeadd");
     internal bool OwnsThrowFightFx(SourceActionEffect effect)=>OwnsCapturedContact(effect,"fightfxexplod");
     internal bool OwnsRootHit(SourceActionEffect effect)=>OwnsCapturedContact(effect,"hitdef");
-    internal bool OwnsHelperSound(SourceActionEffect effect)=>effect.Values.Count==3&&
+    internal bool OwnsHelperSound(SourceActionEffect effect)=>(effect.Values.Count==3||effect.Values.Count==4&&effect.Values.TryGetValue("abspan",out var center)&&center.AsFloat==0)&&
         effect.Values.TryGetValue("value.bank",out var bank)&&bank.Text=="S"&&
         effect.Values.TryGetValue("value.group",out var group)&&group.AsInt>=0&&
         effect.Values.TryGetValue("value.number",out var number)&&number.AsInt>=0&&OwnsCapturedContact(effect,"playsnd");
@@ -228,7 +228,15 @@ public sealed partial class SourceActionBank
             if(Text(cond,"kind")!="binary"||Text(cond,"value")!="&&")continue;
             var args=cond.GetProperty("args");
             if(args.GetArrayLength()!=2||!Compare(args[0],">","vel y")||!Compare(args[1],">=","pos y"))continue;
-            if(landing.Sites.FirstOrDefault() is {} reset&&reset.Barrier==null&&reset.Code.Kind=="posset"&&Compare(reset.Code.Condition,"=","time")&&
+            // A source landing may install its borrowed AIR animation before its
+            // entry-time floor reset. Prove the one literal visual-only prefix;
+            // no other controller or dynamic destination may precede the reset.
+            int resetIndex=0;
+            if(landing.Sites.FirstOrDefault() is {} visual&&visual.Barrier==null&&visual.Code.Kind=="changeanim2"&&
+               Compare(visual.Code.Condition,"=","time")&&visual.Code.Values.Count==1&&
+               visual.Code.Values.TryGetValue("value",out var anim)&&Text(anim,"kind")=="number"&&
+               int.TryParse(Text(anim,"value"),out int animation)&&animation>=0&&HasKnownAction(animation))resetIndex=1;
+            if(landing.Sites.ElementAtOrDefault(resetIndex) is {} reset&&reset.Barrier==null&&reset.Code.Kind=="posset"&&Compare(reset.Code.Condition,"=","time")&&
                 reset.Code.Values.Count==1&&reset.Code.Values.TryGetValue("y",out var y)&&Text(y,"kind")=="number"&&Text(y,"value")=="0")
                 return (target,index,site.Line);
         }
@@ -316,10 +324,47 @@ public sealed partial class SourceActionBank
             !values.ContainsKey("fall")&&!values.ContainsKey("p1stateno")&&!values.ContainsKey("fall.damage");
     }
 
-    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target,bool allowSameOwnerRetarget=false,bool allowGroundLaunch=false,bool allowGroundTrip=false)
+    // A first grounded strike may borrow an A/H/N hit-shake state directly.
+    // The source must install its own AIR, wait for hit shake, then launch with
+    // a literal negative Y velocity and an independently proved floor exit.
+    internal bool OwnsDirectGroundBorrowedFall(int state)
+    {
+        if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
+            Text(body.Header["type"],"value")!="A"||Text(body.Header["movetype"],"value")!="H"||
+            Text(body.Header["physics"],"value")!="N")return false;
+        bool Zero(string key)=>body.Header.TryGetValue(key,out var v)&&Text(v,"kind")=="number"&&Numeric(Text(v,"value")).AsFloat==0;
+        static bool Eq(JsonElement expr,string symbol,int number)
+        {
+            var a=expr.GetProperty("args");
+            return Text(expr,"kind")=="binary"&&Text(expr,"value")=="="&&a.GetArrayLength()==2&&
+                Text(a[0],"kind")=="symbol"&&Text(a[0],"value")==symbol&&Text(a[1],"kind")=="number"&&
+                Text(a[1],"value")==number.ToString(CultureInfo.InvariantCulture);
+        }
+        if(!Zero("x")||!Zero("y")||!body.Sites.Any(s=>s.Barrier==null&&s.Code.Kind=="changeanim2"&&
+            Text(s.Code.Condition,"kind")=="number"&&Text(s.Code.Condition,"value")=="1"&&
+            LiteralSite(s,"value") is int anim&&HasKnownAction(anim)))return false;
+        return body.Sites.Any(s=>s.Barrier==null&&s.Code.Kind=="changestate"&&Eq(s.Code.Condition,"hitshakeover",1)&&
+            LiteralSite(s,"value") is int next&&BorrowedFloorExit(next)!=null&&_states.TryGetValue(next,out var launch)&&
+            Text(launch.Header["type"],"value")=="A"&&Text(launch.Header["movetype"],"value")=="H"&&Text(launch.Header["physics"],"value")=="N"&&
+            launch.Sites.Any(v=>v.Barrier==null&&v.Code.Kind=="velset"&&Eq(v.Code.Condition,"time",0)&&
+                v.Code.Values.TryGetValue("y",out var y)&&Text(y,"kind")=="unary"&&Text(y,"value")=="-"&&
+                y.GetProperty("args").GetArrayLength()==1&&Text(y.GetProperty("args")[0],"kind")=="number"&&Numeric(Text(y.GetProperty("args")[0],"value")).AsFloat>0));
+    }
+
+    internal bool OwnsHistoricalDirectGroundFallHitDef(int state,int index,int activationTime,int contactTime,int target)
+    {
+        if(!OwnsHistoricalBorrowedHitDef(state,index,activationTime,contactTime,target)||!OwnsDirectGroundBorrowedFall(target))return false;
+        var values=_states[state].Sites[index].Code.Values;
+        return values.TryGetValue("fall",out var fall)&&Text(fall,"kind")=="number"&&Text(fall,"value")=="1"&&
+            !values.ContainsKey("p1stateno");
+    }
+
+    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target,bool allowSameOwnerRetarget=false,bool allowGroundLaunch=false,bool allowGroundTrip=false,bool allowGroundFall=false)
     {
         ValidateCursor(before,allowSameOwnerRetarget?owner:null);
-        Need((allowGroundTrip&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
+        Need((allowGroundFall&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
+            before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&owner.OwnsDirectGroundBorrowedFall(target)||
+            allowGroundTrip&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
             before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&owner.OwnsGroundBorrowedTrip(target,this)||
             before.Execution.MoveType=="H"&&(before.Execution.StateType=="A"||allowGroundLaunch&&before.BorrowedStateOwner==null&&
             before.Execution.StateType is "S" or "C"&&before.ReactionEntryPending&&before.Y==0&&before.State is 5000 or 5010&&owner.OwnsGroundBorrowedLaunch(target)))&&

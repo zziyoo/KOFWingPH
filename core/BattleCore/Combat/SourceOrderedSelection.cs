@@ -15,6 +15,7 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     bool HitPause,bool OwnState,bool KeyControl,bool GlobalPaused,int? HitPauseLastControllerIndex=null)
 {
     [System.Text.Json.Serialization.JsonIgnore] internal Func<string,int?>? LiveInteger {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal bool ProvenSingleEnemyNames {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal Func<int,bool>? KnownUndefinedLegacyAnimElem {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootExplodTransaction? ExplodTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootHelperTransaction? HelperTransaction {get;init;}
@@ -215,6 +216,8 @@ public sealed class SourceOrderedSelection
                     names.Distinct(StringComparer.Ordinal).Count()==names.Length&&names.All(k=>required.Contains(k)||SoundOptions.Contains(k)),"Invalid source PlaySnd shape.");
                 foreach(var field in effect.EnumerateObject().Where(p=>p.Name is not ("kind" or "bank")))ValidateExpr(field.Value,0);
             }
+            if(effect.GetProperty("kind").GetString()=="assertspecial-nomusic")
+                Need(effect.EnumerateObject().Count()==1,"Invalid global NoMusic assertion.");
             if(effect.GetProperty("kind").GetString()=="assertspecial-local")
             {
                 var flags=effect.GetProperty("flags");
@@ -459,6 +462,10 @@ public sealed class SourceOrderedSelection
                         if(actorId<0||channel<0)throw new Gap("unproved local sound-stop owner/channel");
                         soundStops.Add(new(phase,row.GetProperty("line").GetInt32(),actorId,channel));
                         continue;
+                    case "assertspecial-nomusic":
+                        if(phase is not (-3 or -2)||!facts.Integers.TryGetValue("roundstate",out int musicPhase)||musicPhase is <0 or >=2)throw new Gap("Unlinked global NoMusic phase");
+                        assertions|=SourceRootAssertions.NoMusic;
+                        continue;
                     case "assertspecial-local":
                         foreach(var f in effect.GetProperty("flags").EnumerateArray())
                             assertions|=f.GetString() switch{"noairguard"=>SourceRootAssertions.NoAirGuard,"nojugglecheck"=>SourceRootAssertions.NoJuggleCheck,"noshadow"=>SourceRootAssertions.NoShadow,"unguardable"=>SourceRootAssertions.Unguardable,_=>throw new Gap("unproved local assertion")};
@@ -508,9 +515,10 @@ public sealed class SourceOrderedSelection
         public static Value Label(string v)=>new(3,0,0,v);
         public static Value Undefined()=>new(4,0,0,null);
         public static Value DirectUndefined()=>new(5,0,0,null);
+        public static Value MissingEnemyName()=>new(6,0,0,null);
         public int Integer()=>Kind==0?I:throw new Gap("unproved integer conversion");
         public float Numeric()=>Kind==0?I:Kind==1?F:throw new Gap("numeric operand required");
-        public SourceActionValue Diagnostic()=>Kind switch{0=>new(I),1=>new(0,F),4 or 5=>throw new Gap("unproved undefined diagnostic value"),_=>new(0,null,S)};
+        public SourceActionValue Diagnostic()=>Kind switch{0=>new(I),1=>new(0,F),4 or 5 or 6=>throw new Gap("unproved undefined diagnostic value"),_=>new(0,null,S)};
         public bool Truth()=>Kind is 4 or 5?false:Kind>=2?throw new Gap("numeric condition required"):Kind==0?I!=0:F!=0;
     }
     private sealed class Evaluation(SourceRouteFacts facts,HashSet<string> active,Dictionary<int,int> writes,Dictionary<int,float> floatWrites,SourceRandomFrame? random)
@@ -589,7 +597,7 @@ public sealed class SourceOrderedSelection
         private static Value Boolean(bool b)=>Value.Int(b?1:0);
         private static int Compare(Value a,Value b)
         {
-            if(a.Kind==4||b.Kind==4)throw new Gap("unproved undefined comparison");
+            if(a.Kind is 4 or 6||b.Kind is 4 or 6)throw new Gap("unproved undefined comparison");
             if(a.Kind>=2||b.Kind>=2)
             {
                 if(a.Kind<2||b.Kind<2)throw new Gap("mixed source string comparison");
@@ -615,6 +623,13 @@ public sealed class SourceOrderedSelection
         }
         private static Value Relation(string op,Value a,Value b)
         {
+            // Native p4name queries enemyNear(c,1,true). In a proved single-opponent
+            // host this is Undefined; eq/ne against a real string are false/true.
+            if(a.Kind==6||b.Kind==6)
+            {
+                if(op is "=" or "!="&&(a.Kind==6&&b.Kind==2||b.Kind==6&&a.Kind==2))return Boolean(op=="!=");
+                throw new Gap("unproved missing enemy name comparison");
+            }
             if(op is "=" or "!="&&(ProvablyDifferentLegacyLabel(a,b)||ProvablyDifferentLegacyLabel(b,a)))
                 return Boolean(op=="!=");
             // Direct AnimElemTime returns native Undefined when its known AIR index is invalid.
@@ -639,6 +654,7 @@ public sealed class SourceOrderedSelection
                 case "symbol" when args.Length==0:
                     if(op=="random" && random is not null)return Value.Int(random.Next());
                     if(op is "name" or "authorname" or "p2name")return Label(op);
+                    if(op=="p4name"&&facts.ProvenSingleEnemyNames)return Value.MissingEnemyName();
                     if(IntegerSymbols.Contains(op))return Value.Int(IntegerFact(op));
                     if(FloatSymbols.Contains(op))return FloatFact(op);
                     if(StringSymbols.Contains(op))

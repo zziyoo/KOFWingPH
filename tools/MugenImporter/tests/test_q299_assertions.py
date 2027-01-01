@@ -11,3 +11,6 @@ class LocalAssertions(unittest.TestCase):
     def test_global_and_unknown_are_not_local(self):
         for x in ['flag=NoBarDisplay','flag=NoAirGuard\nenabled=0','flag=NoAirGuard\nredirectid=7']:
             self.assertEqual('unsupported',self.lower(x)['kind'])
+    def test_nomusic_is_global_not_a_local_actor_flag(self):
+        self.assertEqual({'kind':'assertspecial-nomusic'},self.lower('flag=NoMusic'))
+        self.assertEqual('unsupported',self.lower('flag=NoMusic\nflag2=NoShadow')['kind'])

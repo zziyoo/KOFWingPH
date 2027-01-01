@@ -189,7 +189,9 @@ def controller(sec, guard_masks=False):
         effect={'kind':'afterimagetime-local','time':int(attrs['time'])}
     elif kind == 'assertspecial' and 'flag' in attrs and set(attrs)<={'flag','flag2','flag3'}:
         flags=[attrs[k].lower() for k in ('flag','flag2','flag3') if k in attrs]
-        if all(f in ('noairguard','nojugglecheck','noshadow','unguardable') for f in flags):
+        if flags==['nomusic']:
+            effect={'kind':'assertspecial-nomusic'}
+        elif all(f in ('noairguard','nojugglecheck','noshadow','unguardable') for f in flags):
             effect={'kind':'assertspecial-local','flags':flags}
         else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind in ('displaytoclipboard','appendtoclipboard') and 'text' in attrs and set(attrs)<={'text','params'}:

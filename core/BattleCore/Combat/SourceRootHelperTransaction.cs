@@ -89,6 +89,9 @@ internal sealed class SourceRootHelperTransaction
     private readonly bool _reactionBoundary;
     private readonly bool _admitGroundReaction;
     private readonly int[] _retiredSlots=new int[2];
+    // Native DestroySelf marks the character; ID-map removal happens in CharList.update after scans.
+    // Preserve only same-frame read authority, never inventory, allocation or parent writes.
+    private readonly Dictionary<int,Pending> _retiredParentReads=new();
     private int _next,_native;
     private readonly HashSet<int> _processed=new();
     private readonly List<SourceRootHelperStep> _steps=new();
@@ -391,7 +394,9 @@ internal sealed class SourceRootHelperTransaction
             SourceActionSubject Parent()
             {
                 if(b.ParentNativeId==null)return Root();
-                var p=ParentHelper();var pc=p.Cursor??throw new InvalidOperationException("Unproved pending native helper parent.");
+                var p=_live.FirstOrDefault(p=>p.Birth.NativeId==b.ActualParentId&&p.Birth.Seat==seat)??
+                    (_retiredParentReads.TryGetValue(b.ActualParentId,out var retired)&&retired.Birth.Seat==seat?retired:throw new InvalidOperationException($"Unproved missing native helper parent: {b.SourceId}/{b.NativeId} parent={b.ActualParentId}"));
+                var pc=p.Cursor??throw new InvalidOperationException("Unproved pending native helper parent.");
                 return Subject(p) with{PositionX=pc.X-host.CameraX,PositionY=pc.Y,Power=roots[seat].Action.Power,
                     Alive=true,LifeMax=p.Birth.LifeMax,Palette=actor.Body.Palette,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,Win=actor.Body.Win,Lose=actor.Body.Lose,DrawGame=host.RoundState is >=0 and <3?false:actor.Body.DrawGame,
                     Commands=p.Commands is {} clock?_programs[seat].Commands.ActiveNames(clock).ToArray():[]};
@@ -503,7 +508,7 @@ internal sealed class SourceRootHelperTransaction
             }
             _steps.Add(new(b,step){Presentation=presentation,OverrideProjectileFrom=h.PendingOverrideInstance});rng=step.After.Random??rng;
             int index=_live.FindIndex(p=>p.Birth.InstanceId==b.InstanceId);
-            if(step.Destroyed){_retiredSlots[seat]++;frame.MarkCandidateHelperRetired(new(seat,seat,b.InstanceId),actor.BoundaryTick);_live.RemoveAt(index);}
+            if(step.Destroyed){_retiredParentReads.Add(b.NativeId,h with{Cursor=step.After});_retiredSlots[seat]++;frame.MarkCandidateHelperRetired(new(seat,seat,b.InstanceId),actor.BoundaryTick);_live.RemoveAt(index);}
             else
             {
                 var contact=step.Contact;

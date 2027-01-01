@@ -9,6 +9,8 @@ public sealed record SourceUnifiedRootCursor(string Identity,SourceActionCursor 
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceRootAttack? Attack {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? Palette {get;init;}
 }
 public enum SourceUnifiedRootStatus { Advanced, Refused }
 public sealed record SourceUnifiedRootStep(SourceUnifiedRootStatus Status,SourceUnifiedRootCursor After,
@@ -80,7 +82,7 @@ public sealed class SourceUnifiedRootProgram
     {
         var a=cursor.Action;var r=self.Root;var b=self.Body;
         Actions.ValidateCursor(a,peerBank);_=Commands.ActiveNames(cursor.Commands);
-        Need(cursor.Identity==_identity&&a.Frame-cursor.Commands.Frame==cursor.FrameOffset&&SourceRootAssertionRules.Valid(cursor.Assertions)&&(cursor.Defense is null||cursor.Defense.Value.Valid)&&(cursor.Attack is null||cursor.Attack.Value.Valid),"Mixed unified cursor.");
+        Need((cursor.Palette is null||cursor.Palette is >=1 and <=12&&cursor.Palette==self.Body.Palette)&&cursor.Identity==_identity&&a.Frame-cursor.Commands.Frame==cursor.FrameOffset&&SourceRootAssertionRules.Valid(cursor.Assertions)&&(cursor.Defense is null||cursor.Defense.Value.Valid)&&(cursor.Attack is null||cursor.Attack.Value.Valid),"Mixed unified cursor.");
         Need(r.Owner==a.Identity&&self.Archive==Actions.Archive&&self.BoundaryTick==a.Frame&&peer.BoundaryTick==a.Frame&&
             r.State==a.State&&r.PreviousState==a.PreviousState&&r.Time==a.Time&&r.Animation==a.Animation&&r.AirTime==a.AirTime&&
             r.Facing==a.Facing&&input.Facing==a.Facing&&r.PositionX==Bits(a.X)&&r.VelocityX==Bits(a.VelocityX)&&r.Power==a.Power&&
@@ -211,7 +213,7 @@ public sealed class SourceUnifiedRootProgram
             var assertions=(facts.HitPause>0&&!Actions.UsesMugen1HitPause?cursor.Assertions:SourceRootAssertions.None)|negative.Assertions|choice.Assertions;
             if(result.Effects.Any(e=>e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text=="UNGUARDABLE")))assertions|=SourceRootAssertions.Unguardable;
             var defense=result.Effects.Any(e=>e.Kind=="defencemulset")?new SourceRootDefense(1f,true):choice.DefenseWrite??negative.DefenseWrite??cursor.Defense;
-            return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,defense){Attack=choice.AttackWrite??negative.AttackWrite??cursor.Attack},Positive:result,Selection:choice,Negative:negative){ExplodsAfterControllers=transaction?.Snapshot(),OrderedPosition=result.Effects.Any(e=>e.Kind=="bindtotarget")?(result.After.X,result.After.Y):width?.PositionChanged==true?width.CurrentPosition:null};
+            return new(SourceUnifiedRootStatus.Advanced,new(_identity,result.After,clock,cursor.FrameOffset,cursor.NativeActorId,assertions,defense){Attack=choice.AttackWrite??negative.AttackWrite??cursor.Attack,Palette=cursor.Palette},Positive:result,Selection:choice,Negative:negative){ExplodsAfterControllers=transaction?.Snapshot(),OrderedPosition=result.Effects.Any(e=>e.Kind=="bindtotarget")?(result.After.X,result.After.Y):width?.PositionChanged==true?width.CurrentPosition:null};
         }
         catch(SourceActionRefusedException e){return Refuse("positive",e.Message,e.Issue.Line);}
     }

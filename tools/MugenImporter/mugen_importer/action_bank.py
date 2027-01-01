@@ -157,7 +157,7 @@ def lower(node, depth=0):
         if target.value=='parent' and member.kind=='legacy-animelem' and member.value=='=' and len(member.args)==2 and member.args[0].kind=='number' and member.args[1]==Expr('number','0'):
             return Expr('parent-animelem','=',(Expr('number',str(literal(member.args[0].value,1,9999999))),))
         need(member.kind == 'symbol' and (member.value in READABLE_PEER or target.value in ('root','parent','target') and member.value in ('palno','pos x','pos y','alive','lifemax')
-             or target.value in ('enemy','enemynear','target') and member.value in ('vel x','vel y'))
+             or target.value in ('enemy','enemynear','target') and member.value in ('vel x','vel y','pos y'))
              or member.kind == 'call' and member.value in ('var', 'fvar'), 'unresolved redirected read')
         index = target.args[0] if target.args else Expr('number', '-1' if target.value=='target' else '0')
         return Expr('subject', target.value, (lower(index, depth+1), lower(member, depth+1)))
@@ -634,7 +634,14 @@ def operands(kind, fields, legacy_cns=True):
             alias=fields.pop('supermove')
             need(alias in ('0','1'),'unproved legacy supermove flag')
             fields.setdefault('supermovetime','-1' if alias=='1' else '0')
-        for field, default in defaults.items():out[field]=expression(fields.pop(field,default))
+        for field, default in defaults.items():
+            raw=fields.pop(field,default)
+            # Native CharCompiler.number saturates positive decimal integer
+            # tokens at MaxInt32. Only admit this literal for legacy Explod
+            # pause budgets; no generic overflow, ID or expression coercion.
+            if kind=='explod' and legacy_cns and field in ('pausemovetime','supermovetime') and re.fullmatch(r'[0-9]{1,18}',raw) and int(raw)>2147483647:
+                raw='2147483647'
+            out[field]=expression(raw)
         if kind=='explod' and legacy_cns and 'shadow' in fields:
             raw=fields.pop('shadow')
             need(raw=='0','unproved nonzero native Explod shadow')
