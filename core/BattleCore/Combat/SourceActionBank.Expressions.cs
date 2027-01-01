@@ -210,6 +210,7 @@ public sealed partial class SourceActionBank
             "removeexplod" => values.Count==1&&Has("id"),
             "modifyexplod" => Has("id")&&Has("scalex")&&Has("scaley")&&Ordered("id","scalex","scaley","ignorehitpause")&&values.Values.All(Pure),
             "targetlifeadd" => values.Count==5&&Ordered("value","absolute","kill","dizzy","redlife")&&Text(values["absolute"],"value")=="0"&&Text(values["kill"],"value") is "0" or "1"&&new[]{"dizzy","redlife"}.All(k=>Text(values[k],"value")=="1"),
+            "targetstate" => values.Count==1&&Has("value")&&Text(values["value"],"kind")=="number",
             "targetbind" => values.Count==3&&Ordered("time","x","y")&&Text(values["time"],"value")=="1",
             "screenbound" => values.Count==2&&Ordered("movecamera","movecamera.2")&&Text(values["movecamera"],"value")=="1"&&Text(values["movecamera.2"],"value")=="0",
             "bindtoroot" or "bindtoparent" => Has("x")&&Has("y")&&Ordered("time","facing","x","y"),

@@ -132,6 +132,25 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     if(seat==0){ra=ra with{Action=target};r=TransferActor(r);rf=rf with{OwnState=false};}
                     else{la=la with{Action=target};l=TransferActor(l);lf=lf with{OwnState=false};}
                 }
+                var stateEffects=step.Positive?.Effects.Where(e=>e.Kind=="targetstate").ToArray()??[];
+                if(stateEffects.Length>0)
+                {
+                    var issuerFacts=seat==0?lf:rf;var targetFacts=seat==0?rf:lf;
+                    var owner=step.After.Action;var recipient=seat==0?ra.Action:la.Action;
+                    var issuerBank=seat==0?left.Actions:right.Actions;var recipientBank=seat==0?right.Actions:left.Actions;
+                    if(stateEffects.Length!=1||transferred!=null||issuerFacts.ThrowAuthority is not {IsReceiver:false} authority||
+                        targetFacts.ThrowAuthority is not {IsReceiver:true} targetAuthority||authority.Issuer!=targetAuthority.Issuer||
+                        authority.Receiver!=targetAuthority.Receiver||recipient.Identity!=authority.Receiver||owner.Identity!=authority.Issuer||
+                        recipient.Frame!=tick||targetFacts.HitPause!=0||recipient.BorrowedStateOwner!=owner.Identity||
+                        !issuerBank.OwnsThrowTargetState(stateEffects[0])||step.Positive!.Effects.Any(e=>e.Kind is "targetbind" or "targetlifeadd"))
+                        throw new InvalidOperationException("Unbound ordered throw TargetState.");
+                    recipient=recipientBank.PrepareThrowTargetState(recipient,issuerBank,stateEffects[0]);
+                    SourceLiveRouteActor Transfer(SourceLiveRouteActor actor)=>actor with{
+                        Root=actor.Root with{State=recipient.State,PreviousState=recipient.PreviousState,Time=0},Body=actor.Body with{OwnState=false}};
+                    SourceActionFacts Facts(SourceActionFacts f)=>f with{ThrowAuthority=targetAuthority with{State=recipient.State},OwnState=false};
+                    if(seat==0){ra=ra with{Action=recipient};r=Transfer(r);rf=Facts(rf);}
+                    else{la=la with{Action=recipient};l=Transfer(l);lf=Facts(lf);}
+                }
                 var bindEffects=step.Positive?.Effects.Where(e=>e.Kind=="targetbind").ToArray()??[];
                 if(bindEffects.Length>0)
                 {

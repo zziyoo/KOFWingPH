@@ -542,6 +542,9 @@ def operands(kind, fields, legacy_cns=True):
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale'))
         if 'ignorehitpause' in fields:out['ignorehitpause']=expression(fields.pop('ignorehitpause'))
         need(all(pure_effect(x) for x in out.values()),'unproved ModifyExplod operand evaluation order')
+    elif kind == 'targetstate' and _THROW.get():
+        need(fields.pop('id','-1')=='-1' and fields.pop('index','-1')=='-1','unproved addressed throw TargetState')
+        out['value']=Expr('number',str(literal(fields.pop('value','-1'),0,9999999))).document()
     elif kind == 'targetlifeadd' and _THROW.get():
         need(fields.pop('id','-1')=='-1' and fields.pop('index','-1')=='-1','unproved addressed TargetLifeAdd')
         take(('value',),('value',))
@@ -1312,7 +1315,7 @@ def _foreign_reaction_closure(states):
         return a|b if a and b else set()
     h={n for n,r in states.items() if r['header']['movetype']['value']=='H'}
     recover={n for n,r in states.items() if _terminal_foreign_recovery(r)}
-    roots=set()
+    roots=set();throw_issuers=set()
     for row in states.values():
         if row['header']['movetype']['value'] not in ('A','I','U'):continue
         for c in row['controllers']:
@@ -1323,6 +1326,10 @@ def _foreign_reaction_closure(states):
             if dest in h:roots.add(dest)
             if c['values'].get('attr',{}).get('value')=='S,NT' and 'p1stateno' in c['values']:
                 roots.update(throw_destinations(c['values'].get('p2stateno'))&h)
+                throw_issuers.update(throw_destinations(c['values'].get('p1stateno')))
+    for n in throw_issuers:
+        for c in states.get(n,{}).get('controllers',[]):
+            if c['kind']=='targetstate' and (dest:=destination(c,'value')) in h:roots.add(dest)
     closure=set(roots)
     todo=list(roots)
     while todo:
@@ -1346,11 +1353,12 @@ def _borrowed_reaction_candidates(by_number):
         except ValueError:continue
         move=entry['movetype']['value']
         recovery=move=='I' and entry['type']['value']=='L' and entry['physics']['value']=='N'
-        relevant=None if recovery else ('changestate',) if move=='H' else ('hitdef',)
+        paired_throw=any(c['type']=='targetlifeadd' for c in row['controllers']) and any(c['type']=='targetbind' for c in row['controllers'])
+        relevant=None if recovery else ('changestate',) if move=='H' else ('hitdef','targetstate') if paired_throw else ('hitdef',)
         controllers=[]
         for c in row['controllers']:
             if relevant is not None and c['type'] not in relevant:continue
-            try:controllers.append(compile_site(c,not row['file'].lower().endswith('.zss'),move=='H' or recovery))
+            try:controllers.append(compile_site(c,not row['file'].lower().endswith('.zss'),move=='H' or recovery,paired_throw))
             except ValueError:
                 if recovery:controllers=[];break
                 continue

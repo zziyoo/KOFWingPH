@@ -66,6 +66,7 @@ public sealed partial class SourceActionBank
 
     internal bool OwnsReversal(SourceActionEffect effect)=>OwnsCapturedContact(effect,"reversaldef");
     internal bool OwnsThrowBind(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetbind");
+    internal bool OwnsThrowTargetState(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetstate");
     internal bool OwnsThrowLifeAdd(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetlifeadd");
     internal bool OwnsThrowFightFx(SourceActionEffect effect)=>OwnsCapturedContact(effect,"fightfxexplod");
     internal bool OwnsRootHit(SourceActionEffect effect)=>OwnsCapturedContact(effect,"hitdef");
@@ -178,6 +179,25 @@ public sealed partial class SourceActionBank
             ActiveHit=null,ActiveReversal=null,InheritedHit=null,MotionRepeatCounters=b.RepeatsMotion?new int[b.Motion]:null,HitCounts=new(0,0,0),
             AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,ReactionEntryPending=true,BorrowedStateOwner=owner.Identity};
         ValidateCursor(prepared,owner);return prepared;
+    }
+
+    internal SourceActionCursor PrepareThrowTargetState(SourceActionCursor before,SourceActionBank issuer,SourceActionEffect effect)
+    {
+        ValidateCursor(before,issuer);
+        int target=effect.Values["value"].AsInt;
+        Need(issuer.OwnsThrowTargetState(effect)&&before.BorrowedStateOwner==issuer.Identity&&
+            before.Execution.MoveType=="H"&&!before.Control&&!before.ThrowEntryPending&&before.ActiveHit==null&&
+            issuer._states.TryGetValue(target,out var body)&&Text(body.Header["movetype"],"value")=="H"&&
+            Text(body.Header["type"],"value")=="A"&&issuer.BorrowedReactionCandidates.Contains(target),
+            "Unproved captured TargetState destination.");
+        var dest=issuer._states[target];
+        var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
+            Enumerable.Repeat(-1,dest.Ordinary).ToArray(),-1,"H","A",0,Enumerable.Repeat(-1,dest.Motion).ToArray())
+            {RepeatCounters=dest.Repeats?new int[dest.Ordinary]:null};
+        var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
+            MotionRepeatCounters=dest.RepeatsMotion?new int[dest.Motion]:null,ActiveHit=null,InheritedHit=null,ActiveReversal=null,
+            HitCounts=new(0,0,0),ThrowEntryPending=true};
+        ValidateCursor(prepared,issuer);return prepared;
     }
 
     internal SourceActionCursor PrepareThrowEntry(SourceActionCursor before,SourceActionBank issuer,SourceActionEffect hit,bool receiver)
@@ -893,6 +913,11 @@ public sealed partial class SourceActionBank
                 case "gravity": _vy += _bank._movement["yaccel"]; break;
                 case "turn": Turn(); break;
                 case "veladd": case "velset": case "velmul": case "posset": case "posadd": Motion(fields); break;
+                case "targetstate":
+                    if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)
+                        throw Missing("paired throw TargetState authority");
+                    Effect(index,site);
+                    break;
                 case "targetlifeadd":
                     if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)
                         throw Missing("paired throw TargetLifeAdd authority");
@@ -1031,8 +1056,9 @@ public sealed partial class SourceActionBank
                     }
                 if(_throwEntryPending)
                 {
-                    if(selected!=null||_facts.ThrowAuthority==null||Frozen)throw Missing("paired deferred throw header");
-                    Enter(_state,null,false,SourceActionTransferKind.Selection,previousOverride:_previous);
+                    if(selected!=null||_facts.ThrowAuthority==null)throw Missing("paired deferred throw header");
+                    if(!Frozen){Enter(_state,null,false,SourceActionTransferKind.Selection,previousOverride:_previous);_throwEntryPending=false;}
+                    else if(_facts.ThrowAuthority is not {IsReceiver:true})throw Missing("unlinked frozen throw issuer");
                 }
                 if(_reactionEntryPending)
                 {
@@ -1105,7 +1131,7 @@ public sealed partial class SourceActionBank
                 var pose = Air.Pose(_airTime, _airElement);
                 int nextClock = Frozen ? _airTime : Air.Advance(_airTime);
                 var localHit = _inherited ? null : _captured;
-                var execution = new SourceActionState(Move(_state), _started, _variables, _fired, localHit?.Controller ?? -1,
+                var execution = new SourceActionState(Move(_state), _throwEntryPending?checked(_frame+1):_started, _variables, _fired, localHit?.Controller ?? -1,
                     _moveType, _stateType, _epoch, _motion)
                 {
                     EvaluatedHitDef = localHit, RepeatCounters = _repeats == null ? null : Array.AsReadOnly(_repeats)
@@ -1115,7 +1141,7 @@ public sealed partial class SourceActionBank
                     _ctrl, _facing, _physics, _x, _y, _vx, _vy,
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
                     _active, _counts, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats),
-                    _inherited ? _captured : null){ActiveReversal=_reversal,PushDisabled=_pushDisabled,GuardHeight=_guardHeight,BorrowedStateOwner=_borrowedState?StateBank.Identity:null,BorrowedAnimation=_borrowedAnimation};
+                    _inherited ? _captured : null){ActiveReversal=_reversal,PushDisabled=_pushDisabled,GuardHeight=_guardHeight,BorrowedStateOwner=_borrowedState?StateBank.Identity:null,BorrowedAnimation=_borrowedAnimation,ThrowEntryPending=_throwEntryPending};
                 _bank.ValidateCursor(after,_borrowedState||_borrowedAnimation!=null?_facts.BorrowedStateBank:null);
                 var local = _bank.CollisionLayers(pose.Frame,_bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));
                 return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly(), local){Destroyed=_destroyed,Guarding=guarding};

@@ -14,15 +14,14 @@ foreach(var route in new[]{(actor:kyo,key:K.Y),(actor:kriz,key:K.Y),(actor:kriz,
  foreach(bool swap in new[]{false,true}){
   var defender=ReferenceEquals(route.actor,kyo)?kriz:zero;int start=ReferenceEquals(route.actor,kyo)?24:18;var p=new SourceImportedRoundProgram(swap?defender:route.actor,swap?route.actor:defender,new(-160,160));var c=p.Begin(-start,start,1);
   bool stopped=false;
-  for(int i=0;i<10;i++){
+  for(int i=0;i<60;i++){
    K k=i==1?(swap?K.Left:K.Right)|route.key:i==2?(swap?K.Left:K.Right):K.None;
    var r=p.StepAirCombat(c,new(c.Left.Action.Frame,swap?K.None:k,swap?k:K.None));
    if(i<4||r.Status!=SourceImportedRoundStatus.Advanced)Console.WriteLine($"route={route.actor.Actions.Definition} {route.key} swap={swap} i={i} status={r.Status} reason={r.Reason} states={r.After.Left.Action.State}/{r.After.Right.Action.State} contacts={r.Contacts.Count}");
    if(r.Status!=SourceImportedRoundStatus.Advanced){
-    Need(i==2&&r.Status==SourceImportedRoundStatus.ContactPending&&
-        SourceImportedRoundCheckpoint.Capture(c).SequenceEqual(SourceImportedRoundCheckpoint.Capture(r.After)),"source blocker did not stop atomically");
-    if(ReferenceEquals(route.actor,kyo))Need(c.ThrowCapture!=null&&r.Reason!.Contains("secondary activation"),"expected authored strike after captured Kyo throw");
-    else Need(c.ThrowCapture==null&&r.Contacts.Any(x=>x.Layer==SourceImportedContactLayer.Throw&&x.Activation.Values["hitpausedefender"].AsInt==3),"expected real Kriz throw with receiver hitpause");
+    Need(SourceImportedRoundCheckpoint.Capture(c).SequenceEqual(SourceImportedRoundCheckpoint.Capture(r.After)),"source blocker did not stop atomically");
+    if(ReferenceEquals(route.actor,kyo))Need(i==2&&r.Status==SourceImportedRoundStatus.ContactPending&&c.ThrowCapture!=null&&r.Reason!.Contains("secondary activation"),"expected authored strike after captured Kyo throw");
+    else Need(i==46&&r.Status==SourceImportedRoundStatus.SourceRefused&&c.ThrowCapture!=null&&r.Reason!.Contains("targetstate",StringComparison.OrdinalIgnoreCase)&&c.Continuity!.ThrowPayments?.Count==1,"old bank missing actual TargetState");
     stopped=true;break;
    }
    c=r.After;

@@ -738,7 +738,7 @@ public sealed partial class SourceActionBank
     private (IReadOnlyList<int>,IReadOnlyList<int>) ValidateBorrowedReactionCandidates()
     {
         bool IsH(Body b)=>Text(b.Header["movetype"],"value")=="H";
-        var reached=new HashSet<int>();var recovery=new HashSet<int>();var queue=new Queue<int>();
+        var reached=new HashSet<int>();var recovery=new HashSet<int>();var throwIssuers=new HashSet<int>();var queue=new Queue<int>();
         void Add(int? n)
         {
             if(n is int id&&_states.TryGetValue(id,out var target)&&IsH(target)&&reached.Add(id))queue.Enqueue(id);
@@ -758,8 +758,15 @@ public sealed partial class SourceActionBank
                 {
                     Add(LiteralSite(site,"p2stateno"));
                     if(site.Code.Values.TryGetValue("attr",out var attr)&&attr.TryGetProperty("value",out var av)&&av.ValueKind==JsonValueKind.String&&av.GetString()=="S,NT"&&site.Code.Values.ContainsKey("p1stateno")&&site.Code.Values.TryGetValue("p2stateno",out var target))
+                    {
                         foreach(int n in ThrowDestinations(target))Add(n);
+                        foreach(int n in ThrowDestinations(site.Code.Values["p1stateno"]))throwIssuers.Add(n);
+                    }
                 }
+        foreach(int n in throwIssuers)
+            if(_states.TryGetValue(n,out var issuer))
+                foreach(var site in issuer.Sites.Where(s=>s.Code.Kind=="targetstate"&&s.Barrier==null))
+                    Add(LiteralSite(site,"value"));
         while(queue.TryDequeue(out int state))
             foreach(var site in _states[state].Sites.Where(s=>s.Code.Kind=="changestate"))
             {
