@@ -2255,7 +2255,12 @@ public sealed partial class SourceImportedRoundProgram
                 c.Activation.Values.TryGetValue("id",out var denseId)&&denseId.AsInt!=pending.Receipt.HitDefId&&
                 _programs[c.AttackerSeat].Actions.OwnsRootHit(c.Activation)&&
                 preActions[c.ReceiverSeat].ReactionEntryPending&&preActions[c.ReceiverSeat].BorrowedStateOwner==null&&
-                preActions[c.ReceiverSeat].Execution.MoveType=="H"&&preActions[c.ReceiverSeat].Execution.StateType is "S" or "C"&&preActions[c.ReceiverSeat].Y==0&&
+                preActions[c.ReceiverSeat].Execution.MoveType=="H"&&
+                (preActions[c.ReceiverSeat].Execution.StateType is "S" or "C"&&preActions[c.ReceiverSeat].Y==0||
+                 preActions[c.ReceiverSeat].Execution.StateType=="A"&&preActions[c.ReceiverSeat].State==5020&&
+                 pending.Receipt is {ReceiverState:5020,ReceiverY:<=0,AirType:1 or 2}&&
+                 pending.Receipt.ReceiverStateOwner==preActions[c.ReceiverSeat].Identity&&
+                 preActions[c.ReceiverSeat].Y<=0&&roots[c.ReceiverSeat].Action.Execution.StateType=="A"&&roots[c.ReceiverSeat].Action.Y<=0)&&
                 roots[c.ReceiverSeat].Action.Execution.MoveType=="H"&&roots[c.ReceiverSeat].Action.BorrowedStateOwner==null;
             if(continued&&(!denseRoot&&scan.Ground is not {Paid:true,AttackerFreeze:0}||ground!.Receipt.AttackerSeat!=c.AttackerSeat))
                 return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked competing or unpaid continuous reception.",contacts.AsReadOnly());

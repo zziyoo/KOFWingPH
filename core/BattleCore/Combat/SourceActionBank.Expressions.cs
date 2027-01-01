@@ -193,7 +193,7 @@ public sealed partial class SourceActionBank
                 Numeric(Text(values["channel"],"value")).AsFloat==Numeric(Text(values["channel"],"value")).AsInt,
             "hitdef" => Flag("attr", "(?:[SCA]+,[NSH][ATP])?") && Ordered(HitFields) &&
                 OptionalSound("hitsound") && OptionalSound("guardsound") &&
-                (!Has("nochainid")||Flag("attr","S,SA")&&Has("id")&&Text(values["id"],"kind")=="number"&&Text(values["nochainid"],"kind")=="number"&&
+                (!Has("nochainid")||Flag("attr","[SA],SA")&&Has("id")&&Text(values["id"],"kind")=="number"&&Text(values["nochainid"],"kind")=="number"&&
                     Text(values["id"],"value")==Text(values["nochainid"],"value")&&Numeric(Text(values["nochainid"],"value")).AsInt>=0)&&
                 Has("priority") == Has("priority.type") && (!Has("priority") || Flag("priority.type", "HIT|MISS|DODGE")) &&
                 (!Has("guarddamage") || Has("damage")) && (!Has("hitpausedefender") || Has("hitpauseattacker")) &&

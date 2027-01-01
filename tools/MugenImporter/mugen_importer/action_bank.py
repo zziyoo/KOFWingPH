@@ -296,7 +296,7 @@ def hit(values, legacy_cns=True):
                 raw_type=types[raw_type[0]]
             out[key] = token(raw_type,'LIGHT|MEDIUM|HARD|BACK|UP|DIAGUP')
         elif key == 'nochainid':
-            need(legacy_cns and out.get('attr',{}).get('value')=='S,SA' and out.get('id',{}).get('kind')=='number',
+            need(legacy_cns and out.get('attr',{}).get('value') in ('S,SA','A,SA') and out.get('id',{}).get('kind')=='number',
                  'unproved NoChainID domain')
             n=literal(raw,0,2147483647)
             need(str(n)==out['id']['value'],'unproved NoChainID selector')
