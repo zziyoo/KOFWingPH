@@ -13,6 +13,10 @@ from rollback_l3_summary import require, rows
 from rollback_l4_summary import read
 from rollback_l8_relay import commands
 
+# Independent hold controls, not retry-loss controls. Only the second
+# (jitter) relay records channel 0 after the first one releases the Hash.
+HOLDS = {(3, 4, 722, 2625), (3, 5, 2, 2225), (10, 5, 2, 2225)}
+
 
 def write(capture, folder, checkpoints, stop_checks):
     totals = [0, 0]
@@ -49,6 +53,42 @@ def check_retry(target, attempts, sequence, losses):
     return [round(1000*(e['arrivalS']-target['firstS']), 4) for e in events[:losses]]
 
 
+def check_hold(target, attempts, hold_ms, first_due_ns):
+    """Align release, any later retries and the ACK. Do not infer receipt from a relay send."""
+    events = target['attempts']
+    reason = 'Inconsistent held attempt or jitter path'
+    require(events and attempts and any(s for _, s, _ in attempts), reason)
+    # The first relay retains only the latest attempt before the deadline.
+    # Every later attempt must pass to the independent jitter schedule.
+    offset = len(events) - len(attempts)
+    require(offset >= 0 and [e['action'] for e in events] ==
+            ['drop']*offset + ['release'] + ['pass']*(len(attempts)-1) and
+            all(a['datagram'] < b['datagram'] and a['arrivalS'] <= b['arrivalS']
+                for a, b in zip(events, events[1:])), reason)
+    first = target['firstS']
+    due = first + hold_ms/1000
+    held = events[offset]
+    arrival, forwarded, _ = attempts[0]
+    later = events[offset+1:]
+    # Even the earliest surviving attempt has a scheduled delay, and
+    # the reverse ACK has to pass the same jitter relay (at least 9 ms).
+    # sentNs is sampled after sendto, so it cannot be used as a lower bound.
+    first_arrival = min(a for a, s, _ in attempts if s)
+    require(events[0]['arrivalS'] == first and held['arrivalS'] < due == held['dueS'] <= held['releaseS'] and
+            held['releaseS'] <= arrival/1e9 and all(n == target['sequence'] for _, _, n in attempts) and
+            target.get('passS') == (later[0]['arrivalS'] if later else None) and
+            all(due <= e['arrivalS'] <= stamp/1e9 for e, (stamp, _, _) in zip(later, attempts[1:])) and
+            first_arrival + 9_000_000 <= first_due_ns <= min(s for _, s, _ in attempts if s) and
+            (first_due_ns + 9_000_000)/1e9 <= target['ackS'], reason)
+
+    def elapsed(t):
+        return round((t-first)*1000, 4)
+
+    return dict(suppressed=offset, releaseMs=elapsed(held['releaseS']), atJitterMs=elapsed(arrival/1e9),
+                forwardedMs=elapsed(forwarded/1e9) if forwarded else None,
+                extraAttempts=len(later), firstAckMs=elapsed(target['ackS']))
+
+
 def reliable_numbers(messages):
     """Number first submissions, never raw retry arrival order."""
     index = 0
@@ -63,12 +103,20 @@ def reliable_numbers(messages):
 def inspect(folder, result, wires, hz):
     load = result['load']
     retry = load['profile'] == 'retry'
-    require(hz == 10**9 and load['profile'] in ('retry', 'jitter') and
-            retry == load['backgroundJitter'] and load['transport'] == 'Redundant' and
+    hold = load['profile'] == 'hold'
+    paired = retry or hold
+    require(hz == 10**9 and load['profile'] in ('retry', 'hold', 'jitter') and
+            paired == load['backgroundJitter'] and load['transport'] == 'Redundant' and
             not load['recordEnet'] and result['matches'] <= 50, 'Invalid ordered observation settings')
-    path = folder/'background' if retry else folder
+    path = folder/'background' if paired else folder
     summary = read(path/'shaper.json')
-    intervention = read(folder/'shaper.json') if retry else None
+    intervention = read(folder/'shaper.json') if paired else None
+    if hold:
+        require(set(intervention['targets']) == {'2'} and result['delay'] == 2 and
+                not intervention['delayMs'] and intervention.get('requestsAfter') is None and
+                not intervention.get('partialReply') and
+                (result['matches'], intervention['round'], intervention['frame'], intervention['holdMs']) in HOLDS,
+                'Wrong observed hold fixture')
     if retry:
         # The first instrumented pilot always removed three attempts.
         forced_losses = load.get('retryLosses', 3)
@@ -80,6 +128,7 @@ def inspect(folder, result, wires, hz):
     records = [defaultdict(list), defaultdict(list)]
     previous = [(0, 0, 0), (0, 0, 0)]
     forwarded = []
+    held_due = []
     for row in rows(path/'ordered.csv'):
         sender, seq = int(row['sender']), int(row['seq'])
         stamp, sent = int(row['arrivalNs']), int(row['sentNs'] or 0)
@@ -100,6 +149,8 @@ def inspect(folder, result, wires, hz):
         if sent and last[0] != seq:
             forwarded.append((int(row['round']), stamp, due, sent))
         key = row['op'], int(row['round']), int(row['frame']), int(row['value'], 16)
+        if hold and sent and sender == 1 and key[:3] == ('Hash', intervention['round'], intervention['frame']):
+            held_due.append(due)
         records[sender-1][key].append((stamp, sent, number))
     meta = read(path/'ordered.json')
     require(meta['datagrams'] == sum(summary[s]['received'] for s in ('toGuest', 'toHost')) and
@@ -108,7 +159,7 @@ def inspect(folder, result, wires, hz):
     deferred = load.get('deferStats', False)
     stops = meta.get('stopChecks', [])
     require(deferred is summary.get('deferStats', False) and
-            ((not retry and stops and not meta['checkpoints']) if deferred else meta['checkpoints']) and
+            ((not paired and stops and not meta['checkpoints']) if deferred else meta['checkpoints']) and
             all(0 < a <= b for a, b in meta['checkpoints'] + stops) and
             (not stops or deferred or len(stops) == len(meta['checkpoints'])),
             'Missing relay accounting')
@@ -181,10 +232,14 @@ def inspect(folder, result, wires, hz):
                     peak=describe(peak), guards=[describe(hashes[g['round'], g['entryVerified']+1]) for g in guards])
         if wraps:
             seat['wraps'] = wraps
-        if retry and receiver == 'p2':
+        if paired and receiver == 'p2':
             k = hashes[intervention['round'], intervention['frame']]
             seat['target'] = describe(k)
-            seat['droppedAtFirstRelayMs'] = check_retry(intervention['targets']['2'], attempts[k], attempts[k][0][2],
-                                                       forced_losses)
+            target = intervention['targets']['2']
+            if hold:
+                require(held_due and min(held_due) <= rx[k], 'Original decoded before held attempt was due')
+                seat['release'] = check_hold(target, attempts[k], intervention['holdMs'], min(held_due))
+            else:
+                seat['droppedAtFirstRelayMs'] = check_retry(target, attempts[k], attempts[k][0][2], forced_losses)
         by_receiver[receiver] = seat
     return by_receiver

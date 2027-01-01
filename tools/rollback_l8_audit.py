@@ -465,7 +465,8 @@ def audit(folder):
     if any(k in load for k in ('ackLosses', 'ackDelayMs', 'ackDropCopies')) or 'ackLosses' in shaper or 'earlyHash' in shaper:
         from rollback_l9_ack import inspect
         result['earlyAck'] = inspect(folder, result, shaper, wires, hz)
-    if load.get('recordOrdered') or load['profile'] == 'retry' or load.get('deferStats') or shaper.get('deferStats'):
+    if (load.get('recordOrdered') or load['profile'] == 'retry' or load.get('deferStats') or shaper.get('deferStats')
+            or (folder/'background/ordered.json').exists() or (folder/'background/ordered.csv').exists()):
         from rollback_l9_ordered import inspect
         require(load.get('recordOrdered'), 'Missing ordered observation')
         result['ordered'] = inspect(folder, result, wires, hz)
@@ -492,6 +493,10 @@ def check_recovery(baseline, result, negative):
     # A non-targeted R12 F460 loss in the R11 comparison required four
     # transmissions. Replay its 3200 ms retry horizon in a separate trial.
     target = result['seats']['p2']['targetFromOriginalTx']
+    # A non-targeted R4 F722 delay before an R5 control crossed 33 steps.
+    if profile == 'hold' and target and target['round'] == 4:
+        require(result['load'].get('recordOrdered'), 'R4 F722 needs a recorded second relay')
+        fixtures[True, 3] = (4, 722, 2625)
     if profile == 'hold' and target and target['round'] == 12:
         fixtures[True, 6] = (12, 460, 3200)
     if ack:
@@ -515,6 +520,7 @@ def check_recovery(baseline, result, negative):
                     'Expected the joint retry after five missing ACKs and a later single loss')
         require(case['scope'] == result['scope'] and case['sha256'] == result['sha256'] and case['delay'] == 2 and
                 case['matches'] == result['matches'] and load.get('backgroundJitter', False) == jitter and
+                load.get('recordOrdered', False) == result['load'].get('recordOrdered', False) and
                 load['profile'] == profile and load.get('sameAssemblies') and
                 (not retry or len(case['ordered']['p2']['droppedAtFirstRelayMs']) ==
                  result['load'].get('retryLosses', 3)) and

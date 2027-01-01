@@ -115,10 +115,15 @@ def run(args):
                 args.transport != 'redundant' or args.hold_ms != 2265 or
                 (args.matches, args.round, args.frame) not in ((3, 5, 2), (6, 11, 536))):
             raise ValueError('Use retry with background jitter, D2, to P2, three matches R5 F2 or six R11 F536')
-    if args.record_ordered and (args.profile != 'jitter' or args.record_enet or args.transport != 'redundant'):
-        raise ValueError('Use --record-ordered only for redundant jitter matches')
-    if args.defer_stats and not args.record_ordered:
-        raise ValueError('Use --defer-stats with --record-ordered')
+    if args.record_ordered:
+        from rollback_l9_ordered import HOLDS
+        paired = (args.profile == 'hold' and args.background_jitter and args.to == '2' and args.delay == 2
+                  and not args.delay_ms and args.requests_after is None and not args.partial_reply and
+                  (args.matches, args.round, args.frame, args.hold_ms) in HOLDS)
+        if (args.profile != 'jitter' and not paired) or args.record_enet or args.transport != 'redundant':
+            raise ValueError('Use --record-ordered only for redundant jitter or a supported hold with jitter')
+    if args.defer_stats and (not args.record_ordered or args.profile != 'jitter'):
+        raise ValueError('Use --defer-stats with --record-ordered --profile jitter')
     if args.partial_reply and (args.profile != 'hold' or args.background_jitter or args.delay != 2 or args.matches != 1):
         raise ValueError('Use --partial-reply with D2 and one isolated hold')
     if args.stall_input or args.sweep_input:
@@ -188,7 +193,7 @@ def run(args):
                 network.mkdir()
                 cmd = [sys.executable, '-B', Path(__file__).with_name('rollback_loopback.py'),
                        str(args.port+1), 'jitter', network]
-                if args.profile == 'retry':
+                if args.profile == 'retry' or args.record_ordered:
                     cmd.append('--record-ordered')
                 launch_relay(cmd, network)
         for index, role in enumerate(('host', 'join')):
@@ -270,7 +275,7 @@ if __name__ == '__main__':
     p.add_argument('--profile', choices=('clean', 'once', 'hold', 'retry', 'outage', 'burst', 'loss', 'jitter', 'step'),
                    default='hold', help='outage must exit unsuccessfully when verification times out')
     p.add_argument('--record-ordered', action='store_true',
-                   help='Observe channel-0 Hash and Input attempts before jitter. Automatic for retry.')
+                   help='Observe channel 0 at jitter ingress, including R4 F722 or R5 F2 holds. Automatic for retry.')
     p.add_argument('--defer-stats', action='store_true',
                    help='With --record-ordered, write relay statistics at startup and exit only')
     p.add_argument('--retry-losses', type=int, choices=(3, 4),

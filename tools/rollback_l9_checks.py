@@ -86,6 +86,32 @@ def check_clock():
             pack([1.1, 1.2, 2.3, 4.6])['median'] == 1.75, 'Incorrect trimmed clusters or median')
 
 
+def check_held_paths():
+    """A held Hash can be dropped after release. ACK of a later attempt is not proof of delivery of the release."""
+    from rollback_l9_ordered import check_hold
+    target = dict(sequence=843, firstS=10., ackS=14., passS=13.7, attempts=[
+        dict(datagram=43, arrivalS=10., action='drop'),
+        dict(datagram=48, arrivalS=11., action='release', dueS=12.625, releaseS=12.626),
+        dict(datagram=97, arrivalS=13.7, action='pass')])
+    later = (13_701_000_000, 13_741_000_000, 843)
+    for sent in (0, 12_649_000_000):
+        receipts = [(12_627_000_000, sent, 843), later]
+        release = check_hold(target, receipts, 2625, 12_648_000_000 if sent else 13_740_000_000)
+        require(release['atJitterMs'] == 2627 and release['forwardedMs'] == (2649 if sent else None)
+                and release['extraAttempts'] == 1 and release['suppressed'] == 1, 'Wrong release path')
+    for change in (lambda t: t.update(sequence=0), lambda t: t.update(ackS=12.63),
+                   lambda t: t.update(ackS=13.718), lambda t: t.update(ackS=13.748),
+                   lambda t: t['attempts'].pop(), lambda t: t['attempts'][1].update(releaseS=12.628),
+                   lambda t: t['attempts'][1].update(action='drop')):
+        altered = deepcopy(target)
+        change(altered)
+        try:
+            check_hold(altered, [(12_627_000_000, 0, 843), later], 2625, 13_740_000_000)
+        except ValueError:
+            continue
+        raise ValueError('Accepted inconsistent two-relay observations')
+
+
 def check_wrap():
     from rollback_l9_ordered import reliable_numbers
 
@@ -342,6 +368,24 @@ def challenge_retry(source):
         reject('background/ordered.csv', 'Inconsistent datagram drop', lambda r: r.update(sentNs=r['arrivalNs']))
 
 
+def challenge_hold(source):
+    """The first relay's release and the unreliable path must agree."""
+    _, receipt = audit(source)
+    require(receipt['load']['profile'] == 'hold' and 'release' in receipt['ordered']['p2'],
+            'Use an observed hold with background jitter')
+    def release(data):
+        return next(e for e in data['targets']['2']['attempts'] if e['action'] == 'release')
+    with mutations(source) as reject:
+        reject('load.json', 'Missing ordered observation', lambda r: r.pop('recordOrdered'))
+        reject('shaper.json', 'held attempt', lambda r: release(r).update(action='pass'))
+        reject('shaper.json', 'held attempt', lambda r: release(r).update(dueS=0))
+        reject('shaper.json', 'held attempt', lambda r: r['targets']['2'].update(ackS=0))
+        reject('shaper.json', 'held attempt', lambda r: r['targets']['2'].update(ackS=release(r)['releaseS']+.017))
+        reject('shaper.json', 'held attempt', lambda r: r['targets']['2'].update(sequence=-1))
+        reject('background/ordered.csv', 'Missing ordered attempts')
+        reject('background/ordered.csv', 'Inconsistent datagram drop', lambda r: r.update(sentNs=r['arrivalNs']))
+
+
 def challenge_wrap(source):
     _, receipt = audit(source)
     wrap = receipt['ordered']['p2']['wraps'][0]
@@ -423,6 +467,7 @@ if __name__ == '__main__':
     parser.add_argument('--stall', type=Path, help='Also mutate a six-loss input recovery')
     parser.add_argument('--sweep', type=Path, help='Also mutate the F905 marker for an F886 recovery')
     parser.add_argument('--retry', type=Path, help='Also mutate a captured reliable retry')
+    parser.add_argument('--observed-hold', type=Path, help='Also mutate a held Hash and its recorded jitter path')
     parser.add_argument('--ack', type=Path, help='Also mutate an R2 F2 ACK control with a joint F178 retry')
     parser.add_argument('--deferred', type=Path, help='Also mutate a deferred jitter run')
     parser.add_argument('--wrap', type=Path, help='Also mutate the first recorded sequence after wrap')
@@ -430,6 +475,7 @@ if __name__ == '__main__':
     check_overlap()
     check_clock()
     check_wrap()
+    check_held_paths()
     check_checkpoints()
     if args.controls:
         challenge_controls(args.controls)
@@ -440,6 +486,8 @@ if __name__ == '__main__':
         challenge_route(args.route)
     if args.retry:
         challenge_retry(args.retry)
+    if args.observed_hold:
+        challenge_hold(args.observed_hold)
     if args.ack:
         challenge_ack(args.ack)
     if args.deferred:
