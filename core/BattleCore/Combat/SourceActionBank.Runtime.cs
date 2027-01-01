@@ -65,6 +65,11 @@ public sealed partial class SourceActionBank
 
     internal bool OwnsReversal(SourceActionEffect effect)=>OwnsCapturedContact(effect,"reversaldef");
     internal bool OwnsRootHit(SourceActionEffect effect)=>OwnsCapturedContact(effect,"hitdef");
+    internal bool OwnsHelperSound(SourceActionEffect effect)=>effect.Values.Count==3&&
+        effect.Values.TryGetValue("value.bank",out var bank)&&bank.Text=="S"&&
+        effect.Values.TryGetValue("value.group",out var group)&&group.AsInt>=0&&
+        effect.Values.TryGetValue("value.number",out var number)&&number.AsInt>=0&&OwnsCapturedContact(effect,"playsnd");
+
     internal bool OwnsHelperHit(SourceActionEffect effect)=>
         effect.Values.TryGetValue("attr",out var attr)&&attr.Text is "S,SP" or "C,SP" or "A,SP"&&OwnsCapturedContact(effect,"hitdef");
     private bool OwnsCapturedContact(SourceActionEffect effect,string kind)

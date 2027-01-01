@@ -229,6 +229,15 @@ class ActionBankUnitTests(unittest.TestCase):
                 self.assertIn('{',raw.splitlines()[c['originLine']-1])
                 self.assertEqual(c['line'],c['callPath'][0])
 
+    def test_positive_peer_explod_native_zero_id_and_bind(self):
+        values=operands('explod',dict(anim='6045',postype='P2',
+            pos='ifelse(p2stateno = 5614,ifelse(Enemy,Anim = 5618,-40,-24),0),0',sprpriority='-1',ownpal='1'))
+        self.assertEqual('P2',values['postype']['value'])
+        self.assertEqual('0',values['id']['value'])
+        self.assertEqual('1',values['bindtime']['value'])
+        self.assertEqual(expression('-2'),values['removetime'])
+        self.assertIn('subject',json.dumps(values['x']))
+
     def test_anonymous_world_explod_uses_native_unqueryable_id_and_initial_bind(self):
         row=dict(line=1,type='explod',entries=[('type','explod'),('trigger1','time = 0'),
             ('anim','6052'),('postype','p1'),('pos','-32,0'),('facing','-1'),('sprpriority','2'),('ownpal','1')])

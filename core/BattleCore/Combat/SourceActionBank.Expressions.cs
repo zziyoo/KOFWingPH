@@ -199,7 +199,7 @@ public sealed partial class SourceActionBank
             "hitby" or "nothitby" => Has("value") != Has("value2") && Ordered("value", "value2", "time") &&
                 Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
             "explod" => Ordered("postype","x","y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause")&&
-                values.Count==16&&Flag("postype","P1|LEFT|RIGHT")&&values.Values.All(Pure),
+                values.Count==16&&Flag("postype","P1|P2|LEFT|RIGHT")&&values.Values.All(Pure),
             "helper" => values.Count==11&&Ordered("name","postype","ownpal","stateno","keyctrl","id","x","y","facing","pausemovetime","supermovetime")&&
                 Flag("name",@".{0,128}")&&Flag("postype","P1|LEFT|RIGHT")&&Text(values["keyctrl"],"kind")=="number"&&Text(values["keyctrl"],"value") is "0" or "1",
             "removeexplod" => values.Count==1&&Has("id"),

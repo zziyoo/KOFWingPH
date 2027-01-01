@@ -365,7 +365,7 @@ internal sealed class SourceRootHelperTransaction
                 int pi=_live.FindIndex(x=>x.Birth.InstanceId==p.Birth.InstanceId);
                 _live[pi]=p with{Cursor=Write(pc,slot,value,add)};
             }
-            var effectContext=new SourceRootExplodTransaction(actor,bank,frame,b);
+            var effectContext=new SourceRootExplodTransaction(actor,bank,frame,b,scriptedPause?null:peerBody,scriptedPause?null:peer);
             var context=new SourceActionHelperContext(Parent,Root,ParentWrite,()=>roots[seat].Action.Power,b.SourceId);
             // Helpers have independent life and register banks. Power reads redirect to the
             // owning root in the supported single-player team domain.
@@ -420,7 +420,7 @@ internal sealed class SourceRootHelperTransaction
                 step=bank.BeginSelected(selection,origin,facts);
             }
             if(step.After.Execution.MoveType is not ("I" or "A")||step.After.Control||!SourceRootHelper.BoundedHit(b,step.After)||step.After.ActiveHit is {} hit&&!bank.OwnsHelperHit(hit)||
-                step.Effects.Any(e=>!(e.Kind=="hitdef"&&b.Phase==0&&(e.Values.TryGetValue("attr",out var helperAttr)&&helperAttr.Text==""||bank.OwnsHelperHit(e)))&&e.Kind is not ("assertspecial" or "explod" or "removeexplod" or "modifyexplod" or "hitby" or "nothitby" or "bindtoroot" or "bindtoparent" or "attackdist")))
+                step.Effects.Any(e=>!(e.Kind=="hitdef"&&b.Phase==0&&(e.Values.TryGetValue("attr",out var helperAttr)&&helperAttr.Text==""||bank.OwnsHelperHit(e)))&&!(e.Kind=="playsnd"&&!scriptedPause&&bank.OwnsHelperSound(e))&&e.Kind is not ("assertspecial" or "explod" or "removeexplod" or "modifyexplod" or "hitby" or "nothitby" or "bindtoroot" or "bindtoparent" or "attackdist")))
                 throw new InvalidOperationException($"Helper body needs unlinked combat/effect/command host: {b.SourceId}/{step.After.State} {step.After.Execution.MoveType} effects={string.Join(",",step.Effects.Select(e=>e.Kind))}");
             var slots=SourceCandidateHitBySlot.Advance(h.HitBy,step.Effects);
             var presentation=SourceCandidateHelperPresentationRules.Read(step.Effects);

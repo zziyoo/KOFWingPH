@@ -522,10 +522,10 @@ def operands(kind, fields, legacy_cns=True):
         take(('time',))
     elif kind == 'explod':
         need('anim' in fields,'missing owned Explod animation')
-        out['postype']=token(fields.pop('postype','p1'),'P1|LEFT|RIGHT')
+        out['postype']=token(fields.pop('postype','p1'),'P1|P2|LEFT|RIGHT')
         out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale','1,1'))
-        defaults={'anim':'0','id':'-1','bindtime':'1','removetime':'-2','ownpal':'0','ontop':'0',
+        defaults={'anim':'0','id':'0' if out['postype']['value']=='P2' else '-1','bindtime':'1','removetime':'-2','ownpal':'0','ontop':'0',
                   'pausemovetime':'0','supermovetime':'0','sprpriority':'0','facing':'1','ignorehitpause':'1'}
         for field, default in defaults.items():out[field]=expression(fields.pop(field,default))
         need(all(pure_effect(x) for x in out.values()),'unproved Explod operand evaluation order')

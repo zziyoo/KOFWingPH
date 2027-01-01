@@ -13,6 +13,7 @@ internal sealed class SourceRootExplodTransaction
     private readonly SourceRootHelperBirth? _helper;
     private readonly SourceLiveRouteActor? _peer;
     private readonly (float X,float Y)? _peerPosition;
+    private readonly SourceActionCursor? _helperPeer;
     private bool _changed;
     internal SourceRootExplodTransaction(SourceLiveRouteActor actor,SourceActionBank actions,bool preserveRemovals=false,SourceLiveRouteActor? peer=null,(float X,float Y)? peerPosition=null)
     {
@@ -20,9 +21,9 @@ internal sealed class SourceRootExplodTransaction
         _owner=new(actor.Seat,actor.Seat);
         _frame=new(actor.Explods??throw new ArgumentException("Missing root Explod inventory."),preserveRemovals:preserveRemovals);
     }
-    internal SourceRootExplodTransaction(SourceLiveRouteActor actor,SourceActionBank actions,SourceExplodFrame frame,SourceRootHelperBirth helper)
+    internal SourceRootExplodTransaction(SourceLiveRouteActor actor,SourceActionBank actions,SourceExplodFrame frame,SourceRootHelperBirth helper,SourceLiveRouteActor? peer=null,SourceActionCursor? peerCursor=null)
     {
-        _actor=actor;_actions=actions;_frame=frame;_helper=helper;
+        _actor=actor;_actions=actions;_frame=frame;_helper=helper;_peer=peer;_helperPeer=peerCursor;
         if(helper.Seat!=actor.Seat||helper.RootNativeId!=actor.NativeActorId||helper.ActionOwner!=actions.Identity)
             throw new InvalidOperationException("Unproved helper effect owner.");
         _owner=new(actor.Seat,actor.Seat,helper.InstanceId);
@@ -58,14 +59,17 @@ internal sealed class SourceRootExplodTransaction
         bool screen=postype is "left" or "right",peer=postype=="p2";
         if(peer)
         {
-            if(_peer is not {} p||_helper!=null||!_actor.Body.P2RootAuthority||p.Seat!=1-_actor.Seat||p.Body.Scale!=1||
-               p.Body.RootDrawOffsetX!=0||p.Body.RootDrawOffsetY!=0||bind!=1||p.Body.PositionY is not float py)
+            if(_peer is not {} p||!_actor.Body.P2RootAuthority||!p.Body.P2RootAuthority||p.Seat!=1-_actor.Seat||p.Body.Scale!=1||
+               p.Body.RootDrawOffsetX!=0||p.Body.RootDrawOffsetY!=0||bind!=1||p.Body.PositionY is not float py||
+               _helper!=null&&(_helperPeer is not {} hp||hp.Identity!=p.Root.Owner||hp.Frame<_actor.BoundaryTick||hp.Frame>_actor.BoundaryTick+1||
+                   p.NativeActorId is not int pid||pid==nativeId||pid==_helper.RootNativeId||_actor.Body.TeamMode!=SourceRouteTeamMode.Single||
+                   p.Body.TeamMode!=SourceRouteTeamMode.Single||p.Body.Alive!=true||id<0))
                 throw new InvalidOperationException("Unproved P2 Explod anchor.");
-            actorX=_peerPosition?.X??BitConverter.UInt32BitsToSingle(p.Root.PositionX);
-            actorY=_peerPosition?.Y??py;
-            actorFacing=p.Root.Facing;
+            actorX=_helperPeer?.X??_peerPosition?.X??BitConverter.UInt32BitsToSingle(p.Root.PositionX);
+            actorY=_helperPeer?.Y??_peerPosition?.Y??py;
+            actorFacing=_helperPeer?.Facing??p.Root.Facing;
         }
-        if(postype is not ("left" or "right" or "p1" or "p2")||_actor.Body.Scale!=1||id< -1||anim<0||bind!=-1&&(screen||_helper!=null||bind!=1&&!(phase==0&&postype=="p1"&&bind is >=2 and <=3600))||id==-1&&(screen||_helper!=null)||remove<-2||facing is not (-1 or 1)||
+        if(postype is not ("left" or "right" or "p1" or "p2")||_actor.Body.Scale!=1||id< -1||anim<0||bind!=-1&&(screen||_helper!=null&&!peer||bind!=1&&!(phase==0&&postype=="p1"&&bind is >=2 and <=3600))||id==-1&&(screen||_helper!=null)||remove<-2||facing is not (-1 or 1)||
            !float.IsFinite(x)||!float.IsFinite(y)||!float.IsFinite(sx)||!float.IsFinite(sy)||sx<0||sy<0)
             throw new InvalidOperationException("Unproved root Explod projection or operands.");
         SourceActionAirView air;
@@ -80,7 +84,7 @@ internal sealed class SourceRootExplodTransaction
         if(screen&&(_actor.Body.GameWidth is not float||_actor.Body.GameHeight is not float))
             throw new InvalidOperationException("Missing native game dimensions.");
         var visual=new SourceRootExplodVisual(nativeId,phase,line,postype=="left",x,y,sx,sy,Flag("ownpal"),Flag("ontop"),I("sprpriority"),_actor.Archive,_actor.Root.Owner)
-            {ScreenRight=postype=="right",PeerAnchor=peer,InitialBindTime=bind>1?bind:0,Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
+            {ScreenRight=postype=="right",PeerAnchor=peer,PeerNativeActorId=peer&&_helper!=null?_peer!.NativeActorId:null,InitialBindTime=bind>1?bind:0,Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
         if(actorFacing is not (-1 or 1))throw new InvalidOperationException("Unproved effect facing.");
         var rootFacing=actorFacing==1?Facing.Right:Facing.Left;
         var (pose,exactAnchor)=Project(screen?0:peer?actorX+x*actorFacing:actorX,screen?0:peer?-actorY-y:-actorY);
