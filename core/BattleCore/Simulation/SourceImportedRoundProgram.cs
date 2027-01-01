@@ -124,6 +124,7 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedRoundMeters? Meters {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedScriptPause? Pause {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedThrowCapture? ThrowCapture {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedTrade? Trade {get;init;}
     [JsonIgnore] public int? WinnerSeat=>Continuity?.WinnerSeat;
     [JsonIgnore] public SourceUnifiedRootCursor Left=>Pair.Left;
     [JsonIgnore] public SourceUnifiedRootCursor Right=>Pair.Right;
@@ -232,6 +233,7 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
                receipt.ReceiverLifeAfter<0||receipt.ReceiverLifeAfter==0&&!AirborneMovement||receipt.GuardKo&&(receipt.Guarded||receipt.ReceiverLifeAfter!=0)||receipt.Juggle is {Valid:false}||receipt.ReceiverLifeBefore<receipt.ReceiverLifeAfter||receipt.ReceiverLifeBefore-receipt.ReceiverLifeAfter!=receipt.Damage)
                 throw new ArgumentException("Unproved ground exchange checkpoint.");
         }
+        Trade?.Validate(this);
         Continuity?.Validate(this);
         if(WinnerSeat!=null&&(!AirborneMovement||Ground is not {Paid:true}||Ground.Receipt.ReceiverLifeAfter!=0))throw new ArgumentException("Unproved completed imported round.");
     }
@@ -246,12 +248,12 @@ public static class SourceImportedRoundCheckpoint
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Directional=false,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool Pushing=false,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool CornerPushing=false,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool AirborneMovement=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedProjectileState? Projectiles=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedRoundMeters? Meters=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedScriptPause? Pause=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedThrowCapture? ThrowCapture=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool AirborneMovement=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedProjectileState? Projectiles=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedRoundMeters? Meters=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedScriptPause? Pause=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedThrowCapture? ThrowCapture=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceImportedTrade? Trade=null);
     private static readonly JsonSerializerOptions Options=new(){UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     public static byte[] Capture(SourceImportedRoundCursor state)
     {
         state.Validate();
-        return JsonSerializer.SerializeToUtf8Bytes(new Wire(1,SourceUnifiedRootPairCheckpoint.Capture(state.Pair),state.Stage,state.LeftHitBy,state.RightHitBy,state.Ground,state.Guard,state.Continuity,state.Directional,state.Pushing,state.CornerPushing,state.AirborneMovement,state.Projectiles,state.Meters,state.Pause,state.ThrowCapture),Options);
+        return JsonSerializer.SerializeToUtf8Bytes(new Wire(1,SourceUnifiedRootPairCheckpoint.Capture(state.Pair),state.Stage,state.LeftHitBy,state.RightHitBy,state.Ground,state.Guard,state.Continuity,state.Directional,state.Pushing,state.CornerPushing,state.AirborneMovement,state.Projectiles,state.Meters,state.Pause,state.ThrowCapture,state.Trade),Options);
     }
     public static SourceImportedRoundCursor Restore(byte[] bytes)
     {
@@ -260,7 +262,7 @@ public static class SourceImportedRoundCheckpoint
         {
             var w=JsonSerializer.Deserialize<Wire>(bytes,Options)??throw new ArgumentException("Missing imported round checkpoint.");
             if(w.Format!=1||w.Pair==null)throw new ArgumentException("Wrong imported round checkpoint version.");
-            var result=new SourceImportedRoundCursor(SourceUnifiedRootPairCheckpoint.Restore(w.Pair),w.Stage,w.LeftHitBy,w.RightHitBy,w.Ground,w.Guard,w.Continuity,w.Directional,w.Pushing,w.CornerPushing,w.AirborneMovement){Projectiles=w.Projectiles,Meters=w.Meters,Pause=w.Pause,ThrowCapture=w.ThrowCapture};
+            var result=new SourceImportedRoundCursor(SourceUnifiedRootPairCheckpoint.Restore(w.Pair),w.Stage,w.LeftHitBy,w.RightHitBy,w.Ground,w.Guard,w.Continuity,w.Directional,w.Pushing,w.CornerPushing,w.AirborneMovement){Projectiles=w.Projectiles,Meters=w.Meters,Pause=w.Pause,ThrowCapture=w.ThrowCapture,Trade=w.Trade};
             result.Validate();return result;
         }
         catch(JsonException e){throw new ArgumentException("Invalid imported round checkpoint.",e);}
@@ -283,11 +285,12 @@ public sealed record SourceImportedRoundStep(SourceImportedRoundStatus Status,So
 /// input, stage, life-before-contact and both root identities; no caller-supplied trigger facts.
 /// Unsupported contact, push, wall and helper interaction stop the complete transaction.
 /// The continuous mode admits only linked ordinary ground contacts; not a full BattleSession or native collision parity.</summary>
-public sealed class SourceImportedRoundProgram
+public sealed partial class SourceImportedRoundProgram
 {
     private readonly SourceUnifiedRootProgram[] _programs;
     private readonly SourceUnifiedRootPairProgram _pair;
     private readonly SourceLiveStageBounds _bounds;
+    private readonly List<byte[]> _verifiedTradeProofs=[];
     private readonly List<byte[]> _verifiedThrowFrames=[];
     private readonly List<byte[]> _verifiedThrowHistories=[];
     private const int LeftId=17,RightId=64;
@@ -917,6 +920,12 @@ public sealed class SourceImportedRoundProgram
         if(live&&!continuousMode&&before.Ground?.Recovered==true)return new(SourceImportedRoundStatus.PhysicalBoundary,before,[],"Ground exchange complete; further contacts require the next host stage.");
         SourceImportedRoundStep Stop(SourceImportedRoundStatus kind,string reason,IReadOnlyList<SourceImportedContact>? contacts=null)
             =>new(kind,before,contacts??[],reason);
+        if(before.Continuity?.TradeProof is {} tradeProof)Need(BoundTradeProof(tradeProof),"Unbound simultaneous trade proof.");
+        if(before.Trade!=null)
+        {
+            Need(airMode&&!metered&&live&&continuousMode,"Simultaneous trade requires its host.");
+            return AdvanceTradeFrame(before,input);
+        }
         if(before.ThrowCapture is {} priorThrow)
         {
             Need(BoundThrowTimeline(before),"Unbound throw capture source, geometry or timeline.");
@@ -1637,7 +1646,8 @@ public sealed class SourceImportedRoundProgram
                 }
                 else if(proofs.All(Qualified))
                 {
-                    if(proofs[0].Receipt!.Priority==proofs[1].Receipt!.Priority)return PendingPriority();
+                    if(proofs[0].Receipt!.Priority==proofs[1].Receipt!.Priority)
+                        return TryBeginTrade(before,input,contacts,next,masks,continuity,pair,proofs,metered,result,projectiles);
                     selected=proofs[0].Receipt!.Priority>proofs[1].Receipt!.Priority?0:1;
                     priorityMiss=new(SourceImportedContactKind.Miss,"Lower priority lost a qualified native countercheck.");
                 }
