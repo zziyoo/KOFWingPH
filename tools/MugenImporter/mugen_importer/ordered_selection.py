@@ -10,6 +10,12 @@ from .command_bank import ENGINE, COMPILER_PIN, need
 
 def expression(raw):
     try:
+        # Pinned CNS expPostNot emits boolean-not after an atomic value
+        # in legacy ignoreMostErrors mode. Keep the general expression
+        # parser strict and admit only a complete standalone atom here.
+        postfix = re.fullmatch(r"\s*([A-Za-z_][\w.]*\s*(?:\(\s*[+-]?\d+\s*\))?)\s*(!+)\s*",raw)
+        if postfix and len(raw)<=2048:
+            raw=postfix[2]+postfix[1]
         return parse_expression(raw).document()
     except ExpressionError as error:
         return Expr('unsupported', str(error)).document()
@@ -44,7 +50,12 @@ def controller(sec, guard_masks=False):
     explicit_pause = 'ignorehitpause' in attrs
     pause = attrs.pop('ignorehitpause', '0')
     if re.fullmatch(r'[+-]?\d{1,10}', pause) is None:
-        gaps.append('unproved ignorehitpause')
+        # The pinned legacy CNS compiler calls Atoi(data), not its
+        # expression compiler, for this flag. An authored parenthesized
+        # value has no leading digits and therefore yields false.
+        if not (pause.strip().startswith('(') and pause.strip().endswith(')') and
+                expression(pause)['kind']!='unsupported'):
+            gaps.append('unproved ignorehitpause')
         pause = '0'
     # The pinned CNS compiler disregards persistent on negative states.
     attrs.pop('persistent', None)

@@ -700,6 +700,12 @@ public sealed class SourceOrderedSelection
                         var a=Read(args[0]);
                         if(op=="var")return Value.Int(Variable(a.Integer()));
                         if(op=="fvar")return FloatVariable(a.Integer());
+                        if(op=="animelemno"&&a.Integer()==0)
+                        {
+                            int elem=IntegerFact("animelemno(0)");
+                            if(elem<=0)throw new Gap("Unproved current AIR element.");
+                            return Value.Int(elem);
+                        }
                         if(op=="animelemtime"&&facts.KnownUndefinedLegacyAnimElem?.Invoke(a.Integer())==true)return Value.DirectUndefined();
                         if(op is "animelemtime" or "numprojid" or "numhelper" or "numtarget" or "selfanimexist" or "numexplod" or "projcontacttime" or "projhittime" or "projguardedtime")return Value.Int(IntegerFact($"{op}({a.Integer()})"));
                         if(op=="abs")return a.Kind==0?Value.Int(Math.Abs(a.I)):Value.Float(MathF.Abs(a.Numeric()));

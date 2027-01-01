@@ -523,7 +523,7 @@ public sealed partial class SourceImportedRoundProgram
                 ScreenLeft=_bounds.XMin,WinKo=false,MatchOver=false,Win=false,Lose=false,HitOver=reaction==null||reaction.HitTime<0,
                 EdgeBack=c.Width.EdgeBack,EdgeFront=c.Width.EdgeFront,LegacyEdgeBodyOffsets=true,
                 GameWidth=_bounds.XMax-_bounds.XMin,GameHeight=240,RootDrawOffsetX=0,RootDrawOffsetY=0},
-            new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime),[],projectiles?.Ids(seat)??[],Enumerable.Range(0,60).ToArray(),
+            new(b.OwnActions,air.Durations,c.AirTime,air.TotalTime){CurrentElement=air.Pose.Element},[],projectiles?.Ids(seat)??[],Enumerable.Range(0,60).ToArray(),
             c.Floats.ToDictionary(x=>x.Key,x=>Bits(x.Value)),ActorId(seat)) with
             {Labels=p.Labels,StageBounds=_bounds,TargetHitIds=ground is {} g&&g.Receipt.ProjectileInstance==null&&g.Receipt.Helper==null&&g.Receipt.AttackerSeat==seat&&!g.Recovered?[g.Receipt.HitDefId]:[],SingleTargetNativeId=ground is {} target&&target.Receipt.ProjectileInstance==null&&target.Receipt.Helper==null&&target.Receipt.AttackerSeat==seat&&!target.Recovered?ActorId(target.Receipt.ReceiverSeat):null,Explods=effects,ProjectileHistory=projectiles?.History(seat)??new(null,null,null)};
     }

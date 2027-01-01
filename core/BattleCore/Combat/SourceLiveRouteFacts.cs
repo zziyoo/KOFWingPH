@@ -54,7 +54,10 @@ public sealed record SourceLiveRouteBody(string StateType,string MoveType,float?
     public float? RootDrawOffsetY {get;init;}
 }
 // CurrentTime is native AIR curtime rather than state elapsed time.
-public sealed record SourceLiveRouteAir(IReadOnlyList<int>? OwnActions,IReadOnlyList<int> Durations,int CurrentTime,int TotalTime);
+public sealed record SourceLiveRouteAir(IReadOnlyList<int>? OwnActions,IReadOnlyList<int> Durations,int CurrentTime,int TotalTime)
+{
+    public int? CurrentElement {get;init;}
+}
 // Native root keeps the latest projectile contact, independent of whether the
 // projectile still exists. A null history means unknown; a known all-null
 // record means no previous contact, not an age of zero.
@@ -120,7 +123,7 @@ public static class SourceLiveRouteFacts
         Need(b.TeamSide is null or (>=0 and <=2),"Invalid native team side.");
         Need(b.RoundNo is null or >=0,"Invalid native round number.");
         Need(b.RoundsExisted is null or >=0&&(b.TeamMode is null||Enum.IsDefined(b.TeamMode.Value)),"Invalid live team/round history.");
-        if(air!=null)Need((air.OwnActions is null||air.OwnActions.Distinct().Count()==air.OwnActions.Count&&air.OwnActions.All(x=>x>=0))&&air.Durations.Count>0&&air.Durations.All(t=>t>=-1)&&air.CurrentTime>=0&&air.TotalTime>=-1,"Invalid live AIR cursor.");
+        if(air!=null)Need((air.OwnActions is null||air.OwnActions.Distinct().Count()==air.OwnActions.Count&&air.OwnActions.All(x=>x>=0))&&air.Durations.Count>0&&air.Durations.All(t=>t>=-1)&&air.CurrentTime>=0&&air.TotalTime>=-1&&(air.CurrentElement is null||air.CurrentElement>0&&air.CurrentElement<=air.Durations.Count),"Invalid live AIR cursor.");
         if(a.Labels is {} labels)Need(labels.Archive==a.Archive&&labels.ActionOwner==r.Owner,"Wrong DEF label owner.");
         if(a.Helpers!=null)Need(a.Helpers.All(h=>h.OwnerSeat==a.Seat&&h.RootFighterId==a.Seat&&h.SourceId>=0)&&a.Helpers.Select(h=>h.InstanceId).Distinct().Count()==a.Helpers.Count&&a.Helpers.SequenceEqual(a.Helpers.OrderBy(h=>h.InstanceId)),"Invalid helper inventory.");
         if(a.ProjectileSourceIds!=null)Need(a.ProjectileSourceIds.All(i=>i>=0),"Invalid projectile source ID.");
@@ -216,6 +219,7 @@ public static class SourceLiveRouteFacts
             SourceLiveRouteActor a=actor;
             foreach(var prefix in new[]{"enemy(0),","enemynear(0),"})if(key.StartsWith(prefix,StringComparison.Ordinal)){a=enemy;key=key[prefix.Length..];break;}
             int? Index(string name)=>key.StartsWith(name+"(",StringComparison.Ordinal)&&key.EndsWith(')')&&int.TryParse(key.AsSpan(name.Length+1,key.Length-name.Length-2),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int n)?n:null;
+            if(Index("animelemno")==0&&a.Air?.CurrentElement is int elem)return elem;
             if(Index("numhelper") is int h&&a.Helpers!=null)return a.Helpers.Count(o=>h<=0||o.SourceId==h);
             if(Index("numtarget") is int t&&a.TargetHitIds is {} targetIds)return targetIds.Count(id=>t<0||id==t);
             if(Index("numprojid") is int p&&a.ProjectileSourceIds!=null)return a.ProjectileSourceIds.Count(id=>id==Math.Max(0,p));

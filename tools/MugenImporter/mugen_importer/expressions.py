@@ -100,7 +100,22 @@ def parse_expression(text):
         if depth>32:raise ExpressionError('expression nesting budget exceeded')
         token=take()
         if token in ('!','~','+','-'):
-            left=make('unary',token,[parse(13,depth+1)])
+            # Pinned CNS expValue compiles a typed StateType/MoveType
+            # comparison as one atom, before prefix boolean-not. Keep
+            # numeric expressions and unrelated string comparisons intact.
+            name=peek().lower()
+            flags=({'statetype':'scal','p2statetype':'scal','prevstatetype':'scal',
+                    'movetype':'iah','p2movetype':'iah','prevmovetype':'iah'}).get(name,'')
+            if (token=='!' and flags and index+2<len(tokens) and tokens[index+1] in ('=','!=')
+                and len(tokens[index+2])==1 and tokens[index+2].lower() in flags):
+                symbol=make('symbol',take().lower());op=take();flag=make('string',take().upper())
+                left=make('unary','!',[make('binary',op,[symbol,flag])])
+            elif (token=='!' and name=='command' and index+2<len(tokens) and tokens[index+1] in ('=','!=')
+                  and tokens[index+2].startswith('"')):
+                symbol=make('symbol',take().lower());op=take();literal=make('string',take()[1:-1])
+                left=make('unary','!',[make('binary',op,[symbol,literal])])
+            else:
+                left=make('unary',token,[parse(13,depth+1)])
         elif token=='(':
             left=parse(0,depth+1);take(')')
         elif token.startswith('"'):left=make('string',token[1:-1])

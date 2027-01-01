@@ -107,7 +107,7 @@ public sealed class SourceUnifiedRootProgram
         if(self.Air is {} air)
         {
             var actual=Actions.ReadCursorAir(a,peerBank);
-            Need(air.CurrentTime==a.AirTime&&air.TotalTime==actual.TotalTime&&air.Durations.SequenceEqual(actual.Durations)&&
+            Need(air.CurrentTime==a.AirTime&&air.TotalTime==actual.TotalTime&&air.Durations.SequenceEqual(actual.Durations)&&(air.CurrentElement==null||air.CurrentElement==actual.Pose.Element)&&
                 (Actions.OwnActions is null||air.OwnActions is null||air.OwnActions.Order().SequenceEqual(Actions.OwnActions.Order())),"Mixed root AIR cursor.");
         }
         Need(facts.RoundState is >=0 and <=4&&(facts.Life is null||facts.Life==Math.Max(0,b.LifeMax-self.Round.Damage))&&
