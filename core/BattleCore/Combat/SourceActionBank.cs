@@ -133,6 +133,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal float CornerPushOffset {get;init;}
     [JsonIgnore] internal SourceActionWidth? PreparedWidth {get;init;}
     [JsonIgnore] internal SourceLiveStageBounds? PositiveStageBounds {get;init;}
+    [JsonIgnore] internal SourceTargetTransfer? PositiveTargetTransfer {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedVelocity {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedPosition {get;init;}
     [JsonIgnore] internal SourceRootHelperTransaction? RootHelperSpawner {get;init;}
@@ -153,11 +154,14 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
 internal sealed record SourceThrowActionAuthority(string Issuer,string Receiver,int Frame,int State,bool IsReceiver)
 {
     internal bool AsymmetricIssuer {get;init;}
+    internal SourceDelayedCarryPlan? DelayedCarry {get;init;}
+    internal SourceActionEffect? PersistentCarryBind {get;init;}
     internal bool Matches(SourceActionCursor a)=>a.Frame==Frame&&a.State==State&&a.Identity==(IsReceiver?Receiver:Issuer)&&
         (IsReceiver?(a.BorrowedStateOwner==Issuer&&a.Execution.MoveType=="H"&&!a.Control||
             a.BorrowedStateOwner==null&&(a.Execution.MoveType=="H"&&!a.Control||a.Execution.MoveType=="I")):
             a.BorrowedStateOwner==null&&a.Execution.MoveType is "A" or "I");
 }
+public sealed record SourceDelayedCarryPlan(int Initial,int HitId,int ReceiverEntry,int Carry,int Finish,int Hold,int Release,int Recover);
 internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target);
 internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
     Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power,int ScriptId)
@@ -884,6 +888,23 @@ public sealed partial class SourceActionBank
                 }
             }
         }
+    }
+
+    internal SourceDelayedCarryPlan? DelayedCarryPlan(int initial,int hitId)
+    {
+        if(!_states.TryGetValue(initial,out var body))return null;
+        var routes=DelayedCarryRoutes(body).Where(r=>r.HitId==hitId).ToArray();
+        if(routes.Length!=1)return null;
+        var route=routes[0];
+        var targets=route.Finish.Sites.Where(s=>s.Barrier==null&&s.Code.Kind=="targetstate"&&!s.Code.Values.ContainsKey("id"))
+            .Select(s=>LiteralSite(s,"value")).ToArray();
+        var exits=route.Finish.Sites.Where(s=>s.Barrier==null&&s.Code.Kind=="changestate").Select(s=>LiteralSite(s,"value")).ToArray();
+        bool GroundVictim(int state)=>BorrowedReactionCandidates.Contains(state)&&_states.TryGetValue(state,out var v)&&
+            Text(v.Header["type"],"value")=="S"&&Text(v.Header["movetype"],"value")=="H"&&Text(v.Header["physics"],"value")=="N";
+        if(targets.Length!=2||targets[0] is not int hold||targets[1] is not int release||hold==release||
+            !GroundVictim(route.Victim)||!GroundVictim(hold)||!GroundVictim(release)||exits.Length!=1||
+            exits[0] is not int recover||!_states.TryGetValue(recover,out var recovery)||Text(recovery.Header["movetype"],"value")!="I")return null;
+        return new(initial,hitId,route.Victim,route.Carry.State,route.Finish.State,hold,release,recover);
     }
 
     // A suppressed definition never authorizes a second body. Tie the chosen

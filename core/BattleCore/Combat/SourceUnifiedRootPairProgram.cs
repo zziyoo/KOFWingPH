@@ -109,7 +109,15 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     {
                         var target=seat==0?ra.Action:la.Action;
                         if(target.Frame!=tick)throw new InvalidOperationException("TargetState after receiver action remains unlinked.");
-                        transferred=(seat==0?right.Actions:left.Actions).PrepareBorrowedReception(target,seat==0?left.Actions:right.Actions,destination);
+                        var victimBank=seat==0?right.Actions:left.Actions;
+                        var ownerBank=seat==0?left.Actions:right.Actions;
+                        var ownerFacts=seat==0?lf:rf;var victimFacts=seat==0?rf:lf;
+                        if(ownerFacts.ThrowAuthority is {IsReceiver:false,DelayedCarry:{} delayed} ownerAuthority&&
+                            victimFacts.ThrowAuthority is {IsReceiver:true,DelayedCarry:{} other} victimAuthority&&delayed==other&&
+                            ownerAuthority.Issuer==victimAuthority.Issuer&&ownerAuthority.Receiver==victimAuthority.Receiver&&
+                            destination==delayed.ReceiverEntry)
+                            transferred=victimBank.PrepareDelayedCarryReceiver(target,ownerBank,delayed,destination);
+                        else transferred=victimBank.PrepareBorrowedReception(target,ownerBank,destination);
                     });
                 if(seat==0)
                 {
@@ -125,13 +133,26 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                 }
                 if(step.Status!=SourceUnifiedRootStatus.Advanced)
                     return new(SourceUnifiedRootStatus.Refused,before,seat,step.Reason){RefusedPhase=step.RefusedPhase,RefusedLine=step.RefusedLine};
+                var currentFacts=seat==0?lf:rf;
+                if(currentFacts.ThrowAuthority is {IsReceiver:false,DelayedCarry:{} carryPlan}&&
+                    (step.After.Action.State==carryPlan.Carry||step.After.Action.State==carryPlan.Finish)&&attackerActor.StageBounds is {} bounds&&step.Positive is {} positive)
+                {
+                    var old=step.After.Action;
+                    float min=bounds.XMin+(old.Facing==1?old.Width.EdgeBack:old.Width.EdgeFront);
+                    float max=bounds.XMax-(old.Facing==1?old.Width.EdgeFront:old.Width.EdgeBack);
+                    if(min>max)throw new InvalidOperationException("Unproved carry edge bounds.");
+                    var clamped=old with{X=Math.Clamp(old.X,min,max)};
+                    step=step with{After=step.After with{Action=clamped},Positive=positive with{After=clamped}};
+                }
                 if(seat==0){la=step.After;first=step;}else{ra=step.After;second=step;}
                 if(transferred is {} target)
                 {
                     SourceLiveRouteActor TransferActor(SourceLiveRouteActor a)=>a with{Root=a.Root with{State=target.State,PreviousState=target.PreviousState,Time=target.Time},
-                        Body=a.Body with{OwnState=false}};
-                    if(seat==0){ra=ra with{Action=target};r=TransferActor(r);rf=rf with{OwnState=false};}
-                    else{la=la with{Action=target};l=TransferActor(l);lf=lf with{OwnState=false};}
+                        Body=a.Body with{OwnState=false,StateType=target.Execution.StateType}};
+                    SourceActionFacts TransferredFacts(SourceActionFacts f)=>f with{OwnState=false,ThrowAuthority=
+                        f.ThrowAuthority?.DelayedCarry!=null?f.ThrowAuthority with{State=target.State}:f.ThrowAuthority};
+                    if(seat==0){ra=ra with{Action=target};r=TransferActor(r);rf=TransferredFacts(rf);}
+                    else{la=la with{Action=target};l=TransferActor(l);lf=TransferredFacts(lf);}
                 }
                 var payments=step.Positive?.Effects.Where(e=>e.Kind=="targetlifeadd").ToArray()??[];
                 void PayCaptured()
@@ -171,7 +192,17 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     var issuerFacts=seat==0?lf:rf;var targetFacts=seat==0?rf:lf;
                     var owner=step.After.Action;var recipient=seat==0?ra.Action:la.Action;
                     var issuerBank=seat==0?left.Actions:right.Actions;var recipientBank=seat==0?right.Actions:left.Actions;
-                    if(stateEffects.Length==1&&stateEffects[0].Values.TryGetValue("id",out var targetId))
+                    if(transferred!=null&&issuerFacts.ThrowAuthority is {IsReceiver:false,DelayedCarry:{} delayed} orderedAuthority)
+                    {
+                        if(stateEffects.Length!=1||!issuerBank.OwnsThrowTargetState(stateEffects[0])||
+                            stateEffects[0].State!=delayed.Initial||stateEffects[0].Values.GetValueOrDefault("id").AsInt!=delayed.HitId||
+                            stateEffects[0].Values["value"].AsInt!=delayed.ReceiverEntry||recipient.State!=delayed.ReceiverEntry||
+                            recipient.BorrowedStateOwner!=owner.Identity||owner.State!=delayed.Carry||
+                            !step.Positive!.Transfers.Any(t=>t.From==delayed.Initial&&t.To==delayed.Carry)||
+                            orderedAuthority.Issuer!=owner.Identity||orderedAuthority.Receiver!=recipient.Identity)
+                            throw new InvalidOperationException("Unproved ordered delayed capture transfer.");
+                    }
+                    else if(stateEffects.Length==1&&stateEffects[0].Values.TryGetValue("id",out var targetId))
                     {
                         var selected=stateEffects[0];
                         if(!admitGroundReaction||transferred!=null||issuerFacts.ThrowAuthority!=null||targetFacts.ThrowAuthority!=null||
@@ -196,9 +227,15 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                         targetFacts.ThrowAuthority is not {IsReceiver:true} targetAuthority||authority.Issuer!=targetAuthority.Issuer||
                         authority.Receiver!=targetAuthority.Receiver||recipient.Identity!=authority.Receiver||owner.Identity!=authority.Issuer||
                         recipient.Frame!=tick||targetFacts.HitPause!=0||recipient.BorrowedStateOwner!=owner.Identity||
-                        !issuerBank.OwnsThrowTargetState(stateEffects[0])||step.Positive!.Effects.Any(e=>e.Kind=="targetbind"||e.Kind=="targetlifeadd"&&!payBeforeTransfer))
+                        !issuerBank.OwnsThrowTargetState(stateEffects[0])||authority.DelayedCarry==null&&step.Positive!.Effects.Any(e=>e.Kind=="targetbind"||e.Kind=="targetlifeadd"&&!payBeforeTransfer))
                         throw new InvalidOperationException("Unbound ordered throw TargetState.");
-                    recipient=recipientBank.PrepareThrowTargetState(recipient,issuerBank,stateEffects[0],targetFacts.Reaction?.NonFallingCapture==true);
+                    if(authority.DelayedCarry is {} dp)
+                    {
+                        if(owner.State!=dp.Finish||stateEffects[0].State!=dp.Finish||targetAuthority.DelayedCarry!=dp)
+                            throw new InvalidOperationException("Unproved delayed carry target phase.");
+                        recipient=recipientBank.PrepareDelayedCarryReceiver(recipient,issuerBank,dp,stateEffects[0].Values["value"].AsInt);
+                    }
+                    else recipient=recipientBank.PrepareThrowTargetState(recipient,issuerBank,stateEffects[0],targetFacts.Reaction?.NonFallingCapture==true);
                     SourceLiveRouteActor Transfer(SourceLiveRouteActor actor)=>actor with{
                         Root=actor.Root with{State=recipient.State,PreviousState=recipient.PreviousState,Time=0},Body=actor.Body with{OwnState=false}};
                     SourceActionFacts Facts(SourceActionFacts f)=>f with{ThrowAuthority=targetAuthority with{State=recipient.State},OwnState=false};
@@ -232,6 +269,9 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     else{l=Bound(l);lf=lf with{ThrowBoundThisFrame=true};}
                 }
                 var bindEffects=step.Positive?.Effects.Where(e=>e.Kind=="targetbind").ToArray()??[];
+                if(bindEffects.Length==0&&currentFacts.ThrowAuthority is {IsReceiver:false,DelayedCarry:{} persistentPlan,PersistentCarryBind:{} persistent}&&
+                    step.After.Action.State==persistentPlan.Carry)
+                    bindEffects=[persistent];
                 if(bindEffects.Length>0)
                 {
                     var owner=step.After.Action;var boundTarget=seat==0?ra.Action:la.Action;
@@ -244,7 +284,8 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                         boundTarget.BorrowedStateOwner!=owner.Identity||!issuerBank.OwnsThrowBind(bindEffects[0]))
                         throw new InvalidOperationException("Unbound ordered throw TargetBind.");
                     var v=bindEffects[0].Values;float x=v["x"].AsFloat,y=v["y"].AsFloat;
-                    if(v["time"].AsInt!=1||!float.IsFinite(x)||!float.IsFinite(y)||Math.Abs(x)>4096||Math.Abs(y)>4096)
+                    bool indefinite=authority.DelayedCarry is {} carry&&v["time"].AsInt==-1&&owner.State==carry.Carry&&boundTarget.State==carry.ReceiverEntry;
+                    if(v["time"].AsInt!=1&&!indefinite||!float.IsFinite(x)||!float.IsFinite(y)||Math.Abs(x)>4096||Math.Abs(y)>4096)
                         throw new InvalidOperationException("Unlinked TargetBind duration or position.");
                     boundTarget=boundTarget with{X=owner.X+owner.Facing*x,Y=owner.Y+y,
                         VelocityX=owner.VelocityX*owner.Facing*boundTarget.Facing,VelocityY=owner.VelocityY};

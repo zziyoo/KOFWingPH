@@ -440,6 +440,27 @@ public sealed partial class SourceActionBank
         ValidateCursor(prepared,owner);return prepared;
     }
 
+    internal SourceActionCursor PrepareDelayedCarryReceiver(SourceActionCursor before,SourceActionBank issuer,SourceDelayedCarryPlan plan,int target)
+    {
+        bool first=target==plan.ReceiverEntry;
+        ValidateCursor(before,first?null:issuer);
+        Need(issuer.DelayedCarryPlan(plan.Initial,plan.HitId)==plan&&before.Execution.MoveType=="H"&&!before.Control&&before.ActiveHit==null&&
+            (first?before.BorrowedStateOwner==null&&before.ReactionEntryPending&&before.State is 5000 or 5010&&before.Y==0:
+                before.BorrowedStateOwner==issuer.Identity&&!before.ReactionEntryPending&&(target==plan.Hold&&before.State==plan.ReceiverEntry||
+                    target==plan.Release&&before.State==plan.Hold))&&issuer._states.TryGetValue(target,out var d)&&
+            Text(d.Header["type"],"value")=="S"&&Text(d.Header["movetype"],"value")=="H"&&Text(d.Header["physics"],"value")=="N",
+            "Unproved delayed carry receiver state.");
+        var body=issuer._states[target];
+        var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
+            Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"H","S",0,Enumerable.Repeat(-1,body.Motion).ToArray())
+            {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
+        var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
+            ActiveHit=null,ActiveReversal=null,InheritedHit=null,MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,
+            HitCounts=new(0,0,0),AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,
+            ReactionEntryPending=true,BorrowedStateOwner=issuer.Identity};
+        ValidateCursor(prepared,issuer);return prepared;
+    }
+
     internal bool OwnsGroundStrikingCaptureRelease(int state)
     {
         if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
@@ -1309,6 +1330,14 @@ public sealed partial class SourceActionBank
                 case "targetstate":
                     if(fields.TryGetValue("id",out var addressedTargetId))
                     {
+                        if(_facts.ThrowAuthority is {IsReceiver:false,DelayedCarry:{} delayed}&&_state==delayed.Initial&&
+                            _facts.PositiveTargetTransfer is {} ordered&&Eval(addressedTargetId).AsInt==delayed.HitId&&
+                            LiteralSite(site,"value")==delayed.ReceiverEntry&&!_borrowedState&&_facts.HelperContext==null)
+                        {
+                            Effect(index,site);
+                            ordered.Request(delayed.HitId,delayed.ReceiverEntry);
+                            break;
+                        }
                         if(!_facts.AirAwareGroundGuard||_borrowedState||_facts.HelperContext!=null||_facts.ThrowAuthority!=null)
                             throw Missing("ordered normal TargetState authority");
                         var addressed=Target(Eval(addressedTargetId).AsInt);
@@ -1587,8 +1616,10 @@ public sealed partial class SourceActionBank
                     {
                         bool boundStandingReceiver=_stateType=="S"&&_y<0&&_borrowedState&&_moveType=="H"&&!_ctrl&&
                             _facts.ThrowAuthority is {IsReceiver:true} captureAuthority&&captureAuthority.Issuer==StateBank.Identity&&
-                            _facts.Reaction?.NonFallingCapture==true;
-                        if(!_facts.AirAwareGroundGuard||_stateType is not ("A" or "L")&&!boundStandingReceiver)throw new InvalidOperationException("Unlinked airborne guard geometry.");
+                            (_facts.Reaction?.NonFallingCapture==true||captureAuthority.DelayedCarry!=null);
+                        bool delayedFinish=_stateType=="S"&&_moveType=="A"&&!_ctrl&&!_borrowedState&&_physics=="N"&&
+                            _facts.ThrowAuthority is {IsReceiver:false,DelayedCarry:{} delayed}&&_state==delayed.Finish;
+                        if(!_facts.AirAwareGroundGuard||_stateType is not ("A" or "L")&&!boundStandingReceiver&&!delayedFinish)throw new InvalidOperationException("Unlinked airborne guard geometry.");
                         guarding=false;
                     }
                     else

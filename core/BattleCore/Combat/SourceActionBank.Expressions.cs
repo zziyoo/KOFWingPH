@@ -418,7 +418,7 @@ public sealed partial class SourceActionBank
                 "p2name" => SourceActionValue.Literal(Opponent.Name??throw Missing(op)),
                 "p2movetype" => SourceActionValue.Literal(Opponent.MoveType),
                 "p2statetype" => SourceActionValue.Literal(Opponent.StateType),
-                "p2stateno" => new(Opponent.State), "p2life" => new(Opponent.Life),
+                "p2stateno" => new(_facts.ThrowAuthority?.DelayedCarry!=null?_facts.PositiveTargetTransfer?.State??Opponent.State:Opponent.State), "p2life" => new(Opponent.Life),
                 "ishelper" => SourceActionValue.Flag(_facts.HelperContext!=null),
                 "teamside" => new(_facts.TeamSide is >=0 and <=2 ?_facts.TeamSide.Value:throw Missing(op)),
                 "numpartner" => new(_facts.NumPartner is >=0 ?_facts.NumPartner.Value:throw Missing(op)),

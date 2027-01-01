@@ -118,6 +118,7 @@ public sealed record SourceImportedThrowTimeline(byte[] EntryCheckpoint,IReadOnl
     internal bool Valid(int captureFrame,int frame)=>EntryCheckpoint is {Length:>0 and <=4000000}&&Inputs is {Count:>0 and <=256}&&ScriptedFreezeTicks>=0&&ScriptedFreezeTicks<=Inputs.Count&&(ScriptedFreezeTicks==0||Released)&&DownTicks>=0&&DownTicks<=Inputs.Count-ScriptedFreezeTicks&&
         frame==captureFrame+1+Inputs.Count&&Inputs.Select(x=>x.Frame).SequenceEqual(Enumerable.Range(captureFrame+1,Inputs.Count));
 }
+public sealed record SourceImportedDelayedCarry(SourceDelayedCarryPlan Plan,SourceImportedGroundExchange Initial);
 public sealed record SourceImportedThrowCapture(int Frame,int AttackerSeat,SourceActionCursor AttackerBefore,
     SourceActionCursor ReceiverBefore,int AttackClock,int AttackElement,int HurtClock,int HurtElement,
     int AttackIndex,int HurtIndex,SourceActionLocalBox Attack,SourceActionLocalBox Hurt)
@@ -125,19 +126,32 @@ public sealed record SourceImportedThrowCapture(int Frame,int AttackerSeat,Sourc
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int ReceiverInitialFreeze {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int AttackerInitialFreeze {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedThrowTimeline? Timeline {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedDelayedCarry? Delayed {get;init;}
     internal int AttackerFreeze(int frame)=>Math.Max(0,AttackerInitialFreeze-(frame-Frame-1));
     internal int ReceiverFreeze(int frame)=>Math.Max(0,ReceiverInitialFreeze-(frame-Frame-1));
     [JsonIgnore] public SourceActionEffect Hit=>AttackerBefore.ActiveHit??throw new ArgumentException("Missing throw activation.");
-    [JsonIgnore] public int AttackerState=>Hit.Values["p1stateno"].AsInt;
-    [JsonIgnore] public int ReceiverState=>Hit.Values["p2stateno"].AsInt;
+    [JsonIgnore] public int AttackerState=>Delayed?.Plan.Carry??Hit.Values["p1stateno"].AsInt;
+    [JsonIgnore] public int ReceiverState=>Delayed?.Plan.ReceiverEntry??Hit.Values["p2stateno"].AsInt;
     internal bool Valid=>ReceiverInitialFreeze is >=0 and <=60&&AttackerInitialFreeze is >=0 and <=60&&Frame>0&&AttackerSeat is 0 or 1&&AttackerBefore!=null&&ReceiverBefore!=null&&
         AttackerBefore.Frame==Frame+1&&ReceiverBefore.Frame==Frame+1&&
         AttackerBefore.ActiveHit is {Kind:"hitdef"}&&AttackerBefore.Execution.MoveType=="A"&&ReceiverBefore.Execution.MoveType is "I" or "A"&&
         (ReceiverBefore.Execution.MoveType=="A"||ReceiverBefore.ActiveHit==null)&&ReceiverBefore.InheritedHit==null&&ReceiverBefore.ActiveReversal==null&&AttackerBefore.Facing==-ReceiverBefore.Facing&&
         AttackerBefore.Y==0&&ReceiverBefore.Y==0&&AttackClock>=0&&HurtClock>=0&&AttackElement>0&&HurtElement>0&&AttackIndex>=0&&HurtIndex>=0&&
-        Hit.Values.ContainsKey("p1stateno")&&Hit.Values.ContainsKey("p2stateno")&&
+        (Delayed is {} delayed?DelayedValid(delayed):Hit.Values.ContainsKey("p1stateno")&&Hit.Values.ContainsKey("p2stateno")&&
         (Hit.Values.GetValueOrDefault("attr").Text=="S,NT"||(Hit.Values.GetValueOrDefault("attr").Text=="S,ST"||SourceActionBank.IsGroundStrikingCapture(Hit)||SourceActionBank.GroundGuardableStateTransferOperands(Hit))&&
-         ReceiverBefore.Execution.StateType=="S"&&ReceiverBefore.Execution.MoveType=="I"&&ReceiverBefore.ActiveHit==null);
+         ReceiverBefore.Execution.StateType=="S"&&ReceiverBefore.Execution.MoveType=="I"&&ReceiverBefore.ActiveHit==null));
+    private bool DelayedValid(SourceImportedDelayedCarry d)
+    {
+        var g=d.Initial;var r=g.Receipt;
+        return ReceiverInitialFreeze==0&&AttackerInitialFreeze==0&&ReceiverBefore.Execution.StateType=="S"&&
+            ReceiverBefore.Execution.MoveType=="I"&&ReceiverBefore.ActiveHit==null&&d.Plan.Initial==AttackerBefore.State&&
+            r.Frame==Frame&&r.AttackerSeat==AttackerSeat&&r.ReceiverSeat==1-AttackerSeat&&r.AttackerOwner==AttackerBefore.Identity&&
+            r.ReceiverOwner==ReceiverBefore.Identity&&r.ReceiverState==5000&&r.HitDefId==d.Plan.HitId&&r.AttackerState==d.Plan.Initial&&
+            r.Damage==0&&r.ReceiverLifeBefore==r.ReceiverLifeAfter&&r.ReceiverY==0&&!r.Guarded&&r.Fall&&r.FallFacts is {Valid:true}&&
+            g is {Paid:false,Recovered:false,AttackerFreeze:0,ComboHit:false,ContactAge:1}&&g.Reaction.Valid&&
+            g.ActivationState==Hit.State&&g.ActivationSite==Hit.Site&&g.ActivationTime==Hit.Time&&g.ActivationStarted==AttackerBefore.Execution.StartedFrame&&
+            !Hit.Values.ContainsKey("p1stateno")&&!Hit.Values.ContainsKey("p2stateno");
+    }
 }
 
 public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,SourceLiveStageBounds Stage,
@@ -203,6 +217,25 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
         Guard?.Validate(Pair,AirborneMovement,Projectiles);
         if(ThrowCapture is {} captured)
         {
+            if(captured.Delayed is {} delayed)
+            {
+                var a=captured.AttackerSeat==0?Left.Action:Right.Action;
+                var b=captured.AttackerSeat==0?Right.Action:Left.Action;
+                var initial=SourceImportedPaidContact.From(delayed.Initial,captured.AttackerSeat==0?64:17);
+                if(!captured.Valid||!AirborneMovement||Ground!=null||Pause!=null||Continuity==null||
+                    a.Identity!=captured.AttackerBefore.Identity||b.Identity!=captured.ReceiverBefore.Identity||
+                    a.BorrowedStateOwner!=null||b.ActiveHit!=null||
+                    (captured.Timeline==null?Left.Action.Frame!=captured.Frame+1||a.State!=delayed.Plan.Initial||
+                        a.ActiveHit==null||b.State!=5000||!b.ReactionEntryPending||b.BorrowedStateOwner!=null||
+                        Continuity.Paid.Any(p=>p.Receipt.Frame>=captured.Frame):
+                        !captured.Timeline.Valid(captured.Frame,Left.Action.Frame)||  // exact initial payment, no other normal contact
+                        !Continuity.Paid.Where(p=>p.Receipt.Frame>=captured.Frame).SequenceEqual(new[]{initial})||
+                        a.ActiveHit!=null||a.State!=delayed.Plan.Carry&&a.State!=delayed.Plan.Finish&&a.State!=delayed.Plan.Recover&&a.State!=0||
+                        !captured.Timeline.Released&&b.BorrowedStateOwner!=a.Identity))
+                    throw new ArgumentException("Unproved delayed carry capture checkpoint.");
+            }
+            else
+            {
             if(!captured.Valid||!AirborneMovement||Ground!=null||Pause!=null&&(captured.Timeline?.Released!=true||captured.Hit.Values.GetValueOrDefault("attr").Text!="S,ST"||Pause.OwnerSeat!=1-captured.AttackerSeat)||Continuity==null||Continuity.Paid.Any(p=>p.Receipt.Frame>=captured.Frame)||
                 (captured.Timeline==null?captured.Frame+1!=Left.Action.Frame||!Left.Action.ThrowEntryPending||!Right.Action.ThrowEntryPending:
                     !captured.Timeline.Valid(captured.Frame,Left.Action.Frame)))
@@ -221,6 +254,7 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
                     b.BorrowedStateOwner!=null&&(b.BorrowedStateOwner!=a.Identity||b.Execution.MoveType!="H"||b.Control)||
                     b.BorrowedStateOwner==null&&b.State is not (5100 or 5101 or 5110 or 5120 or 0)))
                 throw new ArgumentException("Unproved paired throw state ownership.");
+            }
         }
         else if(Left.Action.ThrowEntryPending||Right.Action.ThrowEntryPending)
             throw new ArgumentException("Unbound deferred throw entry.");
@@ -774,7 +808,7 @@ public sealed partial class SourceImportedRoundProgram
     private bool BoundThrow(SourceImportedThrowCapture x,SourceActionCursor left,SourceActionCursor right,
         IReadOnlyList<SourceCandidateHitBySlot>? leftMask,IReadOnlyList<SourceCandidateHitBySlot>? rightMask)
     {
-        if(!x.Valid||!NormalThrowOperands(x.Hit,allowSpecial:true)||!ThrowEligible(x,x.AttackerSeat==0?rightMask:leftMask))return false;
+        if(!x.Valid||x.Delayed==null&&!NormalThrowOperands(x.Hit,allowSpecial:true)||!ThrowEligible(x,x.AttackerSeat==0?rightMask:leftMask))return false;
         var ab=_programs[x.AttackerSeat].Actions;var db=_programs[1-x.AttackerSeat].Actions;
         if(x.ReceiverInitialFreeze!=NativeThrowFreeze(x.Hit,ab)||x.AttackerInitialFreeze!=NativeThrowIssuerFreeze(x.Hit,ab))return false;
         var a=x.AttackerBefore;var b=x.ReceiverBefore;
@@ -804,7 +838,18 @@ public sealed partial class SourceImportedRoundProgram
                 // A MISS throw loses to a qualified equal/higher priority ordinary HIT.
                 if(eligible&&priority>=throwPriority&&counters.Any(box=>targetHurt.Any(h=>Touches(World(box,b),World(h,a)))))return false;
             }
-            var pa=ab.PrepareThrowEntry(a,ab,x.Hit,false);var pb=db.PrepareThrowEntry(b,ab,x.Hit,true);
+            SourceActionCursor pa,pb;
+            if(x.Delayed is {} delayed)
+            {
+                var g=delayed.Initial;var r=g.Receipt;
+                if(ab.DelayedCarryPlan(a.State,r.HitDefId)!=delayed.Plan||r.AttackerArchive!=ab.Archive||r.ReceiverArchive!=db.Archive||
+                    r.ReceiverX!=b.X||r.ReceiverY!=b.Y||r.ReceiverFacing!=b.Facing||r.AttackerPowerBefore!=a.Power||r.ReceiverPowerBefore!=b.Power||
+                    r.Damage!=0||r.ReceiverLifeAfter<=0||r.ReceiverLifeBefore>db.Profile.Life||g.Reaction.FallFacts!=r.FallFacts||
+                    (r.ReceiverLifeAfter!=r.ReceiverLifeBefore)||a.HitCounts is not {} counts)return false;
+                pa=a with{HitCounts=counts with{Hits=checked(counts.Hits+1),UniqueHits=checked(counts.UniqueHits+1)},Juggle=r.Juggle?.Falling==true?0:a.Juggle};
+                pb=db.PrepareGroundReception(b,5000);
+            }
+            else {pa=ab.PrepareThrowEntry(a,ab,x.Hit,false);pb=db.PrepareThrowEntry(b,ab,x.Hit,true);}
             return JsonSerializer.SerializeToUtf8Bytes(pa).SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(x.AttackerSeat==0?left:right))&&
                 JsonSerializer.SerializeToUtf8Bytes(pb).SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(x.AttackerSeat==0?right:left));
         }
@@ -814,6 +859,7 @@ public sealed partial class SourceImportedRoundProgram
     {
         SourceImportedRoundStep Stop(string why,SourceImportedRoundStatus status=SourceImportedRoundStatus.ContactPending)=>new(status,before,[],why);
         var capture=before.ThrowCapture!;
+        if(capture.Delayed!=null)return AdvanceDelayedCarryFrame(before,input);
         if(capture.Timeline?.Inputs.Count>=256)return Stop("Bounded throw timeline budget reached.");
         int issuer=capture.AttackerSeat,receiver=1-issuer;
         var roots=new[]{before.Left,before.Right};
@@ -2370,7 +2416,20 @@ public sealed partial class SourceImportedRoundProgram
                         receipt.AttackerFreeze,c.Projectile!=null||helper!=null?0:1,c.Activation.State,c.Activation.Site,c.Activation.Time,c.Projectile?.Birth.ProjectileOrigin?.StartedFrame??helper?.Cursor.Execution.StartedFrame??attacker.Action.Execution.StartedFrame,false,false,continued&&!receipt.Guarded&&!ground!.Receipt.Guarded)
                         {CornerPush=cornerMode?(c.Projectile!=null||helper!=null?new SourceImportedCornerPush(0,0,0):NewCornerPush(c,attacker.Action,receipt.Guarded,receipt.ReceiverState==5020||borrowed)):null};
                     if(continuity!=null&&c.Projectile==null&&helper==null)continuity=continuity.WithContact(c.AttackerSeat,receipt.Guarded?new(0,1,0):new(1,0,0));
-                    if(receipt.GuardPoint)
+                    if(airMode&&!continued&&continuity!=null&&continuity.Reversals==null&&throwMeterReady&&
+                        ground is {Paid:false,Receipt:{Damage:0,Guarded:false,Fall:true,ReceiverShake:0,AttackerFreeze:0,ReceiverState:5000}}&&
+                        c.Projectile==null&&c.Helper==null&&contacts.All(x=>x.AttackerSeat==c.AttackerSeat&&x.Activation==c.Activation)&&
+                        projectiles?.Instances.Count is null or 0&&next.Helpers?.Instances.Any(h=>h.Cursor.ActiveHit!=null||h.Cursor.ActiveReversal!=null)!=true&&
+                        issuingBank.DelayedCarryPlan(c.AttackerState,receipt.HitDefId) is {} carry)
+                    {
+                        throwCapture=new(input.Frame,c.AttackerSeat,attacker.Action,receiver.Action,acts[c.AttackerSeat].Display.AirTime,
+                            acts[c.AttackerSeat].Display.Element,acts[c.ReceiverSeat].Display.AirTime,acts[c.ReceiverSeat].Display.Element,
+                            c.AttackIndex,c.HurtIndex,c.Attack,c.Hurt){Delayed=new(carry,ground)};
+                        if(!BoundThrow(throwCapture,next.Left.Action,next.Right.Action,masks[0],masks[1]))
+                            return Stop(SourceImportedRoundStatus.ContactPending,"Unproved delayed capture collision.",contacts.AsReadOnly());
+                        ground=null;
+                    }
+                    if(receipt.GuardPoint&&ground!=null)
                     {
                         var proof=new SourceImportedGuardPointProof(SourceImportedRoundCheckpoint.CaptureProofEntry(before),input,SourceImportedPaidContact.From(ground,ActorId(c.ReceiverSeat)));
                         continuity=continuity!.WithGuardPoint(proof);
