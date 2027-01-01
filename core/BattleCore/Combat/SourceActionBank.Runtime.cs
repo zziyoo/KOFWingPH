@@ -39,6 +39,8 @@ public sealed partial class SourceActionBank
                _=>effect.Values[v.Key].Text==null&&!effect.Values[v.Key].LegacyUndefined&&float.IsFinite(effect.Values[v.Key].AsFloat)
            });
 
+    internal bool OwnsPositiveSuperPause(SourcePositiveScriptPause request)
+        =>request.ActionOwner==Identity&&SourceImportedSuperOperands.TryDuration(request.Effect,out _)&&OwnsCapturedContact(request.Effect,"superpause");
     internal bool OwnsPositivePause(SourceScriptPauseRequest request)
     {
         if(!request.Valid||request.Positive is not {} origin||origin.ActionOwner!=Identity)return false;
@@ -989,6 +991,13 @@ public sealed partial class SourceActionBank
                         _kind == "changestate" ? SourceActionTransferKind.ChangeState : SourceActionTransferKind.SelfState, index);
                     return true;
                 case "envcolor":
+                    if(_facts.SuperPauseOwner&&!_borrowedState&&_facts.HelperContext==null&&!Frozen&&_facts.AirAwareGroundGuard)
+                    {
+                        Effect(index,site);var flash=_effects[^1].Values;
+                        if(flash["time"].AsInt!=1||flash["under"].AsInt!=1||new[]{"value","value.2","value.3"}.Any(k=>flash[k].AsInt!=255))
+                            throw Missing("unproved SuperPause environment flash operands");
+                        break;
+                    }
                     if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_moveType!="A"||
                         _facts.HelperContext!=null||Frozen||!_facts.AirAwareGroundGuard)
                         throw Missing("paired throw environment color host");
@@ -1228,7 +1237,13 @@ public sealed partial class SourceActionBank
                     if(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null)throw new InvalidOperationException("Unlinked root reversal host.");
                     Effect(index,site);break;
                 case "superpause":
-                    throw Missing("positive SuperPause moving-owner timeline");
+                    if(!_facts.AdmitPositiveScriptedPause||_facts.SuperPauseOwner||_borrowedState||_facts.HelperContext!=null||Frozen||
+                        _facts.NativeActorId==null||_facts.ScriptedPauseTime!=0||site.CallPath!=null||site.CallOrdinal!=0)
+                        throw Missing("positive SuperPause moving-owner timeline");
+                    Effect(index,site);
+                    if(!SourceImportedSuperOperands.TryDuration(_effects[^1],out _))throw Missing("bounded positive SuperPause operands");
+                    Power(_effects[^1].Values["poweradd"].AsInt,true);
+                    break;
                 case "pause":
                     bool capturedPause=_borrowedState&&_facts.ThrowAuthority is {IsReceiver:true} captured&&
                         captured.Issuer==StateBank.Identity&&_moveType=="H"&&_stateType=="A"&&!_ctrl;

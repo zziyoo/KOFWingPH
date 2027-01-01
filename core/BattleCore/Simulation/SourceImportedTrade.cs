@@ -68,10 +68,10 @@ public sealed partial class SourceImportedRoundProgram
         SourceImportedRoundStep Stop(string why)=>new(SourceImportedRoundStatus.ContactPending,before,contacts,why){Decisions=decisions};
         if(before.Meters is {} m&&(m.Left.InputLocked||m.Right.InputLocked)||!before.AirborneMovement||before.Ground is {Recovered:false} or {AttackerFreeze:>0}||before.Pause!=null||before.Projectiles!=null||projectiles!=null||staged.HelperSteps?.Count>0||
             staged.Left?.Negative?.Pause!=null||staged.Right?.Negative?.Pause!=null||
-            new[]{staged.Left!.Positive!,staged.Right!.Positive!}.Any(a=>a.Effects.Any(e=>e.Kind=="pause"))||
+            new[]{staged.Left!.Positive!,staged.Right!.Positive!}.Any(a=>a.Effects.Any(e=>e.Kind is "pause" or "superpause"))||
             continuity.AllProofCount>=SourceImportedRoundContinuity.TradeProofLimit||continuity.Freeze(0,input.Frame)>0||continuity.Freeze(1,input.Frame)>0||
             continuity.Reversals!=null||next.Helpers?.Instances.Count!=0||
-            next.Explods.Instances.Any(e=>e.RootVisual is {PeerAnchor:true} or {InitialBindTime:>0})||next.Explods.ExternalFightFx?.Count>0)
+            next.Explods.Instances.Any(e=>e.RootVisual is {PeerAnchor:true} or {InitialBindTime:>0} or {RemoveOnGetHit:true})||next.Explods.ExternalFightFx?.Count>0)
             return Stop("Unlinked simultaneous trade host operands.");
         var roots=new[]{next.Left,next.Right};
         try
@@ -125,7 +125,7 @@ public sealed partial class SourceImportedRoundProgram
             if(acts.Any(a=>a.Destroyed||a.After.ActiveHit!=null||a.After.ActiveReversal!=null||a.After.BorrowedStateOwner!=null||
                 a.After.Execution.StateType is not ("S" or "C")||a.After.Execution.MoveType is not ("H" or "I")||a.After.Y!=0||
                 a.Effects.Any(e=>e.Kind is "projectile" or "pause"))||next.Helpers?.Instances.Count!=0||step.HelperSteps?.Count>0||step.Left?.Negative?.Pause!=null||step.Right?.Negative?.Pause!=null||
-                next.Explods.ExternalFightFx?.Count>0||next.Explods.Instances.Any(e=>e.RootVisual is {PeerAnchor:true} or {InitialBindTime:>0}))
+                next.Explods.ExternalFightFx?.Count>0||next.Explods.Instances.Any(e=>e.RootVisual is {PeerAnchor:true} or {InitialBindTime:>0} or {RemoveOnGetHit:true}))
                 return Stop("Unlinked source movement during simultaneous trade.");
             if(!trade.LeftAttack.Paid)
             {

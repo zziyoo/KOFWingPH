@@ -511,10 +511,11 @@ def operands(kind, fields, legacy_cns=True):
         take(('value', 'ctrl', 'anim'), ('value',))
     elif kind == 'changeanim' or kind=='changeanim2' and _REACTION.get():
         take(('elem', 'elemtime', 'value'), ('value',))
-    elif kind=='envcolor' and _THROW.get():
+    elif kind=='envcolor' and legacy_cns:
         need(set(fields)=={'time','value','under'} and fields['time']=='1' and
-             split_values(fields['value'])==['0','0','0'] and fields['under']=='-1',
-             'unproved paired throw EnvColor operands')
+             (_THROW.get() and split_values(fields['value'])==['0','0','0'] and fields['under']=='-1' or
+              split_values(fields['value'])==['255','255','255'] and fields['under']=='1'),
+             'unproved source EnvColor operands')
         take(('time',),('time',))
         vector(out,'value',fields.pop('value'),3)
         take(('under',),('under',))
@@ -603,7 +604,15 @@ def operands(kind, fields, legacy_cns=True):
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale','1,1'))
         defaults={'anim':'0','id':'0' if out['postype']['value']=='P2' else '-1','bindtime':'1','removetime':'-2','ownpal':'0','ontop':'0',
                   'pausemovetime':'0','supermovetime':'0','sprpriority':'0','facing':'1','ignorehitpause':'1'}
+        if kind=='explod' and legacy_cns and 'supermove' in fields:
+            alias=fields.pop('supermove')
+            need(alias in ('0','1'),'unproved legacy supermove flag')
+            fields.setdefault('supermovetime','-1' if alias=='1' else '0')
         for field, default in defaults.items():out[field]=expression(fields.pop(field,default))
+        if kind=='explod' and legacy_cns and 'removeongethit' in fields:
+            raw=fields.pop('removeongethit')
+            need(raw in ('0','1'),'unproved Explod removeongethit flag')
+            out['removeongethit']=expression(raw)
         need(all(pure_effect(x) for x in out.values()),'unproved Explod operand evaluation order')
         if kind=='fightfxexplod':
             need(out['postype']['value']=='P1' and all(out[k]==expression(v) for k,v in {'id':'-1','bindtime':'1','removetime':'-2','pausemovetime':'0','supermovetime':'0','ontop':'0','facing':'1','ignorehitpause':'1'}.items()),'unproved shared fightfx Explod operands')
@@ -664,7 +673,7 @@ def operands(kind, fields, legacy_cns=True):
     elif kind == 'assertspecial':
         for key in ('flag', 'flag2', 'flag3'):
             if key in fields:
-                out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK|NOBARDISPLAY|UNGUARDABLE')
+                out[key] = token(fields.pop(key), 'NOAUTOTURN|NOFACEP2|NOSHADOW|INVISIBLE|NOWALK|NOBARDISPLAY|UNGUARDABLE|NOFG|NOBG')
         need('flag' in out, 'missing assertion')
     else:
         need(kind in ('null', 'turn', 'movehitreset', 'gravity','destroyself'), 'unimplemented controller ' + kind)

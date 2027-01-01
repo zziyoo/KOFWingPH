@@ -221,8 +221,9 @@ public sealed partial class SourceActionBank
                 Numeric(Text(values["stateno"],"value")).AsInt is >=0 and <=9999999&&Numeric(Text(values["time"],"value")).AsInt is >=1 and <=3600,
             "hitby" or "nothitby" => Has("value") != Has("value2") && Ordered("value", "value2", "time") &&
                 Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
-            "explod" or "fightfxexplod" => Ordered("postype","x","y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause")&&
-                values.Count==16&&Flag("postype","P1|P2|LEFT|RIGHT")&&values.Values.All(Pure)&&
+            "explod" or "fightfxexplod" => Ordered("postype","x","y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause","removeongethit")&&
+                (values.Count==16||kind=="explod"&&values.Count==17&&Has("removeongethit")&&
+                 Text(values["removeongethit"],"kind")=="number"&&Text(values["removeongethit"],"value") is "0" or "1")&&Flag("postype","P1|P2|LEFT|RIGHT")&&values.Values.All(Pure)&&
                 (kind=="explod"||Flag("postype","P1")&&Text(values["anim"],"kind")=="number"&&
                     new[]{"bindtime","facing","ignorehitpause"}.All(k=>Text(values[k],"value")=="1")&&
                     new[]{"pausemovetime","supermovetime","ontop"}.All(k=>Text(values[k],"value")=="0")&&
@@ -241,7 +242,7 @@ public sealed partial class SourceActionBank
             "bindtoroot" or "bindtoparent" => Has("x")&&Has("y")&&Ordered("time","facing","x","y"),
             "destroyself" => Ordered("removeexplods"),
             "assertspecial" => Has("flag") && Ordered("flag", "flag2", "flag3") && values.Values.All(a =>
-                Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK" or "NOBARDISPLAY" or "UNGUARDABLE"),
+                Text(a, "kind") == "string" && Text(a, "value") is "NOAUTOTURN" or "NOFACEP2" or "NOSHADOW" or "INVISIBLE" or "NOWALK" or "NOBARDISPLAY" or "UNGUARDABLE" or "NOFG" or "NOBG"),
             "turn" or "null" or "movehitreset" or "gravity" => values.Count == 0,
             _ => false
         };

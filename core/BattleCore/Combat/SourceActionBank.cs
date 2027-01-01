@@ -126,6 +126,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal int? PreparedGroundDirection {get;init;}
     [JsonIgnore] internal bool AirAwareGroundGuard {get;init;}
     [JsonIgnore] internal bool AdmitPositiveScriptedPause {get;init;}
+    [JsonIgnore] internal bool SuperPauseOwner {get;init;}
     [JsonIgnore] internal int? CommonLockAnimation {get;init;}
     [JsonIgnore] internal float CornerPushOffset {get;init;}
     [JsonIgnore] internal SourceActionWidth? PreparedWidth {get;init;}
