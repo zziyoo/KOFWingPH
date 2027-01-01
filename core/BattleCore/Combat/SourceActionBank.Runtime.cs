@@ -323,22 +323,25 @@ public sealed partial class SourceActionBank
     // Ordinary zero-damage state-transfer attacks remain unsupported on hit
     // until their paired graph is linked. On native guard, both transfers are
     // suppressed. Keep this authored operand family separate from Q388.
-    internal bool OwnsGroundGuardableStateTransfer(SourceActionEffect hit)
+    internal static bool GroundGuardableStateTransferOperands(SourceActionEffect hit)
     {
         var v=hit.Values;
         int Int(string key,int fallback=0)=>v.TryGetValue(key,out var n)?n.AsInt:fallback;
         string? Flag(string key)=>v.GetValueOrDefault(key).Text;
-        return OwnsRootHit(hit)&&Flag("attr")=="S,SA"&&Flag("guardflag")=="MA"&&
+        return hit.Kind=="hitdef"&&Flag("attr")=="S,SA"&&Flag("guardflag")=="MA"&&
             (Flag("priority.type")=="MISS"&&Int("priority",4)==3||Flag("priority.type")=="HIT"&&Int("priority",4)==2)&&
             Flag("hitflag") is null or "HLAF"&&Int("p1stateno",-1)>=0&&Int("p2stateno",-1)>=0&&
-            _states.TryGetValue(Int("p1stateno"),out var issuer)&&Text(issuer.Header["type"],"value")=="S"&&Text(issuer.Header["movetype"],"value")=="A"&&
-            OwnsGroundSpecialThrowReceiver(Int("p2stateno"))&&
             Int("p2getp1state",1)==1&&Int("numhits",1)==1&&Int("damage")==0&&Int("guarddamage")==0&&
             !v.ContainsKey("getpower")&&!v.ContainsKey("givepower")&&Int("hitpauseattacker")==12&&Int("hitpausedefender")==3&&
             !v.ContainsKey("guardpauseattacker")&&!v.ContainsKey("guardpausedefender")&&Int("fall")==0&&Int("p2facing")==1&&
             Int("p1facing")==0&&Int("p1getp2facing")==0&&Int("keepstate")==0&&Int("chainid",-1)==-1&&!v.ContainsKey("nochainid")&&
             !v.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal));
     }
+
+    internal bool OwnsGroundGuardableStateTransfer(SourceActionEffect hit)
+        =>GroundGuardableStateTransferOperands(hit)&&OwnsRootHit(hit)&&
+            _states.TryGetValue(hit.Values["p1stateno"].AsInt,out var issuer)&&Text(issuer.Header["type"],"value")=="S"&&Text(issuer.Header["movetype"],"value")=="A"&&
+            OwnsGroundSpecialThrowReceiver(hit.Values["p2stateno"].AsInt);
 
     internal bool OwnsGroundStrikingCaptureReceiver(int state)
         =>OwnsGroundSpecialThrowReceiver(state,false)&&_states.Values.Any(body=>body.Sites.Any(site=>site.Barrier==null&&
@@ -368,7 +371,8 @@ public sealed partial class SourceActionBank
     {
         ValidateCursor(before);
         bool striking=IsGroundStrikingCapture(hit);
-        bool special=hit.Values.GetValueOrDefault("attr").Text=="S,ST"||striking;
+        bool asymmetric=issuer.OwnsGroundGuardableStateTransfer(hit);
+        bool special=hit.Values.GetValueOrDefault("attr").Text=="S,ST"||striking||asymmetric;
         Need(issuer.OwnsRootHit(hit)&&(hit.Values.GetValueOrDefault("attr").Text=="S,NT"||special&&
             hit.Values.TryGetValue("p2stateno",out var specialTarget)&&(striking?issuer.OwnsGroundStrikingCaptureReceiver(specialTarget.AsInt):issuer.OwnsGroundSpecialThrowReceiver(specialTarget.AsInt))&&
             (!receiver||before.Execution.StateType=="S"&&before.Execution.MoveType=="I"&&before.ActiveHit==null))&&
@@ -388,7 +392,7 @@ public sealed partial class SourceActionBank
         var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
             ActiveHit=null,ActiveReversal=null,InheritedHit=null,MotionRepeatCounters=dest.RepeatsMotion?new int[dest.Motion]:null,
             SpritePriority=receiver?hit.Values.GetValueOrDefault("p2sprpriority").AsInt:hit.Values.TryGetValue("sprpriority",out var priority)?priority.AsInt:before.SpritePriority,
-            HitCounts=new(0,0,0),AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,
+            HitCounts=asymmetric&&!receiver?new(1,1,0):new(0,0,0),AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,
             ThrowEntryPending=true,BorrowedStateOwner=receiver?issuer.Identity:null};
         ValidateCursor(prepared,receiver?issuer:null);return prepared;
     }
@@ -1281,8 +1285,13 @@ public sealed partial class SourceActionBank
                 if(_throwEntryPending)
                 {
                     if(selected!=null||_facts.ThrowAuthority==null)throw Missing("paired deferred throw header");
-                    if(!Frozen){Enter(_state,null,false,SourceActionTransferKind.Selection,previousOverride:_previous);_throwEntryPending=false;}
-                    else if(_facts.ThrowAuthority is not {IsReceiver:true})throw Missing("unlinked frozen throw issuer");
+                    if(!Frozen){
+                        var initialCounts=_counts;var initialContact=_contact;
+                        Enter(_state,null,false,SourceActionTransferKind.Selection,previousOverride:_previous);
+                        if(_facts.ThrowAuthority is {IsReceiver:false,AsymmetricIssuer:true}){_counts=initialCounts;_contact=initialContact;}
+                        _throwEntryPending=false;
+                    }
+                    else if(_facts.ThrowAuthority is not {IsReceiver:true}&&_facts.ThrowAuthority is not {AsymmetricIssuer:true})throw Missing("unlinked frozen throw issuer");
                 }
                 if(_reactionEntryPending)
                 {

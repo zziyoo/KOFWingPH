@@ -146,6 +146,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
 }
 internal sealed record SourceThrowActionAuthority(string Issuer,string Receiver,int Frame,int State,bool IsReceiver)
 {
+    internal bool AsymmetricIssuer {get;init;}
     internal bool Matches(SourceActionCursor a)=>a.Frame==Frame&&a.State==State&&a.Identity==(IsReceiver?Receiver:Issuer)&&
         (IsReceiver?(a.BorrowedStateOwner==Issuer&&a.Execution.MoveType=="H"&&!a.Control||
             a.BorrowedStateOwner==null&&(a.Execution.MoveType=="H"&&!a.Control||a.Execution.MoveType=="I")):

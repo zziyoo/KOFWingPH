@@ -40,7 +40,7 @@ foreach(bool swap in args.Contains("--quick")?new[]{false}:new[]{false,true})for
    if(!contact){
     Need(dec.Kind==SourceImportedContactKind.Guard&&r.Guarded&&!r.GuardKo&&r.ReceiverState==150&&r.ReceiverStateOwnerSeat==r.ReceiverSeat&&r.Damage==0&&r.ReceiverLifeAfter==1000&&r.AttackerFreeze==11&&r.ReceiverShake==3&&a.State is 1030 or 1035&&d.BorrowedStateOwner==null&&a.HitCounts is {Hits:0,UniqueHits:0,Guards:1},"actual standing guard with no transfer");
     var neutral=p.StepMeteredCombat(SourceImportedRoundCheckpoint.Restore(checkpoint),input with{Left=swap?K.None:input.Left,Right=swap?input.Right:K.None});
-    Need(neutral.Status!=SourceImportedRoundStatus.Advanced&&checkpoint.SequenceEqual(SourceImportedRoundCheckpoint.Capture(neutral.After))&&neutral.After.ThrowCapture==null,"unlinked hit transfer remains atomic");
+    Need(neutral.Status==SourceImportedRoundStatus.Advanced&&neutral.After.ThrowCapture is {AttackerInitialFreeze:11,ReceiverInitialFreeze:2}&&(neutral.After.Continuity?.Paid.Count??0)==0,"neutral enters source capture, guard does not");
     contact=true;guardedFrame=t;
    }else{Need(!followContact&&r.Guarded&&r.Damage==10&&r.ReceiverLifeAfter==990&&r.AttackerState==1032&&r.AttackerFreeze==11&&r.ReceiverShake==12,"authored independent guard follow-up");followContact=true;}
   }
