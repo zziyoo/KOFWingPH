@@ -1,6 +1,6 @@
 config_version=5
 [application]
-config/name="WingPH Imported Round Lab (Q370)"
+config/name="WingPH Imported Round Lab (Q390)"
 run/main_scene="res://Lab.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 [display]
