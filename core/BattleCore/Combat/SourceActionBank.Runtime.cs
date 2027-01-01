@@ -1080,7 +1080,9 @@ public sealed partial class SourceActionBank
                     if(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null)throw new InvalidOperationException("Unlinked root reversal host.");
                     Effect(index,site);break;
                 case "pause":
-                    if(!_facts.AdmitPositiveScriptedPause||_borrowedState||_facts.HelperContext!=null||Frozen||
+                    bool capturedPause=_borrowedState&&_facts.ThrowAuthority is {IsReceiver:true} captured&&
+                        captured.Issuer==StateBank.Identity&&_moveType=="H"&&_stateType=="A"&&!_ctrl;
+                    if(!_facts.AdmitPositiveScriptedPause||_borrowedState&&!capturedPause||_facts.HelperContext!=null||Frozen||
                         _facts.NativeActorId is not int nativePauseOwner||_facts.ScriptedPauseTime!=0||site.CallPath!=null||site.CallOrdinal!=0)
                         throw new InvalidOperationException("Unlinked positive scripted Pause match host.");
                     Effect(index,site);

@@ -89,11 +89,12 @@ public sealed record SourceImportedThrowTimeline(byte[] EntryCheckpoint,IReadOnl
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool Released {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int DownTicks {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int ScriptedFreezeTicks {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionEffect? LastTargetState {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedPaidContact? Strike {get;init;}
     [JsonIgnore] internal int StartFrame=>Inputs[0].Frame-1;
     [JsonIgnore] internal int EndFrame=>Inputs[^1].Frame;
-    internal bool Valid(int captureFrame,int frame)=>DownTicks>=0&&DownTicks<=Inputs.Count&&EntryCheckpoint is {Length:>0 and <=4000000}&&Inputs is {Count:>0 and <=256}&&
+    internal bool Valid(int captureFrame,int frame)=>EntryCheckpoint is {Length:>0 and <=4000000}&&Inputs is {Count:>0 and <=256}&&ScriptedFreezeTicks>=0&&ScriptedFreezeTicks<=Inputs.Count&&(ScriptedFreezeTicks==0||Released)&&DownTicks>=0&&DownTicks<=Inputs.Count-ScriptedFreezeTicks&&
         frame==captureFrame+1+Inputs.Count&&Inputs.Select(x=>x.Frame).SequenceEqual(Enumerable.Range(captureFrame+1,Inputs.Count));
 }
 public sealed record SourceImportedThrowCapture(int Frame,int AttackerSeat,SourceActionCursor AttackerBefore,
@@ -178,7 +179,7 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
         Guard?.Validate(Pair,AirborneMovement,Projectiles);
         if(ThrowCapture is {} captured)
         {
-            if(!captured.Valid||!AirborneMovement||Ground!=null||Pause!=null||Continuity==null||Continuity.Paid.Any(p=>p.Receipt.Frame>=captured.Frame)||
+            if(!captured.Valid||!AirborneMovement||Ground!=null||Pause!=null&&(captured.Timeline?.Released!=true||captured.Hit.Values.GetValueOrDefault("attr").Text!="S,ST"||Pause.OwnerSeat!=1-captured.AttackerSeat)||Continuity==null||Continuity.Paid.Any(p=>p.Receipt.Frame>=captured.Frame)||
                 (captured.Timeline==null?captured.Frame+1!=Left.Action.Frame||!Left.Action.ThrowEntryPending||!Right.Action.ThrowEntryPending:
                     !captured.Timeline.Valid(captured.Frame,Left.Action.Frame)))
                 throw new ArgumentException("Unproved paired throw capture checkpoint.");
@@ -201,7 +202,7 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
             throw new ArgumentException("Unbound deferred throw entry.");
         if(Pause is {} pause&&(!AirborneMovement||!pause.Valid(Left.Action.Frame)||
             pause.Request.NativeActorId!=(pause.OwnerSeat==0?Left.NativeActorId:Right.NativeActorId)||
-            pause.Request.Positive is {} origin&&(origin.Frame!=pause.RequestedFrame||origin.ActionOwner!=(pause.OwnerSeat==0?Left.Action.Identity:Right.Action.Identity))))
+            pause.Request.Positive is {} origin&&(origin.Frame!=pause.RequestedFrame||origin.ActionOwner!=(ThrowCapture is {} throwPause?throwPause.AttackerBefore.Identity:pause.OwnerSeat==0?Left.Action.Identity:Right.Action.Identity))))
             throw new ArgumentException("Unproved scripted Pause checkpoint.");
         foreach(var root in new[]{Left.Action,Right.Action})
             if(root.BorrowedStateOwner!=null&&root.Execution.MoveType=="I"&&
@@ -531,7 +532,9 @@ public sealed partial class SourceImportedRoundProgram
                     throw new ArgumentException("Unlinked metered scripted Pause transaction.");
                 after=after with{Meters=new(after.Left.Action.Frame,
                     meters.Left with{LastRawHeld=input.Left},meters.Right with{LastRawHeld=input.Right})};
-                after.Validate();return result with{After=after};
+                after.Validate();
+                if(after.ThrowCapture!=null)RememberThrowFrame(after);
+                return result with{After=after};
             }
             var updated=new SourceImportedRoundMeters(after.Left.Action.Frame,Tick(0,input.Left),Tick(1,input.Right));
             SourceUnifiedRootCursor Apply(int seat,SourceUnifiedRootCursor root)
@@ -752,7 +755,7 @@ public sealed partial class SourceImportedRoundProgram
         float Real(string key,float fallback)=>hit.TryGetValue(key,out var v)?v.AsFloat:fallback;
         if(Int("fall")!=1||Int("fall.damage")!=0||_programs[receiver].Actions.Profile.LieDownTime is not int downTime)
             return Stop("Unlinked native throw fall operands.");
-        var fall=new SourceActionFallFacts(Int("fall.recover",1)!=0,Int("fall.recovertime",4),capture.Timeline?.Inputs.Count??0,
+        var fall=new SourceActionFallFacts(Int("fall.recover",1)!=0,Int("fall.recovertime",4),(capture.Timeline?.Inputs.Count??0)-(capture.Timeline?.ScriptedFreezeTicks??0),
             Math.Max(0,downTime-(capture.Timeline?.DownTicks??0)),hit.ContainsKey("fall.xvelocity")?Real("fall.xvelocity",0):null,Real("fall.yvelocity",-4.5f));
         int receiverFreeze=capture.ReceiverFreeze(input.Frame);
         var reaction=new SourceActionReactionFacts(receiverFreeze,-1,0,0,0,4,1,0,0,0,.35f,false,true){AirType=1,FallFacts=fall};
@@ -779,6 +782,63 @@ public sealed partial class SourceImportedRoundProgram
             bool hpbuf=seat==receiver&&receiverFreeze>0&&(bank.Profile.HitPauseInput??throw new InvalidOperationException("Unproved throw hitpause command input."));
             return new(keys,roots[seat].Action.Facing,hpbuf,false,hpbuf?(bank.UsesMugen1HitPause?1:2):0);
         }
+        bool PauseDomain(SourceUnifiedRootPairCursor pair,SourceImportedThrowTimeline timeline)
+        {
+            var attacker=issuer==0?pair.Left.Action:pair.Right.Action;
+            var victim=receiver==0?pair.Left.Action:pair.Right.Action;
+            return capture.Hit.Values.GetValueOrDefault("attr").Text=="S,ST"&&timeline.Released&&receiverFreeze==0&&
+                victim.BorrowedStateOwner==attacker.Identity&&victim.Execution.MoveType=="H"&&victim.Execution.StateType=="A"&&
+                !victim.Control&&victim.Time>0&&!victim.ThrowEntryPending&&attacker.ActiveHit==null&&victim.ActiveHit==null&&
+                attacker.ActiveReversal==null&&victim.ActiveReversal==null&&pair.Helpers is {} helpers&&
+                helpers.Instances.All(h=>h.Cursor.Time>0&&h.PendingOverrideInstance==null&&h.Cursor.ActiveHit==null&&h.Cursor.ActiveReversal==null&&h.Cursor.BorrowedStateOwner==null)&&
+                before.Projectiles?.Instances.Count is null or 0&&pair.Explods.ExternalFightFx is null or {Count:0};
+        }
+        bool BoundPause(SourceImportedScriptPause active,SourceUnifiedRootPairCursor pair,SourceImportedThrowTimeline timeline)
+        {
+            var victim=receiver==0?pair.Left.Action:pair.Right.Action;
+            return PauseDomain(pair,timeline)&&active.OwnerSeat==receiver&&active.Request.NativeActorId==ActorId(receiver)&&
+                active.Request.Duration==2&&active.Request.Positive is {} origin&&origin.Effect.State==victim.State&&
+                origin.Effect.Time==victim.Time-1&&_programs[issuer].OwnsPause(active.Request);
+        }
+        if(before.Pause is {} activePause)
+        {
+            if(capture.Timeline is not {} previousTimeline||!BoundPause(activePause,before.Pair,previousTimeline))
+                return Stop("Unbound captured recipient scripted Pause.");
+            try
+            {
+                SourceUnifiedRootCursor Frozen(int seat)
+                {
+                    var root=roots[seat];
+                    var command=_programs[seat].Commands.Step(root.Commands,ThrowSample(seat,seat==0?input.Left:input.Right));
+                    var action=root.Action with{Frame=checked(root.Action.Frame+1)};
+                    _programs[seat].Actions.ValidateCursor(action,seat==receiver?_programs[issuer].Actions:null);
+                    return root with{Commands=command,Action=action};
+                }
+                var fl=Frozen(0);var fr=Frozen(1);
+                var leftActor=Root(0);var rightActor=Root(1);
+                var helperTransaction=new SourceRootHelperTransaction(before.Pair.Helpers!,leftActor,rightActor,_programs[0],_programs[1],
+                    ThrowSample(0,input.Left),ThrowSample(1,input.Right),true);
+                helperTransaction.BindRootCommands(_programs[0].Commands.ActiveNames(fl.Commands).ToArray(),_programs[1].Commands.ActiveNames(fr.Commands).ToArray());
+                var (left,right,helpers,rng,steps,staged)=helperTransaction.Advance(fl,fr,Host(0),Host(1),before.Pair.Random,
+                    before.Pair.Explods,false,scriptedPause:true);
+                if(helpers==null||helpers.NextInstanceId!=before.Pair.Helpers!.NextInstanceId||staged.NextInstanceId!=before.Pair.Explods.NextInstanceId||
+                    staged.ExternalFightFx is {Count:>0}||steps.Any(h=>h.Action.After.ActiveHit!=null||h.Action.After.ActiveReversal!=null))
+                    return Stop("Unlinked captured Pause helper birth, effect or contact.");
+                var visuals=SourceRootExplodClock.Advance(staged,input.Frame,leftActor,rightActor,left.Action,right.Action,
+                    SourceObjectPause.Scripted,true,helpers);
+                var frozen=before with{Pair=before.Pair with{Left=left,Right=right,Explods=visuals,Helpers=helpers,Random=rng,
+                    HelperNoBarDisplay=helpers.Instances.Any(h=>h.Presentation.HasFlag(SourceCandidateHelperPresentation.NoBarDisplay))},
+                    ThrowCapture=capture with{Timeline=previousTimeline with{Inputs=previousTimeline.Inputs.Append(input).ToArray(),ScriptedFreezeTicks=checked(previousTimeline.ScriptedFreezeTicks+1)}},
+                    Guard=before.Guard is {} guard?new(guard.Left with{InGuardDistance=SourceImportedGuardPair.Near(right.Action,left.Action,true)||SourceImportedGuardPair.HelperNear(before.Pair with{Left=left,Right=right,Helpers=helpers},0,left.Action,true)},
+                        guard.Right with{InGuardDistance=SourceImportedGuardPair.Near(left.Action,right.Action,true)||SourceImportedGuardPair.HelperNear(before.Pair with{Left=left,Right=right,Helpers=helpers},1,right.Action,true)}):null,
+                    Meters=before.Meters is {} meters?meters with{Frame=left.Action.Frame}:null,
+                    Pause=activePause.Remaining==1?null:activePause with{Remaining=activePause.Remaining-1}};
+                frozen.Validate();
+                if(frozen.Meters==null)RememberThrowFrame(frozen);
+                return new(SourceImportedRoundStatus.Advanced,frozen,[]);
+            }
+            catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return Stop(e.Message);}
+        }
         SourceUnifiedRootPairStep step;
         try
         {
@@ -801,7 +861,7 @@ public sealed partial class SourceImportedRoundProgram
                 (a.ActiveHit.Values.TryGetValue("p1stateno",out var p1Target)&&p1Target.AsInt>=0)||
                 (a.ActiveHit.Values.TryGetValue("p2stateno",out var p2Target)&&p2Target.AsInt>=0))||b.ActiveHit!=null||attack.Destroyed||defense.Destroyed||
             effects.Length>1||step.HelperSteps?.Any(h=>h.Action.After.ActiveHit!=null||h.Action.After.ActiveReversal!=null)==true||
-            attack.Effects.Any(e=>e.Kind is "projectile" or "pause")||defense.Effects.Any(e=>e.Kind is "projectile" or "pause"))
+            attack.Effects.Any(e=>e.Kind is "projectile" or "pause")||defense.Effects.Any(e=>e.Kind is "projectile")||step.Left!.Negative?.Pause!=null||step.Right!.Negative?.Pause!=null)
             return Stop("Unlinked throw release, secondary activation or scripted pause.");
         if(effects.Length==1)
         {
@@ -815,8 +875,19 @@ public sealed partial class SourceImportedRoundProgram
             b.Y>0&&(!released||(b.State!=5101&&b.VelocityY<=0)||b.Y>Math.Abs(b.VelocityY)+(b.State==5101?Math.Max(_programs[receiver].Actions.DownBounceOffsetY,_programs[receiver].Actions.DownBounceGroundLevel):0)||b.Execution.MoveType!="H"))
             return Stop($"Unlinked captured throw stage or floor: issuer {a.State}@{a.X},{a.Y}; receiver {b.State}@{b.X},{b.Y},vy={b.VelocityY}.");
         var timeline=new SourceImportedThrowTimeline(capture.Timeline?.EntryCheckpoint??SourceImportedRoundCheckpoint.CaptureProofEntry(before),
-            (capture.Timeline?.Inputs??[]).Append(input).ToArray(),effects.SingleOrDefault()){LastTargetState=attack.Effects.SingleOrDefault(e=>e.Kind=="targetstate"),Released=released,DownTicks=(capture.Timeline?.DownTicks??0)+(b.State==5110?1:0)};
+            (capture.Timeline?.Inputs??[]).Append(input).ToArray(),effects.SingleOrDefault()){LastTargetState=attack.Effects.SingleOrDefault(e=>e.Kind=="targetstate"),Released=released,DownTicks=(capture.Timeline?.DownTicks??0)+(b.State==5110?1:0),ScriptedFreezeTicks=capture.Timeline?.ScriptedFreezeTicks??0};
         var next=step.After;
+        SourceImportedScriptPause? requestedPause=null;
+        var pauses=defense.Effects.Where(e=>e.Kind=="pause").ToArray();
+        if(pauses.Length!=0)
+        {
+            if(pauses.Length!=1||!SourceScriptPauseRequest.TryPositiveDuration(pauses[0],out int duration)||step.ThrowPayment!=null)
+                return Stop("Unlinked captured recipient scripted Pause operands.");
+            var request=new SourceScriptPauseRequest(0,pauses[0].Line,ActorId(receiver),duration)
+                {Positive=new(input.Frame,_programs[issuer].Actions.Identity,pauses[0])};
+            requestedPause=new(input.Frame,receiver,request,duration);
+            if(!BoundPause(requestedPause,next,timeline))return Stop($"Unbound captured recipient scripted Pause request: released={timeline.Released}, freeze={receiverFreeze}, receiver={b.State}/{b.Time}/{b.Execution.StateType}/{b.Execution.MoveType}, borrowed={b.BorrowedStateOwner==a.Identity}, ctrl={b.Control}, pending={b.ThrowEntryPending}, hit={a.ActiveHit!=null}/{b.ActiveHit!=null}, reversal={a.ActiveReversal!=null}/{b.ActiveReversal!=null}, helpers={next.Helpers?.Instances.Count}, projectiles={before.Projectiles?.Instances.Count}, fx={next.Explods.ExternalFightFx?.Count}, duration={duration}, effect={pauses[0].State}/{pauses[0].Time}, source={_programs[issuer].OwnsPause(request)}.");
+        }
         SourceImportedGuardSeat Guard(int seat)
         {
             var own=seat==0?next.Left.Action:next.Right.Action;var peer=seat==0?next.Right.Action:next.Left.Action;
@@ -879,7 +950,7 @@ public sealed partial class SourceImportedRoundProgram
         var ledger=step.ThrowPayment is {} payment?c.PayThrow(payment):c;
         if(complete){try{ledger=ledger.WithCompletedThrow(timeline);}catch(ArgumentException e){return Stop(e.Message);}}
         var after=before with{Pair=next,Guard=new(Guard(0),Guard(1)),LeftHitBy=Mask(0),RightHitBy=Mask(1),
-            ThrowCapture=complete?null:capture with{Timeline=timeline},Continuity=ledger,Meters=null};
+            ThrowCapture=complete?null:capture with{Timeline=timeline},Continuity=ledger,Meters=null,Pause=requestedPause};
         try{after.Validate();}
         catch(ArgumentException e){return Stop(e.Message);}
         if(complete&&before.Meters==null)RememberMixedHistory(ledger);
