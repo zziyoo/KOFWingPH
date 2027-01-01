@@ -54,7 +54,7 @@ public sealed record SourceImportedMeterSeat(int DizzyMax,int GuardMax,int Dizzy
             Phase=SourceImportedMeterPhase.None,Age=0,Remaining=0};
 
     internal SourceImportedMeterSeat Advance(SourceActionCursor actor,SourceImportedGroundExchange? reaction,
-        SourceImportedContactReceipt? paid,SourceCommandKeys raw,bool ko)
+        SourceImportedContactReceipt? paid,SourceCommandKeys raw,bool ko,bool allowLock=true)
     {
         // A raw button edge contributes once to mash, even though it is not
         // forwarded to the character's command recognizer during the lock.
@@ -64,7 +64,7 @@ public sealed record SourceImportedMeterSeat(int DizzyMax,int GuardMax,int Dizzy
         var next=this with{LastRawHeld=raw};
         if(ko)return next.ClearStatus();
         bool hitReaction=reaction is {Recovered:false,Receipt.Guarded:false};
-        bool guardReaction=reaction is {Recovered:false,Receipt.Guarded:true};
+        bool guardReaction=reaction is {Recovered:false,Receipt.Guarded:true}||paid?.Guarded==true;
         bool locked=Phase is SourceImportedMeterPhase.Dizzy or SourceImportedMeterPhase.GuardBreak;
         if(locked&&reaction is {Paid:false,Receipt.Guarded:false})next=next.ClearStatus() with{DizzyRearm=Phase==SourceImportedMeterPhase.Dizzy||DizzyRearm};
         if(paid?.MeterDamage is {} damage)
@@ -86,7 +86,7 @@ public sealed record SourceImportedMeterSeat(int DizzyMax,int GuardMax,int Dizzy
         next=next with{DizzyCooldown=dc,GuardCooldown=gc,
             Dizzy=dc==0?(int)Math.Min((long)next.Dizzy+3,next.DizzyMax):next.Dizzy,
             Guard=gc==0?(int)Math.Min((long)next.Guard+2,next.GuardMax):next.Guard};
-        if(next.Pending&&actor.Y==0&&actor.State is 0 or 11&&actor.Control&&actor.Execution.MoveType=="I"&&reaction is not {Recovered:false})
+        if(allowLock&&next.Pending&&actor.Y==0&&actor.State is 0 or 11&&actor.Control&&actor.Execution.MoveType=="I"&&reaction is not {Recovered:false})
             return next with{Phase=next.Phase==SourceImportedMeterPhase.DizzyPending?SourceImportedMeterPhase.Dizzy:SourceImportedMeterPhase.GuardBreak,
                 Remaining=next.Phase==SourceImportedMeterPhase.DizzyPending?180:80,Age=0};
         if(next.Phase==SourceImportedMeterPhase.Dizzy&&Phase==SourceImportedMeterPhase.Dizzy)

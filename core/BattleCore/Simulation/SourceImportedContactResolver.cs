@@ -103,7 +103,7 @@ internal static class SourceImportedContactResolver
             if(contact.Layer==SourceImportedContactLayer.GuardPoint)
             {
                 if(contact.GuardPointSite is not {} gp)return Unlinked("Unlinked authored guard point response.");
-                if(!airToGround||aerialReceiver||activeReaction||metered||helper!=null||d.BorrowedStateOwner!=null||d.BorrowedAnimation!=null||d.ActiveReversal!=null)
+                if(!airToGround||aerialReceiver||activeReaction||helper!=null||d.BorrowedStateOwner!=null||d.BorrowedAnimation!=null||d.ActiveReversal!=null)
                     return Unlinked("Unlinked guard point domain.");
                 var pose=receiverBank.ReadAir(gp.Animation,gp.Clock,gp.Element).Pose;
                 var rule=pose.Frame.GuardPointRule;

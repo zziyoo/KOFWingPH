@@ -12,7 +12,7 @@ public sealed record SourceImportedGuardPointProof(byte[] EntryCheckpoint,Source
     internal void Validate(SourceImportedRoundContinuity ledger,SourceImportedRoundCursor cursor)
     {
         if(EntryCheckpoint is not {Length:>0 and <=4000000}||Payment?.Receipt is not {GuardPoint:true,Guarded:true,GuardKo:false} receipt||
-            !cursor.AirborneMovement||cursor.Meters!=null||Input.Frame!=receipt.Frame||Input.Frame<1||Input.Frame>=cursor.Left.Action.Frame||
+            !cursor.AirborneMovement||cursor.Meters!=null&&receipt.MeterDamage==null||Input.Frame!=receipt.Frame||Input.Frame<1||Input.Frame>=cursor.Left.Action.Frame||
             Payment.ComboHit||ledger.Paid.Count(p=>p?.Receipt?.GuardPoint==true)>1)
             throw new ArgumentException("Invalid guard point proof.");
         if(receipt.RetainedGuardPoint)
@@ -42,7 +42,7 @@ public sealed partial class SourceImportedRoundProgram
         {
             var entry=SourceImportedRoundCheckpoint.Restore(proof.EntryCheckpoint);
             if(entry.Continuity?.GuardPointProof!=null||entry.Left.Action.Frame!=proof.Input.Frame)return false;
-            var step=StepAirCombat(entry,proof.Input);
+            var step=proof.Payment.Receipt.MeterDamage!=null?StepMeteredCombat(entry,proof.Input):StepAirCombat(entry,proof.Input);
             if(step.Status!=SourceImportedRoundStatus.Advanced||(step.After.Ground?.Receipt.GuardPoint!=true&&step.After.Continuity?.Paid.FirstOrDefault()?.Receipt.RetainedGuardPoint!=true)||
                 !JsonSerializer.SerializeToUtf8Bytes(step.After.Continuity!.GuardPointProof).SequenceEqual(wire))return false;
             RememberGuardPointProof(proof);return true;

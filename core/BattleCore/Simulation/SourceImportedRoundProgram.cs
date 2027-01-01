@@ -153,7 +153,7 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
         if(Meters!=null)
         {
             static bool PaidMeter(SourceImportedContactReceipt r)=>r.MeterDamage is {} debit&&debit.Dizzy>=0&&debit.Guard>=0&&(r.Guarded?debit.Dizzy==0:debit.Guard==0);
-            if(Continuity!.Paid.Any(p=>!PaidMeter(p.Receipt))||Ground is {} mg&&!PaidMeter(mg.Receipt))
+            if(Continuity!.Paid.Any(p=>!PaidMeter(p.Receipt))||Ground is {} mg&&!PaidMeter(mg.Receipt)||Trade is {} trade&&(!PaidMeter(trade.LeftAttack.Receipt)||!PaidMeter(trade.RightAttack.Receipt)))
                 throw new ArgumentException("Unproved meter contact receipt.");
         }
         if(Projectiles?.RootCancels is {} cancels&&cancels.Any(c=>c.Frame>=Left.Action.Frame||c.Owner!=(c.Seat==0?Left.Action.Identity:Right.Action.Identity)))throw new ArgumentException("Unbound root projectile cancellation.");
@@ -445,8 +445,8 @@ public sealed partial class SourceImportedRoundProgram
         var result=StepCore(before,effective,true,true,true,true,true,true,true,true,true);
         if(result.Status!=SourceImportedRoundStatus.Advanced)return result;
         var after=result.After;
-        SourceImportedContactReceipt? paid=after.Continuity!.Paid.Count>(before.Continuity?.Paid.Count??0)?after.Continuity.Paid[^1].Receipt:null;
-        if(paid!=null&&paid.MeterDamage==null)return new(SourceImportedRoundStatus.ContactPending,before,[],"Unproved paid meter damage.");
+        var paid=after.Continuity!.Paid.Skip(before.Continuity?.Paid.Count??0).Select(p=>p.Receipt).ToArray();
+        if(paid.Any(r=>r.MeterDamage==null)||paid.GroupBy(r=>r.ReceiverSeat).Any(g=>g.Count()>1))return new(SourceImportedRoundStatus.ContactPending,before,[],"Unproved paid meter damage.");
         SourceImportedMeterSeat Tick(int seat,SourceCommandKeys raw)
         {
             var actor=seat==0?after.Left.Action:after.Right.Action;
@@ -454,8 +454,10 @@ public sealed partial class SourceImportedRoundProgram
             // An active common lock can receive hits but cannot initiate source actions.
             if(prior.Phase is SourceImportedMeterPhase.Dizzy or SourceImportedMeterPhase.GuardBreak&&
                 actor.Execution.MoveType=="A")throw new ArgumentException("Unlinked action during common status lock.");
-            return prior.Advance(actor,after.Ground?.Receipt.ReceiverSeat==seat?after.Ground:null,
-                paid?.ReceiverSeat==seat?paid:null,raw,after.WinnerSeat!=null);
+            var reaction=after.Trade?.Incoming(seat)??(after.Ground?.Receipt.ReceiverSeat==seat?after.Ground:null);
+            bool retainedFreeze=after.Continuity.GuardPointProof is {Payment.Receipt.RetainedGuardPoint:true} gp&&gp.Payment.Receipt.ReceiverSeat==seat&&gp.Freeze(seat,after.Left.Action.Frame)>0;
+            return prior.Advance(actor,reaction,paid.SingleOrDefault(r=>r.ReceiverSeat==seat),raw,after.WinnerSeat!=null,
+                allowLock:after.Trade==null&&!retainedFreeze);
         }
         try
         {
@@ -464,7 +466,7 @@ public sealed partial class SourceImportedRoundProgram
                 // Both common status clocks are frozen, including cooldown,
                 // recovery and remaining lock. Observe raw held keys without
                 // spending mash or replaying a press on the first resumed tick.
-                if(paid!=null||after.Meters!=meters with{Frame=after.Left.Action.Frame})
+                if(paid.Length!=0||after.Meters!=meters with{Frame=after.Left.Action.Frame})
                     throw new ArgumentException("Unlinked metered scripted Pause transaction.");
                 after=after with{Meters=new(after.Left.Action.Frame,
                     meters.Left with{LastRawHeld=input.Left},meters.Right with{LastRawHeld=input.Right})};
@@ -929,7 +931,7 @@ public sealed partial class SourceImportedRoundProgram
         if(before.Continuity?.TradeProof is {} tradeProof)Need(BoundTradeProof(tradeProof),"Unbound simultaneous trade proof.");
         if(before.Trade!=null)
         {
-            Need(airMode&&!metered&&live&&continuousMode,"Simultaneous trade requires its host.");
+            Need(airMode&&live&&continuousMode&&metered==(before.Trade.LeftAttack.Receipt.MeterDamage!=null),"Simultaneous trade requires its host.");
             return AdvanceTradeFrame(before,input);
         }
         if(before.ThrowCapture is {} priorThrow)
@@ -1619,7 +1621,7 @@ public sealed partial class SourceImportedRoundProgram
             SourceImportedContactDecision? priorityWinner=null,priorityMiss=null;
             int selected=0;
             bool soloGuardPoint=false;
-            if(airMode&&!metered&&!continued&&continuity!=null&&candidates.Length==1&&
+            if(airMode&&!continued&&continuity!=null&&candidates.Length==1&&
                 candidates[0].FirstOrDefault(x=>x.Layer==SourceImportedContactLayer.GuardPoint&&x.GuardPointSite!=null&&x.Helper==null&&x.Projectile==null) is {} gp&&
                 roots[gp.ReceiverSeat].Action.ActiveHit is {} counter&&SimpleThrowCounter(roots[gp.ReceiverSeat].Action,_programs[gp.ReceiverSeat].Actions,counter))
             {
@@ -1628,7 +1630,7 @@ public sealed partial class SourceImportedRoundProgram
                 if(!reverse)
                 {
                     var check=SourceImportedContactResolver.Resolve(gp,roots[gp.AttackerSeat],roots[gp.ReceiverSeat],_programs[gp.AttackerSeat].Actions,
-                        _programs[gp.ReceiverSeat].Actions,gp.ReceiverSeat==0?input.Left:input.Right,false,continuity.Life(gp.ReceiverSeat),airToGround:true);
+                        _programs[gp.ReceiverSeat].Actions,gp.ReceiverSeat==0?input.Left:input.Right,false,continuity.Life(gp.ReceiverSeat),airToGround:true,metered:metered);
                     soloGuardPoint=check.Receipt is {GuardPoint:true,Guarded:true};
                 }
             }
@@ -1742,7 +1744,7 @@ public sealed partial class SourceImportedRoundProgram
             decisions=priorityMiss==null?[decision]:[decision,priorityMiss];
             if(decision.Receipt is {RetainedGuardPoint:true} retained)
             {
-                if(!airMode||metered||continued||ground!=null||continuity==null||continuity.Paid.Count!=0||continuity.GuardPointProof!=null||
+                if(!airMode||continued||ground!=null||continuity==null||continuity.Paid.Count!=0||continuity.GuardPointProof!=null||
                     continuity.TradeProof!=null||continuity.Reversals!=null||continuity.CompletedThrowTimeline!=null||c.Projectile!=null||c.Helper!=null||
                     retained.ReceiverLifeAfter<=0||retained.AttackerFreeze is <0 or >3600||retained.ReceiverShake is <0 or >3600||
                     _programs.Any(p=>p.Actions.Profile.HitPauseInput==null))
@@ -1772,9 +1774,9 @@ public sealed partial class SourceImportedRoundProgram
             {
                 try
                 {
-                    if(receipt.GuardPoint&&(!airMode||metered||continued||continuity==null||continuity.Paid.Count!=0||
+                    if(receipt.GuardPoint&&(!airMode||continued||continuity==null||continuity.Paid.Count!=0||
                         continuity.GuardPointProof!=null||continuity.TradeProof!=null||continuity.CompletedThrowTimeline!=null))
-                        return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked repeated or metered guard point receipt.",contacts.AsReadOnly());
+                        return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked repeated guard point receipt.",contacts.AsReadOnly());
                     var receiver=roots[c.ReceiverSeat];
                     var action=borrowed?_programs[c.ReceiverSeat].Actions.PrepareBorrowedReception(receiver.Action,_programs[c.AttackerSeat].Actions,receipt.ReceiverState):_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued,reversedReceiver,priorityDefeated,forcedGuardPoint:receipt.GuardPoint);
                     var attacker=roots[c.AttackerSeat];

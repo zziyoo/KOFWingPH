@@ -14,7 +14,7 @@ public sealed record SourceImportedTradeProof(byte[] EntryCheckpoint,SourceImpor
             LeftAttack.Receipt.AttackerSeat!=0||RightAttack.Receipt.AttackerSeat!=1||
             LeftAttack.Receipt.Frame!=Input.Frame||RightAttack.Receipt.Frame!=Input.Frame||
             LeftAttack.Receipt.Priority!=RightAttack.Receipt.Priority||LeftAttack.ComboHit||RightAttack.ComboHit||
-            !cursor.AirborneMovement||cursor.Meters!=null)
+            !cursor.AirborneMovement||(LeftAttack.Receipt.MeterDamage==null)!=(RightAttack.Receipt.MeterDamage==null)||cursor.Meters!=null&&LeftAttack.Receipt.MeterDamage==null)
             throw new ArgumentException("Invalid simultaneous trade provenance.");
         if(cursor.Left.Action.Frame==Input.Frame+1)
         {
@@ -32,7 +32,7 @@ public sealed record SourceImportedTrade(SourceImportedGroundExchange LeftAttack
     internal void Validate(SourceImportedRoundCursor cursor)
     {
         if(cursor.Ground!=null||cursor.ThrowCapture!=null||cursor.Pause!=null||cursor.Continuity?.TradeProof is not {} proof||
-            cursor.Projectiles!=null||cursor.Meters!=null||LeftAttack==null||RightAttack==null)
+            cursor.Projectiles!=null||LeftAttack==null||RightAttack==null)
             throw new ArgumentException("Invalid paired ordinary reception.");
         int elapsed=cursor.Left.Action.Frame-proof.Input.Frame-1;
         for(int seat=0;seat<2;seat++)
@@ -70,7 +70,7 @@ public sealed partial class SourceImportedRoundProgram
         {
             var entry=SourceImportedRoundCheckpoint.Restore(proof.EntryCheckpoint);
             if(entry.Trade!=null||entry.Continuity?.TradeProof!=null||entry.Left.Action.Frame!=proof.Input.Frame)return false;
-            var step=StepAirCombat(entry,proof.Input);
+            var step=proof.LeftAttack.Receipt.MeterDamage!=null?StepMeteredCombat(entry,proof.Input):StepAirCombat(entry,proof.Input);
             if(step.Status!=SourceImportedRoundStatus.Advanced||step.After.Trade==null||
                 !JsonSerializer.SerializeToUtf8Bytes(step.After.Continuity!.TradeProof).SequenceEqual(wire))return false;
             RememberTradeProof(proof);return true;
@@ -93,7 +93,7 @@ public sealed partial class SourceImportedRoundProgram
         SourceImportedRoundContinuity continuity,SourceImportedContact[] candidates,SourceImportedContactDecision[] decisions,bool metered,SourceUnifiedRootPairStep staged,SourceImportedProjectileState? projectiles)
     {
         SourceImportedRoundStep Stop(string why)=>new(SourceImportedRoundStatus.ContactPending,before,contacts,why){Decisions=decisions};
-        if(metered||!before.AirborneMovement||before.Ground!=null||before.Pause!=null||before.Projectiles!=null||projectiles!=null||staged.HelperSteps?.Count>0||
+        if(before.Meters is {} m&&(m.Left.InputLocked||m.Right.InputLocked)||!before.AirborneMovement||before.Ground!=null||before.Pause!=null||before.Projectiles!=null||projectiles!=null||staged.HelperSteps?.Count>0||
             staged.Left?.Negative?.Pause!=null||staged.Right?.Negative?.Pause!=null||
             new[]{staged.Left!.Positive!,staged.Right!.Positive!}.Any(a=>a.Effects.Any(e=>e.Kind=="pause"))||
             continuity.Paid.Count!=0||continuity.TradeProof!=null||continuity.CompletedThrowTimeline!=null||
@@ -124,7 +124,7 @@ public sealed partial class SourceImportedRoundProgram
             }
             next=next with{Left=Receive(0),Right=Receive(1)};
             var ledger=continuity.WithContact(0,new(1,0,0)).WithContact(1,new(1,0,0)) with{TradeProof=proof};
-            var after=before with{Pair=next,LeftHitBy=masks[0],RightHitBy=masks[1],Ground=null,Continuity=ledger,Trade=trade,
+            var after=before with{Pair=next,Meters=null,LeftHitBy=masks[0],RightHitBy=masks[1],Ground=null,Continuity=ledger,Trade=trade,
                 Guard=new(new(false,false,Back(input.Left,next.Left.Action.Facing)),new(false,false,Back(input.Right,next.Right.Action.Facing)))};
             after.Validate();
             RememberTradeProof(proof);
@@ -188,7 +188,7 @@ public sealed partial class SourceImportedRoundProgram
                 var effects=(root.Negative?.HitByWrites??[]).Concat(root.Selection?.HitByWrites??[]).Concat(root.Positive!.Effects);
                 return SourceCandidateHitBySlot.Advance(seat==0?before.LeftHitBy:before.RightHitBy,effects);
             }
-            var after=before with{Pair=next,Continuity=ledger,Trade=updated.LeftAttack.Recovered&&updated.RightAttack.Recovered?null:updated,
+            var after=before with{Pair=next,Meters=null,Continuity=ledger,Trade=updated.LeftAttack.Recovered&&updated.RightAttack.Recovered?null:updated,
                 LeftHitBy=Mask(0),RightHitBy=Mask(1),Guard=new(new(false,false,Back(input.Left,next.Left.Action.Facing)),new(false,false,Back(input.Right,next.Right.Action.Facing)))};
             after.Validate();
             return new(SourceImportedRoundStatus.Advanced,after,[]){ReactionVisuals=TradeVisuals(step)};
