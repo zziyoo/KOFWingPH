@@ -750,6 +750,19 @@ public sealed partial class SourceImportedRoundProgram
           actor.Physics is "N" or "S"&&actor.Y>0&&actor.VelocityY>0&&actor.Y<=actor.VelocityY&&
           actor.Y<=bank.Profile.Height&&bank.HasAuthoredFloorExit(actor.State);
 
+    // A source HitDef may be installed before the super flash. It is
+    // dormant as long as the authoritative displayed AIR has no contact box.
+    internal static bool DormantSuperHit(SourceActionCursor actor,SourceActionBank bank,SourceActionPose? display=null)
+    {
+        if(actor.ActiveHit==null)return true;
+        if(actor.BorrowedStateOwner!=null||actor.BorrowedAnimation!=null||actor.ActiveReversal!=null||
+            actor.ActiveHit.State!=actor.State||!bank.OwnsRootHit(actor.ActiveHit))return false;
+        var pose=display??bank.ReadAir(actor.Animation,actor.AirTime,actor.AirElement).Pose;
+        var cell=pose.Frame;
+        return cell.Attack.Count==0&&cell.ThrowAttack is not {Count:>0}&&cell.Reversal is not {Count:>0}&&
+            cell.ProjectileCancel is not {Count:>0}&&cell.ProjectileClash is not {Count:>0}&&!cell.ProjectileReflect;
+    }
+
     private static bool Back(SourceCommandKeys keys,int facing)=>keys.HasFlag(facing==1?SourceCommandKeys.Left:SourceCommandKeys.Right)&&
         !keys.HasFlag(facing==1?SourceCommandKeys.Right:SourceCommandKeys.Left);
 
@@ -1442,7 +1455,7 @@ public sealed partial class SourceImportedRoundProgram
         if(before.SuperPause is {} activeSuper)
         {
             int seat=activeSuper.OwnerSeat,peer=1-seat;var bank=_programs[seat].Actions;
-            if(!airMode||!bank.OwnsPositiveSuperPause(activeSuper.Request)||before.Pair.Helpers==null||
+            if(!airMode||!bank.OwnsPositiveSuperPause(activeSuper.Request)||!DormantSuperHit((seat==0?before.Left:before.Right).Action,bank)||before.Pair.Helpers==null||
                 before.Pair.Helpers.Instances.Any(h=>h.Cursor.Execution.MoveType!="I"||h.Cursor.ActiveHit!=null)||before.Pair.Explods.ExternalFightFx is {Count:>0}||
                 before.Continuity?.Freeze(0,input.Frame)>0||before.Continuity?.Freeze(1,input.Frame)>0)
                 return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked moving-owner SuperPause domain.");
@@ -1464,7 +1477,7 @@ public sealed partial class SourceImportedRoundProgram
                 if(moving.Status!=SourceUnifiedRootStatus.Advanced||moving.Positive==null)
                     return Stop(SourceImportedRoundStatus.SourceRefused,moving.Reason??"Unlinked source SuperPause moving owner.");
                 var action=moving.After.Action;
-                if(action.ActiveHit!=null||action.ActiveReversal!=null||action.BorrowedStateOwner!=null||action.Y!=0||
+                if(!DormantSuperHit(action,bank,moving.Positive.Display)||action.ActiveReversal!=null||action.BorrowedStateOwner!=null||action.Y!=0||
                     moving.Negative?.Pause!=null||moving.Positive.Effects.Any(e=>e.Kind is "pause" or "superpause" or "projectile" or "helper"))
                     return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked moving-owner collision or nested SuperPause.");
                 var frozen=roots[peer] with{Action=roots[peer].Action with{Frame=checked(roots[peer].Action.Frame+1)},
@@ -1477,7 +1490,7 @@ public sealed partial class SourceImportedRoundProgram
                 var (hl,hr,hs,rng,steps,staged)=helperTxn.Advance(roots[0],roots[1],facts[0],facts[1],action.Random??before.Pair.Random,
                     moving.ExplodsAfterControllers??before.Pair.Explods,moving.ExplodsAfterControllers!=null,superPause:true,superOwnerSeat:seat);
                 if(hs==null||steps.Any(h=>h.Action.After.ActiveHit!=null||h.Action.Effects.Any(e=>e.Kind is "helper" or "projectile"))||
-                    hl.Action.ActiveHit!=null||hr.Action.ActiveHit!=null)
+                    (seat==0?hl:hr).Action.ActiveHit!=action.ActiveHit||(seat==0?hr:hl).Action.ActiveHit!=null)
                     return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked helper contact or birth during SuperPause.");
                 roots[0]=hl;roots[1]=hr;
                 var effects=SourceRootExplodClock.Advance(staged,input.Frame,actors[0],actors[1],
@@ -2548,7 +2561,7 @@ public sealed partial class SourceImportedRoundProgram
             var request=new SourcePositiveScriptPause(input.Frame,_programs[seat].Actions.Identity,effect);
             if(!SourceImportedSuperOperands.TryDuration(effect,out int duration)||!_programs[seat].Actions.OwnsPositiveSuperPause(request)||
                 peer.Execution.MoveType!="I"||peer.Y!=0||peer.ActiveHit!=null||peer.ActiveReversal!=null||
-                owner.Y!=0||owner.ActiveHit!=null||owner.ActiveReversal!=null)
+                owner.Y!=0||!DormantSuperHit(owner,_programs[seat].Actions,acts[seat].Display)||owner.ActiveReversal!=null)
                 return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unproved initial source SuperPause request.");
             committed=committed with{SuperPause=new(input.Frame,seat,request,duration)};
         }

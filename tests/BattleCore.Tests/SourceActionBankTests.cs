@@ -14,7 +14,7 @@ public sealed class SourceActionBankTests
     private static object Site(int line, string kind, object condition, object values, string? barrier = null) =>
         new { line, kind, condition, values, persistent = 1, ignoreHitPause = false, barrier };
 
-    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false)
+    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true)
     {
         static uint F(float x) => BitConverter.SingleToUInt32Bits(x);
         uint[] size = [F(9), F(10), F(-45), F(2)];
@@ -35,7 +35,7 @@ public sealed class SourceActionBankTests
         object Cell(int time) => new
         {
             group = 0, image = 0, x = 0, y = 0, time, flip = "",
-            attack = new[] { new[] { -1, -8, 4, 0 } }, hurt = Array.Empty<int[]>(),
+            attack = attackBoxes ? new[] { new[] { -1, -8, 4, 0 } } : Array.Empty<int[]>(), hurt = Array.Empty<int[]>(),
             appearance = new uint[] { 0, 255, 0, F(1), F(1), F(0) }
         };
         object Compare(string op, string name) => new { kind = "binary", value = op, args = new[] { Leaf("symbol", name), Number(0) } };
@@ -194,5 +194,19 @@ public sealed class SourceActionBankTests
             a with { State = 7 }, a with { Y = -1 }, a with { Physics = "A" },
             a with { Execution = a.Execution with { MoveType = "H" } } })
             Assert.False(SourceImportedRoundProgram.AuthoredAirRecovery(invalid, bank));
+    }
+    [Fact]
+    public void DormantSuperPauseHitRequiresVerifiedOwnSourceAndNoCollision()
+    {
+        var silent = Bank(attackBoxes:false);
+        var active = Bank();
+        var a = silent.BeginSelected(Choose(silent) with { State = 3 }, Origin(1), new(0, default)).After;
+        var b = active.BeginSelected(Choose(active) with { State = 3 }, Origin(1), new(0, default)).After;
+        Assert.NotNull(a.ActiveHit);
+        Assert.True(SourceImportedRoundProgram.DormantSuperHit(a,silent));
+        Assert.False(SourceImportedRoundProgram.DormantSuperHit(b,active));
+        Assert.False(SourceImportedRoundProgram.DormantSuperHit(a with { State = 4 },silent));
+        Assert.False(SourceImportedRoundProgram.DormantSuperHit(a with { BorrowedStateOwner = "foreign" },silent));
+        Assert.False(SourceImportedRoundProgram.DormantSuperHit(a,silent,active.ReadAir(b.Animation,b.AirTime,b.AirElement).Pose));
     }
 }
