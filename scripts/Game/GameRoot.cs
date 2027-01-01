@@ -26,6 +26,7 @@ public sealed partial class GameRoot : Control
         KeyConfig,
         PadConfig,
         InputTest,
+        Network,
     }
 
     private enum MatchMode { Duel, Cpu, Team, Training }
@@ -366,13 +367,11 @@ public sealed partial class GameRoot : Control
             return;
         }
 
-        if (_screen == Screen.Battle && _mode == MatchMode.Training && HandlePracticeShortcut(key))
+        if ((_screen == Screen.Battle && _mode == MatchMode.Training && HandlePracticeShortcut(key)) ||
+            (_trainingMoveList && HandleMoveShortcut(key)))
         {
-            GetViewport().SetInputAsHandled();
-            return;
-        }
-        if (_trainingMoveList && HandleMoveShortcut(key))
-        {
+            // A key held across the transition may now double as a shortcut.
+            if (!key.Pressed) _menu.ObserveKey(key, MenuScope());
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -381,7 +380,7 @@ public sealed partial class GameRoot : Control
         if (_screen == Screen.Battle)
         {
             if (key.Pressed && !key.Echo && _mode == MatchMode.Training &&
-                !_trainingMenu && !_trainingMoveList && !LessonsOpen)
+                !_pauseOpen && !_trainingMenu && !_trainingMoveList && !LessonsOpen)
             {
                 switch (key.Keycode)
                 {
@@ -530,9 +529,9 @@ public sealed partial class GameRoot : Control
         {
             foreach (MenuInput input in inputs)
             {
-                var before = (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools);
+                var before = (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools, _review);
                 DispatchBattleMenu(input);
-                if (before != (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools))
+                if (before != (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools, _review))
                     break; // Escape can deliver both Back and Pause. Never cross two menu levels on one edge.
             }
             return;
@@ -564,6 +563,9 @@ public sealed partial class GameRoot : Control
                 {
                     GetTree().Quit();
                 }
+                break;
+            case Screen.Network:
+                HandleNetworkInput(input);
                 break;
             case Screen.MainMenu:
                 if (input.Command == MenuCommand.Up) MoveMain(-1);
@@ -640,6 +642,11 @@ public sealed partial class GameRoot : Control
 
     private void DispatchBattleMenu(MenuInput input)
     {
+        if (_review is not null)
+        {
+            HandleReviewInput(input);
+            return;
+        }
         if (LessonsOpen)
         {
             HandleLessonInput(input);
@@ -692,6 +699,7 @@ public sealed partial class GameRoot : Control
         {
             case Screen.Title: BuildTitle(); break;
             case Screen.MainMenu: BuildMainMenu(); break;
+            case Screen.Network: BuildNetwork(); break;
             case Screen.PaletteEditor:
                 _ui.AddChild(new PaletteEditor(Selectable, _regular, _bold, _extra, () =>
                 {
@@ -873,6 +881,7 @@ public sealed partial class GameRoot : Control
         new("menu.practice", true, () => BeginSelection(MatchMode.Training)),
         new("menu.settings", true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
         new("palette.title", true, () => Go(Screen.PaletteEditor)),
+        new("menu.network", true, OpenNetwork),
         new("menu.quit", true, () => GetTree().Quit()),
     };
 

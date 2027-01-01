@@ -22,6 +22,8 @@
     <Compile Include="..\..\scripts\SuperSparkCatalog.cs" Link="Presentation\SuperSparkCatalog.cs" />
     <Compile Include="..\..\scripts\PlayerCameraMotion.cs" Link="Presentation\PlayerCameraMotion.cs" />
     <Compile Include="..\..\scripts\Game\TrainingRecordings.cs" Link="Presentation\TrainingRecordings.cs" />
+    <Compile Include="..\..\scripts\Game\TrainingReplay.cs" Link="Presentation\TrainingReplay.cs" />
+    <Compile Include="..\..\scripts\Game\NetworkProof.cs" Link="Presentation\NetworkProof.cs" />
     <Compile Include="..\..\scripts\Game\TrainingMeterHistory.cs" Link="Presentation\TrainingMeterHistory.cs" />
   </ItemGroup>
 

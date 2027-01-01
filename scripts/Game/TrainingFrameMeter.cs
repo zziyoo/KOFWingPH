@@ -26,6 +26,46 @@ public sealed partial class TrainingFrameMeter : Control
     private readonly Font _font;
     private int _pitch = 12;
     internal TrainingMeterHistory History => _history;
+    internal Action<int>? FrameSelected;
+    private TrainingReplay? _replay;
+    private int _index;
+
+    internal bool SelectableFrames
+    {
+        set
+        {
+            MouseFilter = value ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+            MouseDefaultCursorShape = value ? CursorShape.PointingHand : CursorShape.Arrow;
+        }
+    }
+
+    // A separate control displays the recorded cells ending at the verified cursor.
+    // Never feed a backward seek into the live advantage calculation.
+    internal void ShowReplay(TrainingReplay replay, int index)
+    {
+        _replay = replay;
+        _index = index;
+        QueueRedraw();
+    }
+
+    private int Available => _replay is null ? _history.Count : _index + 1;
+    private MeterFrame CellAt(int age) =>
+        _replay is null ? _history.FromEnd(age) : _replay[_index - age].Meter;
+
+    internal static string PhaseLabel(MeterCell cell) => L10n.T(
+        cell.Has(MeterMark.WorldPause) ? "meter.worldPause" :
+        cell.Has(MeterMark.HitPause) ? "meter.hitPause" : Phases[(int)cell.Phase]);
+
+    public override void _GuiInput(InputEvent input)
+    {
+        if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click ||
+            click.Position.X < TimelineX || click.Position.X >= TimelineX + TimelineWidth || click.Position.Y > 49)
+            return;
+        int age = (TimelineX + TimelineWidth - 1 - (int)click.Position.X) / _pitch;
+        if (age >= Available) return;
+        AcceptEvent();
+        FrameSelected?.Invoke(CellAt(age).Frame);
+    }
 
     public TrainingFrameMeter(Font font)
     {
@@ -62,7 +102,7 @@ public sealed partial class TrainingFrameMeter : Control
     {
         DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.035f, 0.045f, 0.075f, 0.96f));
         DrawLine(Vector2.Zero, new Vector2(Size.X, 0), new Color("#475164"));
-        int count = Math.Min(_history.Count, TimelineWidth / _pitch);
+        int count = Math.Min(Available, TimelineWidth / _pitch);
         for (int seat = 0; seat < 2; seat++) DrawRow(seat, count);
         DrawLegend(count);
     }
@@ -70,13 +110,11 @@ public sealed partial class TrainingFrameMeter : Control
     private void DrawRow(int seat, int count)
     {
         int y = 4 + 23 * seat;
-        var now = _history.Latest.Side(seat);
+        var now = count == 0 ? default : CellAt(0).Side(seat);
         Text($"P{seat + 1}", 9, y + 15, 18, GameUi.Gold);
         if (count > 0)
         {
-            string key = now.Has(MeterMark.WorldPause) ? "meter.worldPause" :
-                now.Has(MeterMark.HitPause) ? "meter.hitPause" : Phases[(int)now.Phase];
-            Text(L10n.T(key), 43, y + 15, 15, now.Frozen ? GameUi.Text : Palette[(int)now.Phase], 79);
+            Text(PhaseLabel(now), 43, y + 15, 15, now.Frozen ? GameUi.Text : Palette[(int)now.Phase], 79);
             Text(now.Run.ToString(), 120, y + 15, 15, GameUi.Text, 48, HorizontalAlignment.Right);
         }
 
@@ -89,7 +127,7 @@ public sealed partial class TrainingFrameMeter : Control
                 DrawRect(new Rect2(x, y, _pitch - 1, 19), new Color("#252B38"));
                 continue;
             }
-            var cell = _history.FromEnd(age).Side(seat);
+            var cell = CellAt(age).Side(seat);
             Color fill = cell.Frozen ? new Color("#636B7E") : Palette[(int)cell.Phase];
             DrawRect(new Rect2(x, y, _pitch - 1, 19), fill);
             DrawMarks(x, y, _pitch - 1, cell.Marks);
@@ -98,7 +136,7 @@ public sealed partial class TrainingFrameMeter : Control
         // and pause symbols. Run includes the part that has scrolled away.
         for (int age = 0; age < count;)
         {
-            var end = _history.FromEnd(age).Side(seat);
+            var end = CellAt(age).Side(seat);
             int span = Math.Min(count - age, end.Run);
             int width = span * _pitch;
             int x = right - age * _pitch - width;
@@ -116,8 +154,8 @@ public sealed partial class TrainingFrameMeter : Control
             Text(duration, x, y + 15, size, end.Frozen ? Colors.White : GameUi.Ink,
                 width, HorizontalAlignment.Center);
         }
-        string advantage = _history.Measuring ? "…" : "—";
-        if (_history.AdvantageP1 is { } diff) advantage = (seat == 0 ? diff : -diff).ToString("+0;-0;0") + "F";
+        string advantage = _replay is null && _history.Measuring ? "…" : "—";
+        if ((_replay is null ? _history.AdvantageP1 : _replay[_index].AdvantageP1) is { } diff) advantage = (seat == 0 ? diff : -diff).ToString("+0;-0;0") + "F";
         Text(advantage, right + 9, y + 15, 17, advantage.StartsWith('+') ? GameUi.Gold : GameUi.Text,
             98, HorizontalAlignment.Center);
     }
@@ -125,7 +163,7 @@ public sealed partial class TrainingFrameMeter : Control
     private void DrawLegend(int count)
     {
         if (count > 0)
-            Text($"F{_history.FromEnd(count - 1).Frame}–{_history.Latest.Frame}", 10, 63, 14, GameUi.Muted, 158);
+            Text($"F{CellAt(count - 1).Frame}–{CellAt(0).Frame}", 10, 63, 14, GameUi.Muted, 158);
         const int fontSize = 13;
         int x = TimelineX;
         var names = Phases.Select(k => L10n.T(k)).Concat(Markers.Select(m => L10n.T(m.Label))).ToArray();
