@@ -1,5 +1,6 @@
 using System.Text.Json;
 using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.Combat;
 using Xunit;
 
 namespace NewKOF.BattleCore.Tests;
@@ -71,6 +72,45 @@ public sealed class SourceImportedNeutralHoldTests
         Assert.False(SourceImportedGroundExchange.ReleasesNeutralHold(release with{NeutralHoldReleaseFrame=9},first));
         Assert.False(SourceImportedGroundExchange.OwnReceiptDomains(release with{ReceiverStateOwnerSeat=0}));
         Assert.False(SourceImportedGroundExchange.OwnReceiptDomains(release with{Fall=false}));
+    }
+
+    [Fact]
+    public void ConditionalHelperHoldIsCountedAndRestrictedToForeignOwner()
+    {
+        var birth=new SourceRootHelperBirth(1,3,300,0,1,2105,1,0,5,new string('a',64),new string('b',64),"helper",
+            0,0,1,true,0,0,100,100){CreatorState=2100,CreatorSite=0};
+        var hold=Receipt() with{NeutralHoldNext=null,ConditionalHelperHold=true,Helper=birth,
+            Damage=20,ReceiverLifeAfter=80,AttackerFreeze=0,FallFacts=new(true,4,0,10,null,-4.5f)};
+        Assert.True(SourceImportedGroundExchange.IsConditionalHelperHold(hold));
+        Assert.True(SourceImportedGroundExchange.OwnReceiptDomains(hold));
+        Assert.Equal(1,hold.HitCountContribution);
+        var repeat=hold with{ConditionalHelperRepeat=true,Frame=hold.Frame+1,Damage=36,ReceiverLifeBefore=80,ReceiverLifeAfter=44};
+        Assert.True(SourceImportedGroundExchange.RepeatsConditionalHelperHold(repeat,hold));
+        Assert.False(SourceImportedGroundExchange.RepeatsConditionalHelperHold(repeat with{Helper=birth with{InstanceId=2}},hold));
+        Assert.False(SourceImportedGroundExchange.RepeatsConditionalHelperHold(repeat with{ConditionalHelperRepeat=false},hold));
+        Assert.False(SourceImportedGroundExchange.RepeatsConditionalHelperHold(repeat,hold with{ConditionalHelperHold=false}));
+        var history=new SourceImportedRoundContinuity(100,100,
+            [new(hold,0,0,0,false,2),new(repeat,1,1,0,true,2)],default,default);
+        Assert.Equal(2,history.ReceivedHitCount(1));
+        Assert.Equal(44,history.Life(1));
+        foreach(var forged in new[]{hold with{Helper=null},hold with{Guarded=true},hold with{NeutralHoldNext=102},
+            hold with{ReceiverStateOwnerSeat=1},hold with{AttackerFreeze=1},hold with{Damage=0,ReceiverLifeAfter=100}})
+            Assert.False(SourceImportedGroundExchange.OwnReceiptDomains(forged));
+    }
+
+    [Fact]
+    public void LatentHelperFallRequiresNonFallingUnguardedZeroClock()
+    {
+        var reaction=new SourceActionReactionFacts(12,24,23,23,20,2,2,0,0,0,.35f,false,false)
+            {FallFacts=new(true,4,0,50,null,-4.5f)};
+        Assert.False(reaction.Valid);
+        var proved=reaction with{ConditionalHelperLatentFall=true};
+        Assert.True(proved.Valid);
+        Assert.False((proved with{Guarded=true}).Valid);
+        Assert.False((proved with{Fall=true}).Valid);
+        Assert.False((proved with{FallFacts=proved.FallFacts! with{Elapsed=1}}).Valid);
+        Assert.False((proved with{FallFacts=null}).Valid);
+        Assert.DoesNotContain("ConditionalHelperLatentFall",JsonSerializer.Serialize(reaction));
     }
 
     [Fact]

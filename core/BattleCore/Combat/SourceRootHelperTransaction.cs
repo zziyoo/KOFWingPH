@@ -439,7 +439,8 @@ internal sealed class SourceRootHelperTransaction
                 Math.Max(0,peerBody.Body.LifeMax-peerBody.Round.Damage),box.Right,-box.Left),commandNames,b.LifeMax,b.LifeMax,
                 host.RoundState,actor.Body.Palette,host.GameTime,AutoTurn:false,CameraX:host.CameraX,SharedRandom:rng,Alive:true,
                 Subjects:new(Helpers:Subjects(seat),Enemies:enemies,NearestEnemies:enemies,TargetHitIds:targets.Select(t=>t.HitId).ToArray(),ProjectileIds:[],ExplodIds:effectContext.Ids()){Targets=targets},
-                HitCounts:h.Cursor?.HitCounts??new(0,0,0),NativeActorId:b.NativeId){AirAwareGroundGuard=host.AirAwareGroundGuard,ScriptedPauseTime=scriptedPause?0:host.ScriptedPauseTime,HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,NumPartner=0,NumEnemy=enemies?.Count,DrawGame=host.RoundState is >=0 and <3?false:actor.Body.DrawGame,HitOver=true,Win=actor.Body.Win,WinKo=actor.Body.WinKo,Lose=actor.Body.Lose,MatchOver=actor.Body.MatchOver};
+                HitCounts:h.Cursor?.HitCounts??new(0,0,0),NativeActorId:b.NativeId){AirAwareGroundGuard=host.AirAwareGroundGuard,ScriptedPauseTime=scriptedPause?0:host.ScriptedPauseTime,
+                BorrowedHitAuthority=host.ConditionalHelperContact is {} helperContact&&helperContact.NativeId==b.NativeId&&h.Contact.Hit>0?helperContact.Hit:null,HelperContext=context,ExplodContext=effectContext,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,NumPartner=0,NumEnemy=enemies?.Count,DrawGame=host.RoundState is >=0 and <3?false:actor.Body.DrawGame,HitOver=true,Win=actor.Body.Win,WinKo=actor.Body.WinKo,Lose=actor.Body.Lose,MatchOver=actor.Body.MatchOver};
             SourceActionSelection? selected=overrideState is int targetState?new(bank.Archive,bank.CommandSource,targetState,Definition:bank.Definition,DefinitionSource:bank.DefinitionSource):null;
             if(h.Commands is {} commandClock)
             {

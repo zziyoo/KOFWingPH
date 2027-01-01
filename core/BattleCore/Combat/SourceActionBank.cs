@@ -97,7 +97,9 @@ public sealed record SourceActionReactionFacts(int ShakeTime,int HitTime,int Sli
     [JsonIgnore] internal bool NonFallingCapture {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool NonFallingTrip {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool NonFallingLaunch {get;init;}
-    public bool Valid => (FallFacts==null||(Fall||NonFallingCapture||NonFallingTrip||NonFallingLaunch)&&FallFacts.Valid)&&
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ConditionalHelperLatentFall {get;init;}
+    public bool Valid => (FallFacts==null||(Fall||NonFallingCapture||NonFallingTrip||NonFallingLaunch||ConditionalHelperLatentFall)&&FallFacts.Valid)&&
+        (!ConditionalHelperLatentFall||!Fall&&!Guarded&&FallFacts is {Valid:true,Elapsed:0}&&!NonFallingTrip&&!NonFallingCapture&&!NonFallingLaunch)&&
         (!NonFallingLaunch||!Fall&&!Guarded&&AirType==0&&GroundType is 1 or 2&&YVelocity<0&&FallFacts is {Elapsed:0}&&!NonFallingTrip&&!NonFallingCapture)&&(!(NonFallingCapture||NonFallingTrip)||!Fall)&&(!NonFallingTrip||!Guarded&&GroundType==3&&FallFacts!=null)&&AirType is >=0 and <=4&&ShakeTime>=0&&HitTime>=-1&&SlideTime>=0&&ControlTime>=0&&Damage>=0&&
         AnimType is >=0 and <=5&&GroundType is >=0 and <=4&&
         float.IsFinite(XVelocity)&&float.IsFinite(YVelocity)&&float.IsFinite(XAcceleration)&&float.IsFinite(YAcceleration);
@@ -121,6 +123,8 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal SourceLiveRootLabels? RootLabels {get;init;}
     [JsonIgnore] internal SourceActionBank? BorrowedStateBank {get;init;}
     [JsonIgnore] internal SourceBorrowedHitAuthority? BorrowedHitAuthority {get;init;}
+    [JsonIgnore] internal SourceConditionalHelperContactAuthority? ConditionalHelperContact {get;init;}
+    [JsonIgnore] internal int? ConditionalHelperReceiverState {get;init;}
     [JsonIgnore] internal SourceActionEffect? ReversalTransferAuthority {get;init;}
     [JsonIgnore] internal SourceThrowActionAuthority? ThrowAuthority {get;init;}
     [JsonIgnore] internal SourceNeutralHoldAuthority? NeutralHoldAuthority {get;init;}
@@ -163,7 +167,8 @@ internal sealed record SourceThrowActionAuthority(string Issuer,string Receiver,
             a.BorrowedStateOwner==null&&a.Execution.MoveType is "A" or "I");
 }
 public sealed record SourceDelayedCarryPlan(int Initial,int HitId,int ReceiverEntry,int Carry,int Finish,int Hold,int Release,int Recover);
-internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target,int? NeutralHoldNext=null,bool NeutralHoldRepeat=false);
+internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target,int? NeutralHoldNext=null,bool NeutralHoldRepeat=false,bool ConditionalHelper=false);
+internal sealed record SourceConditionalHelperContactAuthority(int NativeId,SourceBorrowedHitAuthority Hit);
 internal sealed record SourceNeutralHoldAuthority(string Issuer,string Receiver,int Entry,int EntrySite,int Hold,int Continuation,bool IsReceiver)
 {internal int EntryTarget {get;init;}=Hold;}
 internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
