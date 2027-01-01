@@ -26,14 +26,15 @@ K punch=strong?K.Y:K.X,kick=strong?K.B:K.A;
 };
 var cursor=program.Begin(-spacing,spacing,1);
 var command=Enumerable.Repeat(K.None,15).Concat(motion).ToArray();
-bool selected=false;int boundTicks=0,detachedTicks=0;
+bool selected=false;int boundTicks=0,detachedTicks=0,resetCount=0;
 for(int i=0;i<300;i++)
 {
  var input=new SourceImportedRoundInput(cursor.Left.Action.Frame,i<command.Length?command[i]:K.None,guard&&i>=command.Length&&(!selected||cursor.Left.Action.State!=0)?K.Right:K.None);
  var step=program.StepAirCombat(cursor,input);
  if(args.Contains("--strict")) {
   var replay=program.StepAirCombat(SourceImportedRoundCheckpoint.Restore(SourceImportedRoundCheckpoint.Capture(cursor)),input);
-  if(replay.Status!=step.Status||!SourceImportedRoundCheckpoint.Capture(replay.After).SequenceEqual(SourceImportedRoundCheckpoint.Capture(step.After)))throw new Exception("rollback mismatch");
+  if(replay.Status!=step.Status||!SourceImportedRoundCheckpoint.Capture(replay.After).SequenceEqual(SourceImportedRoundCheckpoint.Capture(step.After))||
+     System.Text.Json.JsonSerializer.Serialize(replay.ReactionVisuals)!=System.Text.Json.JsonSerializer.Serialize(step.ReactionVisuals))throw new Exception("rollback mismatch");
  }
  if(step.Status!=SourceImportedRoundStatus.Advanced)
  {
@@ -49,6 +50,12 @@ for(int i=0;i<300;i++)
  }
  var before=cursor;cursor=step.After;var a=cursor.Left.Action;var b=cursor.Right.Action;
  if(a.State==wanted)selected=true;
+ foreach(var v in step.ReactionVisuals??[])
+  if(v.Effect.Kind=="palfx"&&v.Effect.State==5120)
+  {
+   if(v.Seat!=1||v.Effect.Time!=0||v.Effect.Values.Count!=1||v.Effect.Values["time"].AsInt!=1)throw new Exception("wrong get-up reset receipt");
+   resetCount++;Console.WriteLine($"GETUP RESET {i}");
+  }
  foreach(var e in cursor.Pair.Explods.Instances.Where(e=>e.RootVisual is {InitialBindTime:>0}))
  {
   var v=e.RootVisual!;var old=before.Pair.Explods.Instances.FirstOrDefault(x=>x.InstanceId==e.InstanceId);
@@ -65,6 +72,6 @@ for(int i=0;i<300;i++)
  if(i>=15&&(a.State!=before.Left.Action.State||b.State!=before.Right.Action.State||cursor.Continuity!.Paid.Count!=before.Continuity!.Paid.Count||cursor.Pause!=before.Pause))
  Console.WriteLine($"{i} L={a.State}:{a.Time} R={b.State}:{b.Time} x={a.X}/{b.X} y={a.Y}/{b.Y} life={cursor.Continuity!.Life(1)} power={a.Power}/{b.Power} paid={cursor.Continuity.Paid.Count} damages={string.Join(",",cursor.Continuity.Paid.Select(p=>$"{p.Receipt.Damage}:{p.Receipt.Guarded}"))} pause={cursor.Pause?.Remaining}");
  if(i>command.Length+10&&a.State==0&&b.State==0&&cursor.Ground==null&&a.Control&&b.Control)
- {Console.WriteLine($"END {route}/{mode}/{spacing} chosen={selected} frames={i+1} life={cursor.Continuity!.Life(1)} payments={cursor.Continuity.Paid.Count} bound={boundTicks} detached={detachedTicks} damages={string.Join(",",cursor.Continuity.Paid.Select(p=>$"{p.Receipt.Damage}:{p.Receipt.Guarded}"))}");bool correct=mode=="whiff"?cursor.Continuity.Paid.Count==0:cursor.Continuity.Paid.Count>0&&cursor.Continuity.Paid.All(x=>x.Receipt.Guarded==guard);if(args.Contains("--expect-borrowed"))return 5;if(route.TrimEnd('s')=="dunk"&&guard&&(boundTicks!=9||detachedTicks==0))throw new Exception("missing authored 9-tick binding");return selected&&correct?0:5;}
+ {Console.WriteLine($"END {route}/{mode}/{spacing} chosen={selected} frames={i+1} life={cursor.Continuity!.Life(1)} payments={cursor.Continuity.Paid.Count} bound={boundTicks} detached={detachedTicks} damages={string.Join(",",cursor.Continuity.Paid.Select(p=>$"{p.Receipt.Damage}:{p.Receipt.Guarded}"))}");bool correct=mode=="whiff"?cursor.Continuity.Paid.Count==0:cursor.Continuity.Paid.Count>0&&cursor.Continuity.Paid.All(x=>x.Receipt.Guarded==guard);if(args.Contains("--expect-borrowed"))return 5;if(route.TrimEnd('s')=="dunk"&&guard&&(boundTicks!=9||detachedTicks==0))throw new Exception("missing authored 9-tick binding");if(args.Contains("--expect-reset")&&resetCount!=1)throw new Exception($"expected exactly one get-up reset, got {resetCount}");return selected&&correct?0:5;}
 }
 return 5;

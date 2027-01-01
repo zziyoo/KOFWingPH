@@ -36,7 +36,7 @@ AXES = {'type': 'SCAU', 'movetype': 'IAU', 'physics': 'SCANU'}
 GROUND_REACTION_STATES = {150, 151, 152, 153, 5000, 5001, 5010, 5011, 5020, 5030, 5035, 5040, 5050, 5100, 5101, 5110, 5120, 5200, 5201, 5210}
 BORROWED_REACTION_STATES = {290,291,292,293}
 GROUND_GUARD_STATES = {120, 130, 131, 140}
-GETHIT_FIELDS = {'animtype','groundtype','airtype','damage','hitshaketime','hittime','slidetime','ctrltime','xvel','yvel','xaccel','yaccel','guarded','fall','fall.yvel'}
+GETHIT_FIELDS = {'animtype','groundtype','airtype','damage','hitshaketime','hittime','slidetime','ctrltime','xvel','yvel','xaccel','yaccel','guarded','fall','fall.yvel','fall.recover'}
 DEFAULTS = {'type': 'S', 'movetype': 'I', 'physics': 'N'}
 MOVEMENT = {'stand.friction': '.85', 'crouch.friction': '.82', 'yaccel': '.44',
             'stand.friction.threshold': '2', 'crouch.friction.threshold': '0', 'air.gethit.groundlevel': '25', 'air.gethit.groundrecover.ground.threshold': '-20', 'air.gethit.airrecover.threshold': '-1', 'air.gethit.groundrecover.groundlevel': '10', 'air.gethit.airrecover.yaccel': '.35', 'down.bounce.offset.x': '0', 'down.bounce.offset.y': '20', 'down.bounce.yaccel': '.4', 'down.bounce.groundlevel': '12', 'down.friction.threshold': '.05'}

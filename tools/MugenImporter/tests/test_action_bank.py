@@ -170,6 +170,14 @@ class ActionBankUnitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compile_site(row)
 
+    def test_fall_recover_reads_only_ground_reaction(self):
+        row=dict(line=1,type='changestate',entries=[('type','changestate'),('trigger1','GetHitVar(fall.recover)=1'),('value','5201')])
+        compiled=compile_site(row,ground_reaction=True)
+        self.assertIsNone(compiled['barrier'])
+        self.assertEqual('ghv.fall.recover',compiled['condition']['args'][0]['value'])
+        with self.assertRaises(ValueError):
+            compile_site(row)
+
     def test_guard_distance_compilation_is_scoped(self):
         row=dict(line=1,type='changestate',entries=[('type','changestate'),('trigger1','inguarddist'),('value','130')])
         self.assertEqual('inguarddist',compile_site(row,ground_reaction=True)['condition']['value'])

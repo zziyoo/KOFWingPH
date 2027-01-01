@@ -736,7 +736,9 @@ public sealed partial class SourceActionBank
                     if(_state!=5201||_facts.HelperContext!=null||!_facts.AirAwareGroundGuard)throw Missing("recovery player push scope");
                     _pushDisabled=!Value().Truth;break;
                 case "palfx":
-                    if(_state is not (5201 or 5210))throw Missing("recovery PalFX scope");
+                    if(_state is not (5201 or 5210)&&!(_state==5120&&_time==0&&_moveType=="I"&&_facts.HelperContext==null&&
+                        _facts.Reaction?.FallFacts is {Valid:true}&&fields.Count==1&&fields.TryGetValue("time",out var reset)&&
+                        Text(reset,"kind")=="number"&&Text(reset,"value")=="1"))throw Missing("recovery PalFX scope");
                     Effect(index,site);break;
                 case "recoveryimpactfx":
                     if(_file!=Common||_state!=5201)throw Missing("pinned recovery impact scope");

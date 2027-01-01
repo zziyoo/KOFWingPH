@@ -20,7 +20,7 @@ public sealed partial class SourceActionBank
 
     private static bool GroundReactionState(int state)=>state is 290 or 291 or 292 or 293 or >=150 and <=153 or 5000 or 5001 or 5010 or 5011 or 5020 or 5030 or 5035 or 5040 or 5050 or 5100 or 5101 or 5110 or 5120 or 5200 or 5201 or 5210;
     private static bool ReactionSymbol(string key)=>key is "ghv.animtype" or "ghv.groundtype" or "ghv.airtype" or "ghv.damage" or "ghv.hitshaketime" or "ghv.hittime" or
-        "ghv.slidetime" or "ghv.ctrltime" or "ghv.xvel" or "ghv.yvel" or "ghv.xaccel" or "ghv.yaccel" or "ghv.guarded" or "ghv.fall" or "ghv.fall.yvel";
+        "ghv.slidetime" or "ghv.ctrltime" or "ghv.xvel" or "ghv.yvel" or "ghv.xaccel" or "ghv.yaccel" or "ghv.guarded" or "ghv.fall" or "ghv.fall.yvel" or "ghv.fall.recover";
     private static bool SymbolKnown(string key) => key is "name" or "authorname" or "id" or "time" or "animtime" or "anim" or "stateno" or
         "prevstateno" or "statetype" or "movetype" or "ctrl" or "facing" or "movecontact" or "movehit" or
         "moveguarded" or "movereversed" or "hitcount" or "uniqhitcount" or "guardcount" or
@@ -375,6 +375,7 @@ public sealed partial class SourceActionBank
                 "mugenversionmajor"=>new(_bank.TruncatesDistance?0:1),
                 "local.ateq0orsv0"=>_fallLocal??throw Missing(op),
                 "ghv.fall.yvel"=>SourceActionValue.Number(Reaction().FallFacts?.YVelocity??throw Missing(op)),
+                "ghv.fall.recover"=>SourceActionValue.Flag(Reaction().FallFacts?.Recover??throw Missing(op)),
                 "ghv.animtype"=>new(Reaction().AnimType), "ghv.groundtype"=>new(Reaction().GroundType), "ghv.airtype"=>new(Reaction().AirType),
                 "ghv.damage"=>new(Reaction().Damage), "ghv.hitshaketime"=>new(Reaction().ShakeTime),
                 "ghv.hittime"=>new(Reaction().HitTime), "ghv.slidetime"=>new(Reaction().SlideTime),
