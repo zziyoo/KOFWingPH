@@ -362,6 +362,17 @@ public sealed class SourceImportedRoundProgram
         }
         try
         {
+            if(before.Pause!=null)
+            {
+                // Both common status clocks are frozen, including cooldown,
+                // recovery and remaining lock. Observe raw held keys without
+                // spending mash or replaying a press on the first resumed tick.
+                if(paid!=null||after.Meters!=meters with{Frame=after.Left.Action.Frame})
+                    throw new ArgumentException("Unlinked metered scripted Pause transaction.");
+                after=after with{Meters=new(after.Left.Action.Frame,
+                    meters.Left with{LastRawHeld=input.Left},meters.Right with{LastRawHeld=input.Right})};
+                after.Validate();return result with{After=after};
+            }
             var updated=new SourceImportedRoundMeters(after.Left.Action.Frame,Tick(0,input.Left),Tick(1,input.Right));
             SourceUnifiedRootCursor Apply(int seat,SourceUnifiedRootCursor root)
             {
@@ -563,7 +574,7 @@ public sealed class SourceImportedRoundProgram
         // hitshake, slide, fall or contact age and cannot pay a receipt twice.
         bool PauseDomain(SourceImportedRoundCursor state)
         {
-            if(!airMode||metered||state.Meters!=null||state.Pair.Helpers==null||
+            if(!airMode||state.Pair.Helpers==null||
                 state.Pair.Explods.Instances.Count!=0&&state.Ground is {AttackerFreeze:>0}||
                 state.Pair.Explods.ExternalFightFx is {Count:>0}||
                 state.Projectiles?.Instances.Any(p=>!_programs[p.Seat].Actions.OwnsProjectileSite(p.Birth))==true||
@@ -658,6 +669,7 @@ public sealed class SourceImportedRoundProgram
                 if(guard!=null)guard=new(guard.Left with{InGuardDistance=SourceImportedGuardPair.Near(fr.Action,fl.Action,airMode)||pausedProjectiles?.Near(0,fl.Action)==true||SourceImportedGuardPair.HelperNear(frozenPair,0,fl.Action,airMode)},
                     guard.Right with{InGuardDistance=SourceImportedGuardPair.Near(fl.Action,fr.Action,airMode)||pausedProjectiles?.Near(1,fr.Action)==true||SourceImportedGuardPair.HelperNear(frozenPair,1,fr.Action,airMode)});
                 var frozen=before with{Pair=frozenPair,Guard=guard,Projectiles=pausedProjectiles,
+                    Meters=before.Meters is {} pausedMeters?pausedMeters with{Frame=fl.Action.Frame}:null,
                     Ground=before.Ground is {} frozenGround?frozenGround with{ScriptedFreezeTicks=checked(frozenGround.ScriptedFreezeTicks+1)}:null,
                     Pause=activePause.Remaining==1?null:activePause with{Remaining=activePause.Remaining-1}};
                 frozen.Validate();
@@ -776,7 +788,7 @@ public sealed class SourceImportedRoundProgram
         }
         SourceActionFacts Live(int seat)=>LiveFacts(seat,scan,GuardFacts(seat)) with{CornerPushOffset=scan.Ground?.Receipt.AttackerSeat==seat?cornerOffset:0,AirAwareGroundGuard=airMode,CommonLockAnimation=before.Meters?.At(seat).Animation((seat==0?scan.Left:scan.Right).Action.Execution.StateType)};
         var result=_pair.Step(scan.Pair,left,right,Sample(0,input.Left,l.Facing,scan.Ground,continuity,input.Frame),Sample(1,input.Right,r.Facing,scan.Ground,continuity,input.Frame),
-            live?Live(0):Facts(0,l,Opponent(1,r)),live?Live(1):Facts(1,r,Opponent(0,l)),admitGroundReaction:scan.Ground!=null||continuity?.Freeze(0,input.Frame)>0||continuity?.Freeze(1,input.Frame)>0,admitScriptedPause:airMode&&!metered);
+            live?Live(0):Facts(0,l,Opponent(1,r)),live?Live(1):Facts(1,r,Opponent(0,l)),admitGroundReaction:scan.Ground!=null||continuity?.Freeze(0,input.Frame)>0||continuity?.Freeze(1,input.Frame)>0,admitScriptedPause:airMode);
         if(result.Status!=SourceUnifiedRootStatus.Advanced)
             return Stop(SourceImportedRoundStatus.SourceRefused,$"seat {result.RefusedSeat}, {result.RefusedPhase}:{result.RefusedLine}: {result.Reason}");
         var next=result.After;var acts=new[]{result.Left!.Positive!,result.Right!.Positive!};
