@@ -1,0 +1,70 @@
+using System.Security.Cryptography;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Simulation;
+using K=NewKOF.BattleCore.Input.SourceCommandKeys;
+static SourceUnifiedRootProgram Read(string dir)
+{
+ byte[] F(string name)=>File.ReadAllBytes(Path.Combine(dir,name));
+ var m=F("source-unified-root.json");
+ return SourceUnifiedRootProgram.Parse(m,Convert.ToHexString(SHA256.HashData(m)).ToLowerInvariant(),F("source-command-bank.json"),F("source-ordered-selection.json"),F("source-ordered-negative.json"),F("source-action-bank.json"));
+}
+var banks=Enumerable.Range(0,5).Select(i=>Read(Path.Combine(args[0],i.ToString()))).ToArray();
+
+int opponent=args.Length>4&&!args[4].StartsWith("--")?int.Parse(args[4]):0;
+var program=new SourceImportedRoundProgram(banks[4],banks[opponent],new(-320,320));
+string route=args[1],mode=args[2];int spacing=int.Parse(args[3]);bool strong=route.EndsWith("s"),guard=mode=="guard";
+K punch=strong?K.Y:K.X,kick=strong?K.B:K.A;
+(K[] motion,int wanted)=route.TrimEnd('s') switch
+{
+ "burn"=>(new[]{K.Down,K.Down|K.Left,K.Left,K.Left|punch},strong?1110:1100),
+ "crack"=>(new[]{K.Down,K.Down|K.Left,K.Left,K.Left|kick},strong?1310:1300),
+ "rise"=>(new[]{K.Right,K.Down,K.Down|K.Right,(K.Down|K.Right)|punch},strong?1210:1200),
+ "dunk"=>(new[]{K.Right,K.Down,K.Down|K.Right,(K.Down|K.Right)|kick},strong?1410:1400),
+ "charge"=>(new[]{K.Left,K.Down|K.Left,K.Down,K.Down|K.Right,K.Right,K.Right|kick},strong?1510:1500),
+ _=>throw new ArgumentException(route)
+};
+var cursor=program.Begin(-spacing,spacing,1);
+var command=Enumerable.Repeat(K.None,15).Concat(motion).ToArray();
+bool selected=false;int boundTicks=0,detachedTicks=0;
+for(int i=0;i<300;i++)
+{
+ var input=new SourceImportedRoundInput(cursor.Left.Action.Frame,i<command.Length?command[i]:K.None,guard&&i>=command.Length&&(!selected||cursor.Left.Action.State!=0)?K.Right:K.None);
+ var step=program.StepAirCombat(cursor,input);
+ if(args.Contains("--strict")) {
+  var replay=program.StepAirCombat(SourceImportedRoundCheckpoint.Restore(SourceImportedRoundCheckpoint.Capture(cursor)),input);
+  if(replay.Status!=step.Status||!SourceImportedRoundCheckpoint.Capture(replay.After).SequenceEqual(SourceImportedRoundCheckpoint.Capture(step.After)))throw new Exception("rollback mismatch");
+ }
+ if(step.Status!=SourceImportedRoundStatus.Advanced)
+ {
+  Console.WriteLine($"RED {i} {step.Status} {step.Reason} L={cursor.Left.Action.State}:{cursor.Left.Action.Time} R={cursor.Right.Action.State}:{cursor.Right.Action.Time}");
+  foreach(var d in step.Decisions??[])Console.WriteLine("DECISION "+System.Text.Json.JsonSerializer.Serialize(d));
+  if(args.Contains("--expect-borrowed")&&route.TrimEnd('s')=="dunk"&&mode=="hit"&&
+     step.Status==SourceImportedRoundStatus.ContactPending&&step.Decisions?.SingleOrDefault()?.Receipt is {} r&&r.ReceiverState==5610&&
+     r.ReceiverStateOwnerSeat==0&&r.ReceiverAnimationOwnerSeat==1&&r.Damage==115&&
+     cursor.Continuity!.Paid.Count==1&&i==(strong?63:58)&&
+     SourceImportedRoundCheckpoint.Capture(cursor).SequenceEqual(SourceImportedRoundCheckpoint.Capture(step.After)))
+   {Console.WriteLine($"PASS explicit borrowed aerial reception boundary tick={i} prior paid={cursor.Continuity.Paid.Count} proposed={r.Damage}");return 0;}
+  return 4;
+ }
+ var before=cursor;cursor=step.After;var a=cursor.Left.Action;var b=cursor.Right.Action;
+ if(a.State==wanted)selected=true;
+ foreach(var e in cursor.Pair.Explods.Instances.Where(e=>e.RootVisual is {InitialBindTime:>0}))
+ {
+  var v=e.RootVisual!;var old=before.Pair.Explods.Instances.FirstOrDefault(x=>x.InstanceId==e.InstanceId);
+  if(e.BindTime!=Math.Max(0,v.InitialBindTime-e.Time))throw new Exception("wrong finite bind clock");
+  if(old==null&&e.Time>0||old is {BindTime:>0}&&e.Time>old.Time)
+  {
+   boundTicks++;
+   float x=e.FloatAnchor?.WorldX(e.OffsetX,e.AnchorFacing)??(float)e.X.ToDouble(),y=e.FloatAnchor?.WorldY(e.OffsetY)??(float)e.Y.ToDouble();
+   var root=e.Owner.Seat==0?a:b;int sign=(int)e.AnchorFacing;
+   if(Math.Abs(x-root.X-e.OffsetX*sign)>.00002||Math.Abs(y+root.Y+e.OffsetY)>.00002)throw new Exception("finite root binding drift");
+  }
+  if(old is {BindTime:0}){detachedTicks++;if(e.X!=old.X||e.Y!=old.Y||e.FloatAnchor!=old.FloatAnchor)throw new Exception("detached effect moved");}
+ }
+ if(i>=15&&(a.State!=before.Left.Action.State||b.State!=before.Right.Action.State||cursor.Continuity!.Paid.Count!=before.Continuity!.Paid.Count||cursor.Pause!=before.Pause))
+ Console.WriteLine($"{i} L={a.State}:{a.Time} R={b.State}:{b.Time} x={a.X}/{b.X} y={a.Y}/{b.Y} life={cursor.Continuity!.Life(1)} power={a.Power}/{b.Power} paid={cursor.Continuity.Paid.Count} damages={string.Join(",",cursor.Continuity.Paid.Select(p=>$"{p.Receipt.Damage}:{p.Receipt.Guarded}"))} pause={cursor.Pause?.Remaining}");
+ if(i>command.Length+10&&a.State==0&&b.State==0&&cursor.Ground==null&&a.Control&&b.Control)
+ {Console.WriteLine($"END {route}/{mode}/{spacing} chosen={selected} frames={i+1} life={cursor.Continuity!.Life(1)} payments={cursor.Continuity.Paid.Count} bound={boundTicks} detached={detachedTicks} damages={string.Join(",",cursor.Continuity.Paid.Select(p=>$"{p.Receipt.Damage}:{p.Receipt.Guarded}"))}");bool correct=mode=="whiff"?cursor.Continuity.Paid.Count==0:cursor.Continuity.Paid.Count>0&&cursor.Continuity.Paid.All(x=>x.Receipt.Guarded==guard);if(args.Contains("--expect-borrowed"))return 5;if(route.TrimEnd('s')=="dunk"&&guard&&(boundTicks!=9||detachedTicks==0))throw new Exception("missing authored 9-tick binding");return selected&&correct?0:5;}
+}
+return 5;

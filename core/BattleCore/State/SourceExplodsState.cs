@@ -41,9 +41,11 @@ public sealed record SourceRootExplodVisual(int NativeActorId,int Phase,int Sour
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ScreenRight {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCandidateExplodHelper? Helper {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PeerAnchor {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int InitialBindTime {get;init;}
     [JsonIgnore] public bool Screen=>ScreenLeft||ScreenRight;
     internal bool Valid=>NativeActorId>=0&&Phase is -3 or -2 or -1 or 0&&SourceLine>0&&!(ScreenLeft&&ScreenRight)&&(!PeerAnchor||!Screen&&Helper is null)&&
         (Helper is null||Phase==0&&Helper.Valid&&NativeActorId!=Helper.RootNativeId)&&
+        (InitialBindTime==0||InitialBindTime is >=2 and <=3600&&Phase==0&&!Screen&&!PeerAnchor&&Helper==null)&&
         float.IsFinite(X)&&float.IsFinite(Y)&&float.IsFinite(ScaleX)&&float.IsFinite(ScaleY)&&ScaleX>=0&&ScaleY>=0&&
         Math.Abs(X)<=1000000&&Math.Abs(Y)<=1000000&&Archive is {Length:64}&&Archive.All(Uri.IsHexDigit)&&
         ActionOwner is {Length:64}&&ActionOwner.All(Uri.IsHexDigit);
@@ -115,7 +117,7 @@ public sealed class SourceExplodsState
                 (e.BindTarget==4)!=(e.RootVisual?.Screen==true) ||
                 e.FloatAnchor is {} fa&&(e.RootVisual is null||e.RootVisual.Screen||!fa.Valid||!fa.NonExact||e.X!=SourceFloat32.Project(fa.X)+FixedPoint.FromInt(e.OffsetX)*(e.AnchorFacing==Facing.Right?1:-1)||e.Y!=SourceFloat32.Project(fa.Y)-FixedPoint.FromInt(e.OffsetY)) ||
                 e.RootVisual is {} rootVisual && (!rootVisual.Valid||e.Owner.HelperId!=rootVisual.Helper?.InstanceId||e.BindTarget!=(rootVisual.Screen?4:rootVisual.PeerAnchor?2:0)||rootVisual.PeerAnchor&&(e.OffsetX!=0||e.OffsetY!=0||e.SourceId<0||e.BindTime==-1)||
-                 e.BindTime!=-1&&!(e.BindTime is 0 or 1&&!rootVisual.Screen&&e.Owner.HelperId==null)||e.BindHelperId!=(rootVisual.Screen?null:e.Owner.HelperId)||e.ScreenLeftTop!=null||
+                 (rootVisual.InitialBindTime>0?e.BindTime!=Math.Max(0,rootVisual.InitialBindTime-e.Time):e.BindTime!=-1&&!(e.BindTime is 0 or 1&&!rootVisual.Screen&&e.Owner.HelperId==null))||e.BindHelperId!=(rootVisual.Screen?null:e.Owner.HelperId)||e.ScreenLeftTop!=null||
                  rootVisual.Helper is {} creator&&(e.CreatorDefinition!=rootVisual.ActionOwner||creator.BirthFrame>e.CreatedFrame||
                      creator.RetiredFrame<e.CreatedFrame)||
                  rootVisual.Screen&&(e.OffsetX!=0||e.OffsetY!=0||e.X!=FixedPoint.Zero||e.Y!=FixedPoint.Zero)) ||

@@ -1,3 +1,4 @@
+using NewKOF.BattleCore.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NewKOF.BattleCore.Combat;
@@ -1121,6 +1122,24 @@ public sealed class SourceImportedRoundProgram
                 return e with{X=pose.X,Y=pose.Y,FloatAnchor=anchor};
             }).ToArray();
             next=next with{Explods=new SourceExplodsState(next.Explods.NextInstanceId,boundEffects,next.Explods.Removals,next.Explods.ExternalFightFx)};
+        }
+        // Finite P1 motion follows the final actor pose on each advancing bound
+        // frame, including the last frame that consumes the binding budget.
+        if(next.Explods.Instances.Any(e=>e.RootVisual is {InitialBindTime:>0}))
+        {
+            var priorEffects=before.Pair.Explods.Instances.ToDictionary(e=>e.InstanceId);
+            var corrected=next.Explods.Instances.Select(e=>
+            {
+                if(e.RootVisual is not {InitialBindTime:>0} v)return e;
+                bool advanced=e.CreatedFrame==input.Frame?e.Time==1:
+                    priorEffects.TryGetValue(e.InstanceId,out var prev)&&prev.BindTime>0&&e.Time==prev.Time+1;
+                if(!advanced)return e;
+                var root=e.Owner.Seat==0?next.Left.Action:next.Right.Action;
+                var (pose,anchor)=SourceRootExplodTransaction.Project(root.X,-root.Y);
+                int sign=e.AnchorFacing==Facing.Right?1:-1;
+                return e with{X=pose.X+FixedPoint.FromInt(e.OffsetX)*sign,Y=pose.Y-FixedPoint.FromInt(e.OffsetY),FloatAnchor=anchor};
+            }).ToArray();
+            next=next with{Explods=new SourceExplodsState(next.Explods.NextInstanceId,corrected,next.Explods.Removals,next.Explods.ExternalFightFx)};
         }
         if(next.Explods.ExternalFightFx is {} requests&&requests.Any(e=>e.Frame==input.Frame))
         {
