@@ -4,6 +4,16 @@ using NewKOF.BattleCore.Combat;
 namespace NewKOF.BattleCore.Simulation;
 
 public enum SourceImportedProjectilePhase { Active, Hit, Cancel, Remove }
+public sealed record SourceImportedProjectileReflection(int Instance,int Frame,int SourceSeat,string SourceOwner,string ReflectorOwner,
+    SourceActionEffect Birth,SourceActionEffect Hit,int WaveAnimation,int WaveClock,float WaveX,float WaveY,int WaveFacing,
+    int ReflectorAnimation,int ReflectorClock,int ReflectorElement,float ReflectorX,float ReflectorY,int ReflectorFacing,int ReflectorStarted)
+{
+    internal bool Valid=>Instance>0&&Frame>=0&&SourceSeat is 0 or 1&&SourceOwner is {Length:64}&&ReflectorOwner is {Length:64}&&
+        Birth?.ProjectileOrigin is {} origin&&origin.Frame<=Frame&&Hit is {Kind:"hitdef"}&&ReflectorStarted>=0&&ReflectorStarted<=Frame&&
+        WaveAnimation>=0&&WaveClock>=0&&ReflectorAnimation>=0&&ReflectorClock>=0&&ReflectorElement>0&&WaveFacing is 1 or -1&&ReflectorFacing==-WaveFacing&&
+        float.IsFinite(WaveX)&&float.IsFinite(WaveY)&&float.IsFinite(ReflectorX)&&float.IsFinite(ReflectorY);
+}
+
 public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner,SourceActionEffect Birth,int Id,int Animation,int Clock,
     float X,float Y,int Facing,float Vx,float Vy,int Priority,int Hits,int Remaining,int HitAnim,int RemAnim,int CancelAnim,
     float EdgeBound,float StageBound,float AttackMultiplier,SourceActionRange GuardDistance,SourceActionRange GuardHeight,
@@ -13,6 +23,10 @@ public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner
     // unlike Helper pause-only decrement or Explod's lifetime threshold.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? PauseMoveTimeRemaining {get;init;}
     [JsonIgnore] public int PauseBudget=>PauseMoveTimeRemaining??0;
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? ReflectedFrame {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? OriginalOwner {get;init;}
+    [JsonIgnore] public int DefinitionSeat=>ReflectedFrame==null?Seat:1-Seat;
+    [JsonIgnore] public string DefinitionOwner=>OriginalOwner??Owner;
     [JsonIgnore] internal bool MovesDuringScriptedPause=>PauseBudget>0||PauseBudget==-1;
     private static int InitialPauseBudget(int authored)=>authored<0?authored:Math.Max(authored,unchecked(authored+1));
     private bool ValidPauseBudget()
@@ -21,7 +35,7 @@ public sealed record SourceImportedProjectile(int Instance,int Seat,string Owner
         int initial=InitialPauseBudget(authored.AsInt);
         return PauseMoveTimeRemaining is int remaining&&(initial<0?remaining==initial:remaining>=0&&remaining<=initial);
     }
-    internal bool Valid=>ValidPauseBudget()&&Instance>0&&Seat is 0 or 1&&Owner is {Length:64}&&Birth.ProjectileOrigin is {} o&&o.Frame>=o.StartedFrame&&
+    internal bool Valid=>ValidPauseBudget()&&(ReflectedFrame==null?OriginalOwner==null:ReflectedFrame>=Birth.ProjectileOrigin?.Frame&&OriginalOwner is {Length:64})&&Instance>0&&Seat is 0 or 1&&Owner is {Length:64}&&Birth.ProjectileOrigin is {} o&&o.Frame>=o.StartedFrame&&
         Id>=0&&Animation>=0&&Clock>=0&&Facing is 1 or -1&&float.IsFinite(o.X)&&float.IsFinite(o.Y)&&o.Facing is -1 or 1&&float.IsFinite(X)&&float.IsFinite(Y)&&float.IsFinite(Vx)&&float.IsFinite(Vy)&&
         float.IsFinite(AttackMultiplier)&&AttackMultiplier>=0&&Priority>=0&&Hits is 0 or 1&&Remaining>=-1&&EdgeBound>=0&&StageBound>=0&&
         Enum.IsDefined(Phase)&&(!Removing||Phase!=SourceImportedProjectilePhase.Active)&&
@@ -86,8 +100,25 @@ public sealed record SourceImportedProjectileState(int NextId,IReadOnlyList<Sour
     SourceLiveProjectileHistory Left,SourceLiveProjectileHistory Right)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedRootProjectileCancel>? RootCancels {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedProjectileReflection>? Reflections {get;init;}
     internal static SourceImportedProjectileState Empty=>new(1,[],new(null,null,null),new(null,null,null));
-    internal bool Valid=>NextId>0&&Instances is {Count:<=128}&&Instances.All(p=>p.Valid&&p.Instance<NextId)&&Instances.Select(p=>p.Instance).Distinct().Count()==Instances.Count&&Good(Left)&&Good(Right)&&(RootCancels==null||RootCancels.Count is >0 and <=1024&&RootCancels.All(c=>c.Valid&&c.ProjectileInstance<NextId)&&RootCancels.Select(c=>c.ProjectileInstance).Distinct().Count()==RootCancels.Count);
+    internal bool Valid=>NextId>0&&Instances is {Count:<=128}&&Instances.All(p=>p.Valid&&p.Instance<NextId)&&Instances.Select(p=>p.Instance).Distinct().Count()==Instances.Count&&Good(Left)&&Good(Right)&&ValidReflections()&&(RootCancels==null||RootCancels.Count is >0 and <=1024&&RootCancels.All(c=>c.Valid&&c.ProjectileInstance<NextId)&&RootCancels.Select(c=>c.ProjectileInstance).Distinct().Count()==RootCancels.Count);
+    private bool ValidReflections()
+    {
+        if(Reflections!=null&&(Reflections.Count is <=0 or >1024||Reflections.Any(r=>!r.Valid||r.Instance>=NextId)||
+            Reflections.Select(r=>r.Instance).Distinct().Count()!=Reflections.Count))return false;
+        foreach(var p in Instances)
+        {
+            var receipt=Reflections?.SingleOrDefault(r=>r.Instance==p.Instance);
+            if(p.ReflectedFrame==null){if(receipt!=null)return false;continue;}
+            if(receipt==null||receipt.Frame!=p.ReflectedFrame||receipt.SourceSeat!=p.DefinitionSeat||
+               receipt.SourceOwner!=p.DefinitionOwner||receipt.ReflectorOwner!=p.Owner||receipt.Birth.State!=p.Birth.State||
+               receipt.Birth.Site!=p.Birth.Site||receipt.Birth.Time!=p.Birth.Time||receipt.Birth.ProjectileOrigin!=p.Birth.ProjectileOrigin||
+               !receipt.Birth.Values.OrderBy(x=>x.Key).SequenceEqual(p.Birth.Values.OrderBy(x=>x.Key))||
+               p.Facing!=-receipt.WaveFacing)return false;
+        }
+        return true;
+    }
     private static bool Good(SourceLiveProjectileHistory? h)=>h is {Id:null,Time:null,Kind:null}||h is {Id:>=0,Time:>=0,Kind:not null}&&Enum.IsDefined(h.Kind.Value);
     internal SourceLiveProjectileHistory History(int seat)=>seat==0?Left:Right;
     internal IReadOnlyList<int> Ids(int seat)=>Instances.Where(p=>p.Seat==seat).Select(p=>p.Id).ToArray();

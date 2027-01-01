@@ -1180,6 +1180,29 @@ def apply_projectile_clash_boxes(bank, overlay):
     return result
 
 
+def apply_projectile_reflection(bank, overlay):
+    """Explicit NewKOF authoring, not a native MUGEN projectile reflection instruction."""
+    from copy import deepcopy
+    need(isinstance(overlay,dict) and set(overlay)=={'schema','archive','definitionSource','frames'} and
+         overlay['schema']=='source-projectile-reflection-v1' and overlay['archive']==bank['archive'] and
+         overlay['definitionSource']==bank['definitionSource'] and isinstance(overlay['frames'],list),'unbound projectile reflection overlay')
+    result=deepcopy(bank)
+    actions={a['id']:a['elements'] for a in result['animations']}
+    seen=set()
+    fields={'reflect':'projectileReflect','reflectable':'projectileReflectable'}
+    for row in overlay['frames']:
+        need(isinstance(row,dict) and {'animation','element'}<=set(row)<=({'animation','element'}|set(fields)) and
+             bool(set(row)&set(fields)) and type(row['animation']) is int and type(row['element']) is int,'invalid projectile reflection frame')
+        a,i=row['animation'],row['element']
+        need(a in actions and 1<=i<=len(actions[a]) and (a,i) not in seen,'duplicate or unbound projectile reflection frame')
+        for key,target in fields.items():
+            if key in row:
+                need(type(row[key]) is bool,'projectile reflection flags must be boolean')
+                actions[a][i-1][target]=row[key]
+        seen.add((a,i))
+    return result
+
+
 def compile_bank(archive, engine, definition=None):
     archive, engine = Path(archive), Path(engine).resolve()
     source, ir, raw_air, common, meta, precedence, equivalent_air = _sources(archive, engine, definition)

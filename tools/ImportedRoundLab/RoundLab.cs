@@ -531,8 +531,8 @@ public partial class RoundLab : Node2D
             foreach(var h in _round.Pair.Helpers?.Instances??[])Fighter(h.Birth.Seat,h.Cursor,false);
             foreach(var p in _round.Projectiles?.Instances??[])
             {
-                var bank=_banks[p.Seat].Actions;
-                DrawPose(p.Seat,bank.ReadAir(p.Animation,p.Clock).Pose.Frame,Screen(p.X,p.Y),p.Facing,bank.Profile.ScaleX,bank.Profile.ScaleY);
+                var bank=_banks[p.DefinitionSeat].Actions;
+                DrawPose(p.DefinitionSeat,bank.ReadAir(p.Animation,p.Clock).Pose.Frame,Screen(p.X,p.Y),p.Facing,bank.Profile.ScaleX,bank.Profile.ScaleY);
             }
             foreach(var e in _round.Pair.Explods.Instances.Where(e=>e.RootVisual is {} v&&(v.OnTop||v.SpritePriority>=0)))Effect(e);
             var actors=new[]{_round.Left.Action,_round.Right.Action};

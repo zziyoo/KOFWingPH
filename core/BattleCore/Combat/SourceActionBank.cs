@@ -155,6 +155,8 @@ public sealed record SourceActionElement(int Group, int Image, int X, int Y, int
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceActionBox>? ProjectileClash {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ProjectileReflect {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ProjectileReflectable {get;init;}
 }
 public sealed record SourceActionPose(int Animation, int AirTime, int AnimTime, int Element, int ElementTime,
     SourceActionElement Frame);
@@ -339,8 +341,8 @@ public sealed partial class SourceActionBank
     }
 
     internal int AdvanceProjectileAir(int animation,int clock)=>_air[animation].Advance(clock);
-    internal IReadOnlyList<SourceActionLocalBox> ProjectileAirBoxes(int animation,int clock,bool attack)
-        =>LocalBoxes(attack?ReadAir(animation,clock).Pose.Frame.Attack:ReadAir(animation,clock).Pose.Frame.Hurt);
+    internal IReadOnlyList<SourceActionLocalBox> ProjectileAirBoxes(int animation,int clock,bool attack,int? element=null)
+        =>LocalBoxes(attack?ReadAir(animation,clock,element).Pose.Frame.Attack:ReadAir(animation,clock,element).Pose.Frame.Hurt);
     internal IReadOnlyList<SourceActionLocalBox> ProjectileClashAirBoxes(int animation,int clock)
     {
         var cell=ReadAir(animation,clock).Pose.Frame;
@@ -823,8 +825,10 @@ public sealed partial class SourceActionBank
             foreach (var cell in cells.EnumerateArray())
             {
                 bool authoredClash=cell.TryGetProperty("projectileClash",out var clash);
-                if(authoredClash)Shape(cell,"group","image","x","y","time","flip","attack","hurt","appearance","projectileClash");
-                else Shape(cell, "group", "image", "x", "y", "time", "flip", "attack", "hurt", "appearance");
+                bool reflect=cell.TryGetProperty("projectileReflect",out var reflectNode),reflectable=cell.TryGetProperty("projectileReflectable",out var reflectableNode);
+                string[] fields=["group","image","x","y","time","flip","attack","hurt","appearance",..(authoredClash?new[]{"projectileClash"}:[]),..(reflect?new[]{"projectileReflect"}:[]),..(reflectable?new[]{"projectileReflectable"}:[])];
+                Shape(cell,fields);
+                Need((!reflect||reflectNode.ValueKind is JsonValueKind.True or JsonValueKind.False)&&(!reflectable||reflectableNode.ValueKind is JsonValueKind.True or JsonValueKind.False),"Invalid authored reflection flags.");
                 int duration = cell.GetProperty("time").GetInt32();
                 var flip = cell.GetProperty("flip").GetString();
                 Need((duration is >= 0 and <= 3600 || i == count - 1 && duration == -1) &&
@@ -832,7 +836,7 @@ public sealed partial class SourceActionBank
                 _elements[i] = new(cell.GetProperty("group").GetInt32(), cell.GetProperty("image").GetInt32(),
                     cell.GetProperty("x").GetInt32(), cell.GetProperty("y").GetInt32(), duration, flip!,
                     Boxes(cell.GetProperty("attack")), Boxes(cell.GetProperty("hurt")), Appearance(cell.GetProperty("appearance")))
-                    {ProjectileClash=authoredClash?Boxes(clash):null};
+                    {ProjectileClash=authoredClash?Boxes(clash):null,ProjectileReflect=reflect&&reflectNode.GetBoolean(),ProjectileReflectable=reflectable&&reflectableNode.GetBoolean()};
                 _starts[i++] = _total;
                 _total = duration == -1 ? -1 : checked(_total + duration);
             }

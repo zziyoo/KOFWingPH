@@ -568,3 +568,25 @@ class ProjectileClashAuthoringTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             apply_projectile_clash_boxes(source,{**overlay,'frames':[overlay['frames'][0]]*2})
         self.assertEqual(source,old)
+
+class ProjectileReflectionAuthoringTests(unittest.TestCase):
+    def test_explicit_reflection_flags_are_bound_and_independent(self):
+        from mugen_importer.action_bank import apply_projectile_reflection
+        from copy import deepcopy
+        bank={'archive':'a'*64,'definitionSource':'b'*64,'animations':[{'id':5,'elements':[{'attack':[[1,2,3,4]],'hurt':[],'projectileClash':[]},{'attack':[],'hurt':[]}]}]}
+        old=deepcopy(bank)
+        overlay={'schema':'source-projectile-reflection-v1','archive':bank['archive'],'definitionSource':bank['definitionSource'],
+                 'frames':[{'animation':5,'element':1,'reflect':True},{'animation':5,'element':2,'reflectable':True}]}
+        result=apply_projectile_reflection(bank,overlay)
+        self.assertEqual(bank,old)
+        first,second=result['animations'][0]['elements']
+        self.assertTrue(first['projectileReflect'])
+        self.assertEqual(first['projectileClash'],[])
+        self.assertTrue(second['projectileReflectable'])
+        self.assertNotIn('projectileReflectable',first)
+        self.assertNotIn('projectileReflect',second)
+        for row in [{'animation':5,'element':1,'reflect':1},{'animation':5,'element':0,'reflect':True},{'animation':6,'element':1,'reflectable':False},{'animation':5,'element':1},{'animation':5,'element':1,'reflect':True,'attack':[]}]:
+            with self.assertRaises(ValueError):
+                apply_projectile_reflection(bank,{**overlay,'frames':[row]})
+        with self.assertRaises(ValueError):apply_projectile_reflection(bank,{**overlay,'archive':'c'*64})
+        with self.assertRaises(ValueError):apply_projectile_reflection(bank,{**overlay,'frames':[overlay['frames'][0]]*2})
