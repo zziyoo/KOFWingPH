@@ -224,17 +224,47 @@ public sealed partial class SourceActionBank
             (!values.ContainsKey("keepstate")||Literal("keepstate",0));
     }
 
-    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target,bool allowSameOwnerRetarget=false)
+    // A ground fall contact may be redirected before the receiver runs its
+    // pending common hit entry. Only a proven foreign A/H/N launch with a
+    // zero-velocity header and authored negative vertical impulse qualifies.
+    internal bool OwnsGroundBorrowedLaunch(int state)
+    {
+        if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
+            Text(body.Header["type"],"value")!="A"||Text(body.Header["movetype"],"value")!="H"||
+            Text(body.Header["physics"],"value")!="N")return false;
+        bool Zero(string key)=>body.Header.TryGetValue(key,out var v)&&Text(v,"kind")=="number"&&Numeric(Text(v,"value")).AsFloat==0;
+        if(!Zero("x")||!Zero("y"))return false;
+        static bool Number(JsonElement n,int value)=>Text(n,"kind")=="number"&&Text(n,"value")==value.ToString(CultureInfo.InvariantCulture);
+        bool ChangeAtEntry(Site site)
+        {
+            var c=site.Code.Condition;
+            return site.Barrier==null&&site.Code.Kind=="changeanim2"&&site.Code.Values.Count==1&&
+                LiteralSite(site,"value") is int anim&&_air.ContainsKey(anim)&&Text(c,"kind")=="binary"&&Text(c,"value")=="="&&
+                c.GetProperty("args").GetArrayLength()==2&&Text(c.GetProperty("args")[0],"kind")=="symbol"&&
+                Text(c.GetProperty("args")[0],"value")=="time"&&Number(c.GetProperty("args")[1],0);
+        }
+        return body.Sites.Any(ChangeAtEntry)&&body.Sites.Any(site=>site.Barrier==null&&!site.Code.IgnoreHitPause&&site.Code.Kind=="velset"&&
+            Text(site.Code.Condition,"kind")=="legacy-animelem"&&Text(site.Code.Condition,"value")=="="&&
+            site.Code.Condition.GetProperty("args").GetArrayLength()==2&&
+            Text(site.Code.Condition.GetProperty("args")[0],"kind")=="number"&&
+            Numeric(Text(site.Code.Condition.GetProperty("args")[0],"value")).AsInt>1&&Number(site.Code.Condition.GetProperty("args")[1],0)&&
+            site.Code.Values.TryGetValue("y",out var v)&&Text(v,"kind")=="unary"&&Text(v,"value")=="-"&&
+            v.GetProperty("args").GetArrayLength()==1&&Text(v.GetProperty("args")[0],"kind")=="number"&&
+            Numeric(Text(v.GetProperty("args")[0],"value")).AsFloat>0);
+    }
+
+    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target,bool allowSameOwnerRetarget=false,bool allowGroundLaunch=false)
     {
         ValidateCursor(before,allowSameOwnerRetarget?owner:null);
-        Need(before.Execution.MoveType=="H"&&before.Execution.StateType=="A"&&
+        Need(before.Execution.MoveType=="H"&&(before.Execution.StateType=="A"||allowGroundLaunch&&before.BorrowedStateOwner==null&&
+            before.Execution.StateType is "S" or "C"&&before.ReactionEntryPending&&before.Y==0&&before.State is 5000 or 5010&&owner.OwnsGroundBorrowedLaunch(target))&&
             (before.BorrowedStateOwner==null||allowSameOwnerRetarget&&before.BorrowedStateOwner==owner.Identity)&&
             owner._states.TryGetValue(target,out var body)&&Text(body.Header["movetype"],"value")=="H"&&
             (Text(body.Header["type"],"value")=="A"||Text(body.Header["type"],"value")=="U"&&owner.BorrowedReactionCandidates.Contains(target))&&
             (GroundReactionState(target)||owner.BorrowedReactionCandidates.Contains(target))&&before.ActiveHit==null,"Unproved borrowed receiver transfer.");
         var b=owner._states[target];
         var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
-            Enumerable.Repeat(-1,b.Ordinary).ToArray(),-1,"H","A",0,Enumerable.Repeat(-1,b.Motion).ToArray())
+            Enumerable.Repeat(-1,b.Ordinary).ToArray(),-1,"H",before.Execution.StateType,0,Enumerable.Repeat(-1,b.Motion).ToArray())
             {RepeatCounters=b.Repeats?new int[b.Ordinary]:null};
         var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
             ActiveHit=null,ActiveReversal=null,InheritedHit=null,MotionRepeatCounters=b.RepeatsMotion?new int[b.Motion]:null,HitCounts=new(0,0,0),
@@ -986,7 +1016,9 @@ public sealed partial class SourceActionBank
                             throw Missing("ordered normal TargetState authority");
                         var addressed=Target(Eval(addressedTargetId).AsInt);
                         if(addressed==null)break; // native exact-ID lookup has no target
-                        if(addressed.MoveType!="H"||addressed.StateType!="A"||addressed.Control!=false)
+                        if(addressed.MoveType!="H"||addressed.Control!=false||addressed.StateType!="A"&&
+                            !(addressed.StateType is "S" or "C"&&addressed.PositionY==0&&addressed.State is 5000 or 5010&&
+                            LiteralSite(site,"value") is int launch&&StateBank.OwnsGroundBorrowedLaunch(launch)))
                             throw Missing("ordered airborne TargetState receiver");
                     }
                     else if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)

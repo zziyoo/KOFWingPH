@@ -144,13 +144,16 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                         if(!admitGroundReaction||transferred!=null||issuerFacts.ThrowAuthority!=null||targetFacts.ThrowAuthority!=null||
                             targetFacts.Reaction is not {Guarded:false}||attackerActor.SingleTargetNativeId!=targetActor.NativeActorId||
                             attackerActor.TargetHitIds is not {Count:1} idsForTransfer||idsForTransfer[0]!=targetId.AsInt||
-                            recipient.Frame!=tick||recipient.BorrowedStateOwner is {} priorOwner&&priorOwner!=owner.Identity||recipient.Execution.StateType!="A"||
+                            recipient.Frame!=tick||recipient.BorrowedStateOwner is {} priorOwner&&priorOwner!=owner.Identity||
+                            recipient.Execution.StateType!="A"&&!(targetFacts.Reaction is {Fall:true,FallFacts:{Valid:true}}&&recipient.ReactionEntryPending&&recipient.Y==0&&
+                                recipient.Execution.StateType is "S" or "C"&&recipient.State is 5000 or 5010&&
+                                issuerBank.OwnsGroundBorrowedLaunch(selected.Values["value"].AsInt))||
                             !issuerBank.OwnsThrowTargetState(selected)||step.Positive!.Effects.Any(e=>e.Kind is "targetbind" or "targetlifeadd"))
                             throw new InvalidOperationException("Unbound ordered normal TargetState.");
-                        try{recipient=recipientBank.PrepareBorrowedReception(recipient,issuerBank,selected.Values["value"].AsInt,allowSameOwnerRetarget:true);}
+                        try{recipient=recipientBank.PrepareBorrowedReception(recipient,issuerBank,selected.Values["value"].AsInt,allowSameOwnerRetarget:true,allowGroundLaunch:targetFacts.Reaction is {Fall:true,FallFacts:{Valid:true}});}
                         catch(ArgumentException e){throw new InvalidOperationException("Unproved normal TargetState transfer: "+e.Message,e);}
                         SourceLiveRouteActor TransferNormal(SourceLiveRouteActor actor)=>actor with{
-                            Root=actor.Root with{State=recipient.State,PreviousState=recipient.PreviousState,Time=0},Body=actor.Body with{OwnState=false}};
+                            Root=actor.Root with{State=recipient.State,PreviousState=recipient.PreviousState,Time=0},Body=actor.Body with{OwnState=false,StateType=recipient.Execution.StateType}};
                         if(seat==0){ra=ra with{Action=recipient};r=TransferNormal(r);rf=rf with{OwnState=false};}
                         else{la=la with{Action=recipient};l=TransferNormal(l);lf=lf with{OwnState=false};}
                     }

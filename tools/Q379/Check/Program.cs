@@ -13,7 +13,7 @@ static SourceUnifiedRootProgram Read(string dir){
 var bank=Path.Combine(args[0],"banks");var ze=Read(Path.Combine(bank,"3"));var te=Read(Path.Combine(bank,"4"));
 foreach(bool swap in new[]{false,true})foreach(float space in new[]{34f,112f}){
  var p=new SourceImportedRoundProgram(swap?te:ze,swap?ze:te,new(-160,160));var c=p.Begin(-space,space,1);
- K f=swap?K.Left:K.Right;bool recovered=false;int observed=0;int state=0;bool nearBoundary=false;
+ K f=swap?K.Left:K.Right;bool recovered=false;int observed=0;int state=0;bool borrowed=false;
  for(int t=0;t<300;t++){
   K held=t switch{12=>K.Down,13=>K.Down|f,14=>f,15=>K.X,_=>K.None};
   var input=new SourceImportedRoundInput(c.Left.Action.Frame,swap?K.None:held,swap?held:K.None);
@@ -22,20 +22,19 @@ foreach(bool swap in new[]{false,true})foreach(float space in new[]{34f,112f}){
   Need(r.Status==replay.Status&&r.Reason==replay.Reason&&SourceImportedRoundCheckpoint.Capture(r.After).SequenceEqual(SourceImportedRoundCheckpoint.Capture(replay.After)),"exact rollback");
   if(r.Status!=SourceImportedRoundStatus.Advanced){
    Need(wire.SequenceEqual(SourceImportedRoundCheckpoint.Capture(r.After)),"atomic refusal");
-   Need(space==34&&r.Reason?.Contains("TargetState receiver")==true&&observed>0,$"{swap}/{space}/{t}: {r.Reason}");
-   nearBoundary=true;break;
+   throw new Exception($"{swap}/{space}/{t}: {r.Reason}");
   }
   c=r.After;
-  var a=swap?c.Right.Action:c.Left.Action;state=a.State;
+  var a=swap?c.Right.Action:c.Left.Action;var b=swap?c.Left.Action:c.Right.Action;state=a.State;borrowed|=b.BorrowedStateOwner==a.Identity;
   foreach(var h in c.Pair.Helpers!.Instances.Where(h=>h.Cursor.State==9000)){
    Need(h.HitOverride is {Time:2} o&&o.Source.Values["stateno"].AsInt==9001&&o.Source.Values["attr"].Text=="SCA,AP"&&h.HitBy?.Count==1,"real source register");
    observed++;
   }
-  if(t>20&&a.Control&&a.State==0&&!c.Pair.Helpers!.Instances.Any(h=>h.Birth.EntryState==9000)){recovered=true;break;}
+  if(t>20&&a.Control&&a.State==0&&b.Control&&b.State==0&&!c.Pair.Helpers!.Instances.Any(h=>h.Birth.EntryState==9000)){recovered=true;break;}
  }
- Need(observed>0&&(space==112?recovered&&c.Continuity!.Paid.Count==0:nearBoundary&&c.Continuity!.Paid.Count>0),$"actual recovery/boundary {state} {observed} recovered={recovered} paid={c.Continuity!.Paid.Count} helpers={string.Join(",",c.Pair.Helpers!.Instances.Select(h=>h.Cursor.State))}");
+ Need(observed>0&&(space==112?recovered&&!borrowed&&c.Continuity!.Paid.Count==0:recovered&&borrowed&&c.Continuity!.Paid.Count==6),$"actual recovery/boundary {state} {observed} recovered={recovered} paid={c.Continuity!.Paid.Count} helpers={string.Join(",",c.Pair.Helpers!.Instances.Select(h=>h.Cursor.State))}");
 
- Console.WriteLine($"PASS {swap}/{space} frames={c.Left.Action.Frame} override={observed} recovered={recovered} payments={c.Continuity!.Paid.Count} nearBoundary={nearBoundary}");
+ Console.WriteLine($"PASS {swap}/{space} frames={c.Left.Action.Frame} override={observed} recovered={recovered} payments={c.Continuity!.Paid.Count} borrowed={borrowed}");
 }
 // Actual Rugal QCF X projectile against Zero's catcher; vary only
 // input start offsets, never inject a contact or a projectile.
