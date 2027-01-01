@@ -146,7 +146,9 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
 internal sealed record SourceThrowActionAuthority(string Issuer,string Receiver,int Frame,int State,bool IsReceiver)
 {
     internal bool Matches(SourceActionCursor a)=>a.Frame==Frame&&a.State==State&&a.Identity==(IsReceiver?Receiver:Issuer)&&
-        (IsReceiver?a.BorrowedStateOwner==Issuer&&a.Execution.MoveType=="H":a.BorrowedStateOwner==null&&a.Execution.MoveType=="A")&&!a.Control;
+        (IsReceiver?(a.BorrowedStateOwner==Issuer&&a.Execution.MoveType=="H"&&!a.Control||
+            a.BorrowedStateOwner==null&&(a.Execution.MoveType=="H"&&!a.Control||a.Execution.MoveType=="I")):
+            a.BorrowedStateOwner==null&&a.Execution.MoveType is "A" or "I");
 }
 internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target);
 internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
@@ -678,7 +680,7 @@ public sealed partial class SourceActionBank
                 {
                     Need(kind!="afterimage"||!site.GetProperty("ignoreHitPause").GetBoolean(),"Unproved AfterImage hitpause history.");
                     ValidateFields(kind, values);
-                    Need(kind is not ("changeanim2" or "envshake")||Text(header["movetype"],"value")=="H"||GroundReactionState(n)||n is 120 or 130 or 131 or 140,
+                    Need(kind!="changeanim2"||Text(header["movetype"],"value")=="H"||GroundReactionState(n)||n is 120 or 130 or 131 or 140,
                          "Unproved foreign reaction controller scope.");
                 }
                 else

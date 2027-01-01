@@ -13,10 +13,20 @@ public sealed record SourceUnifiedRootPairCursor(SourceUnifiedRootCursor Left,So
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootHelpersState? Helpers {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool HelperNoBarDisplay {get;init;}
 }
+public sealed record SourceThrowLifePayment(int Frame,int IssuerSeat,string Issuer,string Receiver,int ReceiverId,
+    SourceActionEffect Effect,int LifeBefore,int LifeAfter)
+{
+    public int Damage=>LifeBefore-LifeAfter;
+    internal bool Valid=>Frame>0&&IssuerSeat is 0 or 1&&ReceiverId>=0&&Issuer!=Receiver&&
+        Effect.Kind=="targetlifeadd"&&Effect.Values.Count==5&&Effect.Values["value"].AsInt<=0&&
+        Effect.Values["absolute"].AsInt==0&&new[]{"kill","dizzy","redlife"}.All(k=>Effect.Values[k].AsInt==1)&&
+        LifeBefore>0&&LifeAfter>=0&&LifeAfter<=LifeBefore;
+}
 public sealed record SourceUnifiedRootPairStep(SourceUnifiedRootStatus Status,SourceUnifiedRootPairCursor After,
     int? RefusedSeat=null,string? Reason=null,SourceUnifiedRootStep? Left=null,SourceUnifiedRootStep? Right=null)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceRootHelperStep>? HelperSteps {get;init;}
+    public SourceThrowLifePayment? ThrowPayment {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? RefusedPhase {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? RefusedLine {get;init;}
 }
@@ -64,6 +74,7 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
         try
         {
             var la=before.Left;var ra=before.Right;var rng=before.Random;var staged=before.Explods;bool changed=false;
+            SourceThrowLifePayment? throwPayment=null;
             SourceRootHelpersState? helperState=null;IReadOnlyList<SourceRootHelperStep>? helperSteps=null;
             void Early(int seat)
             {
@@ -138,6 +149,31 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     if(seat==0){ra=ra with{Action=boundTarget};r=Bound(r);rf=rf with{ThrowBoundThisFrame=true};}
                     else{la=la with{Action=boundTarget};l=Bound(l);lf=lf with{ThrowBoundThisFrame=true};}
                 }
+                var payments=step.Positive?.Effects.Where(e=>e.Kind=="targetlifeadd").ToArray()??[];
+                if(payments.Length>0)
+                {
+                    var owner=step.After.Action;var victim=seat==0?ra:la;
+                    var issuerFacts=seat==0?lf:rf;var victimFacts=seat==0?rf:lf;
+                    var issuerBank=seat==0?left.Actions:right.Actions;var victimBank=seat==0?right.Actions:left.Actions;
+                    var victimActor=seat==0?r:l;
+                    if(payments.Length!=1||throwPayment!=null||issuerFacts.ThrowAuthority is not {IsReceiver:false} authority||
+                        victimFacts.ThrowAuthority is not {IsReceiver:true} victimAuthority||authority.Issuer!=victimAuthority.Issuer||
+                        authority.Receiver!=victimAuthority.Receiver||owner.Identity!=authority.Issuer||victim.Action.Identity!=authority.Receiver||
+                        victim.Action.Frame!=tick||victim.Action.BorrowedStateOwner!=owner.Identity||
+                        !issuerBank.OwnsThrowLifeAdd(payments[0])||victimBank.Profile.DataDefence is not int defenseBase||
+                        victim.NativeActorId is not int targetId)
+                        throw new InvalidOperationException("Unbound ordered throw TargetLifeAdd.");
+                    var v=payments[0].Values;int add=v["value"].AsInt,life=victimActor.Body.LifeMax-victimActor.Round.Damage;
+                    if(add>0||life<=0)throw new InvalidOperationException("Unlinked healing or dead throw target.");
+                    double defense=(victim.Defense??new SourceRootDefense(1f,false)).FinalDefense(defenseBase,1f,1f,victim.Action.Execution.MoveType);
+                    int damage=checked((int)Math.Round(Math.Min(life,add==0?0:Math.Max(1,-(double)add/defense)),MidpointRounding.AwayFromZero));
+                    int remaining=life-damage;
+                    if(remaining==0)throw new InvalidOperationException("Unlinked lethal throw recovery.");
+                    throwPayment=new(tick,seat,owner.Identity,victim.Action.Identity,targetId,payments[0],life,remaining);
+                    victimActor=victimActor with{Round=victimActor.Round with{Damage=victimActor.Round.Damage+damage}};
+                    if(seat==0){r=victimActor;rf=rf with{Life=remaining};}
+                    else{l=victimActor;lf=lf with{Life=remaining};}
+                }
                 rng=step.After.Action.Random??rng;staged=step.ExplodsAfterControllers??staged;
                 changed|=step.ExplodsAfterControllers!=null;
             }
@@ -148,7 +184,7 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                 changed=true;
             }
             var committed=SourceRootExplodClock.Advance(final,tick,l,r,la.Action,ra.Action,SourceObjectPause.None,changed,helperState);
-            return new(SourceUnifiedRootStatus.Advanced,new(la,ra,committed,rng){Helpers=helperState,HelperNoBarDisplay=helperSteps?.Any(s=>s.Presentation.HasFlag(SourceCandidateHelperPresentation.NoBarDisplay))==true},Left:first,Right:second){HelperSteps=helperSteps};
+            return new(SourceUnifiedRootStatus.Advanced,new(la,ra,committed,rng){Helpers=helperState,HelperNoBarDisplay=helperSteps?.Any(s=>s.Presentation.HasFlag(SourceCandidateHelperPresentation.NoBarDisplay))==true},Left:first,Right:second){HelperSteps=helperSteps,ThrowPayment=throwPayment};
         }
         catch(SourceActionRefusedException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message){RefusedPhase="helper/positive",RefusedLine=e.Issue.Line};}
         catch(InvalidOperationException e){return new(SourceUnifiedRootStatus.Refused,before,null,e.Message);}

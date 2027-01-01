@@ -66,6 +66,7 @@ public sealed partial class SourceActionBank
 
     internal bool OwnsReversal(SourceActionEffect effect)=>OwnsCapturedContact(effect,"reversaldef");
     internal bool OwnsThrowBind(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetbind");
+    internal bool OwnsThrowLifeAdd(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetlifeadd");
     internal bool OwnsRootHit(SourceActionEffect effect)=>OwnsCapturedContact(effect,"hitdef");
     internal bool OwnsHelperSound(SourceActionEffect effect)=>effect.Values.Count==3&&
         effect.Values.TryGetValue("value.bank",out var bank)&&bank.Text=="S"&&
@@ -729,13 +730,13 @@ public sealed partial class SourceActionBank
                         _kind == "changestate" ? SourceActionTransferKind.ChangeState : SourceActionTransferKind.SelfState, index);
                     return true;
                 case "envshake":
-                    if(!_borrowedState||!ForeignReaction(_state)||_moveType!="H"||_facts.Reaction?.FallFacts is not {Valid:true}||
-                        _facts.HelperContext!=null||!_facts.AirAwareGroundGuard||fields.Count!=4||
-                        !new[]{"time","ampl","phase","freq"}.All(fields.ContainsKey))throw Missing("borrowed reaction environment shake host");
+                    bool throwShake=_facts.ThrowAuthority is {IsReceiver:false}&&!_borrowedState&&_moveType=="A";
+                    if((!throwShake&&(!_borrowedState||!ForeignReaction(_state)||_moveType!="H"||_facts.Reaction?.FallFacts is not {Valid:true}||fields.Count!=4||!fields.ContainsKey("phase")))||
+                        _facts.HelperContext!=null||!_facts.AirAwareGroundGuard||!new[]{"time","ampl","freq"}.All(fields.ContainsKey))throw Missing("borrowed reaction or paired throw environment shake host");
                     Effect(index,site);
                     var shake=_effects[^1].Values;
                     if(shake["time"].AsInt is <1 or >600||shake["time"].AsFloat!=shake["time"].AsInt||
-                        Math.Abs(shake["ampl"].AsFloat)>4096||Math.Abs(shake["phase"].AsFloat)>36000||Math.Abs(shake["freq"].AsFloat)>36000)
+                        Math.Abs(shake["ampl"].AsFloat)>4096||(shake.TryGetValue("phase",out var phase)&&Math.Abs(phase.AsFloat)>36000)||Math.Abs(shake["freq"].AsFloat)>36000)
                         throw Missing("bounded borrowed environment shake operands");
                     break;
                 case "changeanim":
@@ -885,6 +886,11 @@ public sealed partial class SourceActionBank
                 case "gravity": _vy += _bank._movement["yaccel"]; break;
                 case "turn": Turn(); break;
                 case "veladd": case "velset": case "velmul": case "posset": case "posadd": Motion(fields); break;
+                case "targetlifeadd":
+                    if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)
+                        throw Missing("paired throw TargetLifeAdd authority");
+                    Effect(index,site);
+                    break;
                 case "targetbind":
                     if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)
                         throw Missing("paired throw TargetBind authority");

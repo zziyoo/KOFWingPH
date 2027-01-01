@@ -31,6 +31,7 @@ ENGINE_FILES = {**PIN, **PINS,
 SCHEMA = 'source-action-bank-v1'
 _POWER_LEGACY = ContextVar('source_positive_power_legacy', default=None)
 _REACTION = ContextVar('source_ground_reaction', default=False)
+_THROW = ContextVar('source_paired_throw', default=False)
 MOTION = {'posadd', 'posset', 'velset', 'veladd', 'velmul'}
 AXES = {'type': 'SCAU', 'movetype': 'IAU', 'physics': 'SCANU'}
 GROUND_REACTION_STATES = {150, 151, 152, 153, 5000, 5001, 5010, 5011, 5020, 5030, 5035, 5040, 5050, 5100, 5101, 5110, 5120, 5200, 5201, 5210}
@@ -457,7 +458,7 @@ def operands(kind, fields, legacy_cns=True):
         take(('value', 'ctrl', 'anim'), ('value',))
     elif kind == 'changeanim' or kind=='changeanim2' and _REACTION.get():
         take(('elem', 'elemtime', 'value'), ('value',))
-    elif kind=='envshake' and _REACTION.get():
+    elif kind=='envshake' and (_REACTION.get() or _THROW.get()):
         take(('time','ampl','phase','freq'),('time',))
     elif kind == 'statetypeset':
         for key, chars in AXES.items():
@@ -539,6 +540,13 @@ def operands(kind, fields, legacy_cns=True):
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale'))
         if 'ignorehitpause' in fields:out['ignorehitpause']=expression(fields.pop('ignorehitpause'))
         need(all(pure_effect(x) for x in out.values()),'unproved ModifyExplod operand evaluation order')
+    elif kind == 'targetlifeadd' and _THROW.get():
+        need(fields.pop('id','-1')=='-1' and fields.pop('index','-1')=='-1','unproved addressed TargetLifeAdd')
+        take(('value',),('value',))
+        for key,default in [('absolute','0'),('kill','1'),('dizzy','1'),('redlife','1')]:
+            raw=fields.pop(key,default)
+            need(raw==default,'unproved TargetLifeAdd '+key)
+            out[key]=Expr('number',default).document()
     elif kind == 'targetbind':
         need(fields.pop('id','-1')=='-1' and fields.pop('index','-1')=='-1' and fields.pop('time','1')=='1',
              'unproved addressed or multiframe TargetBind')
@@ -566,12 +574,14 @@ def operands(kind, fields, legacy_cns=True):
     return out
 
 
-def compile_site(site, legacy_cns=True, ground_reaction=False):
+def compile_site(site, legacy_cns=True, ground_reaction=False, paired_throw=False):
     token = _REACTION.set(ground_reaction)
+    throw_token = _THROW.set(paired_throw)
     try:
         return _compile_site(site, legacy_cns)
     finally:
         _REACTION.reset(token)
+        _THROW.reset(throw_token)
 
 
 def _compile_site(site, legacy_cns=True):
@@ -1378,9 +1388,10 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
                 need(int(anim['value']) in available, 'missing or unsupported entry AIR ' + anim['value'])
         except ValueError as exc:
             reject(row, exc)
+        paired_throw=any(c['type']=='targetlifeadd' for c in row['controllers']) and any(c['type']=='targetbind' for c in row['controllers'])
         for site in row['controllers']:
             try:
-                controllers.append(compile_site(site, not row["file"].lower().endswith(".zss"), number in reaction_states | GROUND_GUARD_STATES))
+                controllers.append(compile_site(site, not row["file"].lower().endswith(".zss"), number in reaction_states | GROUND_GUARD_STATES, paired_throw))
             except ValueError as exc:
                 reject(site, exc)
         motions = sum(c['kind'] in MOTION for c in controllers)

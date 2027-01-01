@@ -18,11 +18,18 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     IReadOnlyList<SourceImportedPaidContact> Paid,SourceActionContact LeftContact,SourceActionContact RightContact)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedReversalReceipt>? Reversals {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceThrowLifePayment>? ThrowPayments {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedThrowTimeline? CompletedThrowTimeline {get;init;}
+    internal SourceImportedRoundContinuity PayThrow(SourceThrowLifePayment payment)
+        =>this with{ThrowPayments=(ThrowPayments??[]).Append(payment).ToArray()};
     internal int Freeze(int seat,int frame)=>Reversals?.LastOrDefault()?.Freeze(seat,frame)??0;
     [System.Text.Json.Serialization.JsonIgnore] public int? WinnerSeat=>Life(0)==0?1:Life(1)==0?0:null;
     public int Life(int seat)
     {
-        for(int i=Paid.Count-1;i>=0;i--)if(Paid[i].Receipt.ReceiverSeat==seat)return Paid[i].Receipt.ReceiverLifeAfter;
+        var thrown=ThrowPayments?.LastOrDefault(p=>1-p.IssuerSeat==seat);
+        for(int i=Paid.Count-1;i>=0;i--)if(Paid[i].Receipt.ReceiverSeat==seat)
+            return thrown!=null&&thrown.Frame>Paid[i].Receipt.Frame?thrown.LifeAfter:Paid[i].Receipt.ReceiverLifeAfter;
+        if(thrown!=null)return thrown.LifeAfter;
         return seat==0?InitialLeftLife:InitialRightLife;
     }
     public SourceActionContact Contact(int seat)=>seat==0?LeftContact:RightContact;
@@ -69,9 +76,26 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
                 throw new ArgumentException("Unproved root reversal history.");
         }
         else if(LeftContact.Reversed!=0||RightContact.Reversed!=0)throw new ArgumentException("Unproved reversed contact.");
+        var throws=ThrowPayments??[];
+        if(throws.Count>0&&cursor.ThrowCapture==null&&CompletedThrowTimeline==null||throws.Count>1024||throws.Any(p=>p==null||!p.Valid||p.Frame>=frame||
+            p.Issuer!=roots[p.IssuerSeat].Identity||p.Receiver!=roots[1-p.IssuerSeat].Identity||p.ReceiverId!=ids[1-p.IssuerSeat])||
+            throws.Zip(throws.Skip(1)).Any(x=>x.First.Frame>=x.Second.Frame))
+            throw new ArgumentException("Unproved throw payment history.");
+        int throwIndex=0;
+        void PayThrowsBefore(int limit)
+        {
+            while(throwIndex<throws.Count&&throws[throwIndex].Frame<limit)
+            {
+                var t=throws[throwIndex++];int receiver=1-t.IssuerSeat;
+                if(t.Frame<=last||life[receiver]!=t.LifeBefore||life.Any(x=>x==0))
+                    throw new ArgumentException("Unproved chronological throw payment.");
+                life[receiver]=t.LifeAfter;last=t.Frame;prior=null;hitCount[receiver]=0;
+            }
+        }
         foreach(var p in Paid)
         {
             var r=p?.Receipt??throw new ArgumentException("Missing paid source receipt.");
+            PayThrowsBefore(r.Frame);
             if(r.Frame<=last||r.Frame>=frame-1||r.AttackerSeat is not (0 or 1)||r.ReceiverSeat!=1-r.AttackerSeat||
                r.AttackerOwner!=roots[r.AttackerSeat].Identity||r.ReceiverOwner!=roots[r.ReceiverSeat].Identity||
                !SourceImportedGroundExchange.OwnReceiptDomains(r)||SourceImportedGroundExchange.IsBorrowedAirReaction(r)&&(!cursor.AirborneMovement||!p!.ComboHit)||
@@ -87,6 +111,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
             life[r.ReceiverSeat]=r.ReceiverLifeAfter;last=r.Frame;prior=r;
             if(!r.Guarded)hitCount[r.ReceiverSeat]=p.ComboHit?checked(hitCount[r.ReceiverSeat]+1):1;
         }
+        PayThrowsBefore(frame);
         if(cursor.Ground is {} g)
         {
             var r=g.Receipt;

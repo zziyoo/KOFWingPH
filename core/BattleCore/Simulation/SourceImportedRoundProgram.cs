@@ -85,7 +85,9 @@ public sealed record SourceImportedScriptPause(int RequestedFrame,int OwnerSeat,
 /// runs its deferred header. It is not a damage receipt or a borrowed air hit.</summary>
 public sealed record SourceImportedThrowTimeline(byte[] EntryCheckpoint,IReadOnlyList<SourceImportedRoundInput> Inputs,SourceActionEffect? LastBind)
 {
-    internal bool Valid(int captureFrame,int frame)=>EntryCheckpoint is {Length:>0 and <=4000000}&&Inputs is {Count:>0 and <=128}&&
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool Released {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int DownTicks {get;init;}
+    internal bool Valid(int captureFrame,int frame)=>DownTicks>=0&&DownTicks<=Inputs.Count&&EntryCheckpoint is {Length:>0 and <=4000000}&&Inputs is {Count:>0 and <=256}&&
         frame==captureFrame+1+Inputs.Count&&Inputs.Select(x=>x.Frame).SequenceEqual(Enumerable.Range(captureFrame+1,Inputs.Count));
 }
 public sealed record SourceImportedThrowCapture(int Frame,int AttackerSeat,SourceActionCursor AttackerBefore,
@@ -158,10 +160,14 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
             var a=captured.AttackerSeat==0?Left.Action:Right.Action;
             var b=captured.AttackerSeat==0?Right.Action:Left.Action;
             if(a.Identity!=captured.AttackerBefore.Identity||b.Identity!=captured.ReceiverBefore.Identity||
-                a.State!=captured.AttackerState||b.State!=captured.ReceiverState||a.BorrowedStateOwner!=null||b.BorrowedStateOwner!=a.Identity||
-                a.Execution.MoveType!="A"||b.Execution.MoveType!="H"||a.Control||b.Control||a.ActiveHit!=null||b.ActiveHit!=null||
+                a.BorrowedStateOwner!=null||a.ActiveHit!=null||b.ActiveHit!=null||
+                (captured.Timeline?.Released!=true&&(a.State!=captured.AttackerState||b.State!=captured.ReceiverState||b.BorrowedStateOwner!=a.Identity||
+                    a.Execution.MoveType!="A"||b.Execution.MoveType!="H"||a.Control||b.Control))||
                 captured.Timeline==null&&(a.Time!=0||b.Time!=0||a.Facing!=captured.AttackerBefore.Facing||b.Facing!=captured.ReceiverBefore.Facing)||
-                captured.Timeline!=null&&(a.Time!=captured.Timeline.Inputs.Count||b.Time!=a.Time||b.BorrowedAnimation?.Owner!=a.Identity))
+                captured.Timeline is {Released:false} t&&(a.Time!=t.Inputs.Count||b.Time!=a.Time||b.BorrowedAnimation?.Owner!=a.Identity)||
+                captured.Timeline is {Released:true}&&(a.Execution.MoveType is not ("A" or "I")||
+                    b.BorrowedStateOwner!=null&&(b.BorrowedStateOwner!=a.Identity||b.Execution.MoveType!="H"||b.Control)||
+                    b.BorrowedStateOwner==null&&b.State is not (5100 or 5101 or 5110 or 5120 or 0)))
                 throw new ArgumentException("Unproved paired throw state ownership.");
         }
         else if(Left.Action.ThrowEntryPending||Right.Action.ThrowEntryPending)
@@ -276,6 +282,8 @@ public sealed class SourceImportedRoundProgram
     private readonly SourceUnifiedRootProgram[] _programs;
     private readonly SourceUnifiedRootPairProgram _pair;
     private readonly SourceLiveStageBounds _bounds;
+    private readonly List<byte[]> _verifiedThrowFrames=[];
+    private readonly List<byte[]> _verifiedThrowHistories=[];
     private const int LeftId=17,RightId=64;
     private static int ActorId(int seat)=>seat==0?LeftId:RightId;
     private static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
@@ -631,21 +639,31 @@ public sealed class SourceImportedRoundProgram
     {
         SourceImportedRoundStep Stop(string why,SourceImportedRoundStatus status=SourceImportedRoundStatus.ContactPending)=>new(status,before,[],why);
         var capture=before.ThrowCapture!;
-        if(capture.Timeline?.Inputs.Count>=128)return Stop("Bounded throw timeline budget reached.");
+        if(capture.Timeline?.Inputs.Count>=256)return Stop("Bounded throw timeline budget reached.");
         int issuer=capture.AttackerSeat,receiver=1-issuer;
         var roots=new[]{before.Left,before.Right};
         var c=before.Continuity!;
         int hitId=capture.Hit.Values.GetValueOrDefault("id").AsInt;
+        var hit=capture.Hit.Values;
+        int Int(string key,int fallback=0)=>hit.TryGetValue(key,out var v)?v.AsInt:fallback;
+        float Real(string key,float fallback)=>hit.TryGetValue(key,out var v)?v.AsFloat:fallback;
+        if(Int("fall")!=1||Int("fall.damage")!=0||_programs[receiver].Actions.Profile.LieDownTime is not int downTime)
+            return Stop("Unlinked native throw fall operands.");
+        var fall=new SourceActionFallFacts(Int("fall.recover",1)!=0,Int("fall.recovertime",4),capture.Timeline?.Inputs.Count??0,
+            Math.Max(0,downTime-(capture.Timeline?.DownTicks??0)),hit.ContainsKey("fall.xvelocity")?Real("fall.xvelocity",0):null,Real("fall.yvelocity",-4.5f));
+        var reaction=new SourceActionReactionFacts(0,-1,0,0,0,4,1,0,0,0,.35f,false,true){AirType=1,FallFacts=fall};
         SourceLiveRouteActor Root(int seat)
         {
             var a=Actor(seat,roots[seat],before.Pair.Explods,null,before.Guard?.At(seat),c,before.Projectiles);
-            return seat==issuer?a with{TargetHitIds=[hitId],SingleTargetNativeId=ActorId(receiver)}:a;
+            return seat==issuer?a with{TargetHitIds=[hitId],SingleTargetNativeId=ActorId(receiver)}:
+                a with{Body=a.Body with{GetHitTime=-1,HitShakeOver=1,HitOver=true}};
         }
         SourceActionFacts Host(int seat)
         {
             var own=roots[seat].Action;
             var f=LiveFacts(seat,before,new(before.Guard!.At(seat).InGuardDistance,Back(seat==0?input.Left:input.Right,own.Facing))) with{
                 AirAwareGroundGuard=true,ThrowAuthority=new(capture.AttackerBefore.Identity,capture.ReceiverBefore.Identity,input.Frame,own.State,seat==receiver)};
+            if(seat==receiver)f=f with{Reaction=reaction,HitOver=true};
             if(seat==issuer&&f.Subjects is {} subjects&&subjects.Enemies is {Count:1} enemies)
                 f=f with{Subjects=subjects with{Targets=[new(hitId,enemies[0])] }};
             return f;
@@ -664,9 +682,11 @@ public sealed class SourceImportedRoundProgram
         var attack=issuer==0?step.Left!.Positive!:step.Right!.Positive!;
         var defense=issuer==0?step.Right!.Positive!:step.Left!.Positive!;
         var effects=attack.Effects.Where(e=>e.Kind=="targetbind").ToArray();
-        if(a.State!=capture.AttackerState||b.State!=capture.ReceiverState||a.Execution.MoveType!="A"||b.Execution.MoveType!="H"||
-            b.BorrowedStateOwner!=a.Identity||b.BorrowedAnimation?.Owner!=a.Identity||a.ActiveHit!=null||b.ActiveHit!=null||
-            a.Control||b.Control||attack.Destroyed||defense.Destroyed||
+        bool released=capture.Timeline?.Released==true||effects.Length==0&&b.VelocityY>0;
+        if((!released&&(a.State!=capture.AttackerState||b.State!=capture.ReceiverState||a.Execution.MoveType!="A"||b.Execution.MoveType!="H"||
+            b.BorrowedStateOwner!=a.Identity||b.BorrowedAnimation?.Owner!=a.Identity||a.Control||b.Control))||
+            released&&(a.Execution.MoveType is not ("A" or "I")||b.BorrowedStateOwner==null&&b.State is not (5100 or 5101 or 5110 or 5120 or 0))||
+            a.ActiveHit!=null||b.ActiveHit!=null||attack.Destroyed||defense.Destroyed||
             effects.Length>1||step.HelperSteps?.Any(h=>h.Action.After.ActiveHit!=null||h.Action.After.ActiveReversal!=null)==true||
             attack.Effects.Any(e=>e.Kind is "projectile" or "pause")||defense.Effects.Any(e=>e.Kind is "projectile" or "pause"))
             return Stop("Unlinked throw release, secondary activation or scripted pause.");
@@ -677,16 +697,18 @@ public sealed class SourceImportedRoundProgram
                 b.VelocityX!=a.VelocityX*a.Facing*b.Facing||b.VelocityY!=a.VelocityY)
                 return Stop("Unproved ordered native TargetBind result.");
         }
-        else if(b.VelocityX!=0||b.VelocityY!=0)return Stop("Unlinked unbound throw receiver motion.");
-        if(!InStage(World(_programs[issuer].Actions.PlayerBox(a.Execution.StateType,a.Width),a))||b.Y>0)
-            return Stop("Unlinked captured throw stage or floor.");
+
+        if(!InStage(World(_programs[issuer].Actions.PlayerBox(a.Execution.StateType,a.Width),a))||
+            b.Y>0&&(!released||(b.State!=5101&&b.VelocityY<=0)||b.Y>Math.Abs(b.VelocityY)+(b.State==5101?Math.Max(_programs[receiver].Actions.DownBounceOffsetY,_programs[receiver].Actions.DownBounceGroundLevel):0)||b.Execution.MoveType!="H"))
+            return Stop($"Unlinked captured throw stage or floor: issuer {a.State}@{a.X},{a.Y}; receiver {b.State}@{b.X},{b.Y},vy={b.VelocityY}.");
         var timeline=new SourceImportedThrowTimeline(capture.Timeline?.EntryCheckpoint??SourceImportedRoundCheckpoint.Capture(before),
-            (capture.Timeline?.Inputs??[]).Append(input).ToArray(),effects.SingleOrDefault());
+            (capture.Timeline?.Inputs??[]).Append(input).ToArray(),effects.SingleOrDefault()){Released=released,DownTicks=(capture.Timeline?.DownTicks??0)+(b.State==5110?1:0)};
+        var next=step.After;
         SourceImportedGuardSeat Guard(int seat)
         {
-            var own=seat==0?step.After.Left.Action:step.After.Right.Action;var peer=seat==0?step.After.Right.Action:step.After.Left.Action;
+            var own=seat==0?next.Left.Action:next.Right.Action;var peer=seat==0?next.Right.Action:next.Left.Action;
             return new(SourceImportedGuardPair.Near(peer,own,true)||before.Projectiles?.Near(seat,own)==true||
-                SourceImportedGuardPair.HelperNear(step.After,seat,own,true),false,Back(seat==0?input.Left:input.Right,own.Facing));
+                SourceImportedGuardPair.HelperNear(next,seat,own,true),false,Back(seat==0?input.Left:input.Right,own.Facing));
         }
         IReadOnlyList<SourceCandidateHitBySlot>? Mask(int seat)
         {
@@ -694,21 +716,42 @@ public sealed class SourceImportedRoundProgram
             var effects=(root.Negative?.HitByWrites??[]).Concat(root.Selection?.HitByWrites??[]).Concat(root.Positive!.Effects);
             return SourceCandidateHitBySlot.Advance(seat==0?before.LeftHitBy:before.RightHitBy,effects);
         }
-        var after=before with{Pair=step.After,Guard=new(Guard(0),Guard(1)),LeftHitBy=Mask(0),RightHitBy=Mask(1),
-            ThrowCapture=capture with{Timeline=timeline}};
+        if(released)
+        {
+            b=b with{X=ClampGround(b,b.X)};
+            next=receiver==0?next with{Left=next.Left with{Action=b}}:next with{Right=next.Right with{Action=b}};
+        }
+        bool complete=released&&a.State==0&&b.State==0&&a.Control&&b.Control&&b.BorrowedStateOwner==null&&b.BorrowedAnimation==null;
+        var ledger=step.ThrowPayment is {} payment?c.PayThrow(payment):c;
+        if(complete)ledger=ledger with{CompletedThrowTimeline=timeline};
+        var after=before with{Pair=next,Guard=new(Guard(0),Guard(1)),LeftHitBy=Mask(0),RightHitBy=Mask(1),
+            ThrowCapture=complete?null:capture with{Timeline=timeline},Continuity=ledger};
         try{after.Validate();}
         catch(ArgumentException e){return Stop(e.Message);}
-        return new(SourceImportedRoundStatus.Advanced,after,[]);
+        if(complete)RememberThrowHistory(ledger);
+        if(after.ThrowCapture!=null)
+            lock(_verifiedThrowFrames)
+            {
+                var bytes=SourceImportedRoundCheckpoint.Capture(after);
+                if(!_verifiedThrowFrames.Any(x=>x.AsSpan().SequenceEqual(bytes)))_verifiedThrowFrames.Add(bytes);
+                if(_verifiedThrowFrames.Count>4)_verifiedThrowFrames.RemoveAt(0);
+            }
+        var visuals=new[]{step.Left!.Positive!,step.Right!.Positive!}.SelectMany((act,seat)=>act.Effects
+            .Where(e=>e.Kind is "envshake" or "fallenvshake" or "groundimpactfx" or "gamemakeanim" or "palfx" or "recoveryimpactfx")
+            .Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=seat==issuer?a.Identity:b.BorrowedStateOwner??b.Identity})).ToArray();
+        return new(SourceImportedRoundStatus.Advanced,after,[]){ReactionVisuals=visuals.Length==0?null:visuals};
     }
     private bool BoundThrowTimeline(SourceImportedRoundCursor cursor)
     {
         var capture=cursor.ThrowCapture!;
+        var wire=SourceImportedRoundCheckpoint.Capture(cursor);
+        lock(_verifiedThrowFrames)if(_verifiedThrowFrames.Any(x=>x.AsSpan().SequenceEqual(wire)))return true;
         if(capture.Timeline is not {} timeline)
-            return BoundThrow(capture,cursor.Left.Action,cursor.Right.Action,cursor.LeftHitBy,cursor.RightHitBy);
+            return BoundThrow(capture,cursor.Left.Action,cursor.Right.Action,cursor.LeftHitBy,cursor.RightHitBy)&&BoundCompletedThrow(cursor.Continuity!);
         try
         {
             var replay=SourceImportedRoundCheckpoint.Restore(timeline.EntryCheckpoint);
-            if(replay.ThrowCapture is not {Timeline:null} start||!BoundThrow(start,replay.Left.Action,replay.Right.Action,replay.LeftHitBy,replay.RightHitBy))
+            if(replay.ThrowCapture is not {Timeline:null} start||!BoundThrow(start,replay.Left.Action,replay.Right.Action,replay.LeftHitBy,replay.RightHitBy)||!BoundCompletedThrow(replay.Continuity!))
                 return false;
             foreach(var input in timeline.Inputs)
             {
@@ -716,9 +759,45 @@ public sealed class SourceImportedRoundProgram
                 if(step.Status!=SourceImportedRoundStatus.Advanced)return false;
                 replay=step.After;
             }
-            return SourceImportedRoundCheckpoint.Capture(replay).SequenceEqual(SourceImportedRoundCheckpoint.Capture(cursor));
+            return SourceImportedRoundCheckpoint.Capture(replay).SequenceEqual(wire);
         }
         catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return false;}
+    }
+    private static byte[] ThrowHistoryWire(SourceImportedRoundContinuity c)
+        =>JsonSerializer.SerializeToUtf8Bytes(new{c.ThrowPayments,c.CompletedThrowTimeline});
+    private void RememberThrowHistory(SourceImportedRoundContinuity c)
+    {
+        var wire=ThrowHistoryWire(c);
+        lock(_verifiedThrowHistories)
+        {
+            if(!_verifiedThrowHistories.Any(x=>x.AsSpan().SequenceEqual(wire)))_verifiedThrowHistories.Add(wire);
+            if(_verifiedThrowHistories.Count>4)_verifiedThrowHistories.RemoveAt(0);
+        }
+    }
+    private bool BoundCompletedThrow(SourceImportedRoundContinuity c,int depth=0)
+    {
+        if(c.CompletedThrowTimeline==null)return c.ThrowPayments==null||c.ThrowPayments.Count==0;
+        if(depth>=8)return false;
+        var wire=ThrowHistoryWire(c);
+        lock(_verifiedThrowHistories)if(_verifiedThrowHistories.Any(x=>x.AsSpan().SequenceEqual(wire)))return true;
+        try
+        {
+            var timeline=c.CompletedThrowTimeline;
+            var replay=SourceImportedRoundCheckpoint.Restore(timeline.EntryCheckpoint);
+            if(replay.ThrowCapture is not {Timeline:null} start||!timeline.Valid(start.Frame,timeline.Inputs[^1].Frame+1)||
+                !BoundThrow(start,replay.Left.Action,replay.Right.Action,replay.LeftHitBy,replay.RightHitBy)||
+                !BoundCompletedThrow(replay.Continuity!,depth+1))return false;
+            foreach(var input in timeline.Inputs)
+            {
+                if(replay.ThrowCapture==null)return false;
+                var step=AdvanceThrowFrame(replay,input);
+                if(step.Status!=SourceImportedRoundStatus.Advanced)return false;
+                replay=step.After;
+            }
+            if(replay.ThrowCapture!=null||!ThrowHistoryWire(replay.Continuity!).SequenceEqual(wire))return false;
+            RememberThrowHistory(c);return true;
+        }
+        catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException or IndexOutOfRangeException){return false;}
     }
     private SourceImportedRoundStep StepCore(SourceImportedRoundCursor before,SourceImportedRoundInput input,bool resolve,bool live=false,bool guardMode=false,bool continuousMode=false,bool directionalMode=false,bool pushingMode=false,bool cornerMode=false,bool airMode=false,bool metered=false)
     {
@@ -759,6 +838,7 @@ public sealed class SourceImportedRoundProgram
             Need(BoundThrowTimeline(before),"Unbound throw capture source, geometry or timeline.");
             return AdvanceThrowFrame(before,input);
         }
+        if(before.Continuity is {} history)Need(BoundCompletedThrow(history),"Unbound completed throw payment history.");
         if(before.Projectiles?.Reflections is {} priorReflections)
             foreach(var x in priorReflections)
                 Need(BoundReflection(x),"Unbound authored projectile reflection.");
