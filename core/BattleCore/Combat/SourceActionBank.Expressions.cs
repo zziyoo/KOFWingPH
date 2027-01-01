@@ -191,6 +191,8 @@ public sealed partial class SourceActionBank
                     Flag(k, "LIGHT|MEDIUM|HARD|HEAVY|BACK|UP|DIAGUP")),
             "width" => (Has("player") || Has("edge")) != Has("value") &&
                 Ordered("edge", "edge.2", "player", "player.2", "value", "value.2"),
+            "pause" => values.Count==4&&Ordered("time","movetime","pausebg","endcmdbuftime")&&
+                new[]{"movetime","pausebg","endcmdbuftime"}.All(k=>Has(k)&&Text(values[k],"kind")=="number"&&Text(values[k],"value")== (k=="pausebg"?"1":"0")),
             "afterimage" => Ordered("time") && Has("time") && Text(values["time"], "kind")=="number" && Text(values["time"], "value")=="1",
             "makedust" => Ordered("spacing", "pos", "pos.2", "pos2", "pos2.2"),
             "hitby" or "nothitby" => Has("value") != Has("value2") && Ordered("value", "value2", "time") &&

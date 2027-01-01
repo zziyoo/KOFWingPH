@@ -121,7 +121,7 @@ public sealed class SourceUnifiedRootProgram
         Need((facts.PriorWrites?.Variables?.Count??0)==0&&(facts.PriorWrites?.Floats?.Count??0)==0,"Unified program owns prior writes.");
         if(facts.SharedRandom is {} shared){shared.Validate();Need(a.Random is null||shared.InitialSeed==a.Random.Value.InitialSeed&&shared.Draws>=a.Random.Value.Draws,"Mixed RNG cursor.");}
     }
-    internal bool OwnsPause(SourceScriptPauseRequest request)=>_negative.OwnsPause(request);
+    internal bool OwnsPause(SourceScriptPauseRequest request)=>request.Phase==0?Actions.OwnsPositivePause(request):_negative.OwnsPause(request);
     internal (SourceRouteChoice Choice,SourceRandomState? Random) SelectHelper(SourceCommandBankCursor clock,SourceRouteFacts facts,SourceRandomState? random)
         =>_selection.SelectTransaction(Commands,clock,facts,random);
     public SourceUnifiedRootStep Step(SourceUnifiedRootCursor cursor,SourceCommandSample input,SourceLiveRouteActor self,SourceLiveRouteActor peer,SourceActionFacts facts)
@@ -206,7 +206,7 @@ public sealed class SourceUnifiedRootProgram
                     facts=facts with{Subjects=subjects with{Enemies=Update(subjects.Enemies),NearestEnemies=Update(subjects.NearestEnemies),Targets=subjects.Targets?.Select(t=>t with{Actor=t.Actor with{State=transferred,Time=0}}).ToArray()}};
                 }
             }
-            var result=Actions.Step(cursor.Action,facts with{RootLabels=Labels,BorrowedStateBank=peerBank,Commands=Commands.ActiveNames(clock).ToArray(),
+            var result=Actions.Step(cursor.Action,facts with{AdmitPositiveScriptedPause=admitScriptedPause,RootLabels=Labels,BorrowedStateBank=peerBank,Commands=Commands.ActiveNames(clock).ToArray(),
                 PreparedVelocity=velocity.Current,PreparedPosition=width?.PositionChanged==true?width.CurrentPosition:null,PreparedWidth=width?.Current,Opponent=width is {} w&&facts.Opponent is {} opponent?opponent with{Front=w.PeerBody.Front,Back=-w.PeerBody.Back,X=w.PeerPosition?.X??opponent.X,Y=w.PeerPosition?.Y??opponent.Y}:facts.Opponent,PriorWrites=new(writes,floatWrites),SharedRandom=selection.Random,NativeActorId=self.NativeActorId,Alive=self.Body.Alive??facts.Alive,TeamSide=self.Body.TeamSide,TeamMode=self.Body.TeamMode,DrawGame=facts.RoundState is >=0 and <3?false:self.Body.DrawGame,NumEnemy=self.Body.P2RootAuthority&&peer.Body.P2RootAuthority&&self.Body.TeamMode==SourceRouteTeamMode.Single&&peer.Body.TeamMode==SourceRouteTeamMode.Single?1:facts.NumEnemy,NumPartner=self.Body.TeamMode is SourceRouteTeamMode.Single or SourceRouteTeamMode.Turns?0:null,HitOver=self.Body.HitOver,Win=self.Body.Win,WinKo=self.Body.WinKo,Lose=self.Body.Lose,MatchOver=self.Body.MatchOver,ExplodContext=transaction,RootHelperSpawner=helperTransaction,RootHelperSeat=self.Seat,Subjects=(facts.Subjects??new SourceActionSubjects()) with{TargetHitIds=self.TargetHitIds?.ToArray(),ExplodIds=transaction?.Ids()??facts.Subjects?.ExplodIds,Helpers=helperTransaction?.Subjects(self.Seat)??facts.Subjects?.Helpers}},selected);
             var assertions=(facts.HitPause>0&&!Actions.UsesMugen1HitPause?cursor.Assertions:SourceRootAssertions.None)|negative.Assertions|choice.Assertions;
             if(result.Effects.Any(e=>e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text=="UNGUARDABLE")))assertions|=SourceRootAssertions.Unguardable;

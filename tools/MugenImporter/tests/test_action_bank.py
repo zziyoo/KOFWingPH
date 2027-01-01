@@ -38,6 +38,17 @@ class ActionBankUnitTests(unittest.TestCase):
         self.assertIsNone(row['barrier'])
         self.assertNotIn('unresolved',json.dumps(row))
 
+    def test_bounded_positive_pause_native_order(self):
+        raw='type=Pause\ntrigger1=1\ntime=var(5)'
+        row=site(raw)
+        self.assertIsNone(row['barrier'])
+        self.assertEqual(['time','movetime','pausebg','endcmdbuftime'],list(row['values']))
+        self.assertEqual(expression('var(5)'),row['values']['time'])
+        self.assertEqual([expression('0'),expression('1'),expression('0')],list(row['values'].values())[1:])
+        for unsupported in ('movetime=1','pausebg=0','endcmdbuftime=1','redirectid=2'):
+            self.assertIsNotNone(site(raw+'\n'+unsupported)['barrier'])
+        self.assertIsNotNone(site('type=Pause\ntrigger1=1')['barrier'])
+
     def test_projectile_native_pause_budget_operand(self):
         raw='type=Projectile\ntrigger1=1\nprojanim=8000\nvelocity=1,0\nattr=S,SP\ndamage=10,1\noffset=3,0\nownpal=1'
         old=site(raw)

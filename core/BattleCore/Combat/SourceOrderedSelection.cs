@@ -50,9 +50,26 @@ internal sealed class SourceTargetTransfer(int hitId,int priorState,Action<int> 
         return null;
     }
 }
+public sealed record SourcePositiveScriptPause(int Frame,string ActionOwner,SourceActionEffect Effect);
 public sealed record SourceScriptPauseRequest(int Phase,int SourceLine,int NativeActorId,int Duration)
 {
-    internal bool Valid=>Phase is -3 or -2&&SourceLine>0&&NativeActorId>=0&&Duration is >=1 and <=600;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourcePositiveScriptPause? Positive {get;init;}
+    internal bool Valid=>SourceLine>0&&NativeActorId>=0&&Duration is >=1 and <=600&&
+        (Phase is -3 or -2?Positive==null:Phase==0&&Positive is {Frame:>=1,ActionOwner:{Length:64},Effect:{} e} origin&&
+            origin.ActionOwner.All(Uri.IsHexDigit)&&e.Line==SourceLine&&e.Time<=origin.Frame&&TryPositiveDuration(e,out int evaluated)&&evaluated==Duration);
+    internal static bool TryPositiveDuration(SourceActionEffect e,out int duration)
+    {
+        duration=0;
+        if(e.Kind!="pause"||e.State<0||e.Time<0||e.Site<0||e.Line<=0||e.CallPath!=null||e.CallOrdinal!=0||e.ProjectileOrigin!=null||
+            e.Values==null||!e.Values.Keys.SequenceEqual(new[]{"time","movetime","pausebg","endcmdbuftime"}))return false;
+        try
+        {
+            duration=e.Values["time"].AsInt;
+            return duration is >=1 and <=600&&e.Values["movetime"].AsInt==0&&e.Values["pausebg"].AsInt==1&&e.Values["endcmdbuftime"].AsInt==0;
+        }
+        catch(Exception x)when(x is InvalidOperationException or ArithmeticException){return false;}
+    }
 }
 public sealed record SourceRouteSoundStop(int Phase,int SourceLine,int NativeActorId,int Channel);
 /// <summary>Ordered, evaluated source sound request. No sound asset lookup, mixer admission or playback here.</summary>

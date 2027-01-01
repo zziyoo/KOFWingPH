@@ -38,6 +38,19 @@ public sealed partial class SourceActionBank
                _=>effect.Values[v.Key].Text==null&&!effect.Values[v.Key].LegacyUndefined&&float.IsFinite(effect.Values[v.Key].AsFloat)
            });
 
+    internal bool OwnsPositivePause(SourceScriptPauseRequest request)
+    {
+        if(!request.Valid||request.Positive is not {} origin||origin.ActionOwner!=Identity)return false;
+        var effect=origin.Effect;
+        return _states.TryGetValue(effect.State,out var body)&&effect.Site>=0&&effect.Site<body.Sites.Length&&
+            body.Sites[effect.Site] is {Barrier:null,CallPath:null,CallOrdinal:0} site&&site.Code.Kind=="pause"&&site.Line==effect.Line&&
+            site.Code.Values.Keys.SequenceEqual(effect.Values.Keys)&&site.Code.Values.All(v=>Text(v.Value,"kind") switch
+            {
+                "number"=>effect.Values[v.Key]==Numeric(Text(v.Value,"value")),
+                _=>effect.Values[v.Key].Text==null&&!effect.Values[v.Key].LegacyUndefined&&float.IsFinite(effect.Values[v.Key].AsFloat)
+            });
+    }
+
     internal bool OwnsPositiveHelperBirth(SourceRootHelperBirth birth)
     {
         if(birth.Phase!=0||birth.Archive!=Archive||birth.ActionOwner!=Identity||birth.CreatorState is not int state||
@@ -769,6 +782,14 @@ public sealed partial class SourceActionBank
                 case "reversaldef":
                     if(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null)throw new InvalidOperationException("Unlinked root reversal host.");
                     Effect(index,site);break;
+                case "pause":
+                    if(!_facts.AdmitPositiveScriptedPause||_borrowedState||_facts.HelperContext!=null||Frozen||
+                        _facts.NativeActorId is not int nativePauseOwner||_facts.ScriptedPauseTime!=0||site.CallPath!=null||site.CallOrdinal!=0)
+                        throw new InvalidOperationException("Unlinked positive scripted Pause match host.");
+                    Effect(index,site);
+                    if(!SourceScriptPauseRequest.TryPositiveDuration(_effects[^1],out _))
+                        throw new InvalidOperationException("Unproved positive scripted Pause duration or operands.");
+                    break;
                 case "projectile":
                     if(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null)throw new InvalidOperationException("Unlinked projectile host.");
                     Effect(index,site);break;

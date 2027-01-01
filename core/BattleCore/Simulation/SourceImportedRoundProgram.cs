@@ -104,7 +104,8 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
         if(Projectiles?.RootCancels is {} cancels&&cancels.Any(c=>c.Frame>=Left.Action.Frame||c.Owner!=(c.Seat==0?Left.Action.Identity:Right.Action.Identity)))throw new ArgumentException("Unbound root projectile cancellation.");
         Guard?.Validate(Pair,AirborneMovement,Projectiles);
         if(Pause is {} pause&&(!AirborneMovement||!pause.Valid(Left.Action.Frame)||
-            pause.Request.NativeActorId!=(pause.OwnerSeat==0?Left.NativeActorId:Right.NativeActorId)))
+            pause.Request.NativeActorId!=(pause.OwnerSeat==0?Left.NativeActorId:Right.NativeActorId)||
+            pause.Request.Positive is {} origin&&(origin.Frame!=pause.RequestedFrame||origin.ActionOwner!=(pause.OwnerSeat==0?Left.Action.Identity:Right.Action.Identity))))
             throw new ArgumentException("Unproved scripted Pause checkpoint.");
         if(Ground is {} g)
         {
@@ -1115,12 +1116,25 @@ public sealed class SourceImportedRoundProgram
             next=next with{Explods=new SourceExplodsState(next.Explods.NextInstanceId,next.Explods.Instances,next.Explods.Removals,finalRequests)};
         }
         var committed=new SourceImportedRoundCursor(next,_bounds,masks[0],masks[1],ground,nextGuard,continuity,directionalMode,pushingMode,cornerMode,airMode){Projectiles=projectiles};
-        var pauses=new[]{result.Left!.Negative?.Pause,result.Right!.Negative?.Pause};
-        if(pauses.Any(p=>p!=null))
+        var pauses=new List<(int Seat,SourceScriptPauseRequest Request)>();
+        if(result.Left!.Negative?.Pause is {} leftPauseRequest)pauses.Add((0,leftPauseRequest));
+        if(result.Right!.Negative?.Pause is {} rightPauseRequest)pauses.Add((1,rightPauseRequest));
+        for(int seat=0;seat<2;seat++)
+        foreach(var effect in acts[seat].Effects.Where(e=>e.Kind=="pause"))
         {
-            if(pauses.Count(p=>p!=null)!=1||!PauseDomain(committed))
+            if(!SourceScriptPauseRequest.TryPositiveDuration(effect,out int duration))
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked positive scripted Pause duration or operands.");
+            var request=new SourceScriptPauseRequest(0,effect.Line,ActorId(seat),duration)
+                {Positive=new(input.Frame,_programs[seat].Actions.Identity,effect)};
+            if(!_programs[seat].OwnsPause(request))
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unbound positive scripted Pause controller.");
+            pauses.Add((seat,request));
+        }
+        if(pauses.Count!=0)
+        {
+            if(pauses.Count!=1||!PauseDomain(committed))
                 return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked scripted Pause arbitration, actor, effect or reaction budget.");
-            int owner=pauses[0]!=null?0:1;var request=pauses[owner]!;
+            var (owner,request)=pauses[0];
             committed=committed with{Pause=new(input.Frame,owner,request,request.Duration)};
         }
         try{committed.Validate();}

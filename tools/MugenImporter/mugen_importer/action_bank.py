@@ -382,6 +382,13 @@ def operands(kind, fields, legacy_cns=True):
         out['x']=expression(pos[0]);out['y']=expression(pos[1])
         for key,default in (('facing','1'),('pausemovetime','0'),('supermovetime','0')):
             out[key]=expression(fields.pop(key,default))
+    elif kind == 'pause' and legacy_cns:
+        need('time' in fields and set(fields)<={'time','movetime','pausebg','endcmdbuftime'},
+             'unproved positive Pause operands')
+        need(fields.get('movetime','0')=='0' and fields.get('pausebg','1')=='1'
+             and fields.get('endcmdbuftime','0')=='0','unlinked positive Pause budget')
+        for key,default in (('time',None),('movetime','0'),('pausebg','1'),('endcmdbuftime','0')):
+            out[key]=expression(fields.pop(key,default))
     elif kind == 'projectile':
         # Bounded flat native Projectile family; unsupported operands remain barriers.
         take(('projid','projanim','projhitanim','projremanim','projcancelanim','projremove',
