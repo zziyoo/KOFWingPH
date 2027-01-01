@@ -632,7 +632,19 @@ public sealed class SourceImportedRoundProgram
                         h.Action.Effects.Any(effect=>effect.Kind=="explod"&&effect.State==e.SourceState&&
                             effect.Site==e.ControllerSite&&effect.Line==v.SourceLine));
                 }
-                if(hs==null||hs.NextInstanceId!=before.Pair.Helpers!.NextInstanceId||
+                int firstNewHelper=before.Pair.Helpers!.NextInstanceId;
+                var newHelpers=steps.Where(h=>h.Birth.InstanceId>=firstNewHelper).ToArray();
+                bool BoundHelperBirth(SourceRootHelperStep h)
+                {
+                    var b=h.Birth;
+                    return b.Phase==-1&&b.KeyControl&&b.CreatedFrame==input.Frame&&b.PauseMoveTime>0&&
+                        b.ParentNativeId is int parent&&before.Pair.Helpers.Instances.Any(p=>p.Birth.NativeId==parent&&
+                            p.Birth.Seat==b.Seat&&p.Birth.KeyControl&&p.PauseBudget>0)&&
+                        steps.Any(p=>p.Birth.NativeId==parent&&p.Birth.CreatedFrame<input.Frame)&&
+                        h.Action.After.ActiveHit==null&&h.Action.After.ActiveReversal==null&&
+                        (h.Action.Destroyed||hs!.Instances.Any(live=>live.Birth==b&&live.PauseBudget==b.PauseMoveTime-1));
+                }
+                if(hs==null||newHelpers.Length!=hs.NextInstanceId-firstNewHelper||newHelpers.Any(h=>!BoundHelperBirth(h))||
                     newEffects.Length!=staged.NextInstanceId-firstNewEffect||newEffects.Any(e=>!BoundBirth(e))||staged.ExternalFightFx is {Count:>0}||
                     steps.Any(h=>h.Action.After.Execution.MoveType=="A"&&h.Action.After.ActiveHit is {} hit&&
                         before.Continuity?.ConsumedHelper(h.Birth,h.Action.After,hit,before.Ground)!=true))

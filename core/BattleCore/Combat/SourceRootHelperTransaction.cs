@@ -320,10 +320,19 @@ internal sealed class SourceRootHelperTransaction
             int? pauseRemaining=h.PauseRemaining;
             if(scriptedPause)
             {
-                if(beforeRootSeat!=null||h.Cursor is not {} saved)throw new InvalidOperationException("Unlinked native helper birth or scan during scripted Pause.");
+                if(beforeRootSeat!=null)throw new InvalidOperationException("Unlinked early native helper scan during scripted Pause.");
+                // A key-controlled newborn from a moving existing helper's authored -1
+                // controller is appended to the native run order and prepared immediately.
+                // Zero-budget or recursively born actors need a separate scheduler proof.
+                if(h.Cursor==null&&(b.Phase!=-1||b.ParentNativeId is not int parentId||!b.KeyControl||b.PauseMoveTime<=0||
+                    b.CreatedFrame!=actor.BoundaryTick||!_live.Any(p=>p.Birth.NativeId==parentId&&p.Birth.Seat==seat&&
+                        p.Birth.CreatedFrame<b.CreatedFrame&&p.Birth.KeyControl&&_processed.Contains(p.Birth.InstanceId))))
+                    throw new InvalidOperationException("Unlinked native helper birth during scripted Pause.");
+                if(h.Cursor==null&&h.Commands is null)throw new InvalidOperationException("Missing newborn helper command clock.");
                 int budget=pauseRemaining??b.PauseMoveTime;
                 if(budget<=0)
                 {
+                    var saved=h.Cursor??throw new InvalidOperationException("Unlinked frozen newborn during scripted Pause.");
                     var frozen=saved with{Frame=checked(saved.Frame+1)};
                     bank.ValidateCursor(frozen);
                     int slot=_live.FindIndex(p=>p.Birth.InstanceId==b.InstanceId);
