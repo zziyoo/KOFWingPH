@@ -1886,14 +1886,21 @@ public sealed partial class SourceImportedRoundProgram
                 nextGuard.Right with{InGuardDistance=SourceImportedGuardPair.Near(next.Left.Action,next.Right.Action,airMode)||projectiles?.Near(1,next.Right.Action)==true||SourceImportedGuardPair.HelperNear(next,1,next.Right.Action,airMode)});
         // The native Explod update binds to interPos after root motion. The
         // imported host owns final airborne movement and push after the pair scan.
-        // A one-frame P2 bind is projected here without advancing the clock twice.
-        if(next.Explods.Instances.Any(e=>e.RootVisual?.PeerAnchor==true&&e.BindTime==0))
+        // P2 binds use the final peer pose on every advancing bound frame,
+        // including the last frame of a finite binding; no second clock step.
+        if(next.Explods.Instances.Any(e=>e.RootVisual?.PeerAnchor==true&&e.BindTime is 0 or -1))
         {
             var priorEffects=before.Pair.Explods.Instances.ToDictionary(e=>e.InstanceId);
             var boundEffects=next.Explods.Instances.Select(e=>
             {
-                if(e.RootVisual is not {PeerAnchor:true} v||e.BindTime!=0||
-                   e.CreatedFrame!=input.Frame&&(!priorEffects.TryGetValue(e.InstanceId,out var old)||old.BindTime!=1))return e;
+                if(e.RootVisual is not {PeerAnchor:true} v)return e;
+                if(e.BindTime==-1)
+                {
+                    bool advanced=e.CreatedFrame==input.Frame?e.Time==1:
+                        priorEffects.TryGetValue(e.InstanceId,out var prev)&&prev.BindTime==-1&&e.Time==prev.Time+1;
+                    if(!advanced)return e;
+                }
+                else if(e.BindTime!=0||e.CreatedFrame!=input.Frame&&(!priorEffects.TryGetValue(e.InstanceId,out var old)||old.BindTime!=1))return e;
                 var target=e.Owner.Seat==0?next.Right.Action:next.Left.Action;
                 int sign=e.AnchorFacing==Facing.Right?1:-1;
                 var (pose,anchor)=SourceRootExplodTransaction.Project(target.X+v.X*sign,-target.Y-v.Y);

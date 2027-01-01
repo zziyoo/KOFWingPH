@@ -138,7 +138,7 @@ public sealed class SourceExplodFrame
             // A destroyed helper no longer binds position or supplies hitpause. The owned
             // Explod persists at its last position unless DestroySelf explicitly removed it.
             bool frozen=Frozen(e,e.Owner.HelperId==null&&actor.Root.ContactFreeze>0,pause),birth=e.CreatedFrame==frame;
-            if(!v.Screen&&after!=null&&(birth&&v.InitialBindTime==0||!frozen&&e.BindTime!=0))
+            if(!v.Screen&&after!=null&&(birth&&v.InitialBindTime==0&&!(v.PeerAnchor&&e.BindTime==-1&&frozen)||!frozen&&e.BindTime!=0))
             {
                 if(actor.Body.Scale!=1||actor.Body.RootDrawOffsetX!=0||actor.Body.RootDrawOffsetY!=0||v.PeerAnchor&&(roots[1-e.Owner.Seat].Body.Scale!=1||roots[1-e.Owner.Seat].Body.RootDrawOffsetX!=0||roots[1-e.Owner.Seat].Body.RootDrawOffsetY!=0))
                     throw new InvalidOperationException("Unproved candidate effect binding projection.");

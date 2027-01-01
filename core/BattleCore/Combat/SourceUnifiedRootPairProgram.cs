@@ -244,7 +244,7 @@ public static class SourceUnifiedRootPairCheckpoint
            state.Left.Attack is {} la&&!la.Valid||state.Right.Attack is {} ra&&!ra.Valid||
            state.Explods.ExternalFightFx?.Any(e=>e.NativeId!=(e.Seat==0?l:r)||e.ActionOwner!=(e.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)||e.Frame>=tick)==true||
            state.Explods.Instances.Any(e=>e.RootVisual is not {} v||e.Owner.RootId!=e.Owner.Seat||e.CreatedFrame>=tick||e.Time>tick-e.CreatedFrame||
-             v.Helper!=null&&(v.NativeActorId==l||v.NativeActorId==r||v.PeerAnchor&&v.PeerNativeActorId!=(e.Owner.Seat==0?r:l))||
+             v.Helper!=null&&(v.NativeActorId==l||v.NativeActorId==r)||v.PeerAnchor&&v.PeerNativeActorId!=null&&v.PeerNativeActorId!=(e.Owner.Seat==0?r:l)||
              v.ActionOwner!=(e.Owner.Seat==0?state.Left.Action.Identity:state.Right.Action.Identity)||
              !SourceRootExplodClock.Owned(e,e.Owner.Seat==0?l:r,state.Helpers,tick-1)))
             throw new ArgumentException("Unproved root object checkpoint.");
@@ -296,7 +296,7 @@ public static class SourceRootExplodClock
         foreach(var e in staged.Instances)
         {
             var actor=roots[e.Owner.Seat];var v=e.RootVisual;
-            if(v is null||e.Owner.RootId!=actor.Seat||v.Helper!=null&&(v.NativeActorId==lid||v.NativeActorId==rid||v.PeerAnchor&&v.PeerNativeActorId!=roots[1-e.Owner.Seat].NativeActorId)||!Owned(e,actor.NativeActorId!.Value,helpers,tick)||
+            if(v is null||e.Owner.RootId!=actor.Seat||v.Helper!=null&&(v.NativeActorId==lid||v.NativeActorId==rid)||v.PeerAnchor&&v.PeerNativeActorId!=null&&v.PeerNativeActorId!=roots[1-e.Owner.Seat].NativeActorId||!Owned(e,actor.NativeActorId!.Value,helpers,tick)||
                v.Archive!=actor.Archive||v.ActionOwner!=actor.Root.Owner||e.CreatedFrame>tick||e.Time>tick-e.CreatedFrame||
                e.HeldProgress is {} h&&(h.LastAdvanceFrame>=tick||h.LastAdvanceFrame<e.CreatedFrame-1||h.SkippedBeforeAdvance<0||
                   (long)h.LastAdvanceFrame-e.CreatedFrame+1-h.SkippedBeforeAdvance!=e.Time))

@@ -44,10 +44,10 @@ def parse_air(text):
 
 
 def select_equivalent_air_blocks(text):
-    """Admit only complete, valid, equivalent duplicate AIR blocks.
+    """Admit complete equivalent duplicates and complete collision-free alternatives.
 
-    Native keeps the first compiled definition; our bounded proof refuses
-    different, empty, malformed or unimplemented bodies. Compare authored
+    Native keeps the first compiled definition; differing collision-bearing,
+    empty, malformed or unimplemented bodies remain outside this proof. Compare authored
     logic rows (not just parse_air's frame projection, which omits blending).
     Blank suppressed physical rows so every retained source line stays put.
     """
@@ -99,15 +99,20 @@ def select_equivalent_air_blocks(text):
             return None
         return tuple(rows)
 
-    suppressed=[];receipt=[]
+    suppressed=[];receipt=[];visual_first=False
     for number,spans in sorted(blocks.items()):
         if number<0 or number>2147483647 or len(spans)<2:continue
         first,*later=spans
-        proof=signature(first)
-        if proof is None or any(signature(span)!=proof for span in later):continue
-        receipt.append({'action':number,'selectedLine':first[0]+1,'suppressedLines':[s+1 for s,_ in later]})
+        proofs=[signature(span) for span in spans]
+        if any(proof is None for proof in proofs):continue
+        equivalent=all(proof==proofs[0] for proof in proofs[1:])
+        visual_only=not equivalent and all(not row.startswith('clsn') for proof in proofs for row in proof)
+        if not equivalent and not visual_only:continue
+        row={'action':number,'selectedLine':first[0]+1,'suppressedLines':[s+1 for s,_ in later]}
+        if visual_only:row['visualOnly']=True;visual_first=True
+        receipt.append(row)
         suppressed.extend(later)
     if not receipt:return text,None
     for start,end in suppressed:
         for i in range(start,end):lines[i]='\n' if lines[i].endswith('\n') else ''
-    return ''.join(lines),{'rule':'equivalent-first-air-definition','actions':receipt}
+    return ''.join(lines),{'rule':'valid-visual-first-air-definition' if visual_first else 'equivalent-first-air-definition','actions':receipt}

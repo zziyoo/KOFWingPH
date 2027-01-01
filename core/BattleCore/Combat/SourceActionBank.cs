@@ -841,12 +841,22 @@ public sealed partial class SourceActionBank
         var equivalent = root.GetProperty("equivalentAir");
         if (equivalent.ValueKind == JsonValueKind.Null) return;
         Shape(equivalent, "rule", "actions");
-        Need(Text(equivalent, "rule") == "equivalent-first-air-definition", "Unverified AIR precedence.");
+        var rule=Text(equivalent,"rule");
+        Need(rule is "equivalent-first-air-definition" or "valid-visual-first-air-definition", "Unverified AIR precedence.");
         var ids = new HashSet<int>();
+        bool visualFirst=false;
         foreach (var row in equivalent.GetProperty("actions").EnumerateArray())
         {
-            Shape(row, "action", "selectedLine", "suppressedLines");
+            bool visual=row.TryGetProperty("visualOnly",out var marker);
+            if(visual)Shape(row,"action","selectedLine","suppressedLines","visualOnly");
+            else Shape(row,"action","selectedLine","suppressedLines");
             int id = row.GetProperty("action").GetInt32();
+            if(visual)
+            {
+                Need(rule=="valid-visual-first-air-definition"&&marker.ValueKind==JsonValueKind.True&&
+                    _air.TryGetValue(id,out var chosen)&&chosen.CollisionFree,"Unproved differing visual AIR definition.");
+                visualFirst=true;
+            }
             int line = row.GetProperty("selectedLine").GetInt32();
             var later = row.GetProperty("suppressedLines");
             Need(ids.Add(id) && (_air.ContainsKey(id) || RejectedAnimations.ContainsKey(id)) &&
@@ -858,13 +868,14 @@ public sealed partial class SourceActionBank
                 line = next;
             }
         }
-        Need(ids.Count > 0, "Empty AIR precedence receipt.");
+        Need(ids.Count > 0 && (rule=="valid-visual-first-air-definition")==visualFirst, "Empty or malformed AIR precedence receipt.");
     }
 
     private sealed class ActionAir
     {
         public readonly int Id;
         private readonly SourceActionElement[] _elements;
+        internal bool CollisionFree=>_elements.All(e=>e.Attack.Count==0&&e.Hurt.Count==0);
         private readonly IReadOnlyList<int> _durations;
         private readonly int[] _starts;
         private readonly int _loop, _total;

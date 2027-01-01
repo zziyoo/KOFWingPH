@@ -59,8 +59,12 @@ internal sealed class SourceRootExplodTransaction
         bool screen=postype is "left" or "right",peer=postype=="p2";
         if(peer)
         {
+            // A persistent positive root bind owns the original peer identity;
+            // do not admit persistent helper, negative-state or anonymous binds.
+            bool persistent=bind==-1&&_helper==null&&phase==0&&id>=0;
             if(_peer is not {} p||!_actor.Body.P2RootAuthority||!p.Body.P2RootAuthority||p.Seat!=1-_actor.Seat||p.Body.Scale!=1||
-               p.Body.RootDrawOffsetX!=0||p.Body.RootDrawOffsetY!=0||bind!=1||p.Body.PositionY is not float py||
+               p.Body.RootDrawOffsetX!=0||p.Body.RootDrawOffsetY!=0||bind!=1&&!persistent||p.Body.PositionY is not float py||
+               persistent&&(p.NativeActorId is not int peerId||peerId==nativeId) ||
                _helper!=null&&(_helperPeer is not {} hp||hp.Identity!=p.Root.Owner||hp.Frame<_actor.BoundaryTick||hp.Frame>_actor.BoundaryTick+1||
                    p.NativeActorId is not int pid||pid==nativeId||pid==_helper.RootNativeId||_actor.Body.TeamMode!=SourceRouteTeamMode.Single||
                    p.Body.TeamMode!=SourceRouteTeamMode.Single||p.Body.Alive!=true||id<0))
@@ -84,7 +88,7 @@ internal sealed class SourceRootExplodTransaction
         if(screen&&(_actor.Body.GameWidth is not float||_actor.Body.GameHeight is not float))
             throw new InvalidOperationException("Missing native game dimensions.");
         var visual=new SourceRootExplodVisual(nativeId,phase,line,postype=="left",x,y,sx,sy,Flag("ownpal"),Flag("ontop"),I("sprpriority"),_actor.Archive,_actor.Root.Owner)
-            {ScreenRight=postype=="right",PeerAnchor=peer,PeerNativeActorId=peer&&_helper!=null?_peer!.NativeActorId:null,InitialBindTime=bind>1?bind:0,Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
+            {ScreenRight=postype=="right",PeerAnchor=peer,PeerNativeActorId=peer&&(_helper!=null||bind==-1)?_peer!.NativeActorId:null,InitialBindTime=bind>1?bind:0,Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
         if(actorFacing is not (-1 or 1))throw new InvalidOperationException("Unproved effect facing.");
         var rootFacing=actorFacing==1?Facing.Right:Facing.Left;
         var (pose,exactAnchor)=Project(screen?0:peer?actorX+x*actorFacing:actorX,screen?0:peer?-actorY-y:-actorY);
