@@ -145,7 +145,7 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
     {
         if(Left.Action.BorrowedStateOwner is {} lo&&lo!=Right.Action.Identity||Right.Action.BorrowedStateOwner is {} ro&&ro!=Left.Action.Identity||
            Left.Action.BorrowedAnimation is {} la&&la.Owner!=Right.Action.Identity||Right.Action.BorrowedAnimation is {} ra&&ra.Owner!=Left.Action.Identity||Left.Action.GuardEntryPending||Right.Action.GuardEntryPending||Left.Action.DirectionEntryPending||Right.Action.DirectionEntryPending||
-           AirborneMovement&&!CornerPushing||CornerPushing&&!Pushing||Pushing&&!Directional||Directional&&(Continuity==null||Guard==null)||!Stage.Valid||Stage.XMin!=-Stage.XMax||!SourceCandidateHitBySlot.ValidSlots(LeftHitBy)||!SourceCandidateHitBySlot.ValidSlots(RightHitBy))
+           (Left.Action.ReversalEntryPending||Right.Action.ReversalEntryPending)&&Continuity==null||AirborneMovement&&!CornerPushing||CornerPushing&&!Pushing||Pushing&&!Directional||Directional&&(Continuity==null||Guard==null)||!Stage.Valid||Stage.XMin!=-Stage.XMax||!SourceCandidateHitBySlot.ValidSlots(LeftHitBy)||!SourceCandidateHitBySlot.ValidSlots(RightHitBy))
             throw new ArgumentException("Unproved imported round checkpoint.");
         if(Projectiles is {} ps&&(!AirborneMovement||!ps.Valid||ps.Instances.Any(p=>p.Owner!=(p.Seat==0?Left.Action.Identity:Right.Action.Identity)||p.DefinitionOwner!=(p.DefinitionSeat==0?Left.Action.Identity:Right.Action.Identity)||p.Birth.ProjectileOrigin!.Frame>=Left.Action.Frame)))throw new ArgumentException("Unproved imported projectile checkpoint.");
         foreach(var h in Pair.Helpers?.Instances??[])
@@ -673,7 +673,8 @@ public sealed partial class SourceImportedRoundProgram
                 authority=new(self.Identity,entry.Receipt.AttackerState,entry.ActivationSite,entry.ActivationTime,entry.ActivationStarted,entry.Receipt.ReceiverState);
         }
         return Facts(seat,self,Opponent(1-seat,peer,ground,continuity)) with{Life=Life(seat,ground,continuity),HitPause=Freeze(seat,ground,continuity,self.Frame),Contact=Contact(seat,ground,continuity),Reaction=reaction,
-            HitOver=reaction==null||reaction.HitTime<0,BorrowedHitAuthority=authority,OwnState=self.BorrowedStateOwner==null,GroundGuard=guard,PreparedGroundDirection=self.DirectionEntryPending?self.State:null,Subjects=new(Enemies:[subject],NearestEnemies:[subject],ProjectileIds:cursor.Projectiles?.Ids(seat)??[]){Targets=ground is {} g&&g.Receipt.Helper==null&&g.Receipt.ProjectileInstance==null&&g.Receipt.AttackerSeat==seat&&!g.Recovered?[new(g.Receipt.HitDefId,subject)]:[]}};
+            HitOver=reaction==null||reaction.HitTime<0,BorrowedHitAuthority=authority,
+            ReversalTransferAuthority=self.ReversalEntryPending&&continuity?.Reversals?.LastOrDefault() is {} rev&&rev.CounterSeat==seat?rev.Counter:null,OwnState=self.BorrowedStateOwner==null,GroundGuard=guard,PreparedGroundDirection=self.DirectionEntryPending?self.State:null,Subjects=new(Enemies:[subject],NearestEnemies:[subject],ProjectileIds:cursor.Projectiles?.Ids(seat)??[]){Targets=ground is {} g&&g.Receipt.Helper==null&&g.Receipt.ProjectileInstance==null&&g.Receipt.AttackerSeat==seat&&!g.Recovered?[new(g.Receipt.HitDefId,subject)]:[]}};
     }
 
     private SourceCommandSample Sample(int seat,SourceCommandKeys keys,int facing,SourceImportedGroundExchange? ground,SourceImportedRoundContinuity? continuity,int frame)
@@ -1223,7 +1224,7 @@ public sealed partial class SourceImportedRoundProgram
             {
                 var counterBank=_programs[rev.CounterSeat].Actions;var targetBank=_programs[1-rev.CounterSeat].Actions;
                 int Pause(string key)=>Math.Max(1,rev.Counter.Values.GetValueOrDefault(key).AsInt+(counterBank.UsesMugen1HitPause?1:0))-1;
-                Need(counterBank.OwnsReversal(rev.Counter)&&targetBank.OwnsRootHit(rev.Target)&&
+                Need(counterBank.OwnsReversal(rev.Counter)&&(!rev.Counter.Values.ContainsKey("p1stateno")||counterBank.OwnsReversalTransfer(rev.Counter))&&targetBank.OwnsRootHit(rev.Target)&&
                     rev.CounterFreeze==Pause("hitpauseattacker")&&rev.TargetFreeze==Pause("hitpausedefender"),"Unbound reversal receipt.");
             }
             foreach(var cancel in before.Projectiles?.RootCancels??[])
@@ -1784,7 +1785,15 @@ public sealed partial class SourceImportedRoundProgram
             var receipt=new SourceImportedReversalReceipt(input.Frame,seat,counter.After.Identity,target.After.Identity,
                 counter.After.Execution.StartedFrame,reversal,target.After.Execution.StartedFrame,victim,cf,tf);
             var counts=counter.After.HitCounts??throw new InvalidOperationException("Unknown reversal hit counts.");
-            SourceActionCursor ca=counter.After with{ActiveReversal=null,HitCounts=counts with{UniqueHits=checked(counts.UniqueHits+1)}};
+            SourceActionCursor ca;
+            if(reversal.Values.ContainsKey("p1stateno"))
+            {
+                if(!bank.OwnsReversalTransfer(reversal)||counter.After.Execution.StateType!="S")
+                    return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked root reversal destination.");
+                try{ca=bank.PrepareReversalEntry(counter.After,reversal);}
+                catch(ArgumentException e){return Stop(SourceImportedRoundStatus.ContactPending,e.Message);}
+            }
+            else ca=counter.After with{ActiveReversal=null,HitCounts=counts with{UniqueHits=checked(counts.UniqueHits+1)}};
             SourceActionCursor ta=target.After with{ActiveHit=null,InheritedHit=null,Execution=target.After.Execution with{ActiveHitDef=-1,EvaluatedHitDef=null}};
             acts[seat]=counter with{After=ca};acts[1-seat]=target with{After=ta};
             var cr=seat==0?next.Left:next.Right;var tr=seat==0?next.Right:next.Left;

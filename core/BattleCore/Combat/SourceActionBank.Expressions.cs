@@ -133,9 +133,12 @@ public sealed partial class SourceActionBank
         if(kind=="reversaldef")
         {
             string[] fields=["reversal.attr",..HitFields];
-            string[] supported=["reversal.attr","attr","numhits","hitpauseattacker","hitpausedefender","sparkno.bank","sparkno","sparkxy","sparkxy.2","hitsound.bank","hitsound.group","hitsound.number"];
+            string[] supported=["reversal.attr","attr","numhits","p1stateno","hitpauseattacker","hitpausedefender","sparkno.bank","sparkno","sparkxy","sparkxy.2","hitsound.bank","hitsound.group","hitsound.number"];
             Need(Ordered(fields)&&values.Keys.All(supported.Contains)&&Flag("reversal.attr","[SCA]+(?:,[NSHA][ATP])+")
-                &&Flag("attr","")&&Has("numhits")&&Text(values["numhits"],"kind")=="number"&&Text(values["numhits"],"value")=="0",
+                &&Has("numhits")&&Text(values["numhits"],"kind")=="number"&&
+                (Has("p1stateno")?Flag("attr","[SC],SA")&&Text(values["numhits"],"value") is "0" or "1"&&
+                    Text(values["p1stateno"],"kind")=="number"&&int.TryParse(Text(values["p1stateno"],"value"),out int destination)&&destination>=0:
+                    Flag("attr","")&&Text(values["numhits"],"value")=="0"),
                 "Invalid bounded reversal operands.");
             ValidateFields("hitdef",values.Where(x=>HitFields.Contains(x.Key)).ToDictionary(x=>x.Key,x=>x.Value,StringComparer.Ordinal));
             return;

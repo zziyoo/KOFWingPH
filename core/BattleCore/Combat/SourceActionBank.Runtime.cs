@@ -69,6 +69,30 @@ public sealed partial class SourceActionBank
         effect.Values["time"].AsInt is >=1 and <=3600&&_states.TryGetValue(effect.Values["stateno"].AsInt,out var dest)&&
         Text(dest.Header["type"],"value")=="S"&&Text(dest.Header["movetype"],"value")=="A"&&Text(dest.Header["physics"],"value")=="S";
     internal bool OwnsReversal(SourceActionEffect effect)=>OwnsCapturedContact(effect,"reversaldef");
+    private bool ReversalDestination(int from,int target)
+        =>_states.TryGetValue(from,out var origin)&&origin.Sites.Any(s=>s.Barrier==null&&s.Code.Kind=="reversaldef"&&LiteralSite(s,"p1stateno")==target)&&
+          _states.TryGetValue(target,out var body)&&Text(body.Header["type"],"value")=="S"&&Text(body.Header["movetype"],"value")=="A"&&
+          Text(body.Header["physics"],"value")=="S"&&!body.Header.ContainsKey("hitcountpersist")&&!body.Header.ContainsKey("movehitpersist")&&
+          !body.Header.ContainsKey("hitdefpersist")&&body.Sites.All(s=>!s.Code.IgnoreHitPause);
+    internal bool OwnsReversalTransfer(SourceActionEffect effect)
+        =>OwnsReversal(effect)&&effect.Values.TryGetValue("p1stateno",out var target)&&
+          effect.Values.GetValueOrDefault("numhits").AsInt is 0 or 1&&ReversalDestination(effect.State,target.AsInt);
+    internal SourceActionCursor PrepareReversalEntry(SourceActionCursor before,SourceActionEffect effect)
+    {
+        ValidateCursor(before);
+        Need(OwnsReversalTransfer(effect)&&before.ActiveReversal==effect&&before.Execution.MoveType=="A"&&
+            before.Execution.StateType=="S"&&before.Y==0&&before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&
+            !before.ReversalEntryPending&&before.ActiveHit==null&&before.InheritedHit==null,"Unproved root reversal destination.");
+        int target=effect.Values["p1stateno"].AsInt;var body=_states[target];
+        var counts=before.HitCounts??throw new InvalidOperationException("Unknown reversal hit counts.");
+        var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
+            Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"A","S",0,Enumerable.Repeat(-1,body.Motion).ToArray())
+            {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
+        var pending=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
+            ActiveReversal=null,MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,ReversalEntryPending=true,
+            HitCounts=counts with{Hits=checked(counts.Hits+effect.Values["numhits"].AsInt),UniqueHits=checked(counts.UniqueHits+1)}};
+        ValidateCursor(pending);return pending;
+    }
     internal bool OwnsThrowBindToTarget(SourceActionEffect effect)=>OwnsCapturedContact(effect,"bindtotarget");
     internal bool OwnsThrowBind(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetbind");
     internal bool OwnsThrowTargetState(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetstate");
@@ -535,7 +559,11 @@ public sealed partial class SourceActionBank
         CheckActor(cursor.Frame, cursor.State, cursor.Facing, cursor.X, cursor.Y, cursor.VelocityX, cursor.VelocityY,
             e.StateType, e.MoveType, cursor.Physics, cursor.Power, cursor.PowerMax, cursor.Floats,borrowedReaction);
         Need(cursor.Identity == Identity && stateBank._states.ContainsKey(cursor.State) && cursor.PreviousState >= 0 &&
-            animationBank._air.ContainsKey(cursor.Animation) && (cursor.Time>0&&!cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending||
+            animationBank._air.ContainsKey(cursor.Animation) && (cursor.ReversalEntryPending?
+            cursor.Time==0&&!cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&
+            !foreign&&cursor.BorrowedAnimation==null&&e.StartedFrame==cursor.Frame&&!cursor.Control&&cursor.ActiveHit==null&&cursor.ActiveReversal==null&&
+            e.MoveType=="A"&&e.StateType=="S"&&cursor.Y==0&&ReversalDestination(cursor.PreviousState,cursor.State):
+            cursor.Time>0&&!cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending||
             cursor.Time==0&&!cursor.ThrowEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&cursor.ReactionEntryPending&&reactionState&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
             cursor.Time==0&&!cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.DirectionEntryPending&&cursor.GuardEntryPending&&cursor.State==120&&e.MoveType=="I"&&cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
             cursor.Time==0&&!cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&cursor.DirectionEntryPending&&
@@ -640,7 +668,7 @@ public sealed partial class SourceActionBank
         private bool _hitKnown, _inherited, _destroyed;
         private int[] _fired = [], _motion = [];
         private int[]? _repeats, _motionRepeats;
-        private bool _reactionEntryPending,_guardEntryPending,_directionEntryPending,_throwEntryPending;
+        private bool _reactionEntryPending,_guardEntryPending,_directionEntryPending,_throwEntryPending,_reversalEntryPending;
         private SourceActionValue? _fallLocal;
         private bool _pushDisabled;
         private bool Frozen => _facts.HitPause > 0;
@@ -732,7 +760,7 @@ public sealed partial class SourceActionBank
             _airElement = c.AirElement;
             _variables = new(c.Execution.Variables, StringComparer.Ordinal);
             _floats = new(c.Floats);
-            _reactionEntryPending=c.ReactionEntryPending;_throwEntryPending=c.ThrowEntryPending;
+            _reactionEntryPending=c.ReactionEntryPending;_throwEntryPending=c.ThrowEntryPending;_reversalEntryPending=c.ReversalEntryPending;
             _guardEntryPending=c.GuardEntryPending;
             _directionEntryPending=c.DirectionEntryPending;
             _previous = c.PreviousState;
@@ -1342,6 +1370,17 @@ public sealed partial class SourceActionBank
                     }
                     else if(_facts.ThrowAuthority is not {IsReceiver:true}&&_facts.ThrowAuthority is not {AsymmetricIssuer:true})throw Missing("unlinked frozen throw issuer");
                 }
+                if(_reversalEntryPending)
+                {
+                    if(selected!=null||_facts.ReversalTransferAuthority is not {} counter||!_bank.OwnsReversalTransfer(counter)||
+                        counter.State!=_previous||counter.Values["p1stateno"].AsInt!=_state)
+                        throw Missing("source reversal pending transfer authority");
+                    if(!Frozen)
+                    {
+                        Enter(_state,null,false,SourceActionTransferKind.Selection,previousOverride:_previous);
+                        _reversalEntryPending=false;
+                    }
+                }
                 if(_reactionEntryPending)
                 {
                     if(selected!=null||_facts.Reaction==null||Frozen)throw new InvalidOperationException("Unlinked competing ground reception entry.");
@@ -1416,7 +1455,7 @@ public sealed partial class SourceActionBank
                 var pose = Air.Pose(_airTime, _airElement);
                 int nextClock = Frozen ? _airTime : Air.Advance(_airTime);
                 var localHit = _inherited ? null : _captured;
-                var execution = new SourceActionState(Move(_state), _throwEntryPending?checked(_frame+1):_started, _variables, _fired, localHit?.Controller ?? -1,
+                var execution = new SourceActionState(Move(_state), _throwEntryPending||_reversalEntryPending?checked(_frame+1):_started, _variables, _fired, localHit?.Controller ?? -1,
                     _moveType, _stateType, _epoch, _motion)
                 {
                     EvaluatedHitDef = localHit, RepeatCounters = _repeats == null ? null : Array.AsReadOnly(_repeats)
@@ -1426,7 +1465,7 @@ public sealed partial class SourceActionBank
                     _ctrl, _facing, _physics, _x, _y, _vx, _vy,
                     _power, _powerMax, _priority, _juggle, execution, new ReadOnlyDictionary<int, float>(_floats), _random?.State,
                     _active, _counts, _width, _attackDistance, _motionRepeats == null ? null : Array.AsReadOnly(_motionRepeats),
-                    _inherited ? _captured : null){ActiveReversal=_reversal,PushDisabled=_pushDisabled,GuardHeight=_guardHeight,BorrowedStateOwner=_borrowedState?StateBank.Identity:null,BorrowedAnimation=_borrowedAnimation,ThrowEntryPending=_throwEntryPending};
+                    _inherited ? _captured : null){ActiveReversal=_reversal,PushDisabled=_pushDisabled,GuardHeight=_guardHeight,BorrowedStateOwner=_borrowedState?StateBank.Identity:null,BorrowedAnimation=_borrowedAnimation,ThrowEntryPending=_throwEntryPending,ReversalEntryPending=_reversalEntryPending};
                 _bank.ValidateCursor(after,_borrowedState||_borrowedAnimation!=null?_facts.BorrowedStateBank:null);
                 var local = _bank.CollisionLayers(pose.Frame,_bank.PlayerBox(_stateType, _width, _facts.Sizes, _facts.Front));
                 return new(after, pose, _effects.AsReadOnly(), _visits, _contact, _transfers.AsReadOnly(), local){Destroyed=_destroyed,Guarding=guarding};

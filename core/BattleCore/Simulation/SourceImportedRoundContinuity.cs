@@ -137,6 +137,16 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
                 throw new ArgumentException("Unproved root reversal history.");
         }
         else if(LeftContact.Reversed!=0||RightContact.Reversed!=0)throw new ArgumentException("Unproved reversed contact.");
+        var lastReversal=Reversals?.LastOrDefault();
+        for(int seat=0;seat<2;seat++)
+        {
+            var root=roots[seat];
+            bool pending=lastReversal is {} rr&&rr.CounterSeat==seat&&rr.Counter.Values.TryGetValue("p1stateno",out _)&&
+                frame<=rr.Frame+1+rr.CounterFreeze;
+            if(root.ReversalEntryPending!=pending||pending&&(root.State!=lastReversal!.Counter.Values["p1stateno"].AsInt||
+                root.PreviousState!=lastReversal.Counter.State||root.Time!=0||root.Control||root.ActiveReversal!=null||root.ActiveHit!=null))
+                throw new ArgumentException("Unproved pending reversal transfer.");
+        }
         var timelines=CompletedThrows;
         if(PreviousCompletedThrowTimelines!=null&&(CompletedThrowTimeline==null||PreviousCompletedThrowTimelines.Count==0)||
             timelines.Count>ThrowProofLimit||timelines.Any(t=>t==null||t.Inputs is not {Count:>0 and <=256}||

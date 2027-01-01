@@ -382,13 +382,21 @@ def operands(kind, fields, legacy_cns=True):
     if kind == 'hitdef':
         out = hit(fields, legacy_cns)
     elif kind == 'reversaldef':
-        need('reversal.attr' in fields and fields.get('numhits')=='0','unproved reversal contact count')
-        # Zero-damage, no-state-transfer root counters only. Native writes the
-        # reversal mask before the shared HitDef operands.
+        # Native ReversalDef uses HitDef.reset (numhits defaults to 1),
+        # then applies the reversal mask and shared HitDef operands.
+        transfer='p1stateno' in fields
         allowed={'reversal.attr','numhits','pausetime','sparkno','sparkxy','hitsound'}
-        need(set(fields)<=allowed,'unlinked reversal operands')
+        if transfer:
+            need(legacy_cns and fields.get('attr','').replace(' ','').upper() in ('S,SA','C,SA') and
+                 fields.get('numhits','1') in ('0','1'),'unproved reversal transfer operands')
+            literal(fields['p1stateno'],0,2147483647)
+            fields.setdefault('numhits','1')
+            allowed|={'attr','p1stateno'}
+        else:
+            need(fields.get('numhits')=='0','unproved reversal contact count')
+        need('reversal.attr' in fields and set(fields)<=allowed,'unlinked reversal operands')
         out['reversal.attr']=token(fields.pop('reversal.attr'),r'[SCA]+(?:,[NSHA][ATP])+')
-        fields['attr']=''
+        fields.setdefault('attr','')
         out.update(hit(fields,legacy_cns))
     elif kind=='helper' and legacy_cns:
         need(fields.pop('helpertype','normal').lower()=='normal','unproved helper type')

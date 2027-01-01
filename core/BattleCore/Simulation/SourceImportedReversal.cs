@@ -3,7 +3,8 @@ using NewKOF.BattleCore.Combat;
 namespace NewKOF.BattleCore.Simulation;
 
 /// <summary>A zero-damage root ReversalDef contact against an active authored
-/// HitDef. Both source actors retain their states and receive native hitpause.</summary>
+/// HitDef. The target retains its state, the counter may enter an authored own
+/// destination, and both receive native hitpause.</summary>
 public sealed record SourceImportedReversalReceipt(int Frame,int CounterSeat,string CounterOwner,string TargetOwner,
     int CounterStarted,SourceActionEffect Counter,int TargetStarted,SourceActionEffect Target,int CounterFreeze,int TargetFreeze)
 {

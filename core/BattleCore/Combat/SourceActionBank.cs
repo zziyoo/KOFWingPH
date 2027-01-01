@@ -119,6 +119,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal SourceLiveRootLabels? RootLabels {get;init;}
     [JsonIgnore] internal SourceActionBank? BorrowedStateBank {get;init;}
     [JsonIgnore] internal SourceBorrowedHitAuthority? BorrowedHitAuthority {get;init;}
+    [JsonIgnore] internal SourceActionEffect? ReversalTransferAuthority {get;init;}
     [JsonIgnore] internal SourceThrowActionAuthority? ThrowAuthority {get;init;}
     [JsonIgnore] internal bool ThrowBoundThisFrame {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionGuardFacts? GroundGuard {get;init;}
@@ -270,6 +271,7 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ReactionEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool GuardEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool DirectionEntryPending {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ReversalEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? BorrowedStateOwner {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceBorrowedAnimation? BorrowedAnimation {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PushDisabled {get;init;}
