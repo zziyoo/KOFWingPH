@@ -48,7 +48,7 @@ internal sealed class SourceRootExplodTransaction
     internal void Create(int phase,int site,int line,string postype,IReadOnlyDictionary<string,SourceActionValue> v,(float X,float Y)? position=null)
         =>CreateAt(phase,_actor.Root.State,site,line,postype,v,position?.X??BitConverter.UInt32BitsToSingle(_actor.Root.PositionX),
             position?.Y??_actor.Body.PositionY??throw new InvalidOperationException("Missing root Y."),_actor.Root.Facing);
-    internal void CreateAt(int phase,int state,int site,int line,string postype,IReadOnlyDictionary<string,SourceActionValue> v,float actorX,float actorY,int actorFacing)
+    internal void CreateAt(int phase,int state,int site,int line,string postype,IReadOnlyDictionary<string,SourceActionValue> v,float actorX,float actorY,int actorFacing,SourceExplodRandomOffset? randomOffset=null)
     {
         if((_helper?.NativeId??_actor.NativeActorId) is not int nativeId)throw new InvalidOperationException("Missing Explod actor authority.");
         int I(string key)=>v[key].AsInt;
@@ -56,6 +56,13 @@ internal sealed class SourceRootExplodTransaction
         bool Flag(string key)=>F(key)!=0f;
         int id=I("id"),anim=I("anim"),bind=I("bindtime"),remove=I("removetime"),facing=I("facing");
         float x=F("x"),y=F("y"),sx=F("scalex"),sy=F("scaley");
+        if(randomOffset is {} rnd)
+        {
+            if(!rnd.Valid||phase!=0||_helper==null||postype!="p2"||bind!=1||!v.ContainsKey("random.x")||!v.ContainsKey("random.y")||
+                rnd.ExtentX!=F("random.x")||rnd.ExtentY!=F("random.y"))throw new InvalidOperationException("Unproved random peer Explod offset.");
+            x+=rnd.OffsetX;y+=rnd.OffsetY;
+        }
+        else if(v.ContainsKey("random.x")||v.ContainsKey("random.y"))throw new InvalidOperationException("Missing native Explod random draws.");
         bool backAnchor=postype=="back";
         if(backAnchor)
         {
@@ -75,13 +82,13 @@ internal sealed class SourceRootExplodTransaction
                persistent&&(p.NativeActorId is not int peerId||peerId==nativeId) ||
                _helper!=null&&(_helperPeer is not {} hp||hp.Identity!=p.Root.Owner||hp.Frame<_actor.BoundaryTick||hp.Frame>_actor.BoundaryTick+1||
                    p.NativeActorId is not int pid||pid==nativeId||pid==_helper.RootNativeId||_actor.Body.TeamMode!=SourceRouteTeamMode.Single||
-                   p.Body.TeamMode!=SourceRouteTeamMode.Single||p.Body.Alive!=true||id<0))
+                   p.Body.TeamMode!=SourceRouteTeamMode.Single||p.Body.Alive!=true||id<0&&randomOffset==null))
                 throw new InvalidOperationException("Unproved P2 Explod anchor.");
             actorX=_helperPeer?.X??_peerPosition?.X??BitConverter.UInt32BitsToSingle(p.Root.PositionX);
             actorY=_helperPeer?.Y??_peerPosition?.Y??py;
             actorFacing=_helperPeer?.Facing??p.Root.Facing;
         }
-        if(postype is not ("left" or "right" or "p1" or "p2")||_actor.Body.Scale!=1||id< -1||anim<0||bind!=-1&&!oneTickHelperBind&&(screen||_helper!=null&&!peer||bind!=1&&!(phase==0&&postype=="p1"&&bind is >=2 and <=3600))||id==-1&&(screen||_helper!=null&&!oneTickHelperBind)||remove<-2||facing is not (-1 or 1)||
+        if(postype is not ("left" or "right" or "p1" or "p2")||_actor.Body.Scale!=1||id< -1||anim<0||bind!=-1&&!oneTickHelperBind&&(screen||_helper!=null&&!peer||bind!=1&&!(phase==0&&postype=="p1"&&bind is >=2 and <=3600))||id==-1&&(screen||_helper!=null&&!oneTickHelperBind&&randomOffset==null)||remove<-2||facing is not (-1 or 1)||
            !float.IsFinite(x)||!float.IsFinite(y)||!float.IsFinite(sx)||!float.IsFinite(sy)||sx<0||sy<0)
             throw new InvalidOperationException("Unproved root Explod projection or operands.");
         SourceActionAirView air;
@@ -101,7 +108,7 @@ internal sealed class SourceRootExplodTransaction
             throw new InvalidOperationException("Unproved native zero-shadow Explod source.");
         if(removeOnHit&&(phase!=0||_helper!=null&&!backAnchor))throw new InvalidOperationException("Unproved RemoveOnGetHit effect parent.");
         var visual=new SourceRootExplodVisual(nativeId,phase,line,postype=="left",x,y,sx,sy,Flag("ownpal"),Flag("ontop"),I("sprpriority"),_actor.Archive,_actor.Root.Owner)
-            {RemoveOnGetHit=removeOnHit,ExplicitZeroShadow=explicitZeroShadow,BackAnchor=backAnchor,ScreenRight=postype=="right",PeerAnchor=peer,PeerNativeActorId=peer&&(_helper!=null||bind==-1)?_peer!.NativeActorId:null,InitialBindTime=oneTickHelperBind?1:bind>1?bind:0,Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
+            {RemoveOnGetHit=removeOnHit,RandomOffset=randomOffset,ExplicitZeroShadow=explicitZeroShadow,BackAnchor=backAnchor,ScreenRight=postype=="right",PeerAnchor=peer,PeerNativeActorId=peer&&(_helper!=null||bind==-1)?_peer!.NativeActorId:null,InitialBindTime=oneTickHelperBind?1:bind>1?bind:0,Helper=_helper is {} h?new(h.InstanceId,h.RootNativeId,h.CreatedFrame):null};
         if(actorFacing is not (-1 or 1))throw new InvalidOperationException("Unproved effect facing.");
         var rootFacing=actorFacing==1?Facing.Right:Facing.Left;
         var (pose,exactAnchor)=Project(screen?0:peer?actorX+x*actorFacing:actorX,screen?0:peer?-actorY-y:-actorY);

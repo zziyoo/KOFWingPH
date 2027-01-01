@@ -68,18 +68,20 @@ public sealed record SourceCandidateHitBySlot(int Slot,int Time,int Postures,int
 }
 
 
-/// <summary>Finite authored projectile-only HitOverride register. Contact
+/// <summary>Authored projectile-only catch register or indefinite protected helper mask. Contact
 /// remains an explicit boundary until helper receipt and state transfer are linked.</summary>
 public sealed record SourceCandidateHelperOverride(SourceActionEffect Source,int Time)
 {
+    internal bool ProjectileOnly=>Source.Values.GetValueOrDefault("attr").Text=="SCA,AP";
+    internal static string AllAttackMask=>"SCA,NT,ST,HT,NA,SA,HA,NP,SP,HP";
     internal bool Valid=>Source is {Kind:"hitoverride"}&&Source.Values.Count==4&&
-        Source.Values.TryGetValue("attr",out var a)&&a.Text=="SCA,AP"&&
+        Source.Values.TryGetValue("attr",out var a)&&(a.Text=="SCA,AP"||a.Text==AllAttackMask)&&
         Source.Values.TryGetValue("slot",out var s)&&s.AsInt==0&&
         Source.Values.TryGetValue("stateno",out var target)&&target.AsInt>=0&&
-        Source.Values.TryGetValue("time",out var duration)&&duration.AsInt is >=1 and <=3600&&Time>0&&Time<=duration.AsInt;
+        Source.Values.TryGetValue("time",out var duration)&&(ProjectileOnly?duration.AsInt is >=1 and <=3600&&Time>0&&Time<=duration.AsInt:duration.AsInt==-1&&Time==-1);
     internal static SourceCandidateHelperOverride? Advance(SourceCandidateHelperOverride? old,IEnumerable<SourceActionEffect> effects)
     {
-        var next=old is {Time:>1}?old with{Time=old.Time-1}:null;
+        var next=old is {Time:-1}?old:old is {Time:>1}?old with{Time=old.Time-1}:null;
         foreach(var effect in effects.Where(e=>e.Kind=="hitoverride"))
         {
             next=new(effect,effect.Values["time"].AsInt);

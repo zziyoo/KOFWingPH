@@ -425,11 +425,12 @@ def operands(kind, fields, legacy_cns=True):
     elif kind == 'superpause' and legacy_cns:
         # Pinned SuperPause compiler evaluates these fields in this order.
         # Preserve absent p2defmul: its default is actor-specific, not unity.
-        need(set(fields)<={'time','movetime','pausebg','endcmdbuftime','darken','anim','p2defmul','poweradd','unhittable'},
+        need(set(fields)<={'time','movetime','pausebg','endcmdbuftime','darken','anim','p2defmul','poweradd','unhittable','sound'},
              'unlinked positive SuperPause operands')
         duration=literal(fields.get('time','30'),1,600)
         moving=literal(fields.get('movetime','0'),0,600)
-        need(duration==moving and fields.get('pausebg','1')=='1' and
+        helper_stop=duration==1 and moving==0 and fields.get('sound')=='-1' and fields.get('darken')=='0' and fields.get('p2defmul')=='1' and fields.get('poweradd','0')=='0'
+        need((helper_stop or duration==moving and 'sound' not in fields) and fields.get('pausebg','1')=='1' and
              fields.get('endcmdbuftime','0')=='0' and fields.get('darken','1') in ('0','1') and
              fields.get('anim')=='-1' and fields.get('unhittable','1')=='1',
              'unlinked full-movement SuperPause budget or effect')
@@ -441,6 +442,7 @@ def operands(kind, fields, legacy_cns=True):
             out['p2defmul']=expression(raw)
         out['poweradd']=expression(fields.pop('poweradd','0'))
         out['unhittable']=expression(fields.pop('unhittable','1'))
+        if helper_stop:out['sound']=expression(fields.pop('sound'))
     elif kind == 'pause' and legacy_cns:
         need('time' in fields and set(fields)<={'time','movetime','pausebg','endcmdbuftime'},
              'unproved positive Pause operands')
@@ -517,7 +519,7 @@ def operands(kind, fields, legacy_cns=True):
     elif kind=='envcolor' and legacy_cns:
         need(set(fields)=={'time','value','under'} and fields['time']=='1' and
              (_THROW.get() and split_values(fields['value'])==['0','0','0'] and fields['under']=='-1' or
-              split_values(fields['value'])==['255','255','255'] and fields['under']=='1'),
+              split_values(fields['value'])==['255','255','255'] and fields['under'] in ('0','1')),
              'unproved source EnvColor operands')
         take(('time',),('time',))
         vector(out,'value',fields.pop('value'),3)
@@ -548,6 +550,14 @@ def operands(kind, fields, legacy_cns=True):
         take(('time',),('time',))
         for key in ('add','sinadd'):
             if key in fields:vector(out,key,fields.pop(key),4 if key=='sinadd' else 3)
+    elif kind=='palfx' and legacy_cns and set(fields)=={'time','add','mul'}:
+        literal(fields['time'],1,600)
+        take(('time',),('time',))
+        for key,lo,hi in (('add',-255,255),('mul',0,1024)):
+            parts=split_values(fields[key])
+            need(len(parts)==3,'unproved native PalFX vector')
+            for v in parts:literal(v,lo,hi)
+            vector(out,key,fields.pop(key),3)
     elif kind in ('hitfallset','groundimpactfx','recoveryimpactfx','localset') and _REACTION.get():
         take(('value',), ('value',))
     elif kind in ('ctrlset', 'poweradd', 'powerset', 'sprpriority', 'posfreeze'):
@@ -585,10 +595,15 @@ def operands(kind, fields, legacy_cns=True):
         need(fields.pop('slot','0')=='0' and fields.pop('forceair','0')=='0' and
              fields.pop('keepstate','0')=='0' and fields.pop('forceguard','0')=='0',
              'unproved HitOverride flags')
-        out['attr']=token(fields.pop('attr',''),'SCA,AP')
+        out['attr']=token(fields.pop('attr',''),'SCA,AP|SCA,NT,ST,HT,NA,SA,HA,NP,SP,HP')
         out['slot']=expression('0')
         out['stateno']=Expr('number',str(literal(fields.pop('stateno','-1'),0,9999999))).document()
-        out['time']=Expr('number',str(literal(fields.pop('time','1'),1,3600))).document()
+        duration=fields.pop('time','1')
+        if out['attr']['value']=='SCA,AP':
+            duration=str(literal(duration,1,3600))
+        else:
+            need(duration=='-1','unproved permanent all-attack HitOverride')
+        out['time']=Expr('number',duration).document()
     elif kind in ('hitby', 'nothitby'):
         values = [k for k in ('value', 'value2') if k in fields]
         if kind == 'hitby' and values == ['value', 'value2'] and fields['value'] == fields['value2'] == '':
@@ -604,8 +619,16 @@ def operands(kind, fields, legacy_cns=True):
         need('anim' in fields,'missing owned Explod animation')
         out['postype']=token(fields.pop('postype','p1'),'P1|P2|LEFT|RIGHT|BACK' if kind=='explod' and legacy_cns else 'P1|P2|LEFT|RIGHT')
         out['x'],out['y']=effect_vector(fields.pop('pos','0,0'))
+        randomized='random' in fields
+        if randomized:
+            need(kind=='explod' and legacy_cns and out['postype']['value']=='P2' and fields.get('bindtime','1')=='1',
+                 'unproved random peer Explod scope')
+            raw=split_values(fields.pop('random'))
+            need(len(raw)==2,'unproved random Explod axes')
+            for key,value in zip(('random.x','random.y'),raw):
+                out[key]=Expr('number',str(literal(value,0,4096))).document()
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale','1,1'))
-        defaults={'anim':'0','id':'0' if out['postype']['value']=='P2' else '-1','bindtime':'1','removetime':'-2','ownpal':'0','ontop':'0',
+        defaults={'anim':'0','id':'0' if out['postype']['value']=='P2' and not randomized else '-1','bindtime':'1','removetime':'-2','ownpal':'0','ontop':'0',
                   'pausemovetime':'0','supermovetime':'0','sprpriority':'0','facing':'1','ignorehitpause':'1'}
         if kind=='explod' and legacy_cns and 'supermove' in fields:
             alias=fields.pop('supermove')

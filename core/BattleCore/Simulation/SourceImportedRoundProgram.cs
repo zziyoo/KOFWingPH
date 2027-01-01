@@ -84,8 +84,10 @@ public sealed record SourceImportedGuardPair(SourceImportedGuardSeat Left,Source
 }
 public sealed record SourceImportedSuperPause(int RequestedFrame,int OwnerSeat,SourcePositiveScriptPause Request,int Remaining)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootHelperBirth? Helper {get;init;}
     internal bool Valid(int frame)=>OwnerSeat is 0 or 1&&RequestedFrame>=1&&RequestedFrame<frame&&Request is {} r&&r.Frame==RequestedFrame&&
-        r.ActionOwner is {Length:64}&&SourceImportedSuperOperands.TryDuration(r.Effect,out int duration)&&Remaining>0&&
+        r.ActionOwner is {Length:64}&&(Helper==null?SourceImportedSuperOperands.TryDuration(r.Effect,out int duration):
+        Helper.Valid&&Helper.Seat==OwnerSeat&&Helper.ActionOwner==r.ActionOwner&&SourceImportedSuperOperands.TryHelperStop(r.Effect,out duration))&&Remaining>0&&
         Remaining==duration-(frame-RequestedFrame-1);
 }
 public sealed record SourceImportedScriptPause(int RequestedFrame,int OwnerSeat,SourceScriptPauseRequest Request,int Remaining)
@@ -217,10 +219,22 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
             pause.Request.NativeActorId!=(pause.OwnerSeat==0?Left.NativeActorId:Right.NativeActorId)||
             pause.Request.Positive is {} origin&&(origin.Frame!=pause.RequestedFrame||origin.ActionOwner!=(ThrowCapture is {} throwPause?throwPause.AttackerBefore.Identity:pause.OwnerSeat==0?Left.Action.Identity:Right.Action.Identity))))
             throw new ArgumentException("Unproved scripted Pause checkpoint.");
-        if(SuperPause is {} super&&(!AirborneMovement||!super.Valid(Left.Action.Frame)||super.Request.ActionOwner!=(super.OwnerSeat==0?Left.Action.Identity:Right.Action.Identity)||
-            Pause!=null||Ground!=null||Trade!=null||ThrowCapture!=null||Projectiles?.Instances.Count>0||Pair.Helpers==null||Pair.Helpers.Instances.Any(h=>h.Cursor.Execution.MoveType!="I"||h.Cursor.ActiveHit!=null)||
-            (super.OwnerSeat==0?Right.Action:Left.Action) is not {Execution.MoveType:"I",Y:0,ActiveHit:null,ActiveReversal:null,BorrowedStateOwner:null}))
-            throw new ArgumentException("Unproved neutral moving-owner SuperPause checkpoint.");
+        if(SuperPause is {} super)
+        {
+            if(!AirborneMovement||!super.Valid(Left.Action.Frame)||super.Request.ActionOwner!=(super.OwnerSeat==0?Left.Action.Identity:Right.Action.Identity)||
+                Pause!=null||Trade!=null||ThrowCapture!=null||Projectiles?.Instances.Count>0||Pair.Helpers==null)
+                throw new ArgumentException("Unproved SuperPause checkpoint.");
+            if(super.Helper is {} helper)
+            {
+                if(Ground is not {Paid:true,Recovered:false,Receipt:{Guarded:false}} helperGround||helperGround.Receipt.Helper!=helper||
+                    !Pair.Helpers.Instances.Any(h=>h.Birth==helper&&h.SuperBudget==0&&h.Contact.Hit>0&&h.Cursor.ActiveHit!=null)||
+                    Pair.Helpers.Instances.Any(h=>h.Birth!=helper&&(h.Cursor.Execution.MoveType!="I"||h.Cursor.ActiveHit!=null)))
+                    throw new ArgumentException("Unproved consumed helper SuperPause checkpoint.");
+            }
+            else if(Ground!=null||Pair.Helpers.Instances.Any(h=>h.Cursor.Execution.MoveType!="I"||h.Cursor.ActiveHit!=null)||
+                (super.OwnerSeat==0?Right.Action:Left.Action) is not {Execution.MoveType:"I",Y:0,ActiveHit:null,ActiveReversal:null,BorrowedStateOwner:null})
+                throw new ArgumentException("Unproved neutral moving-owner SuperPause checkpoint.");
+        }
         foreach(var root in new[]{Left.Action,Right.Action})
             if(root.BorrowedStateOwner!=null&&root.Execution.MoveType=="I"&&
                 (Ground is not {Paid:true,Recovered:false} recovery||!SourceImportedGroundExchange.IsBorrowedAirReaction(recovery.Receipt)||
@@ -555,8 +569,8 @@ public sealed partial class SourceImportedRoundProgram
                 if(paid.Length!=0||after.Meters!=meters with{Frame=after.Left.Action.Frame})
                     throw new ArgumentException("Unlinked metered SuperPause transaction.");
                 var updatedSuper=new SourceImportedRoundMeters(after.Left.Action.Frame,
-                    activeSuper.OwnerSeat==0?Tick(0,input.Left):meters.Left with{LastRawHeld=input.Left},
-                    activeSuper.OwnerSeat==1?Tick(1,input.Right):meters.Right with{LastRawHeld=input.Right});
+                    activeSuper.Helper==null&&activeSuper.OwnerSeat==0?Tick(0,input.Left):meters.Left with{LastRawHeld=input.Left},
+                    activeSuper.Helper==null&&activeSuper.OwnerSeat==1?Tick(1,input.Right):meters.Right with{LastRawHeld=input.Right});
                 after=after with{Meters=updatedSuper};after.Validate();
                 return result with{After=after};
             }
@@ -1309,6 +1323,51 @@ public sealed partial class SourceImportedRoundProgram
                  state.Continuity?.ConsumedHelper(h.Birth,h.Cursor,hit,state.Ground)==true);
             return Actor(0,state.Left.Action)&&Actor(1,state.Right.Action)&&state.Pair.Helpers.Instances.All(Helper);
         }
+        if(before.SuperPause is {Helper:not null} stoppedHelper)
+        {
+            var issuer=stoppedHelper.Helper!;int seat=issuer.Seat;
+            if(!airMode||!_programs[seat].Actions.OwnsHelperSuperPause(stoppedHelper.Request.Effect)||before.Ground is not {Paid:true,Recovered:false} exchange||
+                exchange.Receipt.Helper!=issuer||before.Pair.Helpers==null||before.Projectiles?.Instances.Count>0||
+                before.Pair.Explods.ExternalFightFx is {Count:>0}||before.Pair.Helpers.Instances.SingleOrDefault(h=>h.Birth==issuer) is not {} liveIssuer||
+                liveIssuer.Cursor.ActiveHit is not {} consumed||before.Continuity?.ConsumedHelper(issuer,liveIssuer.Cursor,consumed,before.Ground)!=true)
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked actual helper super-stop domain.");
+            try
+            {
+                SourceUnifiedRootCursor FrozenRoot(int s,SourceUnifiedRootCursor root,SourceCommandKeys keys)
+                {
+                    var cmd=_programs[s].Commands.Step(root.Commands,Sample(s,keys,root.Action.Facing,before.Ground,before.Continuity,input.Frame));
+                    var action=root.Action with{Frame=checked(root.Action.Frame+1)};
+                    _programs[s].Actions.ValidateCursor(action);
+                    return root with{Commands=cmd,Action=action};
+                }
+                var fl=FrozenRoot(0,before.Left,input.Left);var fr=FrozenRoot(1,before.Right,input.Right);
+                var la=Actor(0,before.Left,before.Pair.Explods,before.Ground,before.Guard?.Left,before.Continuity,before.Projectiles);
+                var ra=Actor(1,before.Right,before.Pair.Explods,before.Ground,before.Guard?.Right,before.Continuity,before.Projectiles);
+                var tx=new SourceRootHelperTransaction(before.Pair.Helpers,la,ra,_programs[0],_programs[1],
+                    Sample(0,input.Left,before.Left.Action.Facing,before.Ground,before.Continuity,input.Frame),
+                    Sample(1,input.Right,before.Right.Action.Facing,before.Ground,before.Continuity,input.Frame),true);
+                tx.BindRootCommands(_programs[0].Commands.ActiveNames(fl.Commands).ToArray(),_programs[1].Commands.ActiveNames(fr.Commands).ToArray());
+                var (hl,hr,hs,rng,steps,staged)=tx.Advance(fl,fr,LiveFacts(0,before),LiveFacts(1,before),before.Pair.Random,before.Pair.Explods,false,
+                    superPause:true,superOwnerSeat:seat,frozenAttackHelper:issuer.InstanceId);
+                if(hs==null||hs.NextInstanceId!=before.Pair.Helpers.NextInstanceId||steps.Any(h=>h.Action.After.ActiveHit!=null||
+                    h.Action.Effects.Any(e=>e.Kind is "helper" or "projectile" or "superpause" or "pause")))
+                    return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked helper contact/birth during one-tick super-stop.");
+                var pair=before.Pair with{Left=hl,Right=hr,Helpers=hs,Random=rng,
+                    Explods=SourceRootExplodClock.Advance(staged,input.Frame,la,ra,hl.Action,hr.Action,SourceObjectPause.Super,true,hs),
+                    HelperNoBarDisplay=hs.Instances.Any(h=>h.Presentation.HasFlag(SourceCandidateHelperPresentation.NoBarDisplay))};
+                var guard=before.Guard;
+                if(guard!=null)guard=new(guard.Left with{InGuardDistance=SourceImportedGuardPair.Near(hr.Action,hl.Action,airMode)||SourceImportedGuardPair.HelperNear(pair,0,hl.Action,airMode)},
+                    guard.Right with{InGuardDistance=SourceImportedGuardPair.Near(hl.Action,hr.Action,airMode)||SourceImportedGuardPair.HelperNear(pair,1,hr.Action,airMode)});
+                var frozen=before with{Pair=pair,Guard=guard,Ground=exchange with{ScriptedFreezeTicks=checked(exchange.ScriptedFreezeTicks+1)},
+                    Meters=before.Meters is {} m?m with{Frame=hl.Action.Frame}:null,SuperPause=null};
+                frozen.Validate();
+                var frozenVisuals=HelperVisuals(steps).ToArray();
+                var sounds=steps.SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="playsnd").Select(e=>new SourceImportedHelperSound(h.Birth.Seat,h.Birth.NativeId,h.Birth.InstanceId,h.Birth.ActionOwner,e))).ToArray();
+                return new(SourceImportedRoundStatus.Advanced,frozen,[]){ReactionVisuals=frozenVisuals.Length==0?null:frozenVisuals,HelperSounds=sounds.Length==0?null:sounds};
+            }
+            catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException)
+            {return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message);}
+        }
         if(before.SuperPause is {} activeSuper)
         {
             int seat=activeSuper.OwnerSeat,peer=1-seat;var bank=_programs[seat].Actions;
@@ -1690,6 +1749,34 @@ public sealed partial class SourceImportedRoundProgram
             }
             catch(InvalidOperationException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message);}
         }
+        // Native rebindIfPushed reapplies a helper's current one-tick root bind
+        // after root body movement/push and before collision. No additional scan.
+        if(result.HelperSteps is {Count:>0} bindingSteps&&next.Helpers is {} bindingHelpers)
+        {
+            var adjusted=new Dictionary<int,SourceActionCursor>();
+            var corrected=new List<SourceRootHelperStep>();
+            foreach(var h in bindingSteps)
+            {
+                var binding=h.Action.Effects.LastOrDefault(e=>e.Kind is "bindtoroot" or "bindtoparent");
+                float dx=(h.Birth.Seat==0?next.Left.Action.X-result.After.Left.Action.X:next.Right.Action.X-result.After.Right.Action.X);
+                if(binding!=null&&dx!=0&&!h.Action.Destroyed&&h.Birth.ParentNativeId==null)
+                {
+                    if(next.Explods.Instances.Any(e=>e.Owner.HelperId==h.Birth.InstanceId&&e.RootVisual is {Screen:false,PeerAnchor:false}&&e.BindTime!=0))
+                        return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked helper effect rebinding after push.");
+                    var root=h.Birth.Seat==0?next.Left.Action:next.Right.Action;
+                    var cursor=h.Action.After with{X=root.X+root.Facing*binding.Values["x"].AsFloat,Y=root.Y+binding.Values["y"].AsFloat};
+                    adjusted.Add(h.Birth.InstanceId,cursor);
+                    corrected.Add(h with{Action=h.Action with{After=cursor}});
+                }
+                else corrected.Add(h);
+            }
+            if(adjusted.Count!=0)
+            {
+                next=next with{Helpers=new SourceRootHelpersState(bindingHelpers.NextInstanceId,bindingHelpers.NextNativeId,bindingHelpers.MaxPerSeat,
+                    bindingHelpers.Instances.Select(h=>adjusted.TryGetValue(h.Birth.InstanceId,out var cursor)?h with{Cursor=cursor}:h).ToArray())};
+                result=result with{HelperSteps=corrected.ToArray()};
+            }
+        }
         var projectiles=scan.Projectiles;
         try
         {
@@ -1796,7 +1883,7 @@ public sealed partial class SourceImportedRoundProgram
             }).ToArray();
             if(eligible.Length!=0)
             {
-                if(next.Explods.Instances.Any(e=>e.Owner.HelperId==catcher.Birth.InstanceId&&e.RootVisual?.RemoveOnGetHit==true)||eligible.Length!=1||caughtWave!=null||!airMode||!continuousMode||ground!=null||bufferedCatch!=null||
+                if(catcher.HitOverride is not {ProjectileOnly:true}||next.Explods.Instances.Any(e=>e.Owner.HelperId==catcher.Birth.InstanceId&&e.RootVisual?.RemoveOnGetHit==true)||eligible.Length!=1||caughtWave!=null||!airMode||!continuousMode||ground!=null||bufferedCatch!=null||
                     projectiles?.Instances.Count(p=>p.Phase==SourceImportedProjectilePhase.Active)!=1||
                     catcher.Cursor.Execution.MoveType!="I"||catcher.Cursor.State!=catcher.Birth.EntryState||
                     catcher.HitBy is not {Count:1}||catcher.HitBy[0] is not {Slot:0,Postures:7,Attacks:292,Exclusion:false}||
@@ -2363,6 +2450,19 @@ public sealed partial class SourceImportedRoundProgram
                 return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unproved initial source SuperPause request.");
             committed=committed with{SuperPause=new(input.Frame,seat,request,duration)};
         }
+        var helperSupers=(result.HelperSteps??[]).SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="superpause").Select(e=>(h.Birth,Effect:e))).ToArray();
+        if(helperSupers.Length!=0)
+        {
+            if(helperSupers.Length!=1||supers.Length!=0||pauses.Count!=0||!airMode||ground is not {Paid:true,Recovered:false,Receipt:{Guarded:false}} paidGround||
+                throwCapture!=null||projectiles?.Instances.Count>0||next.Helpers==null)
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked helper SuperPause request domain.");
+            var (birth,effect)=helperSupers[0];var bank=_programs[birth.Seat].Actions;
+            if(paidGround.Receipt.Helper!=birth||!bank.OwnsHelperSuperPause(effect)||
+                next.Helpers.Instances.SingleOrDefault(h=>h.Birth==birth) is not {SuperBudget:0,Contact.Hit:>0,Cursor.ActiveHit:not null} issuer||
+                continuity?.ConsumedHelper(birth,issuer.Cursor,issuer.Cursor.ActiveHit,ground)!=true)
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unproved consumed helper SuperPause request.");
+            committed=committed with{SuperPause=new(input.Frame,birth.Seat,new(input.Frame,bank.Identity,effect),1){Helper=birth}};
+        }
         var hitOwner=ground is {Receipt.Guarded:false} ownerHit&&ownerHit.Receipt.Frame==input.Frame?ownerHit.Receipt.ReceiverSeat:
             throwCapture is {} caught&&caught.Frame==input.Frame?1-caught.AttackerSeat:-1;
         if(hitOwner>=0)
@@ -2386,7 +2486,7 @@ public sealed partial class SourceImportedRoundProgram
         return new(SourceImportedRoundStatus.Advanced,committed,live&&(throwCapture!=null||ground!=null&&!ground.Paid||committed.Continuity?.GuardPointProof is {Payment.Receipt.RetainedGuardPoint:true} retainedProof&&retainedProof.Input.Frame==input.Frame)?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals,HelperSounds=helperSounds.Length==0?null:helperSounds};
     }
     private static IEnumerable<SourceImportedReactionVisual> HelperVisuals(IEnumerable<SourceRootHelperStep> steps)
-        =>steps.SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="envcolor"||e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text is "NOFG" or "NOBG" or "GLOBALNOSHADOW"))
+        =>steps.SelectMany(h=>h.Action.Effects.Where(e=>e.Kind is "envcolor" or "superpause"||e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text is "NOFG" or "NOBG" or "GLOBALNOSHADOW"))
             .Select(e=>new SourceImportedReactionVisual(h.Birth.Seat,e){SourceOwner=h.Birth.ActionOwner,HelperInstanceId=h.Birth.InstanceId,HelperNativeActorId=h.Birth.NativeId}));
 
 }

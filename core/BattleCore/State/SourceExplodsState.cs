@@ -35,6 +35,11 @@ public sealed record SourceCandidateExplodHelper(int InstanceId,int RootNativeId
 {
     internal bool Valid=>InstanceId>0&&RootNativeId>=0&&BirthFrame>=0&&(RetiredFrame is null||RetiredFrame>=BirthFrame);
 }
+public sealed record SourceExplodRandomOffset(float ExtentX,float ExtentY,float OffsetX,float OffsetY)
+{
+    internal bool Valid=>float.IsFinite(ExtentX)&&float.IsFinite(ExtentY)&&float.IsFinite(OffsetX)&&float.IsFinite(OffsetY)&&
+        ExtentX is >=0 and <=4096&&ExtentY is >=0 and <=4096&&Math.Abs(OffsetX)<=ExtentX/2&&Math.Abs(OffsetY)<=ExtentY/2;
+}
 /// <summary>Candidate-controller visual provenance, retaining native screen-side or P1 coordinates.</summary>
 public sealed record SourceRootExplodVisual(int NativeActorId,int Phase,int SourceLine,bool ScreenLeft,
     float X,float Y,float ScaleX,float ScaleY,bool OwnPalette,bool OnTop,int SpritePriority,string Archive,string ActionOwner)
@@ -43,13 +48,14 @@ public sealed record SourceRootExplodVisual(int NativeActorId,int Phase,int Sour
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RemoveOnGetHit {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool BackAnchor {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ExplicitZeroShadow {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceExplodRandomOffset? RandomOffset {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCandidateExplodHelper? Helper {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PeerAnchor {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? PeerNativeActorId {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int InitialBindTime {get;init;}
     [JsonIgnore] public bool Screen=>ScreenLeft||ScreenRight;
     internal bool Valid=>NativeActorId>=0&&Phase is -3 or -2 or -1 or 0&&SourceLine>0&&!(ScreenLeft&&ScreenRight)&&(!PeerAnchor||!Screen)&&(PeerAnchor&&(Helper!=null||PeerNativeActorId!=null)?PeerNativeActorId is >=0&&PeerNativeActorId!=NativeActorId&&PeerNativeActorId!=Helper?.RootNativeId:PeerNativeActorId==null)&&
-        (!ExplicitZeroShadow||Phase==0&&Helper==null)&&(!BackAnchor||Phase==0&&Helper!=null&&Screen&&InitialBindTime==1&&X==0&&Y==0)&&(!RemoveOnGetHit||Phase==0&&(Helper==null||BackAnchor))&&(Helper is null||Phase==0&&Helper.Valid&&NativeActorId!=Helper.RootNativeId)&&
+        (RandomOffset==null||RandomOffset.Valid&&Phase==0&&PeerAnchor&&Helper!=null&&!Screen)&&(!ExplicitZeroShadow||Phase==0&&Helper==null)&&(!BackAnchor||Phase==0&&Helper!=null&&Screen&&InitialBindTime==1&&X==0&&Y==0)&&(!RemoveOnGetHit||Phase==0&&(Helper==null||BackAnchor))&&(Helper is null||Phase==0&&Helper.Valid&&NativeActorId!=Helper.RootNativeId)&&
         (InitialBindTime==0||InitialBindTime==1&&Phase==0&&Helper!=null&&!PeerAnchor&&(!Screen||BackAnchor)||InitialBindTime is >=2 and <=3600&&Phase==0&&!Screen&&!PeerAnchor&&Helper==null)&&
         float.IsFinite(X)&&float.IsFinite(Y)&&float.IsFinite(ScaleX)&&float.IsFinite(ScaleY)&&ScaleX>=0&&ScaleY>=0&&
         Math.Abs(X)<=1000000&&Math.Abs(Y)<=1000000&&Archive is {Length:64}&&Archive.All(Uri.IsHexDigit)&&
@@ -115,7 +121,7 @@ public sealed class SourceExplodsState
             throw new ArgumentException("Invalid Explod domain capacity or allocator.");
         int last = 0;
         foreach (var e in instances) {
-            if (e.InstanceId <= last || e.InstanceId >= nextInstanceId || e.SourceId < 0 && !(e.SourceId==-1&&e.RootVisual is {Screen:false} anon&&(e.Owner.HelperId==null||anon is {InitialBindTime:1,Helper:not null,PeerAnchor:false})) ||
+            if (e.InstanceId <= last || e.InstanceId >= nextInstanceId || e.SourceId < 0 && !(e.SourceId==-1&&e.RootVisual is {Screen:false} anon&&(e.Owner.HelperId==null||anon is {InitialBindTime:1,Helper:not null,PeerAnchor:false} or {RandomOffset:not null,Helper:not null,PeerAnchor:true})) ||
                 e.Owner.Seat is not (0 or 1) || e.Owner.RootId < 0 || e.Owner.HelperId is <= 0 ||
                 e.SourceState < 0 || e.ControllerSite<0 || e.ControllerSite>(e.RootVisual is null?127:65535) || e.CreatedFrame < 0 ||
                 e.Animation < 0 || e.AnimationLength is < 1 or > 3600 || e.LoopStart < 0 || e.LoopStart >= e.AnimationLength ||
@@ -124,7 +130,7 @@ public sealed class SourceExplodsState
                 (e.RemoveTime==-2 && !e.TerminalHold && e.Time>e.AnimationLength) || e.BindTime < -1 || e.BindTarget is < 0 or > 4 ||
                 (e.BindTarget==4)!=(e.RootVisual?.Screen==true) ||
                 e.FloatAnchor is {} fa&&(e.RootVisual is null||e.RootVisual.Screen||!fa.Valid||!fa.NonExact||e.X!=SourceFloat32.Project(fa.X)+FixedPoint.FromInt(e.OffsetX)*(e.AnchorFacing==Facing.Right?1:-1)||e.Y!=SourceFloat32.Project(fa.Y)-FixedPoint.FromInt(e.OffsetY)) ||
-                e.RootVisual is {} rootVisual && (!rootVisual.Valid||e.Owner.HelperId!=rootVisual.Helper?.InstanceId||e.BindTarget!=(rootVisual.Screen?4:rootVisual.PeerAnchor?2:0)||rootVisual.PeerAnchor&&(e.OffsetX!=0||e.OffsetY!=0||e.SourceId<0||
+                e.RootVisual is {} rootVisual && (!rootVisual.Valid||e.Owner.HelperId!=rootVisual.Helper?.InstanceId||e.BindTarget!=(rootVisual.Screen?4:rootVisual.PeerAnchor?2:0)||rootVisual.PeerAnchor&&(e.OffsetX!=0||e.OffsetY!=0||e.SourceId<0&&rootVisual.RandomOffset==null||
                  e.BindTime==-1&&(rootVisual.Helper!=null||rootVisual.Phase!=0||rootVisual.PeerNativeActorId==null)||
                  rootVisual.Helper==null&&e.BindTime!=-1&&rootVisual.PeerNativeActorId!=null)||rootVisual.PeerAnchor&&rootVisual.Helper!=null&&e.BindTime!=Math.Max(0,1-e.Time)||
                  (rootVisual.InitialBindTime>0?e.BindTime!=Math.Max(0,rootVisual.InitialBindTime-e.Time):e.BindTime!=-1&&!(e.BindTime is 0 or 1&&!rootVisual.Screen&&(e.Owner.HelperId==null||rootVisual.PeerAnchor)))||e.BindHelperId!=(rootVisual.Screen||rootVisual.PeerAnchor?null:e.Owner.HelperId)||e.ScreenLeftTop!=null||

@@ -24,7 +24,7 @@ public sealed record SourceImportedHelperCatch(int Frame,SourceImportedProjectil
     [JsonIgnore] public int PowerAward=>Wave.Birth.Values["getpower"].AsInt;
     internal bool Valid=>Frame>0&&Wave is {Valid:true,Phase:SourceImportedProjectilePhase.Active,Hits:1,ReflectedFrame:null,HelperCatchInstance:null}&&
         Catcher is {Valid:true,Phase:0,ParentNativeId:null,KeyControl:false}&&Wave.Seat!=Catcher.Seat&&
-        Wave.Birth.ProjectileOrigin!.Frame<=Frame&&Override is {Valid:true}&&Override.Source.State==Catcher.EntryState&&
+        Wave.Birth.ProjectileOrigin!.Frame<=Frame&&Override is {Valid:true,ProjectileOnly:true}&&Override.Source.State==Catcher.EntryState&&
         Wave.Birth.Values.TryGetValue("getpower",out var power)&&power.AsInt is >=0 and <=100000&&
         Wave.Birth.Values.GetValueOrDefault("attr").Text=="S,SP"&&Wave.Birth.Values.GetValueOrDefault("hitflag").Text is {} flag&&flag.Contains('M')&&!flag.Contains('+')&&
         Wave.Birth.Values.GetValueOrDefault("ground.type").Text!="NONE"&&Wave.Birth.Values.GetValueOrDefault("air.juggle").AsInt==0&&

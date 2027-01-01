@@ -41,6 +41,8 @@ public sealed partial class SourceActionBank
 
     internal bool OwnsPositiveSuperPause(SourcePositiveScriptPause request)
         =>request.ActionOwner==Identity&&SourceImportedSuperOperands.TryDuration(request.Effect,out _)&&OwnsCapturedContact(request.Effect,"superpause");
+    internal bool OwnsHelperSuperPause(SourceActionEffect effect)
+        =>SourceImportedSuperOperands.TryHelperStop(effect,out _)&&OwnsCapturedContact(effect,"superpause");
     internal bool OwnsPositivePause(SourceScriptPauseRequest request)
     {
         if(!request.Valid||request.Positive is not {} origin||origin.ActionOwner!=Identity)return false;
@@ -67,9 +69,13 @@ public sealed partial class SourceActionBank
     }
 
     internal bool OwnsHelperOverride(SourceActionEffect effect)=>OwnsCapturedContact(effect,"hitoverride")&&
-        effect.Values["attr"].Text=="SCA,AP"&&effect.Values["slot"].AsInt==0&&
-        effect.Values["time"].AsInt is >=1 and <=3600&&_states.TryGetValue(effect.Values["stateno"].AsInt,out var dest)&&
-        Text(dest.Header["type"],"value")=="S"&&Text(dest.Header["movetype"],"value")=="A"&&Text(dest.Header["physics"],"value")=="S";
+        effect.Values["slot"].AsInt==0&&_states.TryGetValue(effect.Values["stateno"].AsInt,out var dest)&&Text(dest.Header["type"],"value")=="S"&&
+        (effect.Values["attr"].Text=="SCA,AP"&&effect.Values["time"].AsInt is >=1 and <=3600&&
+         Text(dest.Header["movetype"],"value")=="A"&&Text(dest.Header["physics"],"value")=="S"||
+         effect.Values["attr"].Text==SourceCandidateHelperOverride.AllAttackMask&&effect.Values["time"].AsInt==-1&&
+         Text(dest.Header["movetype"],"value")=="I"&&Text(dest.Header["physics"],"value")=="N"&&
+         dest.Sites.Any(s=>s.Barrier==null&&s.Code.Kind=="destroyself")&&
+         dest.Sites.All(s=>s.Barrier==null&&s.Code.Kind is "destroyself" or "nothitby" or "assertspecial"));
     internal bool OwnsReversal(SourceActionEffect effect)=>OwnsCapturedContact(effect,"reversaldef");
     private bool ReversalDestination(int from,int target)
         =>_states.TryGetValue(from,out var origin)&&origin.Sites.Any(s=>s.Barrier==null&&s.Code.Kind=="reversaldef"&&LiteralSite(s,"p1stateno")==target)&&
@@ -996,7 +1002,7 @@ public sealed partial class SourceActionBank
                     if((_facts.SuperPauseOwner&&_facts.HelperContext==null||helperFlash)&&!_borrowedState&&!Frozen&&_facts.AirAwareGroundGuard)
                     {
                         Effect(index,site);var flash=_effects[^1].Values;
-                        if(flash["time"].AsInt!=1||flash["under"].AsInt!=1||new[]{"value","value.2","value.3"}.Any(k=>flash[k].AsInt!=255))
+                        if(flash["time"].AsInt!=1||flash["under"].AsInt!=1&&!(helperFlash&&flash["under"].AsInt==0)||new[]{"value","value.2","value.3"}.Any(k=>flash[k].AsInt!=255))
                             throw Missing("unproved SuperPause or helper-hit environment flash operands");
                         break;
                     }
@@ -1067,7 +1073,16 @@ public sealed partial class SourceActionBank
                 case "explod":
                     var effectContext=_facts.ExplodContext??throw Missing("positive Explod transaction");
                     var operands=fields.ToDictionary(p=>p.Key,p=>Eval(p.Value),StringComparer.Ordinal);
-                    effectContext.CreateAt(0,_state,index,site.Line,operands["postype"].Text!.ToLowerInvariant(),operands,_x,_y,_facing);
+                    SourceExplodRandomOffset? offset=null;
+                    if(operands.TryGetValue("random.x",out var ex)&&operands.TryGetValue("random.y",out var ey))
+                    {
+                        if(_facts.HelperContext==null||_facts.Contact.Hit<=0||_facts.Subjects?.Targets is not {Count:1}||
+                            operands["postype"].Text!="P2"||ex.AsFloat is <0 or >4096||ey.AsFloat is <0 or >4096)
+                            throw Missing("actual helper hit random peer Explod scope");
+                        var draws=_random??throw Missing("shared Explod RNG");
+                        offset=new(ex.AsFloat,ey.AsFloat,draws.NextFloat(-ex.AsFloat/2,ex.AsFloat/2),draws.NextFloat(-ey.AsFloat/2,ey.AsFloat/2));
+                    }
+                    effectContext.CreateAt(0,_state,index,site.Line,operands["postype"].Text!.ToLowerInvariant(),operands,_x,_y,_facing,offset);
                     _effects.Add(new(_state,_time,index,site.Line,_kind,new ReadOnlyDictionary<string,SourceActionValue>(operands)));
                     break;
                 case "removeexplod":
@@ -1136,6 +1151,17 @@ public sealed partial class SourceActionBank
                     if(_facts.HelperContext!=null||!_facts.AirAwareGroundGuard)throw Missing("root player push scope");
                     _pushDisabled=!Value().Truth;break;
                 case "palfx":
+                    if(!_borrowedState&&_facts.HelperContext==null&&_moveType=="A"&&!Frozen&&_facts.AirAwareGroundGuard&&
+                        fields.Count==7&&new[]{"time","add","add.2","add.3","mul","mul.2","mul.3"}.All(fields.ContainsKey))
+                    {
+                        Effect(index,site);
+                        var pal=_effects[^1].Values;
+                        bool Bounded(string k,int min,int max)=>pal[k].Text==null&&!pal[k].LegacyUndefined&&pal[k].AsFloat==pal[k].AsInt&&pal[k].AsInt>=min&&pal[k].AsInt<=max;
+                        if(!Bounded("time",1,600)||new[]{"add","add.2","add.3"}.Any(k=>!Bounded(k,-255,255))||
+                            new[]{"mul","mul.2","mul.3"}.Any(k=>!Bounded(k,0,1024)))
+                            throw Missing("bounded own-root native PalFX operands");
+                        _effects[^1]=_effects[^1] with{VisualOwner=StateBank.Identity};break;
+                    }
                     if(_state is not (5201 or 5210)&&!(_state==5120&&_time==0&&_moveType=="I"&&_facts.HelperContext==null&&
                         _facts.Reaction?.FallFacts is {Valid:true}&&fields.Count==1&&fields.TryGetValue("time",out var reset)&&
                         Text(reset,"kind")=="number"&&Text(reset,"value")=="1"))throw Missing("recovery PalFX scope");
@@ -1239,6 +1265,15 @@ public sealed partial class SourceActionBank
                     if(!_facts.AirAwareGroundGuard||_facts.HelperContext!=null)throw new InvalidOperationException("Unlinked root reversal host.");
                     Effect(index,site);break;
                 case "superpause":
+                    if(_facts.HelperContext!=null)
+                    {
+                        if(!_facts.AirAwareGroundGuard||_borrowedState||Frozen||_facts.Contact.Hit<=0||
+                            _facts.Subjects?.Targets is not {Count:1}||_active is not {} activeStop||!StateBank.OwnsHelperHit(activeStop))
+                            throw Missing("authenticated helper hit SuperPause scope");
+                        Effect(index,site);
+                        if(!StateBank.OwnsHelperSuperPause(_effects[^1]))throw Missing("bounded helper one-tick SuperPause operands");
+                        break;
+                    }
                     if(!_facts.AdmitPositiveScriptedPause||_facts.SuperPauseOwner||_borrowedState||_facts.HelperContext!=null||Frozen||
                         _facts.NativeActorId==null||_facts.ScriptedPauseTime!=0||site.CallPath!=null||site.CallOrdinal!=0)
                         throw Missing("positive SuperPause moving-owner timeline");

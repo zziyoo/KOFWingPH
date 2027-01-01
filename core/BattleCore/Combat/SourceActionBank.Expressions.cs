@@ -169,7 +169,8 @@ public sealed partial class SourceActionBank
             "gamemakeanim" => values.Count==4&&Ordered("x","y","under","value")&&Has("x")&&Has("y")&&Has("under")&&Has("value"),
             "fallenvshake" or "hitfalldamage" or "hitfallvel" => values.Count==0,
             "hitfallset" or "groundimpactfx" or "recoveryimpactfx" or "localset" or "playerpush"=>Ordered("value")&&Has("value"),
-            "palfx"=>Has("time")&&Ordered("time","add","add.2","add.3","sinadd","sinadd.2","sinadd.3","sinadd.4"),
+            "palfx"=>Has("time")&&Ordered("time","add","add.2","add.3","mul","mul.2","mul.3","sinadd","sinadd.2","sinadd.3","sinadd.4")&&
+                (!Has("mul")||values.Count==7&&new[]{"time","add","add.2","add.3","mul","mul.2","mul.3"}.All(Has)),
             "forcefeedback" => Ordered("waveform","time","freq","freq.2","freq.3","freq.4","ampl","ampl.2","ampl.3","ampl.4","self")&&
                 (!Has("waveform")||Flag("waveform","SINE|SQUARE|SINESQUARE|OFF")),
             "defencemulset" => Ordered("value")&&Has("value")&&Text(values["value"],"kind")=="number"&&Text(values["value"],"value")=="1",
@@ -201,10 +202,14 @@ public sealed partial class SourceActionBank
                     Flag(k, "LIGHT|MEDIUM|HARD|HEAVY|BACK|UP|DIAGUP")),
             "width" => (Has("player") || Has("edge")) != Has("value") &&
                 Ordered("edge", "edge.2", "player", "player.2", "value", "value.2"),
-            "superpause" => values.Count is 8 or 9&&Ordered("time","movetime","pausebg","endcmdbuftime","darken","anim","p2defmul","poweradd","unhittable")&&
+            "superpause" => values.Count is 8 or 9 or 10&&Ordered("time","movetime","pausebg","endcmdbuftime","darken","anim","p2defmul","poweradd","unhittable","sound")&&
                 new[]{"time","movetime","pausebg","endcmdbuftime","darken","anim","poweradd","unhittable"}.All(Has)&&
                 new[]{"time","movetime","pausebg","endcmdbuftime","darken","unhittable"}.All(k=>Text(values[k],"kind")=="number")&&
-                Numeric(Text(values["time"],"value")).AsInt is >=1 and <=600&&Text(values["time"],"value")==Text(values["movetime"],"value")&&
+                Numeric(Text(values["time"],"value")).AsInt is >=1 and <=600&&(!Has("sound")&&Text(values["time"],"value")==Text(values["movetime"],"value")||
+                    Has("sound")&&values.Count==10&&Text(values["sound"],"kind")=="unary"&&Text(values["sound"],"value")=="-"&&
+                    values["sound"].GetProperty("args").GetArrayLength()==1&&Text(values["sound"].GetProperty("args")[0],"kind")=="number"&&
+                    Text(values["sound"].GetProperty("args")[0],"value")=="1"&&Text(values["time"],"value")=="1"&&Text(values["movetime"],"value")=="0"&&
+                    Text(values["darken"],"value")=="0"&&Text(values["p2defmul"],"value")=="1"&&Text(values["poweradd"],"value")=="0")&&
                 Text(values["pausebg"],"value")=="1"&&Text(values["endcmdbuftime"],"value")=="0"&&
                 Text(values["darken"],"value") is "0" or "1"&&Text(values["unhittable"],"value")=="1"&&
                 Text(values["anim"],"kind")=="unary"&&Text(values["anim"],"value")=="-"&&
@@ -216,13 +221,15 @@ public sealed partial class SourceActionBank
             "afterimagetime" => Ordered("time") && Has("time") && Text(values["time"], "kind")=="number" && Text(values["time"], "value")=="0",
             "afterimage" => Ordered("time") && Has("time") && Text(values["time"], "kind")=="number" && Text(values["time"], "value")=="1",
             "makedust" => Ordered("spacing", "pos", "pos.2", "pos2", "pos2.2"),
-            "hitoverride" => values.Count==4&&Ordered("attr","slot","stateno","time")&&Flag("attr","SCA,AP")&&
+            "hitoverride" => values.Count==4&&Ordered("attr","slot","stateno","time")&&Flag("attr","SCA,AP|SCA,NT,ST,HT,NA,SA,HA,NP,SP,HP")&&
                 new[]{"slot","stateno","time"}.All(k=>Text(values[k],"kind")=="number")&&Text(values["slot"],"value")=="0"&&
-                Numeric(Text(values["stateno"],"value")).AsInt is >=0 and <=9999999&&Numeric(Text(values["time"],"value")).AsInt is >=1 and <=3600,
+                Numeric(Text(values["stateno"],"value")).AsInt is >=0 and <=9999999&&(Flag("attr","SCA,AP")?Numeric(Text(values["time"],"value")).AsInt is >=1 and <=3600:Numeric(Text(values["time"],"value")).AsInt==-1),
             "hitby" or "nothitby" => Has("value") != Has("value2") && Ordered("value", "value2", "time") &&
                 Flag(Has("value") ? "value" : "value2", "[SCA]*(?:,(?:[NSHA][ATP]|[NSHA]))*"),
-            "explod" or "fightfxexplod" => Ordered("postype","x","y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause","shadow","removeongethit")&&
-                (values.Count==16||kind=="explod"&&values.Count==16+(Has("shadow")?1:0)+(Has("removeongethit")?1:0)&&
+            "explod" or "fightfxexplod" => Ordered("postype","x","y","random.x","random.y","scalex","scaley","anim","id","bindtime","removetime","ownpal","ontop","pausemovetime","supermovetime","sprpriority","facing","ignorehitpause","shadow","removeongethit")&&
+                (values.Count==16||kind=="explod"&&values.Count==16+(Has("shadow")?1:0)+(Has("removeongethit")?1:0)+(Has("random.x")?2:0)&&
+                 Has("random.x")==Has("random.y")&&(!Has("random.x")||Flag("postype","P2")&&
+                 new[]{"random.x","random.y"}.All(k=>Text(values[k],"kind")=="number"&&Numeric(Text(values[k],"value")).AsInt is >=0 and <=4096))&&
                  (!Has("shadow")||Text(values["shadow"],"kind")=="number"&&Text(values["shadow"],"value")=="0")&&
                  (!Has("removeongethit")||Text(values["removeongethit"],"kind")=="number"&&Text(values["removeongethit"],"value") is "0" or "1"))&&Flag("postype","P1|P2|LEFT|RIGHT|BACK")&&values.Values.All(Pure)&&
                 (kind=="explod"||Flag("postype","P1")&&Text(values["anim"],"kind")=="number"&&
