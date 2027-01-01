@@ -1155,13 +1155,52 @@ public sealed class SourceImportedRoundProgram
             if(ground!=null&&!continuousMode)return Stop(SourceImportedRoundStatus.ContactPending,"Further contacts require native target history and continuation.",contacts.AsReadOnly());
             if(!resolve)return Stop(SourceImportedRoundStatus.ContactPending,"Source box overlap requires hit/guard and receiver settlement.",contacts.AsReadOnly());
             var candidates=contacts.GroupBy(c=>(c.AttackerSeat,c.Projectile?.Instance,c.Helper?.InstanceId,c.Activation.State,c.Activation.Site,c.Activation.Time)).ToArray();
-            if(candidates.Length!=1)
-                return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked simultaneous hit priority.",contacts.AsReadOnly())
-                    with{Decisions=[new(SourceImportedContactKind.Unlinked,"Competing root attacks.")]};
-            var layers=candidates[0];
-            var c=layers.OrderBy(x=>x.Layer==SourceImportedContactLayer.GuardPoint?0:x.Layer==SourceImportedContactLayer.Guard?1:2).First();
             var roots=new[]{next.Left,next.Right};
             bool continued=continuousMode&&ground is {Recovered:false};
+            SourceActionEffect? priorityDefeated=null;
+            SourceImportedContactDecision? priorityWinner=null;
+            int selected=0;
+            if(candidates.Length!=1)
+            {
+                SourceImportedRoundStep PendingPriority()=>Stop(SourceImportedRoundStatus.ContactPending,"Unlinked simultaneous hit priority.",contacts.AsReadOnly())
+                    with{Decisions=[new(SourceImportedContactKind.Unlinked,"Competing root attacks.")]};
+                // Native countercheck suppresses the lower HitDef only when both
+                // actual root strikes can hit each other. Never rank rectangles
+                // alone: validate posture, HitBy, payment and native activation.
+                if(candidates.Length!=2||!live||!airMode||continued||ground!=null||continuity==null||continuity.Paid.Count!=0||reversedNow||
+                    candidates.Any(g=>g.Any(x=>x.Projectile!=null||x.Helper!=null||x.Layer is not (null or SourceImportedContactLayer.Body)||x.Proposal!=null))||
+                    roots.Any(r=>r.Action.InheritedHit!=null||r.Action.ActiveReversal!=null||r.Action.BorrowedStateOwner!=null||r.Action.BorrowedAnimation!=null||
+                        r.Action.Y!=0||r.Action.Execution.StateType is not ("S" or "C")||r.Action.Execution.MoveType!="A"||
+                        r.Action.HitCounts is not {Hits:0,Guards:0,UniqueHits:0}))
+                    return PendingPriority();
+                var pair=candidates.Select(g=>g.First()).ToArray();
+                if(pair[0].AttackerSeat==pair[1].AttackerSeat)return PendingPriority();
+                SourceImportedContactDecision Probe(SourceImportedContact candidate)
+                {
+                    var a=roots[candidate.AttackerSeat];var d=roots[candidate.ReceiverSeat];
+                    var bank=_programs[candidate.AttackerSeat].Actions;
+                    var v=candidate.Activation.Values;
+                    if(a.Action.ActiveHit!=candidate.Activation||!bank.OwnsRootHit(candidate.Activation)||
+                        !SourceActionBank.RoundStrikeAttribute(v.GetValueOrDefault("attr").Text,true)||
+                        v.GetValueOrDefault("priority.type").Text is not (null or "HIT")||
+                        v.Keys.Any(k=>k is "p1stateno" or "p2stateno" or "unhittabletime" or "unhittabletime.2")||
+                        (guardMode&&nextGuard!.At(candidate.ReceiverSeat).Guarding))
+                        return new(SourceImportedContactKind.Unlinked,"Unproved simple grounded countercheck.");
+                    return SourceImportedContactResolver.Resolve(candidate,a,d,bank,_programs[candidate.ReceiverSeat].Actions,
+                        candidate.ReceiverSeat==0?input.Left:input.Right,guardMode?nextGuard!.At(candidate.ReceiverSeat).Guarding:null,
+                        continuity.Life(candidate.ReceiverSeat),airToGround:airMode,metered:metered,
+                        suppressDizzy:before.Meters?.At(candidate.ReceiverSeat) is {Phase:SourceImportedMeterPhase.Dizzy} or {DizzyRearm:true},
+                        priorityDefeated:d.Action.ActiveHit);
+                }
+                var proofs=pair.Select(Probe).ToArray();
+                if(proofs.Any(x=>x.Kind!=SourceImportedContactKind.Hit||x.Receipt is not {Guarded:false,Fall:false,YVelocity:0,ReceiverState:5000 or 5010,ReceiverLifeAfter:>0}))return PendingPriority();
+                if(proofs[0].Receipt!.Priority==proofs[1].Receipt!.Priority)return PendingPriority();
+                selected=proofs[0].Receipt!.Priority>proofs[1].Receipt!.Priority?0:1;
+                priorityWinner=proofs[selected];
+                priorityDefeated=pair[1-selected].Activation;
+            }
+            var layers=candidates[selected];
+            var c=layers.OrderBy(x=>x.Layer==SourceImportedContactLayer.GuardPoint?0:x.Layer==SourceImportedContactLayer.Guard?1:2).First();
             if((c.Projectile!=null||c.Helper!=null)&&continued)return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked projectile overlapping ongoing reaction.",contacts.AsReadOnly());
             if(continued&&(scan.Ground is not {Paid:true,AttackerFreeze:0}||ground!.Receipt.AttackerSeat!=c.AttackerSeat))
                 return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked competing or unpaid continuous reception.",contacts.AsReadOnly());
@@ -1175,10 +1214,10 @@ public sealed class SourceImportedRoundProgram
             SourceImportedContactDecision ResolveLayer(SourceImportedContact c)=>SourceImportedContactResolver.Resolve(c,roots[c.AttackerSeat],roots[c.ReceiverSeat],
                 _programs[c.AttackerSeat].Actions,_programs[c.ReceiverSeat].Actions,c.ReceiverSeat==0?input.Left:input.Right,guardMode?nextGuard!.At(c.ReceiverSeat).Guarding:null,
                 continuity?.Life(c.ReceiverSeat),continued,continued&&ground!.Receipt.Guarded,airMode,continued?ground!.Receipt:null,metered,before.Meters?.At(c.ReceiverSeat) is {Phase:SourceImportedMeterPhase.Dizzy} or {DizzyRearm:true},reversedReceiver,helper,c.Projectile==null?null:_programs[c.Projectile.DefinitionSeat].Actions);
-            var decision=ResolveLayer(c);
+            var decision=priorityWinner??ResolveLayer(c);
             if(c.Layer==SourceImportedContactLayer.Guard&&decision.Kind==SourceImportedContactKind.Miss&&layers.FirstOrDefault(x=>x.Layer==SourceImportedContactLayer.Body) is {} body)
             {c=body;decision=ResolveLayer(c);}
-            decisions=[decision];
+            decisions=priorityWinner==null?[decision]:[decision,new(SourceImportedContactKind.Miss,"Lower priority lost a qualified native countercheck.")];
             bool borrowed=airMode&&continued&&decision.Receipt is {} br&&SourceImportedGroundExchange.IsBorrowedAirReaction(br)&&
                 ground is {Paid:true,Recovered:false} previousHit&&!previousHit.Receipt.Guarded&&
                 roots[c.ReceiverSeat].Action is {BorrowedStateOwner:null,BorrowedAnimation:null,ReactionEntryPending:false} target&&
@@ -1194,7 +1233,7 @@ public sealed class SourceImportedRoundProgram
                 try
                 {
                     var receiver=roots[c.ReceiverSeat];
-                    var action=borrowed?_programs[c.ReceiverSeat].Actions.PrepareBorrowedReception(receiver.Action,_programs[c.AttackerSeat].Actions,receipt.ReceiverState):_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued,reversedReceiver);
+                    var action=borrowed?_programs[c.ReceiverSeat].Actions.PrepareBorrowedReception(receiver.Action,_programs[c.AttackerSeat].Actions,receipt.ReceiverState):_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued,reversedReceiver,priorityDefeated);
                     var attacker=roots[c.AttackerSeat];
                     if(c.Projectile==null&&c.Helper==null&&airMode&&attacker.Action.Execution.StateType=="A"&&NewCornerPush(c,attacker.Action,receipt.Guarded,receipt.ReceiverState==5020||borrowed).Initial!=0)
                         return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked airborne attack corner recoil.",contacts.AsReadOnly()) with{Decisions=decisions};
