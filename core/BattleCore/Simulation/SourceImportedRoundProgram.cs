@@ -603,11 +603,24 @@ public sealed class SourceImportedRoundProgram
                 var helperTransaction=new SourceRootHelperTransaction(before.Pair.Helpers!,pauseLeft,pauseRight,_programs[0],_programs[1],li,ri,before.Ground!=null);
                 helperTransaction.BindRootCommands(_programs[0].Commands.ActiveNames(frozenPair.Left.Commands).ToArray(),_programs[1].Commands.ActiveNames(frozenPair.Right.Commands).ToArray());
                 var (fl,fr,hs,rng,steps,staged)=helperTransaction.Advance(frozenPair.Left,frozenPair.Right,lf,rf,frozenPair.Random,before.Pair.Explods,false,scriptedPause:true);
-                // At this gate an allowed helper can finish an existing consumed
-                // activation, write its parent and update its own clocks, but a
-                // new hostile activation or new effect needs its own pause host.
+                // A moving pre-existing helper may create ordinary owned visuals.
+                // Every new allocator ID must remain attributable to a real executed
+                // positive controller. Same-tick retired births stay outside this gate.
+                int firstNewEffect=before.Pair.Explods.NextInstanceId;
+                var newEffects=staged.Instances.Where(e=>e.InstanceId>=firstNewEffect).ToArray();
+                bool BoundBirth(SourceExplodInstance e)
+                {
+                    if(hs==null||e.CreatedFrame!=input.Frame||e.Time!=0||
+                        e.Owner.HelperId is not int helperId||e.RootVisual is not {Phase:0,Helper:{RetiredFrame:null}} v||
+                        v.Screen||v.PeerAnchor)return false;
+                    return steps.Any(h=>h.Birth.InstanceId==helperId&&h.Birth.NativeId==v.NativeActorId&&
+                        h.Birth.Seat==e.Owner.Seat&&h.Birth.CreatedFrame<input.Frame&&
+                        hs.Instances.Any(live=>live.Birth==h.Birth)&&
+                        h.Action.Effects.Any(effect=>effect.Kind=="explod"&&effect.State==e.SourceState&&
+                            effect.Site==e.ControllerSite&&effect.Line==v.SourceLine));
+                }
                 if(hs==null||hs.NextInstanceId!=before.Pair.Helpers!.NextInstanceId||
-                    staged.NextInstanceId!=before.Pair.Explods.NextInstanceId||staged.ExternalFightFx is {Count:>0}||
+                    newEffects.Length!=staged.NextInstanceId-firstNewEffect||newEffects.Any(e=>!BoundBirth(e))||staged.ExternalFightFx is {Count:>0}||
                     steps.Any(h=>h.Action.After.Execution.MoveType=="A"&&h.Action.After.ActiveHit is {} hit&&
                         before.Continuity?.ConsumedHelper(h.Birth,h.Action.After,hit,before.Ground)!=true))
                     return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked helper collision, birth or effect during scripted Pause.");
