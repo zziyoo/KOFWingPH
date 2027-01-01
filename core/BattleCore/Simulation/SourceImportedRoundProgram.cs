@@ -31,6 +31,7 @@ public sealed record SourceImportedGroundExchange(SourceImportedContactReceipt R
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ComboHit=false)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedCornerPush? CornerPush {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int ScriptedFreezeTicks {get;init;}
     [JsonIgnore] public int ReceiverLife=>Paid?Receipt.ReceiverLifeAfter:Receipt.ReceiverLifeBefore;
     internal static bool IsAirReaction(SourceImportedContactReceipt r)=>!r.Guarded&&(!r.Fall||r.FallFacts is {Valid:true})&&(r.ReceiverState==5020&&r.AirType is 1 or 2&&r.ReceiverY<=0||r.ReceiverState is 5000 or 5010&&r.ReceiverY==0&&(r.Fall||r.YVelocity!=0));
     internal bool Complete(SourceActionCursor receiver)=>receiver.Execution.MoveType=="I"&&(Receipt.Guarded||receiver.Control)&&
@@ -122,7 +123,10 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
                    pendingHelper.Cursor.Execution.StartedFrame!=g.ActivationStarted)
                     throw new ArgumentException("Unproved pending helper activation or native target.");
             }
-            int elapsed=receiver.Frame-receipt.Frame-1;
+            int worldElapsed=receiver.Frame-receipt.Frame-1;
+            if(g.ScriptedFreezeTicks<0||g.ScriptedFreezeTicks>worldElapsed||g.ScriptedFreezeTicks!=0&&(!AirborneMovement||!g.Paid))
+                throw new ArgumentException("Invalid scripted reaction freeze history.");
+            int elapsed=worldElapsed-g.ScriptedFreezeTicks;
             int expectedShake=Math.Max(0,receipt.ReceiverShake-elapsed);
             int expectedHit=Math.Max(-1,receipt.HitTime-Math.Max(0,elapsed-Math.Max(0,receipt.ReceiverShake-1)));
             if(receipt.AttackerSeat is not (0 or 1)||receipt.ReceiverSeat!=1-receipt.AttackerSeat||
@@ -554,26 +558,38 @@ public sealed class SourceImportedRoundProgram
         }
         // A native Pause is queued by its controller this frame and activates
         // at the start of the next world tick, before input-triggered state
-        // changes, negative phases or physical action. This first admission
-        // only covers both roots with zero move allowance, no reaction or objects.
-        bool PauseDomain(SourceImportedRoundCursor state)=>airMode&&!metered&&state.Ground==null&&state.Meters==null&&
-            state.Pair.Helpers is {Instances.Count:0}&&state.Pair.Explods.Instances.Count==0&&
-            state.Pair.Explods.ExternalFightFx is null or {Count:0}&&state.Projectiles?.Instances.Count is null or 0&&
-            new[]{state.Left.Action,state.Right.Action}.All(a=>a.Time>0&&a.BorrowedStateOwner==null&&a.Execution.MoveType!="H"&&a.ActiveHit==null&&a.ActiveReversal==null&&
-                !a.ReactionEntryPending&&!a.GuardEntryPending&&!a.DirectionEntryPending)&&
-            Freeze(0,state.Ground,state.Continuity,input.Frame)==0&&Freeze(1,state.Ground,state.Continuity,input.Frame)==0;
+        // changes, negative phases or physical action. Paid ordinary reactions
+        // use their own active elapsed clock; global pause cannot spend hitstop,
+        // hitshake, slide, fall or contact age and cannot pay a receipt twice.
+        bool PauseDomain(SourceImportedRoundCursor state)
+        {
+            if(!airMode||metered||state.Meters!=null||state.Pair.Helpers is not {Instances.Count:0}||state.Pair.Explods.Instances.Count!=0||
+                state.Pair.Explods.ExternalFightFx is {Count:>0}||state.Projectiles?.Instances.Count>0||
+                state.Continuity?.Freeze(0,input.Frame)>0||state.Continuity?.Freeze(1,input.Frame)>0||
+                state.Ground is {} exchange&&(!exchange.Paid||exchange.Recovered||exchange.Receipt.ProjectileInstance!=null||exchange.Receipt.Helper!=null))
+                return false;
+            bool Actor(int seat,SourceActionCursor a)
+            {
+                if(a.Time<=0||a.BorrowedStateOwner!=null||a.ActiveReversal!=null||a.ReactionEntryPending||a.GuardEntryPending||a.DirectionEntryPending)
+                    return false;
+                if(a.Execution.MoveType=="H"&&state.Ground?.Receipt.ReceiverSeat!=seat)return false;
+                return a.ActiveHit is not {} hit||state.Continuity?.Consumed(seat,ActorId(1-seat),a,hit,state.Ground)==true;
+            }
+            return Actor(0,state.Left.Action)&&Actor(1,state.Right.Action);
+        }
         if(before.Pause is {} activePause)
         {
             if(!_programs[activePause.OwnerSeat].OwnsPause(activePause.Request)||!PauseDomain(before))
                 return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked scripted Pause actor, effect or reaction budget.");
             SourceUnifiedRootCursor Frozen(int seat,SourceUnifiedRootCursor root,SourceCommandKeys keys)
             {
-                var command=_programs[seat].Commands.Step(root.Commands,new SourceCommandSample(keys,root.Action.Facing));
+                var command=_programs[seat].Commands.Step(root.Commands,Sample(seat,keys,root.Action.Facing,before.Ground,before.Continuity,input.Frame));
                 var action=root.Action with{Frame=checked(root.Action.Frame+1)};
                 _programs[seat].Actions.ValidateCursor(action);
                 return root with{Commands=command,Action=action};
             }
             var frozen=before with{Pair=before.Pair with{Left=Frozen(0,before.Left,input.Left),Right=Frozen(1,before.Right,input.Right)},
+                Ground=before.Ground is {} frozenGround?frozenGround with{ScriptedFreezeTicks=checked(frozenGround.ScriptedFreezeTicks+1)}:null,
                 Pause=activePause.Remaining==1?null:activePause with{Remaining=activePause.Remaining-1}};
             frozen.Validate();
             return new(SourceImportedRoundStatus.Advanced,frozen,[]);
