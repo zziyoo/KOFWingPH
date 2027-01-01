@@ -1908,7 +1908,23 @@ public sealed partial class SourceImportedRoundProgram
             var layers=candidates[selected];
             var c=layers.OrderBy(x=>x.Layer==SourceImportedContactLayer.GuardPoint?0:x.Layer==SourceImportedContactLayer.Guard?1:2).First();
             if((c.Projectile!=null||c.Helper!=null)&&continued)return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked projectile overlapping ongoing reaction.",contacts.AsReadOnly());
-            if(continued&&(scan.Ground is not {Paid:true,AttackerFreeze:0}||ground!.Receipt.AttackerSeat!=c.AttackerSeat))
+            // Native Char.actionRun pays and clears the previous pending damage
+            // after controllers/position update and before the collision phase.
+            // A distinct root HitDef may therefore connect on the very same
+            // logical tick that the previous reception is paid.
+            bool denseRoot=airMode&&scan.Ground is {Paid:false,Recovered:false,AttackerFreeze:0,Receipt:{Guarded:false,GuardPoint:false,Helper:null,ProjectileInstance:null}} pending&&
+                ground is {Paid:true,Recovered:false,AttackerFreeze:0} paidNow&&paidNow.Receipt==pending.Receipt&&pending.Receipt.Frame+1==input.Frame&&
+                pending.Receipt.AttackerSeat==c.AttackerSeat&&pending.Receipt.ReceiverSeat==c.ReceiverSeat&&
+                c.Projectile==null&&c.Helper==null&&c.Layer is null or SourceImportedContactLayer.Body&&candidates.Length==1&&
+                scan.Continuity is {} previousHistory&&continuity is {} paidHistory&&paidHistory.Paid.Count==previousHistory.Paid.Count+1&&
+                paidHistory.Paid[^1]==SourceImportedPaidContact.From(pending,ActorId(c.ReceiverSeat))&&
+                !pending.SameActivation(c.AttackerSeat,roots[c.AttackerSeat].Action,c.Activation)&&
+                c.Activation.Values.TryGetValue("id",out var denseId)&&denseId.AsInt!=pending.Receipt.HitDefId&&
+                _programs[c.AttackerSeat].Actions.OwnsRootHit(c.Activation)&&
+                preActions[c.ReceiverSeat].ReactionEntryPending&&preActions[c.ReceiverSeat].BorrowedStateOwner==null&&
+                preActions[c.ReceiverSeat].Execution.MoveType=="H"&&preActions[c.ReceiverSeat].Execution.StateType is "S" or "C"&&preActions[c.ReceiverSeat].Y==0&&
+                roots[c.ReceiverSeat].Action.Execution.MoveType=="H"&&roots[c.ReceiverSeat].Action.BorrowedStateOwner==null;
+            if(continued&&(!denseRoot&&scan.Ground is not {Paid:true,AttackerFreeze:0}||ground!.Receipt.AttackerSeat!=c.AttackerSeat))
                 return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked competing or unpaid continuous reception.",contacts.AsReadOnly());
             if(continuousMode&&continuity!.Paid.Count>=1024)return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Continuous history budget reached.",contacts.AsReadOnly());
             bool reversedReceiver=airMode&&!continued&&continuity?.Contact(c.ReceiverSeat).Reversed>0&&
