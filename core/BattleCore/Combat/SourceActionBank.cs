@@ -1034,20 +1034,29 @@ public sealed partial class SourceActionBank
         if (equivalent.ValueKind == JsonValueKind.Null) return;
         Shape(equivalent, "rule", "actions");
         var rule=Text(equivalent,"rule");
-        Need(rule is "equivalent-first-air-definition" or "valid-visual-first-air-definition", "Unverified AIR precedence.");
+        Need(rule is "equivalent-first-air-definition" or "valid-visual-first-air-definition" or "valid-collision-first-air-definition", "Unverified AIR precedence.");
         var ids = new HashSet<int>();
-        bool visualFirst=false;
+        bool visualFirst=false,collisionFirst=false;
         foreach (var row in equivalent.GetProperty("actions").EnumerateArray())
         {
             bool visual=row.TryGetProperty("visualOnly",out var marker);
+            bool collision=row.TryGetProperty("collisionFirst",out var collisionMarker);
+            Need(!(visual&&collision),"Mixed AIR precedence markers.");
             if(visual)Shape(row,"action","selectedLine","suppressedLines","visualOnly");
+            else if(collision)Shape(row,"action","selectedLine","suppressedLines","collisionFirst");
             else Shape(row,"action","selectedLine","suppressedLines");
             int id = row.GetProperty("action").GetInt32();
             if(visual)
             {
-                Need(rule=="valid-visual-first-air-definition"&&marker.ValueKind==JsonValueKind.True&&
+                Need((rule is "valid-visual-first-air-definition" or "valid-collision-first-air-definition")&&marker.ValueKind==JsonValueKind.True&&
                     _air.TryGetValue(id,out var chosen)&&chosen.CollisionFree,"Unproved differing visual AIR definition.");
                 visualFirst=true;
+            }
+            if(collision)
+            {
+                Need(rule=="valid-collision-first-air-definition"&&collisionMarker.ValueKind==JsonValueKind.True&&
+                    _air.ContainsKey(id),"Unproved differing collision AIR definition.");
+                collisionFirst=true;
             }
             int line = row.GetProperty("selectedLine").GetInt32();
             var later = row.GetProperty("suppressedLines");
@@ -1060,7 +1069,8 @@ public sealed partial class SourceActionBank
                 line = next;
             }
         }
-        Need(ids.Count > 0 && (rule=="valid-visual-first-air-definition")==visualFirst, "Empty or malformed AIR precedence receipt.");
+        Need(ids.Count > 0 && (rule=="valid-collision-first-air-definition")==collisionFirst&&
+            (collisionFirst||(rule=="valid-visual-first-air-definition")==visualFirst), "Empty or malformed AIR precedence receipt.");
     }
 
     private sealed class ActionAir

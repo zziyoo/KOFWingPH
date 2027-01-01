@@ -14,7 +14,7 @@ public sealed class SourceActionBankTests
     private static object Site(int line, string kind, object condition, object values, string? barrier = null) =>
         new { line, kind, condition, values, persistent = 1, ignoreHitPause = false, barrier };
 
-    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true, string? helperPosture = null, string? holdVariant = null, int? sinInput = null, string? strikeCaptureVariant = null)
+    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true, string? helperPosture = null, string? holdVariant = null, int? sinInput = null, string? strikeCaptureVariant = null, string? airSelectionVariant = null)
     {
         static uint F(float x) => BitConverter.SingleToUInt32Bits(x);
         uint[] size = [F(9), F(10), F(-45), F(2)];
@@ -165,7 +165,24 @@ public sealed class SourceActionBankTests
                 states.Add(JsonSerializer.SerializeToNode(new {state=84,file,line=50,header,controllers=presentation}));
             bytes=JsonSerializer.SerializeToUtf8Bytes(doc);
         }
+        if(airSelectionVariant!=null)
+        {
+            var document=System.Text.Json.Nodes.JsonNode.Parse(bytes)!.AsObject();
+            document["equivalentAir"]=JsonSerializer.SerializeToNode(new {
+                rule=airSelectionVariant=="wrong-rule"?"equivalent-first-air-definition":"valid-collision-first-air-definition",
+                actions=new[]{new {action=airSelectionVariant=="missing"?99:anim,selectedLine=10,
+                    suppressedLines=new[]{airSelectionVariant=="earlier"?9:20},collisionFirst=airSelectionVariant!="false"}}});
+            bytes=JsonSerializer.SerializeToUtf8Bytes(document);
+        }
         return SourceActionBank.Parse(bytes, Convert.ToHexString(SHA256.HashData(bytes)));
+    }
+
+    [Fact]
+    public void NativeFirstCollisionReceiptRequiresCompiledActionAndLaterLines()
+    {
+        Assert.NotNull(Bank(airSelectionVariant:"valid"));
+        foreach(var mutant in new[]{"wrong-rule","missing","earlier","false"})
+            Assert.Throws<ArgumentException>(()=>Bank(airSelectionVariant:mutant));
     }
 
     [Fact]
