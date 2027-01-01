@@ -538,9 +538,10 @@ def operands(kind, fields, legacy_cns=True):
     elif kind == 'changeanim' or kind=='changeanim2' and _REACTION.get():
         take(('elem', 'elemtime', 'value'), ('value',))
     elif kind=='envcolor' and legacy_cns:
-        need(set(fields)=={'time','value','under'} and fields['time']=='1' and
-             (_THROW.get() and split_values(fields['value'])==['0','0','0'] and fields['under']=='-1' or
-              split_values(fields['value'])==['255','255','255'] and fields['under'] in ('0','1')),
+        need(set(fields)=={'time','value','under'} and
+             (fields['time']=='1' and (_THROW.get() and split_values(fields['value'])==['0','0','0'] and fields['under']=='-1' or
+              split_values(fields['value'])==['255','255','255'] and fields['under'] in ('0','1')) or
+              fields['time']=='2' and split_values(fields['value'])==['255','255','255'] and fields['under']=='1'),
              'unproved source EnvColor operands')
         take(('time',),('time',))
         vector(out,'value',fields.pop('value'),3)

@@ -69,7 +69,17 @@ public sealed record SourceImportedGroundExchange(SourceImportedContactReceipt R
           entry==(prior.NeutralHoldEntryFrame??prior.Frame)&&r.NeutralHoldNext==prior.NeutralHoldNext&&
           r.AttackerSeat==prior.AttackerSeat&&r.ReceiverSeat==prior.ReceiverSeat&&r.AttackerOwner==prior.AttackerOwner&&
           r.ReceiverOwner==prior.ReceiverOwner&&r.Frame>prior.Frame;
-    internal static bool OwnReceiptDomains(SourceImportedContactReceipt r)=>r.NeutralHoldNext.HasValue||r.NeutralHoldEntryFrame.HasValue?IsBorrowedNeutralHold(r):
+    internal static bool IsNeutralHoldRelease(SourceImportedContactReceipt r)=>r.NeutralHoldReleaseFrame is int entry&&entry>=0&&entry<r.Frame&&
+        !r.NeutralHoldNext.HasValue&&!r.NeutralHoldEntryFrame.HasValue&&!r.Guarded&&!r.GuardPoint&&r.Helper==null&&r.ProjectileInstance==null&&
+        r.ReceiverState==5020&&r.ReceiverStateOwnerSeat==r.ReceiverSeat&&r.ReceiverStateOwner==r.ReceiverOwner&&
+        r.ReceiverAnimationOwnerSeat==r.ReceiverSeat&&r.ReceiverAnimationOwner==r.ReceiverOwner&&r.ReceiverY==0&&r.AirType is 1 or 2&&
+        r.Fall&&r.FallFacts is {Valid:true}&&r.Juggle is {Valid:true,Falling:true}&&r.YVelocity<0&&r.XAcceleration==0&&r.Damage>0;
+    internal static bool ReleasesNeutralHold(SourceImportedContactReceipt r,SourceImportedContactReceipt? prior)
+        =>prior!=null&&IsNeutralHoldRelease(r)&&IsBorrowedNeutralHold(prior)&&
+          r.NeutralHoldReleaseFrame==(prior.NeutralHoldEntryFrame??prior.Frame)&&r.AttackerState==prior.NeutralHoldNext&&
+          r.AttackerSeat==prior.AttackerSeat&&r.ReceiverSeat==prior.ReceiverSeat&&r.AttackerOwner==prior.AttackerOwner&&r.ReceiverOwner==prior.ReceiverOwner&&r.Frame>prior.Frame;
+    internal static bool OwnReceiptDomains(SourceImportedContactReceipt r)=>r.NeutralHoldReleaseFrame.HasValue?IsNeutralHoldRelease(r):
+        r.NeutralHoldNext.HasValue||r.NeutralHoldEntryFrame.HasValue?IsBorrowedNeutralHold(r):
         r.ReceiverAnimationOwnerSeat==r.ReceiverSeat&&r.ReceiverAnimationOwner==r.ReceiverOwner&&
         (r.ReceiverStateOwnerSeat==r.ReceiverSeat&&r.ReceiverStateOwner==r.ReceiverOwner||IsBorrowedFallingReaction(r)||IsBorrowedGroundTrip(r));
     internal static bool IsAirReaction(SourceImportedContactReceipt r)=>IsBorrowedNeutralHold(r)||IsBorrowedFallingReaction(r)||IsBorrowedGroundTrip(r)||!r.Guarded&&(!r.Fall||r.FallFacts is {Valid:true})&&(r.ReceiverState==5020&&r.AirType is 1 or 2&&r.ReceiverY<=0||r.ReceiverState is 5000 or 5010&&r.ReceiverY==0&&(r.Fall||r.YVelocity!=0)||r.ReceiverState==5070&&r.ReceiverY==0&&r.GroundType==3&&r.Fall&&r.YVelocity<0);
@@ -1387,7 +1397,13 @@ public sealed partial class SourceImportedRoundProgram
             bool RootReceipt(SourceImportedContactReceipt receipt,int site,int activationTime)
             {
                 var bank=_programs[receipt.AttackerSeat].Actions;
-                return SourceImportedGroundExchange.IsBorrowedNeutralHold(receipt)?
+                return SourceImportedGroundExchange.IsNeutralHoldRelease(receipt)?
+                    airMode&&activationTime>=0&&receipt.AttackerTime>activationTime&&
+                    continuity.Paid.Any(p=>p.Receipt.Frame==receipt.NeutralHoldReleaseFrame&&!p.Receipt.NeutralHoldEntryFrame.HasValue&&
+                        SourceImportedGroundExchange.ReleasesNeutralHold(receipt,p.Receipt)&&
+                        bank.BorrowedAirNeutralHoldContinuation(p.Receipt.AttackerState,p.ActivationSite,p.Receipt.ReceiverState)==receipt.AttackerState)&&
+                    bank.OwnsBorrowedAirNeutralHoldRelease(receipt.AttackerState,site):
+                    SourceImportedGroundExchange.IsBorrowedNeutralHold(receipt)?
                     airMode&&activationTime>=0&&receipt.AttackerTime>activationTime&&
                     (receipt.NeutralHoldEntryFrame is int initialFrame?
                         continuity.Paid.Any(p=>p.Receipt.Frame==initialFrame&&!p.Receipt.NeutralHoldEntryFrame.HasValue&&
@@ -2437,6 +2453,20 @@ public sealed partial class SourceImportedRoundProgram
                 if(SourceImportedGroundExchange.ContinuesNeutralHold(proved,activeHold.Receipt))
                 {repeatHold=true;decision=decision with{Receipt=proved};}
             }
+            bool releaseHold=false;
+            if(airMode&&live&&continuousMode&&continuity!=null&&continued&&ground is {Paid:true,Recovered:false} capturedHold&&
+                SourceImportedGroundExchange.IsBorrowedNeutralHold(capturedHold.Receipt)&&capturedHold.Receipt.NeutralHoldNext==c.Activation.State&&
+                decision.Kind==SourceImportedContactKind.Hit&&decision.Receipt is {} releaseReceipt&&priorityWinner==null&&c.Projectile==null&&c.Helper==null&&
+                roots[c.ReceiverSeat].Action is {ReactionEntryPending:false,ActiveHit:null} releaseTarget&&
+                releaseTarget.BorrowedStateOwner==releaseReceipt.AttackerOwner&&releaseTarget.BorrowedAnimation?.Owner==releaseReceipt.AttackerOwner&&
+                releaseTarget.Execution.MoveType=="H"&&releaseTarget.Execution.StateType=="A"&&releaseTarget.Y==0&&c.Proposal==null&&
+                _programs[c.AttackerSeat].Actions.OwnsRootHit(c.Activation)&&
+                _programs[c.AttackerSeat].Actions.OwnsBorrowedAirNeutralHoldRelease(c.Activation.State,c.Activation.Site))
+            {
+                var proved=releaseReceipt with{NeutralHoldReleaseFrame=capturedHold.Receipt.NeutralHoldEntryFrame??capturedHold.Receipt.Frame};
+                if(SourceImportedGroundExchange.ReleasesNeutralHold(proved,capturedHold.Receipt))
+                {releaseHold=true;decision=decision with{Receipt=proved};}
+            }
             decisions=priorityMiss==null?[decision]:[decision,priorityMiss];
             if(decision.Receipt is {RetainedGuardPoint:true} retained)
             {
@@ -2479,7 +2509,7 @@ public sealed partial class SourceImportedRoundProgram
             bool borrowed=borrowedAir||borrowedTrip||borrowedFall||borrowedHold||repeatHold;
             if(live&&decision.Receipt is {} receipt&&(decision.Kind==SourceImportedContactKind.Hit||guardMode&&decision.Kind==SourceImportedContactKind.Guard)&&
                (borrowed||receipt.ReceiverStateOwnerSeat==receipt.ReceiverSeat&&receipt.ReceiverAnimationOwnerSeat==receipt.ReceiverSeat)&&(!continued||borrowed||!SourceImportedGroundExchange.IsAirReaction(receipt)||airMode&&ground is {} previous&&(!SourceImportedGroundExchange.IsAirReaction(previous.Receipt)&&receipt.ReceiverState is 5000 or 5010||receipt.ReceiverState==5020&&receipt.Juggle!=null))&&
-               (receipt.Guarded?receipt.ReceiverState is 150 or 152:receipt.ReceiverState is 5000 or 5010||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&(borrowedHold||repeatHold||(c.Projectile!=null||c.Helper!=null)&&airMode||SourceActionBank.RoundStrikeAttribute(c.Activation.Values["attr"].Text,airMode))&&(!receipt.Fall||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&(receipt.YVelocity==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&receipt.XAcceleration==0&&
+               (receipt.Guarded?receipt.ReceiverState is 150 or 152:receipt.ReceiverState is 5000 or 5010||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&(borrowedHold||repeatHold||releaseHold||(c.Projectile!=null||c.Helper!=null)&&airMode||SourceActionBank.RoundStrikeAttribute(c.Activation.Values["attr"].Text,airMode))&&(!receipt.Fall||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&(receipt.YVelocity==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&receipt.XAcceleration==0&&
                (receipt.AttackerFreeze==0||_programs[c.AttackerSeat].Actions.Profile.HitPauseInput!=null)&&(receipt.ReceiverLifeAfter>0||airMode&&receipt.ReceiverLifeAfter==0)&&(receipt.ReceiverY==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&roots[c.ReceiverSeat].Action.Facing==receipt.ReceiverFacing&&
                (c.Projectile!=null||c.Helper!=null||roots[c.AttackerSeat].Action.InheritedHit==null)&&(!c.Activation.Values.TryGetValue("numhits",out var hits)||hits.AsInt==1||borrowedHold&&hits.AsInt==0||receipt.Guarded&&SourceActionBank.IsGroundStrikingCapture(c.Activation)))
             {

@@ -30,3 +30,11 @@ class DynamicVictim(unittest.TestCase):
             compile_controller(src,False)
         with self.assertRaisesRegex(ValueError,'duplicate'):
             compile_controller(src+'\nstatetype=A')
+    def test_two_frame_white_envcolor_is_bounded(self):
+        def c(time,under,color):
+            row=build_ir({'actor':f'[Statedef 1]\n[State 1]\ntype=EnvColor\ntrigger1=1\ntime={time}\nvalue={color}\nunder={under}'},'')['states'][0]['controllers'][0]
+            return compile_site(row)
+        self.assertIsNone(c(2,1,'255,255,255')['barrier'])
+        self.assertIsNotNone(c(3,1,'255,255,255')['barrier'])
+        self.assertIsNotNone(c(2,0,'255,255,255')['barrier'])
+        self.assertIsNotNone(c(2,1,'255,0,255')['barrier'])

@@ -37,6 +37,7 @@ public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int
     // Explicit source-proven zero-count capture. Null preserves legacy receipts.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? NeutralHoldNext {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? NeutralHoldEntryFrame {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? NeutralHoldReleaseFrame {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal int HitCountContribution=>NeutralHoldNext.HasValue&&!NeutralHoldEntryFrame.HasValue?0:1;
 }
 

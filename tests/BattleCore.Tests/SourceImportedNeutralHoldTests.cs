@@ -58,6 +58,22 @@ public sealed class SourceImportedNeutralHoldTests
     }
 
     [Fact]
+    public void ReleaseReturnsStateOwnerAndCountsTheFinalHit()
+    {
+        var first=Receipt();
+        var release=first with{Frame=20,AttackerState=102,ReceiverState=5020,ReceiverStateOwnerSeat=1,
+            ReceiverStateOwner="recipient",NeutralHoldNext=null,NeutralHoldReleaseFrame=10,AirType=2,
+            Fall=true,FallFacts=new(false,4,0,10,null,-4.5f),YVelocity=-5.5f,Damage=20,ReceiverLifeAfter=80,
+            Juggle=new(10,10,0,10,true,false)};
+        Assert.True(SourceImportedGroundExchange.ReleasesNeutralHold(release,first));
+        Assert.True(SourceImportedGroundExchange.OwnReceiptDomains(release));
+        Assert.Equal(1,release.HitCountContribution);
+        Assert.False(SourceImportedGroundExchange.ReleasesNeutralHold(release with{NeutralHoldReleaseFrame=9},first));
+        Assert.False(SourceImportedGroundExchange.OwnReceiptDomains(release with{ReceiverStateOwnerSeat=0}));
+        Assert.False(SourceImportedGroundExchange.OwnReceiptDomains(release with{Fall=false}));
+    }
+
+    [Fact]
     public void NeutralHoldMarkerCannotBroadenOtherReceiptDomains()
     {
         var r=Receipt();

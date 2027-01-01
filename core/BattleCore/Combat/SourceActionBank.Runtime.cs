@@ -365,6 +365,27 @@ public sealed partial class SourceActionBank
             body.Sites.Any(t=>t.Barrier==null&&t.Code.Kind=="targetbind");
     }
 
+    internal bool OwnsBorrowedAirNeutralHoldRelease(int state,int siteIndex)
+    {
+        if(!_states.TryGetValue(state,out var body)||Text(body.Header["type"],"value")!="S"||
+            Text(body.Header["movetype"],"value")!="A"||siteIndex<0||siteIndex>=body.Sites.Length)return false;
+        var s=body.Sites[siteIndex];var f=s.Code.Values;
+        bool Flag(string key,string text)=>f.TryGetValue(key,out var v)&&Text(v,"kind")=="string"&&Text(v,"value")==text;
+        bool Int(string key,int value,int fallback=0)=>f.ContainsKey(key)?LiteralSite(s,key)==value:fallback==value;
+        bool Negative(string key)=>f.TryGetValue(key,out var e)&&Text(e,"kind")=="unary"&&Text(e,"value")=="-"&&
+            e.GetProperty("args").GetArrayLength()==1&&Text(e.GetProperty("args")[0],"kind")=="number"&&
+            Numeric(Text(e.GetProperty("args")[0],"value")).AsFloat is >0 and <=64;
+        return s.Barrier==null&&s.Code.Kind=="hitdef"&&!s.Code.IgnoreHitPause&&Flag("attr","S,HA")&&
+            Flag("hitflag","MAF")&&Flag("priority.type","HIT")&&Flag("ground.type","HIGH")&&Int("priority",3,4)&&
+            !f.ContainsKey("guardflag")&&Int("numhits",1,1)&&LiteralSite(s,"damage") is >0 and <=10000&&
+            Int("guarddamage",0)&&Int("getpower",0,-1)&&Int("fall",1)&&Int("fall.recover",0,1)&&
+            Negative("air.velocity")&&Negative("air.velocity.2")&&Negative("ground.velocity")&&Negative("ground.velocity.2")&&
+            !f.ContainsKey("p1stateno")&&!f.ContainsKey("p2stateno")&&Int("keepstate",0)&&
+            !f.ContainsKey("chainid")&&!f.ContainsKey("nochainid")&&
+            !f.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal))&&
+            body.Sites.Any(t=>t.Barrier==null&&t.Code.Kind=="targetbind");
+    }
+
     // A ground fall contact may be redirected before the receiver runs its
     // pending common hit entry. Only a proven foreign A/H/N launch with a
     // zero-velocity header and authored negative vertical impulse qualifies.
@@ -1209,6 +1230,16 @@ public sealed partial class SourceActionBank
                 case "envcolor":
                     bool helperFlash=_facts.HelperContext!=null&&_facts.Contact.Hit==1&&_facts.Subjects?.Targets is {Count:1}&&
                         _moveType=="A"&&_active is {} activeFlash&&StateBank.OwnsHelperHit(activeFlash);
+                    bool holdFlash=_facts.NeutralHoldAuthority is {IsReceiver:false} flashHold&&flashHold.Issuer==_bank.Identity&&
+                        _state==flashHold.Continuation&&_active is {} releaseHit&&_bank.OwnsRootHit(releaseHit)&&
+                        _bank.OwnsBorrowedAirNeutralHoldRelease(releaseHit.State,releaseHit.Site)&&_bank.BorrowedAirNeutralHoldContinuation(flashHold.Entry,flashHold.EntrySite,flashHold.EntryTarget)==flashHold.Continuation;
+                    if(holdFlash&&!_borrowedState&&!Frozen&&_facts.AirAwareGroundGuard&&_facts.HelperContext==null)
+                    {
+                        Effect(index,site);var flash=_effects[^1].Values;
+                        if(flash["time"].AsInt!=2||flash["under"].AsInt!=1||new[]{"value","value.2","value.3"}.Any(k=>flash[k].AsInt!=255))
+                            throw Missing("unproved neutral hold release environment flash operands");
+                        break;
+                    }
                     if((_facts.SuperPauseOwner&&_facts.HelperContext==null||helperFlash)&&!_borrowedState&&!Frozen&&_facts.AirAwareGroundGuard)
                     {
                         Effect(index,site);var flash=_effects[^1].Values;

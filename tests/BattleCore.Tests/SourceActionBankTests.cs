@@ -110,6 +110,14 @@ public sealed class SourceActionBankTests
                     ["guarddamage"]=Number(0),["numhits"]=Number(holdVariant=="zero-repeat"?0:1),
                     ["priority"]=Number(3),["priority.type"]=Leaf("string","HIT"),["p2stateno"]=Number(71),
                     ["ground.velocity"]=Number(0)}));
+                object Negative(int v)=>new {kind="unary",value="-",args=new[]{Number(v)}};
+                follow.Add(Site(32,"hitdef",Number(1),new Dictionary<string,object>{
+                    ["attr"]=Leaf("string","S,HA"),["hitflag"]=Leaf("string","MAF"),["ground.type"]=Leaf("string","HIGH"),
+                    ["getpower"]=Number(0),["damage"]=Number(100),["guarddamage"]=Number(0),
+                    ["priority"]=Number(3),["priority.type"]=Leaf("string","HIT"),
+                    ["fall.recover"]=Number(0),["fall"]=Number(holdVariant=="no-fall"?0:1),
+                    ["air.velocity"]=Negative(5),["air.velocity.2"]=holdVariant=="no-launch"?Number(0):Negative(5),
+                    ["ground.velocity"]=Negative(5),["ground.velocity.2"]=Negative(5)}));
                 states.Add(JsonSerializer.SerializeToNode(new {state=73,file,line=29,header,controllers=follow}));
             }
             bytes=JsonSerializer.SerializeToUtf8Bytes(document);
@@ -163,6 +171,18 @@ public sealed class SourceActionBankTests
         var b=Bank(attackBoxes:false,helperPosture:"p2statetype",holdVariant:variant);
         Assert.Equal(valid,b.OwnsBorrowedAirNeutralHoldRepeat(73,variant=="bind"?0:1,71));
         Assert.False(b.OwnsBorrowedAirNeutralHoldRepeat(72,0,71));
+    }
+
+    [Theory]
+    [InlineData("valid",true)]
+    [InlineData("no-fall",false)]
+    [InlineData("no-launch",false)]
+    [InlineData("bind",false)]
+    public void HoldReleaseSourceRequiresLiteralFallingLaunch(string variant,bool valid)
+    {
+        var b=Bank(attackBoxes:false,helperPosture:"p2statetype",holdVariant:variant);
+        Assert.Equal(valid,b.OwnsBorrowedAirNeutralHoldRelease(73,variant=="bind"?1:2));
+        Assert.False(b.OwnsBorrowedAirNeutralHoldRelease(73,0));
     }
 
     private static SourceActionOrigin Origin(int facing) => new(0, 0, "S", "I", "S", false, facing, 0, 0, 0, 0,
