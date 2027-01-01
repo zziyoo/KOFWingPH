@@ -801,6 +801,22 @@ public sealed partial class SourceActionBank
                 if(!site.Code.Values.ContainsKey("p2getp1state")||LiteralSite(site,"p2getp1state")==1)
                 {
                     Add(LiteralSite(site,"p2stateno"));
+                    // Match the compiler's finite projectile-Helper posture branch.
+                    if(site.Code.Values.TryGetValue("attr",out var helperAttr)&&helperAttr.TryGetProperty("value",out var hav)&&hav.ValueKind==JsonValueKind.String&&hav.GetString()=="S,HP"&&
+                        site.Code.Values.TryGetValue("p2stateno",out var dynamicTarget)&&Text(dynamicTarget,"kind")=="call"&&Text(dynamicTarget,"value")=="ifelse")
+                    {
+                        var args=dynamicTarget.GetProperty("args");
+                        if(args.GetArrayLength()==3&&Text(args[0],"kind")=="binary"&&Text(args[0],"value")=="!=")
+                        {
+                            var cmp=args[0].GetProperty("args");
+                            if(cmp.GetArrayLength()==2&&Text(cmp[0],"kind")=="symbol"&&Text(cmp[0],"value")=="p2statetype"&&
+                                Text(cmp[1],"kind")=="string"&&Text(cmp[1],"value")=="A"&&
+                                Text(args[1],"kind")=="number"&&Text(args[2],"kind")=="number"&&
+                                int.TryParse(Text(args[1],"value"),out int standing)&&int.TryParse(Text(args[2],"value"),out int air)&&
+                                _states.TryGetValue(standing,out var standBody)&&IsH(standBody)&&_states.TryGetValue(air,out var airBody)&&IsH(airBody))
+                            {Add(standing);Add(air);}
+                        }
+                    }
                     if(site.Code.Values.TryGetValue("attr",out var attr)&&attr.TryGetProperty("value",out var av)&&av.ValueKind==JsonValueKind.String&&
                         (av.GetString()=="S,NT"||av.GetString()=="S,SA"&&site.Code.Values.TryGetValue("priority.type",out var priority)&&Text(priority,"value")=="MISS"&&
                             site.Code.Values.TryGetValue("guardflag",out var guard)&&guard.TryGetProperty("value",out var gv)&&gv.GetString()=="MA"&&LiteralSite(site,"damage")==0&&

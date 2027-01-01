@@ -14,7 +14,7 @@ public sealed class SourceActionBankTests
     private static object Site(int line, string kind, object condition, object values, string? barrier = null) =>
         new { line, kind, condition, values, persistent = 1, ignoreHitPause = false, barrier };
 
-    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true)
+    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true, string? helperPosture = null)
     {
         static uint F(float x) => BitConverter.SingleToUInt32Bits(x);
         uint[] size = [F(9), F(10), F(-45), F(2)];
@@ -72,7 +72,29 @@ public sealed class SourceActionBankTests
             scope = "positive-root-only", globalEffectsLinked = false, battleAdmitted = false
         };
         var bytes = JsonSerializer.SerializeToUtf8Bytes(program);
+        if(helperPosture!=null)
+        {
+            var document=System.Text.Json.Nodes.JsonNode.Parse(bytes)!.AsObject();
+            var states=document["states"]!.AsArray();
+            var p2=new {kind="call",value="ifelse",args=new object[]{
+                new {kind="binary",value="!=",args=new[]{Leaf("symbol",helperPosture),Leaf("string","A")}},
+                Number(70),Number(71)}};
+            states.Add(JsonSerializer.SerializeToNode(new {state=69,file,line=18,header,
+                controllers=new[]{Site(19,"hitdef",Number(1),new {attr=Leaf("string","S,HP"),p2stateno=p2,p2getp1state=Number(1)})}}));
+            var victim=new {type=Leaf("string","S"),movetype=Leaf("string","H"),physics=Leaf("string","N"),ctrl=Number(0)};
+            states.Add(JsonSerializer.SerializeToNode(new {state=70,file,line=20,header=victim,controllers=Array.Empty<object>()}));
+            states.Add(JsonSerializer.SerializeToNode(new {state=71,file,line=21,header=new {type=Leaf("string","A"),victim.movetype,victim.physics,victim.ctrl},controllers=Array.Empty<object>()}));
+            bytes=JsonSerializer.SerializeToUtf8Bytes(document);
+        }
         return SourceActionBank.Parse(bytes, Convert.ToHexString(SHA256.HashData(bytes)));
+    }
+
+    [Fact]
+    public void ForeignHelperPostureBranchAdmitsExactlyItsTwoReceivers()
+    {
+        var b=Bank(helperPosture:"p2statetype");
+        Assert.Equal(new[]{70,71},b.BorrowedReactionCandidates);
+        Assert.Throws<ArgumentException>(()=>Bank(helperPosture:"statetype"));
     }
 
     private static SourceActionOrigin Origin(int facing) => new(0, 0, "S", "I", "S", false, facing, 0, 0, 0, 0,

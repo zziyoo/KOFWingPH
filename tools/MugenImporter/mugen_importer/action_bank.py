@@ -335,7 +335,18 @@ def finish(fields):
         raise ValueError('unimplemented fields ' + ', '.join(sorted(fields)[:12]))
 
 
-def header(entries, ground_reaction=False):
+def header(entries, ground_reaction=False, legacy_cns=True):
+    if ground_reaction and legacy_cns:
+        values=[v for k,v in entries if k=='ctrl']
+        if len(values)>1 and all(v==values[0] for v in values):
+            # Native legacy stateDef retains the identical repeated ctrl.
+            first=True;kept=[]
+            for k,v in entries:
+                if k=='ctrl':
+                    if not first:continue
+                    first=False
+                kept.append((k,v))
+            entries=kept
     fields = unique(entries)
     out = {key: token(fields.pop(key, DEFAULTS[key]), '[' + (chars + 'H' if ground_reaction and key == 'movetype' else chars+'L' if ground_reaction and key=='type' else chars) + ']') for key, chars in AXES.items()}
     for key in HEADER_ORDER:
@@ -762,9 +773,18 @@ def _compile_site(site, legacy_cns=True):
                 seen.add(key)
             filtered.append((key, value))
         entries = filtered
+    # In permissive CNS parseSection the first type owns the controller.
+    # A repeated type=a does not set statetype: stateTypeSet accepts only
+    # statetype/value, movetype and physics. With no axes its Run is inert.
+    # Lower just the proved legacy foreign-reaction shape to a triggered no-op.
+    inert_type = (legacy_cns and _REACTION.get() and len(entries)==2 and
+                  entries[0][0]==entries[1][0]=='type' and
+                  entries[0][1].lower()=='statetypeset' and entries[1][1].lower()=='a')
+    if inert_type:
+        entries = [('type','null')]
     fields = unique(entries)
     kind = fields.pop('type', '').lower()
-    need(kind and kind == site['type'], 'missing or ambiguous controller')
+    need(kind and (inert_type or kind == site['type']), 'missing or ambiguous controller')
     # triggerall, repeated numbered clauses and the OR between groups must
     # retain their distinct short-circuit behavior and original site order.
     condition = _condition(trigger_expression(site['entries'])).document()
@@ -1520,6 +1540,13 @@ def _foreign_reaction_closure(states):
             dest=destination(c,'p2stateno')
             if dest in h:roots.add(dest)
             values=c['values']
+            target=values.get('p2stateno',{})
+            # A projectile Helper may choose a foreign H state from the
+            # receiver's actual posture. Discovery is not execution authority.
+            posture=Expr('binary','!=',(Expr('symbol','p2statetype'),Expr('string','A'))).document()
+            if values.get('attr',{}).get('value')=='S,HP' and target.get('kind')=='call' and target.get('value')=='ifelse' and len(target.get('args',[]))==3 and target['args'][0]==posture:
+                a,b=(_literal_state(x) for x in target['args'][1:])
+                if a in h and b in h:roots.update((a,b))
             strike_capture=(values.get('attr',{}).get('value')=='S,SA' and
                 values.get('priority.type',{}).get('value')=='MISS' and values.get('guardflag',{}).get('value')=='MA' and
                 _literal_state(values.get('damage'))==0 and _literal_state(values.get('numhits'))==0 and
@@ -1576,7 +1603,7 @@ def _borrowed_reaction_candidates(by_number):
     for n,rows in by_number.items():
         if len(rows)!=1:continue
         row=rows[0]
-        try:entry=header(row['entries'],True)
+        try:entry=header(row['entries'],True,not row['file'].lower().endswith('.zss'))
         except ValueError:continue
         move=entry['movetype']['value']
         recovery=move=='I' and entry['type']['value']=='L' and entry['physics']['value']=='N'
@@ -1624,7 +1651,7 @@ def _compile_loaded_bank(source,ir,raw_air,common,meta,precedence,equivalent_air
         try:
             need(len(rows) == 1, 'unresolved duplicate positive definition')
             need(number <= 9_999_999, 'state outside supported range')
-            entry = header(row['entries'], number in reaction_states)
+            entry = header(row['entries'], number in reaction_states,not row['file'].lower().endswith('.zss'))
             anim = entry.get('anim')
             if anim and anim['kind'] == 'number' and anim['value'].isdigit():
                 need(int(anim['value']) in available, 'missing or unsupported entry AIR ' + anim['value'])
