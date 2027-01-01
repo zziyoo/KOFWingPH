@@ -563,10 +563,10 @@ public sealed class SourceImportedRoundProgram
         // hitshake, slide, fall or contact age and cannot pay a receipt twice.
         bool PauseDomain(SourceImportedRoundCursor state)
         {
-            if(!airMode||metered||state.Meters!=null||state.Pair.Helpers is not {Instances.Count:0}||state.Pair.Explods.Instances.Count!=0||
+            if(!airMode||metered||state.Meters!=null||state.Pair.Helpers==null||state.Pair.Explods.Instances.Count!=0||
                 state.Pair.Explods.ExternalFightFx is {Count:>0}||state.Projectiles?.Instances.Count>0||
                 state.Continuity?.Freeze(0,input.Frame)>0||state.Continuity?.Freeze(1,input.Frame)>0||
-                state.Ground is {} exchange&&(!exchange.Paid||exchange.Recovered||exchange.Receipt.ProjectileInstance!=null||exchange.Receipt.Helper!=null))
+                state.Ground is {} exchange&&(!exchange.Paid||exchange.Recovered||exchange.Receipt.ProjectileInstance!=null))
                 return false;
             bool Actor(int seat,SourceActionCursor a)
             {
@@ -575,7 +575,10 @@ public sealed class SourceImportedRoundProgram
                 if(a.Execution.MoveType=="H"&&state.Ground?.Receipt.ReceiverSeat!=seat)return false;
                 return a.ActiveHit is not {} hit||state.Continuity?.Consumed(seat,ActorId(1-seat),a,hit,state.Ground)==true;
             }
-            return Actor(0,state.Left.Action)&&Actor(1,state.Right.Action);
+            bool Helper(SourceRootHelper h)=>h.Cursor.Time>0&&h.Cursor.BorrowedStateOwner==null&&h.Cursor.ActiveReversal==null&&
+                (h.Cursor.Execution.MoveType!="A"||h.Cursor.ActiveHit is not {} hit||
+                 state.Continuity?.ConsumedHelper(h.Birth,h.Cursor,hit,state.Ground)==true);
+            return Actor(0,state.Left.Action)&&Actor(1,state.Right.Action)&&state.Pair.Helpers.Instances.All(Helper);
         }
         if(before.Pause is {} activePause)
         {
@@ -588,11 +591,39 @@ public sealed class SourceImportedRoundProgram
                 _programs[seat].Actions.ValidateCursor(action);
                 return root with{Commands=command,Action=action};
             }
-            var frozen=before with{Pair=before.Pair with{Left=Frozen(0,before.Left,input.Left),Right=Frozen(1,before.Right,input.Right)},
-                Ground=before.Ground is {} frozenGround?frozenGround with{ScriptedFreezeTicks=checked(frozenGround.ScriptedFreezeTicks+1)}:null,
-                Pause=activePause.Remaining==1?null:activePause with{Remaining=activePause.Remaining-1}};
-            frozen.Validate();
-            return new(SourceImportedRoundStatus.Advanced,frozen,[]);
+            try
+            {
+                var frozenPair=before.Pair with{Left=Frozen(0,before.Left,input.Left),Right=Frozen(1,before.Right,input.Right)};
+                var pauseLeft=Actor(0,before.Left,before.Pair.Explods,before.Ground,before.Guard?.Left,before.Continuity,before.Projectiles);
+                var pauseRight=Actor(1,before.Right,before.Pair.Explods,before.Ground,before.Guard?.Right,before.Continuity,before.Projectiles);
+                var li=Sample(0,input.Left,before.Left.Action.Facing,before.Ground,before.Continuity,input.Frame);
+                var ri=Sample(1,input.Right,before.Right.Action.Facing,before.Ground,before.Continuity,input.Frame);
+                var lf=LiveFacts(0,before);var rf=LiveFacts(1,before);
+                var helperTransaction=new SourceRootHelperTransaction(before.Pair.Helpers!,pauseLeft,pauseRight,_programs[0],_programs[1],li,ri,before.Ground!=null);
+                helperTransaction.BindRootCommands(_programs[0].Commands.ActiveNames(frozenPair.Left.Commands).ToArray(),_programs[1].Commands.ActiveNames(frozenPair.Right.Commands).ToArray());
+                var (fl,fr,hs,rng,steps,staged)=helperTransaction.Advance(frozenPair.Left,frozenPair.Right,lf,rf,frozenPair.Random,before.Pair.Explods,false,scriptedPause:true);
+                // At this gate an allowed helper can finish an existing consumed
+                // activation, write its parent and update its own clocks, but a
+                // new hostile activation or new effect needs its own pause host.
+                if(hs==null||hs.NextInstanceId!=before.Pair.Helpers!.NextInstanceId||
+                    staged.Instances.Count!=0||staged.ExternalFightFx is {Count:>0}||
+                    steps.Any(h=>h.Action.After.Execution.MoveType=="A"&&h.Action.After.ActiveHit is {} hit&&
+                        before.Continuity?.ConsumedHelper(h.Birth,h.Action.After,hit,before.Ground)!=true))
+                    return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked helper collision, birth or effect during scripted Pause.");
+                var effects=SourceRootExplodClock.Advance(staged,input.Frame,pauseLeft,pauseRight,fl.Action,fr.Action,SourceObjectPause.Scripted,true,hs);
+                frozenPair=frozenPair with{Left=fl,Right=fr,Helpers=hs,Random=rng,Explods=effects,
+                    HelperNoBarDisplay=hs.Instances.Any(h=>h.Presentation.HasFlag(SourceCandidateHelperPresentation.NoBarDisplay))};
+                var guard=before.Guard;
+                if(guard!=null)guard=new(guard.Left with{InGuardDistance=SourceImportedGuardPair.Near(fr.Action,fl.Action,airMode)||SourceImportedGuardPair.HelperNear(frozenPair,0,fl.Action,airMode)},
+                    guard.Right with{InGuardDistance=SourceImportedGuardPair.Near(fl.Action,fr.Action,airMode)||SourceImportedGuardPair.HelperNear(frozenPair,1,fr.Action,airMode)});
+                var frozen=before with{Pair=frozenPair,Guard=guard,
+                    Ground=before.Ground is {} frozenGround?frozenGround with{ScriptedFreezeTicks=checked(frozenGround.ScriptedFreezeTicks+1)}:null,
+                    Pause=activePause.Remaining==1?null:activePause with{Remaining=activePause.Remaining-1}};
+                frozen.Validate();
+                return new(SourceImportedRoundStatus.Advanced,frozen,[]);
+            }
+            catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException)
+            {return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message);}
         }
         if(airMode)
         {
