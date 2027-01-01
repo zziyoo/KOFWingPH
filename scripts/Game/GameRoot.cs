@@ -26,6 +26,8 @@ public sealed partial class GameRoot : Control
         KeyConfig,
         PadConfig,
         InputTest,
+        ImportedSelect,
+        ImportedFight,
     }
 
     private enum MatchMode { Duel, Cpu, Team, Training }
@@ -143,6 +145,7 @@ public sealed partial class GameRoot : Control
         if (PerfProbe.Enabled)
             _perfFrames = new BattleFrameProbe(GetViewport().GetViewportRid());
         _roster = RosterDatabase.Load(ArgString("--ui-roster") ?? "res://data/roster.json");
+        OpenImportedCatalog();
         for (int i = 0; i < 3; i++)
         {
             _p1Team[i] %= Selectable.Count;
@@ -244,6 +247,7 @@ public sealed partial class GameRoot : Control
 
         long perfTitle = PerfProbe.Begin();
         ShowTitle();
+        if(HasArg("--ui-imported-smoke"))_ = RunImportedSmoke();
         PerfProbe.End("boot-title", perfTitle);
         ResourceWarmup.WarmCommon();
         ResourceWarmup.WarmFighter(P1Entry.VisualId);
@@ -333,6 +337,7 @@ public sealed partial class GameRoot : Control
     {
         // The editor owns its LineEdits, shortcuts and modal dialogs. Typing a
         // direction or saving a draft must not arm a repeat on the main menu.
+        if (_screen == Screen.ImportedFight) return;
         if (_screen == Screen.PaletteEditor) return;
         if (@event is InputEventJoypadButton pad)
         {
@@ -427,6 +432,7 @@ public sealed partial class GameRoot : Control
 
     public override void _Process(double delta)
     {
+        if (_screen == Screen.ImportedFight) return;
         ResourceWarmup.Poll();
         if (PerfProbe.Enabled)
         {
@@ -515,7 +521,7 @@ public sealed partial class GameRoot : Control
 
     /// <summary>双席独立光标的界面按席位解析方向，其余界面合并双方方向。</summary>
     private MenuInputScope MenuScope() =>
-        _screen is Screen.CharacterSelect or Screen.TeamSelect
+        _screen is Screen.CharacterSelect or Screen.TeamSelect or Screen.ImportedSelect
             ? MenuInputScope.PerSeat
             : MenuInputScope.Merged;
 
@@ -571,6 +577,8 @@ public sealed partial class GameRoot : Control
                 else if (confirm) ConfirmMain();
                 else if (back) Back();
                 break;
+            case Screen.ImportedSelect:
+                ImportedSelectInput(input);break;
             case Screen.PaletteEditor:
                 // Keyboard and pointer input are handled by PaletteEditor.
                 break;
@@ -699,6 +707,7 @@ public sealed partial class GameRoot : Control
                     Go(Screen.MainMenu);
                 }));
                 break;
+            case Screen.ImportedSelect: BuildImportedPicker(); break;
             case Screen.CharacterSelect: BuildCharacterSelect(); break;
             case Screen.TeamSelect: BuildTeamSelect(); break;
             case Screen.StageSelect: BuildStageSelect(); break;
@@ -738,7 +747,7 @@ public sealed partial class GameRoot : Control
         _pauseOpen = false;
         _hud.ShowPause(false);
         _menu.ResetLatches();
-        _ui.Visible = screen != Screen.Battle;
+        _ui.Visible = screen is not (Screen.Battle or Screen.ImportedFight);
         Rebuild();
     }
 
@@ -865,8 +874,10 @@ public sealed partial class GameRoot : Control
 
     // ── main menu ─────────────────────────────────────────────────
 
-    private List<MenuItem> MainItems() => new()
+    private List<MenuItem> MainItems()
     {
+        var list=new List<MenuItem>
+        {
         new("menu.pvp", true, () => BeginSelection(MatchMode.Duel)),
         new("menu.cpu", true, () => BeginSelection(MatchMode.Cpu)),
         new("menu.team", true, () => BeginTeamSelection()),
@@ -874,7 +885,10 @@ public sealed partial class GameRoot : Control
         new("menu.settings", true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
         new("palette.title", true, () => Go(Screen.PaletteEditor)),
         new("menu.quit", true, () => GetTree().Quit()),
-    };
+        };
+        if(_importedCatalog!=null)list.Insert(list.Count-1,new("menu.imported",true,ShowImportedPicker));
+        return list;
+    }
 
     private void ConfirmMain()
     {
