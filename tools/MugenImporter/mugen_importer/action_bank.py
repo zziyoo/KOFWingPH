@@ -572,6 +572,10 @@ def operands(kind, fields, legacy_cns=True):
         need('value' in fields, 'missing sound')
         sound(out, 'value', fields.pop('value'))
         take(SOUND_ORDER[1:])
+    elif kind == 'stopsnd' and legacy_cns:
+        need(set(fields)=={'channel'}, 'unproved local sound stop operands')
+        literal(fields['channel'],0,255)
+        take(('channel',),('channel',))
     elif kind == 'width':
         need('value' not in fields or not {'edge', 'player'}.intersection(fields), 'ambiguous Width operand')
         for key in ('edge', 'player', 'value'):

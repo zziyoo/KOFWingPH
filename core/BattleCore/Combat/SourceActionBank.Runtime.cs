@@ -107,6 +107,7 @@ public sealed partial class SourceActionBank
     internal bool OwnsThrowLifeAdd(SourceActionEffect effect)=>OwnsCapturedContact(effect,"targetlifeadd");
     internal bool OwnsThrowFightFx(SourceActionEffect effect)=>OwnsCapturedContact(effect,"fightfxexplod");
     internal bool OwnsRootHit(SourceActionEffect effect)=>OwnsCapturedContact(effect,"hitdef");
+    internal bool OwnsRootSound(SourceActionEffect effect)=>effect.Kind is "playsnd" or "stopsnd"&&OwnsCapturedContact(effect,effect.Kind);
     internal bool OwnsHelperSound(SourceActionEffect effect)=>(effect.Values.Count==3||effect.Values.Count==4&&effect.Values.TryGetValue("abspan",out var center)&&center.AsFloat==0)&&
         effect.Values.TryGetValue("value.bank",out var bank)&&bank.Text=="S"&&
         effect.Values.TryGetValue("value.group",out var group)&&group.AsInt>=0&&
@@ -1412,6 +1413,10 @@ public sealed partial class SourceActionBank
                     Effect(index,site);
                     _effects[^1]=_effects[^1] with{VisualOwner=StateBank.Identity};
                     break;
+                case "stopsnd":
+                    if(_borrowedState||_facts.HelperContext!=null||!_facts.AirAwareGroundGuard||
+                        Eval(fields["channel"]).AsInt is <0 or >255)throw Missing("local positive root sound stop");
+                    Effect(index,site);break;
                 case "playsnd": case "width": case "hitby": case "nothitby":
                 case "assertspecial": case "attackdist": case "makedust": case "afterimage":
                     Effect(index, site);

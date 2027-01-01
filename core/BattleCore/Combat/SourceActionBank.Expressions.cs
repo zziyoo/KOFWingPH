@@ -188,6 +188,9 @@ public sealed partial class SourceActionBank
             "playsnd" => Sound("value") &&
                 Ordered("value.bank", "value.group", "value.number", "channel", "lowpriority", "pan",
                     "abspan", "volume", "volumescale", "freqmul", "loop", "priority"),
+            "stopsnd" => values.Count==1&&Has("channel")&&Text(values["channel"],"kind")=="number"&&
+                Numeric(Text(values["channel"],"value")).AsInt is >=0 and <=255&&
+                Numeric(Text(values["channel"],"value")).AsFloat==Numeric(Text(values["channel"],"value")).AsInt,
             "hitdef" => Flag("attr", "(?:[SCA]+,[NSH][ATP])?") && Ordered(HitFields) &&
                 OptionalSound("hitsound") && OptionalSound("guardsound") &&
                 (!Has("nochainid")||Flag("attr","S,SA")&&Has("id")&&Text(values["id"],"kind")=="number"&&Text(values["nochainid"],"kind")=="number"&&

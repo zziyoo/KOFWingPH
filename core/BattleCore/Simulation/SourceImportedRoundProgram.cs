@@ -379,6 +379,7 @@ public sealed record SourceImportedReactionVisual(int Seat,SourceActionEffect Ef
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? HelperInstanceId {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? HelperNativeActorId {get;init;}
 }
+public sealed record SourceImportedRootSound(int Seat,int NativeActorId,string ActionOwner,SourceActionEffect Effect);
 public sealed record SourceImportedHelperSound(int Seat,int NativeActorId,int InstanceId,string ActionOwner,SourceActionEffect Effect);
 public sealed record SourceImportedRoundStep(SourceImportedRoundStatus Status,SourceImportedRoundCursor After,
     IReadOnlyList<SourceImportedContact> Contacts,string? Reason=null)
@@ -386,6 +387,7 @@ public sealed record SourceImportedRoundStep(SourceImportedRoundStatus Status,So
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedContactDecision>? Decisions {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedReactionVisual>? ReactionVisuals {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedHelperSound>? HelperSounds {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedRootSound>? RootSounds {get;init;}
 }
 
 /// <summary>Candidate round boundary for two independently imported roots. The host owns
@@ -2504,7 +2506,10 @@ public sealed partial class SourceImportedRoundProgram
             .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx" or "envshake" or "afterimagetime" or "superpause" or "envcolor"||e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text is "NOFG" or "NOBG" or "GLOBALNOSHADOW")).Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=e.VisualOwner??(e.Kind=="envshake"?_programs[1-seat].Actions.Identity:e.Kind is "superpause" or "envcolor" or "assertspecial"?_programs[seat].Actions.Identity:null)}))).Concat(HelperVisuals(result.HelperSteps??[])).ToArray();
         var helperSounds=(result.HelperSteps??[]).SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="playsnd").Select(e=>
             new SourceImportedHelperSound(h.Birth.Seat,h.Birth.NativeId,h.Birth.InstanceId,h.Birth.ActionOwner,e))).ToArray();
-        return new(SourceImportedRoundStatus.Advanced,committed,live&&(throwCapture!=null||ground!=null&&!ground.Paid||committed.Continuity?.GuardPointProof is {Payment.Receipt.RetainedGuardPoint:true} retainedProof&&retainedProof.Input.Frame==input.Frame)?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals,HelperSounds=helperSounds.Length==0?null:helperSounds};
+        var rootSounds=acts.SelectMany((a,seat)=>a.Effects.Where(e=>preActions[seat].BorrowedStateOwner==null&&a.After.BorrowedStateOwner==null&&
+            _programs[seat].Actions.OwnsRootSound(e))
+            .Select(e=>new SourceImportedRootSound(seat,ActorId(seat),_programs[seat].Actions.Identity,e))).ToArray();
+        return new(SourceImportedRoundStatus.Advanced,committed,live&&(throwCapture!=null||ground!=null&&!ground.Paid||committed.Continuity?.GuardPointProof is {Payment.Receipt.RetainedGuardPoint:true} retainedProof&&retainedProof.Input.Frame==input.Frame)?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals,HelperSounds=helperSounds.Length==0?null:helperSounds,RootSounds=rootSounds.Length==0?null:rootSounds};
     }
     private static IEnumerable<SourceImportedReactionVisual> HelperVisuals(IEnumerable<SourceRootHelperStep> steps)
         =>steps.SelectMany(h=>h.Action.Effects.Where(e=>e.Kind is "envcolor" or "superpause"||e.Kind=="assertspecial"&&e.Values.Values.Any(v=>v.Text is "NOFG" or "NOBG" or "GLOBALNOSHADOW"))
