@@ -1258,7 +1258,9 @@ def apply_collision_layers(bank, overlay):
             actions[a][i-1][k]=deepcopy(boxes)
         if 'guardPointRule' in row:
             rule=row['guardPointRule']
-            need(isinstance(rule,dict) and set(rule)=={'mode','postures','classes'} and rule['mode']=='forceGuard' and
+            need(isinstance(rule,dict) and (set(rule)=={'mode','postures','classes'} and rule['mode']=='forceGuard' or
+                  set(rule)=={'mode','postures','classes','chip','receiverPause'} and rule['mode']=='retainGuard' and
+                  rule['chip'] in ('none','guardDamage') and rule['receiverPause'] in ('none','guardPause')) and
                  isinstance(rule['postures'],str) and 0<len(rule['postures'])<=3 and len(set(rule['postures']))==len(rule['postures']) and set(rule['postures'])<=set('SCA') and
                  isinstance(rule['classes'],str) and bool(rule['classes']) and len(set(rule['classes'].split(',')))==len(rule['classes'].split(',')) and
                  set(rule['classes'].split(','))<={'NA','SA','HA','NP','SP','HP'} and bool(row.get('guardPoint')),

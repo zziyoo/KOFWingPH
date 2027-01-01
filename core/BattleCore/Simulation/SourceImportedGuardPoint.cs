@@ -4,12 +4,24 @@ namespace NewKOF.BattleCore.Simulation;
 
 public sealed record SourceImportedGuardPointProof(byte[] EntryCheckpoint,SourceImportedRoundInput Input,SourceImportedPaidContact Payment)
 {
+    internal int Freeze(int seat,int frame)
+    {
+        var r=Payment.Receipt;
+        return r.RetainedGuardPoint?Math.Max(0,(seat==r.AttackerSeat?r.AttackerFreeze:r.ReceiverShake)-(frame-r.Frame-1)):0;
+    }
     internal void Validate(SourceImportedRoundContinuity ledger,SourceImportedRoundCursor cursor)
     {
         if(EntryCheckpoint is not {Length:>0 and <=4000000}||Payment?.Receipt is not {GuardPoint:true,Guarded:true,GuardKo:false} receipt||
             !cursor.AirborneMovement||cursor.Meters!=null||Input.Frame!=receipt.Frame||Input.Frame<1||Input.Frame>=cursor.Left.Action.Frame||
             Payment.ComboHit||ledger.Paid.Count(p=>p?.Receipt?.GuardPoint==true)>1)
             throw new ArgumentException("Invalid guard point proof.");
+        if(receipt.RetainedGuardPoint)
+        {
+            if(ledger.Paid.Count==0||ledger.Paid[0]!=Payment||cursor.Ground?.Receipt.RetainedGuardPoint==true||
+                receipt.AttackerFreeze is <0 or >3600||receipt.ReceiverShake is <0 or >3600)
+                throw new ArgumentException("Unproved retained GP payment.");
+            return;
+        }
         if(cursor.Left.Action.Frame==Input.Frame+1)
         {
             if(ledger.Paid.Count!=0||cursor.Ground is not {Paid:false} g||
@@ -31,7 +43,7 @@ public sealed partial class SourceImportedRoundProgram
             var entry=SourceImportedRoundCheckpoint.Restore(proof.EntryCheckpoint);
             if(entry.Continuity?.GuardPointProof!=null||entry.Left.Action.Frame!=proof.Input.Frame)return false;
             var step=StepAirCombat(entry,proof.Input);
-            if(step.Status!=SourceImportedRoundStatus.Advanced||step.After.Ground?.Receipt.GuardPoint!=true||
+            if(step.Status!=SourceImportedRoundStatus.Advanced||(step.After.Ground?.Receipt.GuardPoint!=true&&step.After.Continuity?.Paid.FirstOrDefault()?.Receipt.RetainedGuardPoint!=true)||
                 !JsonSerializer.SerializeToUtf8Bytes(step.After.Continuity!.GuardPointProof).SequenceEqual(wire))return false;
             RememberGuardPointProof(proof);return true;
         }

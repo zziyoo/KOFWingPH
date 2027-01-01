@@ -24,7 +24,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedGuardPointProof? GuardPointProof {get;init;}
     internal SourceImportedRoundContinuity PayThrow(SourceThrowLifePayment payment)
         =>this with{ThrowPayments=(ThrowPayments??[]).Append(payment).ToArray()};
-    internal int Freeze(int seat,int frame)=>Reversals?.LastOrDefault()?.Freeze(seat,frame)??0;
+    internal int Freeze(int seat,int frame)=>Math.Max(Reversals?.LastOrDefault()?.Freeze(seat,frame)??0,GuardPointProof?.Freeze(seat,frame)??0);
     [System.Text.Json.Serialization.JsonIgnore] public int? WinnerSeat=>Life(0)==0?1:Life(1)==0?0:null;
     public int Life(int seat)
     {
@@ -63,7 +63,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
             cursor.Ground==null&&cursor.ThrowCapture==null&&cursor.Trade==null&&(cursor.Left.Action.Execution.MoveType=="H"||cursor.Right.Action.Execution.MoveType=="H"))
             throw new ArgumentException("Invalid continuous round history.");
         if(GuardPointProof is {} gp)gp.Validate(this,cursor);
-        else if(cursor.Ground?.Receipt.GuardPoint==true||Paid.Any(p=>p?.Receipt?.GuardPoint==true))throw new ArgumentException("Missing guard point proof.");
+        else if(cursor.Ground?.Receipt.GuardPoint==true||Paid.Any(p=>p?.Receipt is {GuardPoint:true} or {RetainedGuardPoint:true}))throw new ArgumentException("Missing guard point proof.");
         if(TradeProof is {} proof)proof.Validate(this,cursor);
         else if(cursor.Trade!=null)throw new ArgumentException("Missing simultaneous trade proof.");
         int[] life=[InitialLeftLife,InitialRightLife];
@@ -102,8 +102,8 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
         {
             var r=p?.Receipt??throw new ArgumentException("Missing paid source receipt.");
             PayThrowsBefore(r.Frame);
-            if(r.Frame<last||r.Frame==last&&!(TradeProof is {} t&&p==t.RightAttack&&prior==t.LeftAttack.Receipt)||r.Frame>=frame-1||r.AttackerSeat is not (0 or 1)||r.ReceiverSeat!=1-r.AttackerSeat||
-               r.AttackerOwner!=roots[r.AttackerSeat].Identity||r.ReceiverOwner!=roots[r.ReceiverSeat].Identity||
+            if(r.Frame<last||r.Frame==last&&!(TradeProof is {} t&&p==t.RightAttack&&prior==t.LeftAttack.Receipt)||(r.Frame>=frame-1&&!(r.Frame==frame-1&&r.RetainedGuardPoint&&GuardPointProof?.Payment==p))||r.AttackerSeat is not (0 or 1)||r.ReceiverSeat!=1-r.AttackerSeat||
+               r.RetainedGuardPoint&&(!r.GuardPoint||!r.Guarded||GuardPointProof?.Payment!=p)||r.AttackerOwner!=roots[r.AttackerSeat].Identity||r.ReceiverOwner!=roots[r.ReceiverSeat].Identity||
                !SourceImportedGroundExchange.OwnReceiptDomains(r)||SourceImportedGroundExchange.IsBorrowedAirReaction(r)&&(!cursor.AirborneMovement||!p!.ComboHit)||
                p!.TargetActorId!=ids[r.ReceiverSeat]||p.ActivationSite<0||p.ActivationTime<0||p.ActivationStarted<0||p.ActivationStarted>r.Frame||
                !seen.Add((r.AttackerSeat,r.Helper?.InstanceId??0,r.AttackerState,p.ActivationSite,p.ActivationTime,p.ActivationStarted))||

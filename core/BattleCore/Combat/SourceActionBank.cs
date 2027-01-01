@@ -159,9 +159,9 @@ public readonly record struct SourceActionBox(int Left, int Top, int Right, int 
 public enum SourceActionBlend { None, Add, Subtract, SubtractAdd }
 public readonly record struct SourceActionAppearance(SourceActionBlend Blend, byte SourceAlpha, byte DestinationAlpha,
     float ScaleX, float ScaleY, float Angle);
-public sealed record SourceGuardPointRule(string Mode,string Postures,string Classes)
+public sealed record SourceGuardPointRule(string Mode,string Postures,string Classes,string? Chip=null,string? ReceiverPause=null)
 {
-    internal bool Valid=>Mode=="forceGuard"&&!string.IsNullOrEmpty(Postures)&&Postures.Length<=3&&Postures.Distinct().Count()==Postures.Length&&
+    internal bool Valid=>(Mode=="forceGuard"&&Chip==null&&ReceiverPause==null||Mode=="retainGuard"&&Chip is "none" or "guardDamage"&&ReceiverPause is "none" or "guardPause")&&!string.IsNullOrEmpty(Postures)&&Postures.Length<=3&&Postures.Distinct().Count()==Postures.Length&&
         Postures.All(c=>"SCA".Contains(c))&&!string.IsNullOrEmpty(Classes)&&
         Classes.Split(',').Distinct(StringComparer.Ordinal).Count()==Classes.Split(',').Length&&
         Classes.Split(',').All(c=>c is "NA" or "SA" or "HA" or "NP" or "SP" or "HP");
@@ -902,8 +902,9 @@ public sealed partial class SourceActionBank
                 SourceGuardPointRule? guardRule=null;
                 if(hasGpRule)
                 {
-                    Shape(gpRule,"mode","postures","classes");
-                    guardRule=new(Text(gpRule,"mode"),Text(gpRule,"postures"),Text(gpRule,"classes"));
+                    bool retain=Text(gpRule,"mode")=="retainGuard";
+                    Shape(gpRule,retain?["mode","postures","classes","chip","receiverPause"]:["mode","postures","classes"]);
+                    guardRule=new(Text(gpRule,"mode"),Text(gpRule,"postures"),Text(gpRule,"classes"),retain?Text(gpRule,"chip"):null,retain?Text(gpRule,"receiverPause"):null);
                     Need(guardRule.Valid&&cell.TryGetProperty("guardPoint",out var gp)&&gp.GetArrayLength()>0,"Invalid authored guard point rule.");
                 }
                 IReadOnlyList<SourceActionBox>? Optional(string k)=>cell.TryGetProperty(k,out var raw)?Boxes(raw):null;

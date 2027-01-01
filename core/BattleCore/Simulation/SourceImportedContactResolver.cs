@@ -31,6 +31,7 @@ public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRootHelperBirth? Helper {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool GuardKo {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool GuardPoint {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool RetainedGuardPoint {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceActionFallFacts? FallFacts {get;init;}
 }
@@ -98,6 +99,7 @@ internal static class SourceImportedContactResolver
             if(contact.ReceiverHitBy?.Any(x=>!x.Allows(projectile!=null?attr[0]:a.Execution.StateType,attr[1]))==true)
                 return Miss("Native receiver HitBy slot excludes attack.");
             bool forceGp=false;
+            SourceGuardPointRule? retained=null;
             if(contact.Layer==SourceImportedContactLayer.GuardPoint)
             {
                 if(contact.GuardPointSite is not {} gp)return Unlinked("Unlinked authored guard point response.");
@@ -117,6 +119,7 @@ internal static class SourceImportedContactResolver
                     (projectile?.ReflectedFrame!=null?false:attackRoot.Assertions.HasFlag(SourceRootAssertions.Unguardable)))
                     return Miss("Authored guard point rule excludes attack.");
                 forceGp=true;
+                if(rule.Mode=="retainGuard"){if(projectile!=null||d.Execution.MoveType!="A")return Unlinked("Unlinked retained GP receiver.");retained=rule;}
             }
             if(Text("priority.type","HIT")!="HIT"||Int("chainid",-1)!=-1||Int("p1stateno",-1)>=0||
                Enabled("keepstate")||v.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal))||
@@ -152,6 +155,7 @@ internal static class SourceImportedContactResolver
                 return Unlinked("Guard input requires the native guard-entry pose.");
             bool guarded=forceGp||contact.Layer!=SourceImportedContactLayer.Body&&!aerialReceiver&&!(helper?.Unguardable??(projectile?.ReflectedFrame!=null?false:attackRoot.Assertions.HasFlag(SourceRootAssertions.Unguardable)))&&(!activeReaction||priorGuarded)&&(nativeGuardFlag??GuardState(d.State))&&Flag(Text("guardflag",""),d.Execution.StateType);
             if(contact.Layer==SourceImportedContactLayer.Guard&&!guarded)return Miss("Independent guard geometry is not a legal guard or body hit.");
+            if(retained?.Chip=="none")guardDamage=0;
             bool guardKo=guarded&&Compute(guardDamage,Int("guard.kill",1)!=0)>=life;
             bool kill=Int(guarded?"guard.kill":"kill",1)!=0;
             if(forceGp&&guardKo)return Unlinked("Unlinked guard point KO.");
@@ -188,6 +192,7 @@ internal static class SourceImportedContactResolver
             if(get<0||give<0)return Unlinked("Unlinked negative power receipt.");
             int pause=Int("hitpauseattacker",0),shake=Int("hitpausedefender",0);
             if(guarded){pause=Int("guardpauseattacker",pause);shake=Int("guardpausedefender",shake);}
+            if(retained!=null)shake=retained.ReceiverPause=="none"?0:Math.Max(1,shake+(attackerBank.UsesMugen1HitPause?1:0))-1;
             int freeze=projectile!=null?0:Math.Max(1,pause+(attackerBank.UsesMugen1HitPause?1:0))-1;
             if(helper!=null&&freeze!=0)return Unlinked("Unlinked independent helper freeze.");
             int groundTime=Int("ground.hittime",0),slide=Int("ground.slidetime",0),ctrl=groundTime;
@@ -244,6 +249,7 @@ internal static class SourceImportedContactResolver
                 else if(Enabled("forcecrouch")&&stateType==1)stateType=2;
             }
             int state=aerialReceiver?5020:guarded?(stateType==1?150:152):ground==3?5070:stateType==1?5000:5010;
+            if(retained!=null){state=d.State;time=slide=ctrl=0;x=y=0;}
             bool useAttacker=!guarded&&Enabled("p2getp1state");
             if(!guarded&&contact.Proposal is {} proposal)
             {
@@ -255,7 +261,7 @@ internal static class SourceImportedContactResolver
                 contact.Frame,contact.AttackerSeat,contact.ReceiverSeat,a.Identity,d.Identity,attackerBank.Archive,receiverBank.Archive,contact.AttackerState,projectile!=null?projectile.Birth.Time+1:a.Time,
                 Int("id",0),Int("priority",4),state,useAttacker?contact.AttackerSeat:contact.ReceiverSeat,useAttacker?a.Identity:d.Identity,contact.ReceiverSeat,d.Identity,d.Animation,facing,d.X,d.Y,guarded,
                 damage,life,life-damage,attackRoot.Action.Power,AddPower(attackRoot.Action.Power,get,attackRoot.Action.PowerMax),d.Power,AddPower(d.Power,give,d.PowerMax),
-                freeze,Math.Max(0,shake),time,slide,ctrl,x*-face,y,Real("xaccel",0)*-face,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0,FallFacts=fallFacts,ProjectileInstance=projectile?.Instance,ProjectileDefinitionSeat=projectile?.ReflectedFrame!=null?projectile.DefinitionSeat:null,Helper=helper?.Birth,Juggle=juggle,GuardKo=guardKo,GuardPoint=forceGp,MeterDamage=meterDamage});
+                freeze,Math.Max(0,shake),time,slide,ctrl,x*-face,y,Real("xaccel",0)*-face,Real("yaccel",.35f),fall,animation,ground){AirType=aerialReceiver?airType:0,FallFacts=fallFacts,ProjectileInstance=projectile?.Instance,ProjectileDefinitionSeat=projectile?.ReflectedFrame!=null?projectile.DefinitionSeat:null,Helper=helper?.Birth,Juggle=juggle,GuardKo=guardKo,GuardPoint=forceGp,RetainedGuardPoint=retained!=null,MeterDamage=meterDamage});
         }
         catch(Exception e)when(e is ArgumentException or ArithmeticException or InvalidOperationException)
         {return Unlinked(e.Message);}

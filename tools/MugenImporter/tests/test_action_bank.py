@@ -616,6 +616,10 @@ class CollisionLayerAuthoringTests(unittest.TestCase):
         for invalid in [{**rule,'mode':'keepState'},{**rule,'postures':'SS'},{**rule,'classes':'NT'},{**rule,'classes':'NA,NA'}]:
             with self.assertRaises(ValueError):apply_collision_layers(bank,{**overlay,'frames':[{**row,'guardPointRule':invalid}]})
         with self.assertRaises(ValueError):apply_collision_layers(bank,{**overlay,'frames':[{**row,'guardPoint':[],'guardPointRule':rule}]})
+        retain={**rule,'mode':'retainGuard','chip':'guardDamage','receiverPause':'none'}
+        self.assertEqual(apply_collision_layers(bank,{**overlay,'frames':[{**row,'guardPointRule':retain}]})['animations'][0]['elements'][0]['guardPointRule'],retain)
+        for invalid in [{**retain,'chip':'unknown'},{**retain,'receiverPause':'unknown'},{k:v for k,v in retain.items() if k!='chip'},{**retain,'mode':'forceGuard'}]:
+            with self.assertRaises(ValueError):apply_collision_layers(bank,{**overlay,'frames':[{**row,'guardPointRule':invalid}]})
         projectile={**row,'projectileCancel':[[-10,-5,100,0]],'projectileCancelHurt':[]}
         data=apply_collision_layers(bank,{**overlay,'frames':[projectile]})['animations'][0]['elements'][0]
         self.assertEqual(data['projectileCancel'],projectile['projectileCancel'])

@@ -1608,6 +1608,8 @@ public sealed partial class SourceImportedRoundProgram
         }
         else if(contacts.Count!=0&&continuity?.WinnerSeat==null)
         {
+            if(continuity?.GuardPointProof is {Payment.Receipt.RetainedGuardPoint:true} pendingGp&&(pendingGp.Freeze(0,input.Frame)>0||pendingGp.Freeze(1,input.Frame)>0))
+                return Stop(SourceImportedRoundStatus.ContactPending,"Competing contact during independent GP freeze.",contacts.AsReadOnly());
             if(ground!=null&&!continuousMode)return Stop(SourceImportedRoundStatus.ContactPending,"Further contacts require native target history and continuation.",contacts.AsReadOnly());
             if(!resolve)return Stop(SourceImportedRoundStatus.ContactPending,"Source box overlap requires hit/guard and receiver settlement.",contacts.AsReadOnly());
             var candidates=contacts.GroupBy(c=>(c.AttackerSeat,c.Projectile?.Instance,c.Helper?.InstanceId,c.Activation.State,c.Activation.Site,c.Activation.Time)).ToArray();
@@ -1738,6 +1740,24 @@ public sealed partial class SourceImportedRoundProgram
                 layers.FirstOrDefault(x=>x.Layer is null or SourceImportedContactLayer.Body) is {} body)
             {c=body;decision=ResolveLayer(c);}
             decisions=priorityMiss==null?[decision]:[decision,priorityMiss];
+            if(decision.Receipt is {RetainedGuardPoint:true} retained)
+            {
+                if(!airMode||metered||continued||ground!=null||continuity==null||continuity.Paid.Count!=0||continuity.GuardPointProof!=null||
+                    continuity.TradeProof!=null||continuity.Reversals!=null||continuity.CompletedThrowTimeline!=null||c.Projectile!=null||c.Helper!=null||
+                    retained.ReceiverLifeAfter<=0||retained.AttackerFreeze is <0 or >3600||retained.ReceiverShake is <0 or >3600||
+                    _programs.Any(p=>p.Actions.Profile.HitPauseInput==null))
+                    return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked retained GP operands.",contacts.AsReadOnly());
+                var atk=roots[c.AttackerSeat];var def=roots[c.ReceiverSeat];
+                var count=atk.Action.HitCounts??throw new InvalidOperationException("Unknown native hit counters.");
+                roots[c.AttackerSeat]=atk with{Action=atk.Action with{HitCounts=count with{Guards=checked(count.Guards+1)},Power=retained.AttackerPowerAfter}};
+                roots[c.ReceiverSeat]=def with{Action=def.Action with{Power=retained.ReceiverPowerAfter}};
+                next=next with{Left=roots[0],Right=roots[1]};
+                var payment=new SourceImportedPaidContact(retained,c.Activation.Site,c.Activation.Time,atk.Action.Execution.StartedFrame,false,ActorId(c.ReceiverSeat));
+                continuity=continuity.WithContact(c.AttackerSeat,new(0,1,0)) with{Paid=[payment],
+                    GuardPointProof=new(SourceImportedRoundCheckpoint.Capture(before),input,payment)};
+            }
+            else
+            {
             bool borrowed=airMode&&continued&&decision.Receipt is {} br&&SourceImportedGroundExchange.IsBorrowedAirReaction(br)&&
                 ground is {Paid:true,Recovered:false} previousHit&&!previousHit.Receipt.Guarded&&
                 roots[c.ReceiverSeat].Action is {BorrowedStateOwner:null,BorrowedAnimation:null,ReactionEntryPending:false} target&&
@@ -1799,6 +1819,7 @@ public sealed partial class SourceImportedRoundProgram
             else if(decision.Kind!=SourceImportedContactKind.Miss)
                 return Stop(SourceImportedRoundStatus.ContactPending,decision.Reason??"Native payment prepared; receiver execution not linked.",contacts.AsReadOnly())
                     with{Decisions=decisions};
+            }
         }
         var a=World(acts[0].Local.Player,next.Left.Action);var b=World(acts[1].Local.Player,next.Right.Action);
         if(!airMode&&next.Left.Action.X>=next.Right.Action.X||!pushingMode&&(!InStage(a)||!InStage(b)||Penetrates(a,b)))
@@ -1873,12 +1894,12 @@ public sealed partial class SourceImportedRoundProgram
         }
         try{committed.Validate();}
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
-        if(committed.Continuity?.GuardPointProof is {} gpCommitted&&committed.Ground is {Paid:false,Receipt.GuardPoint:true})RememberGuardPointProof(gpCommitted);
+        if(committed.Continuity?.GuardPointProof is {} gpCommitted&&gpCommitted.Input.Frame==input.Frame)RememberGuardPointProof(gpCommitted);
         var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))
             .Concat((result.Right!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(1,e)))
             .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx" or "envshake").Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=e.Kind=="envshake"?_programs[1-seat].Actions.Identity:null}))).ToArray();
         var helperSounds=(result.HelperSteps??[]).SelectMany(h=>h.Action.Effects.Where(e=>e.Kind=="playsnd").Select(e=>
             new SourceImportedHelperSound(h.Birth.Seat,h.Birth.NativeId,h.Birth.InstanceId,h.Birth.ActionOwner,e))).ToArray();
-        return new(SourceImportedRoundStatus.Advanced,committed,live&&(throwCapture!=null||ground!=null&&!ground.Paid)?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals,HelperSounds=helperSounds.Length==0?null:helperSounds};
+        return new(SourceImportedRoundStatus.Advanced,committed,live&&(throwCapture!=null||ground!=null&&!ground.Paid||committed.Continuity?.GuardPointProof is {Payment.Receipt.RetainedGuardPoint:true} retainedProof&&retainedProof.Input.Frame==input.Frame)?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals,HelperSounds=helperSounds.Length==0?null:helperSounds};
     }
 }
