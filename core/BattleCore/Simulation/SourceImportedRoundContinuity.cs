@@ -23,6 +23,17 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedTradeProof? TradeProof {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedGuardPointProof? GuardPointProof {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedGuardPointProof>? PreviousGuardPointProofs {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceImportedTradeProof>? PreviousTradeProofs {get;init;}
+    internal const int TradeProofLimit=32;
+    internal const int TradeEntryBytesLimit=24*1024*1024;
+    [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyList<SourceImportedTradeProof> TradeHistory=>TradeProof==null?[]:[..(PreviousTradeProofs??[]),TradeProof];
+    internal SourceImportedRoundContinuity WithTrade(SourceImportedTradeProof next)
+    {
+        if(TradeHistory.Count>=TradeProofLimit||next.EntryCheckpoint.Length>4000000||
+            TradeHistory.Sum(g=>(long)g.EntryCheckpoint.Length)+next.EntryCheckpoint.Length>TradeEntryBytesLimit)
+            throw new ArgumentException("Trade proof budget reached.");
+        return this with{PreviousTradeProofs=TradeProof==null?null:TradeHistory,TradeProof=next};
+    }
     internal const int GuardPointProofLimit=32;
     internal const int GuardPointEntryBytesLimit=24*1024*1024;
     [System.Text.Json.Serialization.JsonIgnore] internal IReadOnlyList<SourceImportedGuardPointProof> GuardPointHistory=>GuardPointProof==null?[]:[..(PreviousGuardPointProofs??[]),GuardPointProof];
@@ -84,8 +95,13 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
         if(cursor.Ground is {Paid:false,Receipt.GuardPoint:true} pendingGp)
             gpPayments.Add(SourceImportedPaidContact.From(pendingGp,(pendingGp.Receipt.ReceiverSeat==0?cursor.Left.NativeActorId:cursor.Right.NativeActorId)??throw new ArgumentException("Missing GP receiver ID.")));
         if(!gpPayments.SequenceEqual(gpHistory.Select(g=>g.Payment)))throw new ArgumentException("Missing or mismatched guard point proof.");
-        if(TradeProof is {} proof)proof.Validate(this,cursor);
-        else if(cursor.Trade!=null)throw new ArgumentException("Missing simultaneous trade proof.");
+        var tradeHistory=TradeHistory;
+        if(PreviousTradeProofs!=null&&(TradeProof==null||PreviousTradeProofs.Count==0)||tradeHistory.Count>TradeProofLimit||
+            tradeHistory.Any(t=>t?.EntryCheckpoint==null)||tradeHistory.Sum(t=>(long)t.EntryCheckpoint.Length)>TradeEntryBytesLimit||
+            tradeHistory.Zip(tradeHistory.Skip(1)).Any(x=>x.First.Input.Frame>=x.Second.Input.Frame)||
+            cursor.Trade!=null&&TradeProof==null)
+            throw new ArgumentException("Invalid simultaneous trade history.");
+        foreach(var proof in tradeHistory)proof.Validate(this,cursor);
         int[] life=[InitialLeftLife,InitialRightLife];
         int[] hitCount=[0,0];
         int last=-1;SourceImportedContactReceipt? prior=null;
@@ -122,7 +138,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
         {
             var r=p?.Receipt??throw new ArgumentException("Missing paid source receipt.");
             PayThrowsBefore(r.Frame);
-            if(r.Frame<last||r.Frame==last&&!(TradeProof is {} t&&p==t.RightAttack&&prior==t.LeftAttack.Receipt)||(r.Frame>=frame-1&&!(r.Frame==frame-1&&r.RetainedGuardPoint&&GuardPointProof?.Payment==p))||r.AttackerSeat is not (0 or 1)||r.ReceiverSeat!=1-r.AttackerSeat||
+            if(r.Frame<last||r.Frame==last&&!tradeHistory.Any(t=>p==t.RightAttack&&prior==t.LeftAttack.Receipt)||(r.Frame>=frame-1&&!(r.Frame==frame-1&&r.RetainedGuardPoint&&GuardPointProof?.Payment==p))||r.AttackerSeat is not (0 or 1)||r.ReceiverSeat!=1-r.AttackerSeat||
                r.RetainedGuardPoint&&(!r.GuardPoint||!r.Guarded||!gpHistory.Any(g=>g.Payment==p))||r.AttackerOwner!=roots[r.AttackerSeat].Identity||r.ReceiverOwner!=roots[r.ReceiverSeat].Identity||
                !SourceImportedGroundExchange.OwnReceiptDomains(r)||SourceImportedGroundExchange.IsBorrowedAirReaction(r)&&(!cursor.AirborneMovement||!p!.ComboHit)||
                p!.TargetActorId!=ids[r.ReceiverSeat]||p.ActivationSite<0||p.ActivationTime<0||p.ActivationStarted<0||p.ActivationStarted>r.Frame||

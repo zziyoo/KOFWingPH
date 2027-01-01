@@ -271,21 +271,36 @@ public static class SourceImportedRoundCheckpoint
             Encode(state with{Continuity=state.Continuity with{GuardPointProof=null,PreviousGuardPointProofs=null}},2);
     }
     internal static SourceImportedRoundCursor RestoreGuardPointEntry(byte[] bytes,IReadOnlyList<SourceImportedGuardPointProof> prefix)
-        =>RestoreCore(bytes,prefix);
-    public static SourceImportedRoundCursor Restore(byte[] bytes)=>RestoreCore(bytes,[]);
-    private static SourceImportedRoundCursor RestoreCore(byte[] bytes,IReadOnlyList<SourceImportedGuardPointProof> prefix)
+        =>RestoreCore(bytes,prefix,[]);
+    internal static byte[] CaptureTradeEntry(SourceImportedRoundCursor state)
+    {
+        state.Validate();
+        return state.Continuity?.TradeProof==null?Encode(state,1):
+            Encode(state with{Continuity=state.Continuity with{TradeProof=null,PreviousTradeProofs=null}},3);
+    }
+    internal static SourceImportedRoundCursor RestoreTradeEntry(byte[] bytes,IReadOnlyList<SourceImportedTradeProof> prefix)
+        =>RestoreCore(bytes,[],prefix);
+    public static SourceImportedRoundCursor Restore(byte[] bytes)=>RestoreCore(bytes,[],[]);
+    private static SourceImportedRoundCursor RestoreCore(byte[] bytes,IReadOnlyList<SourceImportedGuardPointProof> prefix,IReadOnlyList<SourceImportedTradeProof> trades)
     {
         if(bytes.Length is <1 or >48*1024*1024)throw new ArgumentException("Invalid imported round checkpoint length.");
         try
         {
             var w=JsonSerializer.Deserialize<Wire>(bytes,Options)??throw new ArgumentException("Missing imported round checkpoint.");
-            if(w.Format!=(prefix.Count==0?1:2)||w.Pair==null)throw new ArgumentException("Wrong imported round checkpoint version.");
+            if(w.Format!=(prefix.Count>0?2:trades.Count>0?3:1)||w.Pair==null)throw new ArgumentException("Wrong imported round checkpoint version.");
             if(prefix.Count>0)
             {
                 if(w.Continuity==null||w.Continuity.GuardPointProof!=null||w.Continuity.PreviousGuardPointProofs!=null||
                     prefix.Count>=SourceImportedRoundContinuity.GuardPointProofLimit)
                     throw new ArgumentException("Unproved guard point checkpoint prefix.");
                 w=w with{Continuity=w.Continuity with{PreviousGuardPointProofs=prefix.Count==1?null:prefix.Take(prefix.Count-1).ToArray(),GuardPointProof=prefix[^1]}};
+            }
+            if(trades.Count>0)
+            {
+                if(w.Continuity==null||w.Continuity.TradeProof!=null||w.Continuity.PreviousTradeProofs!=null||
+                    trades.Count>=SourceImportedRoundContinuity.TradeProofLimit)
+                    throw new ArgumentException("Unproved trade checkpoint prefix.");
+                w=w with{Continuity=w.Continuity with{PreviousTradeProofs=trades.Count==1?null:trades.Take(trades.Count-1).ToArray(),TradeProof=trades[^1]}};
             }
             var result=new SourceImportedRoundCursor(SourceUnifiedRootPairCheckpoint.Restore(w.Pair),w.Stage,w.LeftHitBy,w.RightHitBy,w.Ground,w.Guard,w.Continuity,w.Directional,w.Pushing,w.CornerPushing,w.AirborneMovement){Projectiles=w.Projectiles,Meters=w.Meters,Pause=w.Pause,ThrowCapture=w.ThrowCapture,Trade=w.Trade};
             result.Validate();return result;
@@ -969,7 +984,7 @@ public sealed partial class SourceImportedRoundProgram
         SourceImportedRoundStep Stop(SourceImportedRoundStatus kind,string reason,IReadOnlyList<SourceImportedContact>? contacts=null)
             =>new(kind,before,contacts??[],reason);
         if(before.Continuity is {} gpHistory)Need(BoundGuardPointHistory(gpHistory),"Unbound guard point payment history.");
-        if(before.Continuity?.TradeProof is {} tradeProof)Need(BoundTradeProof(tradeProof),"Unbound simultaneous trade proof.");
+        if(before.Continuity is {} tradeHistory)Need(BoundTradeHistory(tradeHistory),"Unbound simultaneous trade proof.");
         if(before.Trade!=null)
         {
             Need(airMode&&live&&continuousMode&&metered==(before.Trade.LeftAttack.Receipt.MeterDamage!=null),"Simultaneous trade requires its host.");

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Security.Cryptography;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
 
@@ -18,9 +19,9 @@ public sealed record SourceImportedTradeProof(byte[] EntryCheckpoint,SourceImpor
             throw new ArgumentException("Invalid simultaneous trade provenance.");
         if(cursor.Left.Action.Frame==Input.Frame+1)
         {
-            if(cursor.Trade==null||ledger.Paid.Count!=0)throw new ArgumentException("Premature simultaneous trade payment.");
+            if(cursor.Trade==null||ledger.TradeProof!=this||ledger.Paid.Any(p=>p.Receipt.Frame>=Input.Frame))throw new ArgumentException("Premature simultaneous trade payment.");
         }
-        else if(ledger.Paid.Count<2||ledger.Paid[0]!=LeftAttack||ledger.Paid[1]!=RightAttack)
+        else if(!ledger.Paid.Where(p=>p.Receipt.Frame==Input.Frame).SequenceEqual(new[]{LeftAttack,RightAttack}))
             throw new ArgumentException("Missing simultaneous trade payment pair.");
     }
 }
@@ -62,29 +63,48 @@ public sealed record SourceImportedTrade(SourceImportedGroundExchange LeftAttack
 
 public sealed partial class SourceImportedRoundProgram
 {
-    private bool BoundTradeProof(SourceImportedTradeProof proof)
+    private static byte[] TradeChainKey(byte[] previous,SourceImportedTradeProof proof,IReadOnlyList<SourceImportedPaidContact> priorPaid)
     {
-        byte[] wire=JsonSerializer.SerializeToUtf8Bytes(proof);
-        lock(_verifiedTradeProofs)if(_verifiedTradeProofs.Any(x=>x.AsSpan().SequenceEqual(wire)))return true;
-        try
+        using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(previous);hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(proof));
+        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(priorPaid));return hash.GetHashAndReset();
+    }
+    private static SourceImportedPaidContact[] TradePaymentsBefore(SourceImportedRoundContinuity ledger,SourceImportedTradeProof proof)
+        =>ledger.Paid.Where(p=>p.Receipt.Frame<proof.Input.Frame).ToArray();
+    private bool BoundTradeHistory(SourceImportedRoundContinuity ledger)
+    {
+        var history=ledger.TradeHistory;
+        byte[] key=[];
+        for(int i=0;i<history.Count;i++)
         {
-            var entry=SourceImportedRoundCheckpoint.Restore(proof.EntryCheckpoint);
-            if(entry.Trade!=null||entry.Continuity?.TradeProof!=null||entry.Left.Action.Frame!=proof.Input.Frame)return false;
-            var step=proof.LeftAttack.Receipt.MeterDamage!=null?StepMeteredCombat(entry,proof.Input):StepAirCombat(entry,proof.Input);
-            if(step.Status!=SourceImportedRoundStatus.Advanced||step.After.Trade==null||
-                !JsonSerializer.SerializeToUtf8Bytes(step.After.Continuity!.TradeProof).SequenceEqual(wire))return false;
-            RememberTradeProof(proof);return true;
+            var proof=history[i];var priorPaid=TradePaymentsBefore(ledger,proof);key=TradeChainKey(key,proof,priorPaid);
+            lock(_verifiedTradeProofs)if(_verifiedTradeProofs.Any(x=>x.AsSpan().SequenceEqual(key)))continue;
+            try
+            {
+                var entry=SourceImportedRoundCheckpoint.RestoreTradeEntry(proof.EntryCheckpoint,history.Take(i).ToArray());
+                if(entry.Trade!=null||entry.Left.Action.Frame!=proof.Input.Frame||
+                    !(entry.Continuity?.Paid??[]).SequenceEqual(priorPaid))return false;
+                var step=proof.LeftAttack.Receipt.MeterDamage!=null?StepMeteredCombat(entry,proof.Input):StepAirCombat(entry,proof.Input);
+                if(step.Status!=SourceImportedRoundStatus.Advanced||step.After.Trade==null||step.After.Continuity is not {} after||
+                    after.TradeHistory.Count!=i+1||!JsonSerializer.SerializeToUtf8Bytes(after.TradeProof).SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(proof)))return false;
+                RememberTradeKey(key);
+            }
+            catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return false;}
         }
-        catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return false;}
+        return true;
     }
 
-    private void RememberTradeProof(SourceImportedTradeProof proof)
+    private void RememberTradeHistory(SourceImportedRoundContinuity ledger)
     {
-        byte[] wire=JsonSerializer.SerializeToUtf8Bytes(proof);
+        byte[] key=[];
+        foreach(var proof in ledger.TradeHistory){key=TradeChainKey(key,proof,TradePaymentsBefore(ledger,proof));RememberTradeKey(key);}
+    }
+    private void RememberTradeKey(byte[] key)
+    {
         lock(_verifiedTradeProofs)
         {
-            if(!_verifiedTradeProofs.Any(x=>x.AsSpan().SequenceEqual(wire)))_verifiedTradeProofs.Add(wire);
-            if(_verifiedTradeProofs.Count>4)_verifiedTradeProofs.RemoveAt(0);
+            if(!_verifiedTradeProofs.Any(x=>x.AsSpan().SequenceEqual(key)))_verifiedTradeProofs.Add(key);
+            if(_verifiedTradeProofs.Count>64)_verifiedTradeProofs.RemoveAt(0);
         }
     }
 
@@ -93,10 +113,10 @@ public sealed partial class SourceImportedRoundProgram
         SourceImportedRoundContinuity continuity,SourceImportedContact[] candidates,SourceImportedContactDecision[] decisions,bool metered,SourceUnifiedRootPairStep staged,SourceImportedProjectileState? projectiles)
     {
         SourceImportedRoundStep Stop(string why)=>new(SourceImportedRoundStatus.ContactPending,before,contacts,why){Decisions=decisions};
-        if(before.Meters is {} m&&(m.Left.InputLocked||m.Right.InputLocked)||!before.AirborneMovement||before.Ground!=null||before.Pause!=null||before.Projectiles!=null||projectiles!=null||staged.HelperSteps?.Count>0||
+        if(before.Meters is {} m&&(m.Left.InputLocked||m.Right.InputLocked)||!before.AirborneMovement||before.Ground is {Recovered:false} or {AttackerFreeze:>0}||before.Pause!=null||before.Projectiles!=null||projectiles!=null||staged.HelperSteps?.Count>0||
             staged.Left?.Negative?.Pause!=null||staged.Right?.Negative?.Pause!=null||
             new[]{staged.Left!.Positive!,staged.Right!.Positive!}.Any(a=>a.Effects.Any(e=>e.Kind=="pause"))||
-            continuity.Paid.Count!=0||continuity.TradeProof!=null||continuity.CompletedThrowTimeline!=null||
+            continuity.TradeHistory.Count>=SourceImportedRoundContinuity.TradeProofLimit||continuity.GuardPointProof!=null||continuity.CompletedThrowTimeline!=null||
             continuity.ThrowPayments!=null||continuity.Reversals!=null||next.Helpers?.Instances.Count!=0||
             next.Explods.Instances.Any(e=>e.RootVisual is {PeerAnchor:true} or {InitialBindTime:>0})||next.Explods.ExternalFightFx?.Count>0)
             return Stop("Unlinked simultaneous trade host operands.");
@@ -113,7 +133,7 @@ public sealed partial class SourceImportedRoundProgram
                     0,1,contact.Activation.State,contact.Activation.Site,contact.Activation.Time,attacker.Execution.StartedFrame,false,false);
             }
             var trade=new SourceImportedTrade(Prepare(0),Prepare(1));
-            var proof=new SourceImportedTradeProof(SourceImportedRoundCheckpoint.Capture(before),input,
+            var proof=new SourceImportedTradeProof(SourceImportedRoundCheckpoint.CaptureTradeEntry(before),input,
                 SourceImportedPaidContact.From(trade.LeftAttack,ActorId(1)),SourceImportedPaidContact.From(trade.RightAttack,ActorId(0)));
             SourceUnifiedRootCursor Receive(int seat)
             {
@@ -123,11 +143,11 @@ public sealed partial class SourceImportedRoundProgram
                 return root with{Action=prepared};
             }
             next=next with{Left=Receive(0),Right=Receive(1)};
-            var ledger=continuity.WithContact(0,new(1,0,0)).WithContact(1,new(1,0,0)) with{TradeProof=proof};
+            var ledger=continuity.WithContact(0,new(1,0,0)).WithContact(1,new(1,0,0)).WithTrade(proof);
             var after=before with{Pair=next,Meters=null,LeftHitBy=masks[0],RightHitBy=masks[1],Ground=null,Continuity=ledger,Trade=trade,
                 Guard=new(new(false,false,Back(input.Left,next.Left.Action.Facing)),new(false,false,Back(input.Right,next.Right.Action.Facing)))};
             after.Validate();
-            RememberTradeProof(proof);
+            RememberTradeHistory(ledger);
             return new(SourceImportedRoundStatus.Advanced,after,contacts){Decisions=decisions,ReactionVisuals=TradeVisuals(staged)};
         }
         catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException){return Stop(e.Message);}
