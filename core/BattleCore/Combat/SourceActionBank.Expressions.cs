@@ -97,7 +97,7 @@ public sealed partial class SourceActionBank
         attr guardflag hitflag ground.type air.type animtype air.animtype fall.animtype id chainid kill guard.kill
         fall.kill keepstate hitonce air.juggle getpower getpower.2 damage guarddamage givepower givepower.2
         numhits hitsound.bank hitsound.group hitsound.number guardsound.bank guardsound.group guardsound.number
-        priority priority.type p2stateno p2getp1state sprpriority p2sprpriority forcestand forcecrouch forcenofall fall.damage fall.xvelocity
+        priority priority.type p1stateno p2stateno p2getp1state sprpriority p2sprpriority forcestand forcecrouch forcenofall fall.damage fall.xvelocity
         fall.yvelocity fall.recover fall.recovertime sparkno.bank sparkno guard.sparkno.bank guard.sparkno sparkxy
         sparkxy.2 down.hittime p1facing p1getp2facing mindist mindist.2 maxdist maxdist.2 snap snap.2 p2facing
         air.hittime fall air.fall air.cornerpush.velmul air.cornerpush.veloff down.bounce down.velocity down.velocity.2

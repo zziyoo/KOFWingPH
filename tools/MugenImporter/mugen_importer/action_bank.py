@@ -62,7 +62,7 @@ HEADER_ORDER = ('hitcountpersist', 'movehitpersist', 'hitdefpersist', 'sprpriori
 # of the order of the key/value lines in the CNS. No receiver is executed here.
 HIT_ORDER = '''attr guardflag hitflag ground.type air.type animtype air.animtype fall.animtype
     id chainid kill guard.kill fall.kill keepstate hitonce air.juggle getpower damage givepower
-    numhits hitsound guardsound priority p2stateno p2getp1state sprpriority p2sprpriority forcestand forcecrouch forcenofall
+    numhits hitsound guardsound priority p1stateno p2stateno p2getp1state sprpriority p2sprpriority forcestand forcecrouch forcenofall
     fall.damage fall.xvelocity fall.yvelocity fall.recover fall.recovertime sparkno guard.sparkno
     sparkxy down.hittime p1facing p1getp2facing mindist maxdist snap p2facing air.hittime fall
     air.fall air.cornerpush.velmul air.cornerpush.veloff down.bounce down.velocity down.cornerpush.velmul
@@ -255,6 +255,8 @@ def hit(values, legacy_cns=True):
     if 'guard,cornerpush.veloff' in values:
         need(re.fullmatch(r'[+-]?\d+(?:\.\d+)?',values['guard,cornerpush.veloff']), 'unproved malformed cornerpush field')
         values.pop('guard,cornerpush.veloff') # native HitDef parser has no comma-key parameter
+    if 'p1sprpriority' in values:
+        values['sprpriority']=values.pop('p1sprpriority') # native p1 alias takes precedence
     out = {}
     for key in HIT_ORDER:
         if key not in values:
@@ -1276,6 +1278,12 @@ def _foreign_reaction_closure(states):
     A SelfState is an own-bank exit, never an extra foreign graph edge."""
     def destination(c,field):
         return None if c['barrier'] is not None else _literal_state(c['values'].get(field))
+    def throw_destinations(expr,depth=0):
+        literal=_literal_state(expr)
+        if literal is not None:return {literal}
+        if depth>=4 or not expr or expr['kind']!='call' or expr['value'] not in ('ifelse','cond') or len(expr['args'])!=3:return set()
+        a=throw_destinations(expr['args'][1],depth+1);b=throw_destinations(expr['args'][2],depth+1)
+        return a|b if a and b else set()
     h={n for n,r in states.items() if r['header']['movetype']['value']=='H'}
     recover={n for n,r in states.items() if _terminal_foreign_recovery(r)}
     roots=set()
@@ -1287,6 +1295,8 @@ def _foreign_reaction_closure(states):
             if owner is not None and _literal_state(owner)!=1:continue
             dest=destination(c,'p2stateno')
             if dest in h:roots.add(dest)
+            if c['values'].get('attr',{}).get('value')=='S,NT' and 'p1stateno' in c['values']:
+                roots.update(throw_destinations(c['values'].get('p2stateno'))&h)
     closure=set(roots)
     todo=list(roots)
     while todo:

@@ -51,7 +51,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
         int frame=cursor.Left.Action.Frame;
         if(InitialLeftLife<=0||InitialRightLife<=0||Paid==null||Paid.Count>1024||
             !Good(LeftContact,frame)||!Good(RightContact,frame)||
-            cursor.Ground==null&&(cursor.Left.Action.Execution.MoveType=="H"||cursor.Right.Action.Execution.MoveType=="H"))
+            cursor.Ground==null&&cursor.ThrowCapture==null&&(cursor.Left.Action.Execution.MoveType=="H"||cursor.Right.Action.Execution.MoveType=="H"))
             throw new ArgumentException("Invalid continuous round history.");
         int[] life=[InitialLeftLife,InitialRightLife];
         int[] hitCount=[0,0];

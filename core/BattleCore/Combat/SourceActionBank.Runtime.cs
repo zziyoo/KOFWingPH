@@ -20,6 +20,7 @@ public sealed partial class SourceActionBank
     {
         ArgumentNullException.ThrowIfNull(before);
         ValidateCursor(before,facts.BorrowedStateBank);
+        Need(!before.ThrowEntryPending,"Throw entry requires the paired capture timeline.");
         return new Transaction(this, before, facts).Run(selected);
     }
 
@@ -176,6 +177,29 @@ public sealed partial class SourceActionBank
         ValidateCursor(prepared,owner);return prepared;
     }
 
+    internal SourceActionCursor PrepareThrowEntry(SourceActionCursor before,SourceActionBank issuer,SourceActionEffect hit,bool receiver)
+    {
+        ValidateCursor(before);
+        Need(issuer.OwnsRootHit(hit)&&hit.Values.GetValueOrDefault("attr").Text=="S,NT"&&
+            before.Y==0&&before.Execution.StateType is "S" or "C"&&before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&
+            (receiver?before.Execution.MoveType=="I"&&before.ActiveHit==null:before.Identity==issuer.Identity&&before.Execution.MoveType=="A"&&before.ActiveHit==hit),
+            "Unproved source throw entry.");
+        int target=hit.Values[receiver?"p2stateno":"p1stateno"].AsInt;
+        Need(issuer._states.TryGetValue(target,out var body)&&Text(body.Header["movetype"],"value")== (receiver?"H":"A")&&
+            Text(body.Header["type"],"value")== (receiver?"A":"S")&&(!receiver||issuer.BorrowedReactionCandidates.Contains(target)),
+            "Unproved throw destination.");
+        var dest=issuer._states[target];
+        var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
+            Enumerable.Repeat(-1,dest.Ordinary).ToArray(),-1,receiver?"H":"A",receiver?"A":"S",0,Enumerable.Repeat(-1,dest.Motion).ToArray())
+            {RepeatCounters=dest.Repeats?new int[dest.Ordinary]:null};
+        var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
+            ActiveHit=null,ActiveReversal=null,InheritedHit=null,MotionRepeatCounters=dest.RepeatsMotion?new int[dest.Motion]:null,
+            SpritePriority=receiver?hit.Values.GetValueOrDefault("p2sprpriority").AsInt:hit.Values.TryGetValue("sprpriority",out var priority)?priority.AsInt:before.SpritePriority,
+            HitCounts=new(0,0,0),AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,
+            ThrowEntryPending=true,BorrowedStateOwner=receiver?issuer.Identity:null};
+        ValidateCursor(prepared,receiver?issuer:null);return prepared;
+    }
+
     internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target,bool continued=false,bool reversedReceiver=false,SourceActionEffect? priorityDefeated=null)
     {
         ValidateCursor(before);
@@ -278,11 +302,14 @@ public sealed partial class SourceActionBank
         CheckActor(cursor.Frame, cursor.State, cursor.Facing, cursor.X, cursor.Y, cursor.VelocityX, cursor.VelocityY,
             e.StateType, e.MoveType, cursor.Physics, cursor.Power, cursor.PowerMax, cursor.Floats,borrowedReaction);
         Need(cursor.Identity == Identity && stateBank._states.ContainsKey(cursor.State) && cursor.PreviousState >= 0 &&
-            animationBank._air.ContainsKey(cursor.Animation) && (cursor.Time>0&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending||
-            cursor.Time==0&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&cursor.ReactionEntryPending&&reactionState&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
-            cursor.Time==0&&!cursor.ReactionEntryPending&&!cursor.DirectionEntryPending&&cursor.GuardEntryPending&&cursor.State==120&&e.MoveType=="I"&&cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
-            cursor.Time==0&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&cursor.DirectionEntryPending&&
-            cursor.State is 0 or 10 or 12 or 20 or 40&&e.MoveType=="I"&&(cursor.Control||cursor.State==0&&cursor.PreviousState==20)&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null) &&
+            animationBank._air.ContainsKey(cursor.Animation) && (cursor.Time>0&&!cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending||
+            cursor.Time==0&&!cursor.ThrowEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&cursor.ReactionEntryPending&&reactionState&&e.MoveType=="H"&&!cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
+            cursor.Time==0&&!cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.DirectionEntryPending&&cursor.GuardEntryPending&&cursor.State==120&&e.MoveType=="I"&&cursor.Control&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
+            cursor.Time==0&&!cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&cursor.DirectionEntryPending&&
+            cursor.State is 0 or 10 or 12 or 20 or 40&&e.MoveType=="I"&&(cursor.Control||cursor.State==0&&cursor.PreviousState==20)&&e.StartedFrame==cursor.Frame&&cursor.ActiveHit==null||
+            cursor.Time==0&&cursor.ThrowEntryPending&&!cursor.ReactionEntryPending&&!cursor.GuardEntryPending&&!cursor.DirectionEntryPending&&
+            e.StartedFrame==cursor.Frame&&!cursor.Control&&cursor.ActiveHit==null&&
+            (foreign&&borrowedReaction&&e.MoveType=="H"&&e.StateType=="A"||!foreign&&e.MoveType=="A"&&e.StateType=="S")) &&
             e.StartedFrame <= cursor.Frame - cursor.Time && e.MoveId == Move(cursor.State) &&
             !e.TerminalRequested && e.RangeTeamAge == null && e.Variables.Keys.All(k => Register(k, out bool real, out _) && !real),
             "Action cursor source or clock mismatch.");

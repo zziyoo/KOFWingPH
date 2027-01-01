@@ -92,7 +92,7 @@ internal static class SourceImportedContactResolver
             if(contact.ReceiverHitBy?.Any(x=>!x.Allows(projectile!=null?attr[0]:a.Execution.StateType,attr[1]))==true)
                 return Miss("Native receiver HitBy slot excludes attack.");
             if(contact.Layer==SourceImportedContactLayer.GuardPoint)return Unlinked("Unlinked authored guard point response.");
-            if(Text("priority.type","HIT")!="HIT"||Int("chainid",-1)!=-1||
+            if(Text("priority.type","HIT")!="HIT"||Int("chainid",-1)!=-1||Int("p1stateno",-1)>=0||
                Enabled("keepstate")||v.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal))||
                Enabled("p1getp2facing")||Int("p1facing",0)<0)
                 return Unlinked("Unlinked contact priority, chaining, binding or facing override.");

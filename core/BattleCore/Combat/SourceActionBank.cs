@@ -235,6 +235,7 @@ public sealed record SourceActionCursor(string Identity, int Frame, int State, i
     IReadOnlyList<int>? MotionRepeatCounters = null, EvaluatedSourceHitDef? InheritedHit = null)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionEffect? ActiveReversal {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ThrowEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool ReactionEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool GuardEntryPending {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool DirectionEntryPending {get;init;}
@@ -733,10 +734,23 @@ public sealed partial class SourceActionBank
         {
             if(n is int id&&_states.TryGetValue(id,out var target)&&IsH(target)&&reached.Add(id))queue.Enqueue(id);
         }
+        IReadOnlyList<int> ThrowDestinations(JsonElement e,int depth=0)
+        {
+            if(Text(e,"kind")=="number"&&int.TryParse(Text(e,"value"),System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int n)&&n>=0)return [n];
+            if(depth>=4||Text(e,"kind")!="call"||Text(e,"value") is not ("ifelse" or "cond"))return [];
+            var args=e.GetProperty("args").EnumerateArray().ToArray();
+            if(args.Length!=3)return [];
+            var a=ThrowDestinations(args[1],depth+1);var b=ThrowDestinations(args[2],depth+1);
+            return a.Count!=0&&b.Count!=0?a.Concat(b).Distinct().ToArray():[];
+        }
         foreach(var b in _states.Values.Where(b=>Text(b.Header["movetype"],"value") is "A" or "I" or "U"))
             foreach(var site in b.Sites.Where(s=>s.Code.Kind=="hitdef"&&s.Barrier==null))
                 if(!site.Code.Values.ContainsKey("p2getp1state")||LiteralSite(site,"p2getp1state")==1)
+                {
                     Add(LiteralSite(site,"p2stateno"));
+                    if(site.Code.Values.TryGetValue("attr",out var attr)&&attr.TryGetProperty("value",out var av)&&av.ValueKind==JsonValueKind.String&&av.GetString()=="S,NT"&&site.Code.Values.ContainsKey("p1stateno")&&site.Code.Values.TryGetValue("p2stateno",out var target))
+                        foreach(int n in ThrowDestinations(target))Add(n);
+                }
         while(queue.TryDequeue(out int state))
             foreach(var site in _states[state].Sites.Where(s=>s.Code.Kind=="changestate"))
             {
