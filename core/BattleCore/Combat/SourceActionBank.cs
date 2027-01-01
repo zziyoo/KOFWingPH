@@ -116,6 +116,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? ScriptedPauseTime {get;init;}
     [JsonIgnore] internal SourceLiveRootLabels? RootLabels {get;init;}
     [JsonIgnore] internal SourceActionBank? BorrowedStateBank {get;init;}
+    [JsonIgnore] internal SourceBorrowedHitAuthority? BorrowedHitAuthority {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceActionGuardFacts? GroundGuard {get;init;}
     [JsonIgnore] internal int? PreparedGroundDirection {get;init;}
     [JsonIgnore] internal bool AirAwareGroundGuard {get;init;}
@@ -140,6 +141,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? Lose {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public bool? MatchOver {get;init;}
 }
+internal sealed record SourceBorrowedHitAuthority(string Owner,int State,int Site,int Time,int Started,int Target);
 internal sealed record SourceActionHelperContext(Func<SourceActionSubject> Parent,Func<SourceActionSubject> Root,
     Action<string,SourceActionValue,bool> ParentWrite,Func<int> Power,int ScriptId);
 

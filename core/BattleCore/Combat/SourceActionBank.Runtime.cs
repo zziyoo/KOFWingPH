@@ -117,6 +117,16 @@ public sealed partial class SourceActionBank
           body.Sites[index].Code.Kind=="hitdef"&&body.Sites[index].Code.Values.TryGetValue("attr",out var attr)&&
           Text(attr,"kind")=="string"&&RoundStrikeAttribute(Text(attr,"value"),special);
 
+    internal bool OwnsHistoricalBorrowedHitDef(int state,int index,int activationTime,int contactTime,int target)
+    {
+        if(!OwnsHistoricalGroundHitDef(state,index,activationTime,contactTime,true)||!BorrowedReactionCandidates.Contains(target))return false;
+        var values=_states[state].Sites[index].Code.Values;
+        bool Literal(string key,int expected)=>values.TryGetValue(key,out var v)&&Text(v,"kind")=="number"&&
+            int.TryParse(Text(v,"value"),System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int n)&&n==expected;
+        return Literal("p2stateno",target)&&(!values.ContainsKey("p2getp1state")||Literal("p2getp1state",1))&&
+            (!values.ContainsKey("keepstate")||Literal("keepstate",0));
+    }
+
     internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target)
     {
         ValidateCursor(before);
@@ -900,7 +910,10 @@ public sealed partial class SourceActionBank
                 // No receiver state is transferred by the candidate positive
                 // interpreter. Refuse a reported hit on a borrowing activation
                 // until the real contact host can bind the target/state owner.
-                if(_facts.Contact.Hit!=0&&new SourceActionHitState(_bank.Identity,_active,_captured,_attackDistance).ReceiverState is {KeepState:false})
+                if(_facts.Contact.Hit!=0&&new SourceActionHitState(_bank.Identity,_active,_captured,_attackDistance).ReceiverState is {KeepState:false} transfer&&
+                    !(_facts.BorrowedHitAuthority is {} authority&&transfer.UseAttackerLibrary&&_active is {} activation&&
+                        authority.Owner==_bank.Identity&&authority.State==activation.State&&authority.Site==activation.Site&&authority.Time==activation.Time&&
+                        authority.Started==_started&&authority.Target==transfer.State&&_bank.OwnsHistoricalBorrowedHitDef(activation.State,activation.Site,activation.Time,_time,transfer.State)))
                     throw new InvalidOperationException("Unlinked source HitDef receiver state transfer on contact.");
                 // For example -2 host writes, followed by -1 writes even on ticks
                 // that did not produce a new state. No host snapshots are installed.

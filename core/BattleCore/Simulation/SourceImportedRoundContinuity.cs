@@ -74,8 +74,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
             var r=p?.Receipt??throw new ArgumentException("Missing paid source receipt.");
             if(r.Frame<=last||r.Frame>=frame-1||r.AttackerSeat is not (0 or 1)||r.ReceiverSeat!=1-r.AttackerSeat||
                r.AttackerOwner!=roots[r.AttackerSeat].Identity||r.ReceiverOwner!=roots[r.ReceiverSeat].Identity||
-               r.ReceiverStateOwnerSeat!=r.ReceiverSeat||r.ReceiverAnimationOwnerSeat!=r.ReceiverSeat||
-               r.ReceiverStateOwner!=r.ReceiverOwner||r.ReceiverAnimationOwner!=r.ReceiverOwner||
+               !SourceImportedGroundExchange.OwnReceiptDomains(r)||SourceImportedGroundExchange.IsBorrowedAirReaction(r)&&(!cursor.AirborneMovement||!p!.ComboHit)||
                p!.TargetActorId!=ids[r.ReceiverSeat]||p.ActivationSite<0||p.ActivationTime<0||p.ActivationStarted<0||p.ActivationStarted>r.Frame||
                !seen.Add((r.AttackerSeat,r.Helper?.InstanceId??0,r.AttackerState,p.ActivationSite,p.ActivationTime,p.ActivationStarted))||
                r.Helper is {} h&&(r.ProjectileInstance!=null||h.Seat!=r.AttackerSeat||h.ActionOwner!=r.AttackerOwner||h.Archive!=r.AttackerArchive||!h.Valid||h.Phase!=0||cursor.Pair.Helpers==null||h.InstanceId>=cursor.Pair.Helpers.NextInstanceId||h.NativeId>=cursor.Pair.Helpers.NextNativeId||h.CreatedFrame>r.Frame||r.AttackerFreeze!=0)||
