@@ -192,7 +192,10 @@ public static class SourceImportedRoundCheckpoint
         catch(JsonException e){throw new ArgumentException("Invalid imported round checkpoint.",e);}
     }
 }
-public sealed record SourceImportedReactionVisual(int Seat,SourceActionEffect Effect);
+public sealed record SourceImportedReactionVisual(int Seat,SourceActionEffect Effect)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? SourceOwner {get;init;}
+}
 public sealed record SourceImportedRoundStep(SourceImportedRoundStatus Status,SourceImportedRoundCursor After,
     IReadOnlyList<SourceImportedContact> Contacts,string? Reason=null)
 {
@@ -823,11 +826,28 @@ public sealed class SourceImportedRoundProgram
             catch(InvalidOperationException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message);}
         }
         SourceActionFacts Live(int seat)=>LiveFacts(seat,scan,GuardFacts(seat)) with{CornerPushOffset=scan.Ground?.Receipt.AttackerSeat==seat?cornerOffset:0,AirAwareGroundGuard=airMode,CommonLockAnimation=before.Meters?.At(seat).Animation((seat==0?scan.Left:scan.Right).Action.Execution.StateType)};
+        (int Target,int Site,int Line)? BorrowedFloor(int seat,SourceActionCursor actor)
+        {
+            var owner=_programs[1-seat].Actions;
+            return airMode&&scan.Ground is {Paid:true,Recovered:false} exchange&&exchange.Receipt.ReceiverSeat==seat&&
+                SourceImportedGroundExchange.IsBorrowedAirReaction(exchange.Receipt)&&exchange.Receipt.AttackerOwner==owner.Identity&&
+                actor.BorrowedStateOwner==owner.Identity&&actor.Execution.MoveType=="H"&&actor.Execution.StateType is "A" or "L"&&
+                actor.Physics=="N"&&actor.VelocityY>0&&actor.Y<=actor.VelocityY?owner.BorrowedFloorExit(actor.State):null;
+        }
+        var preActions=new[]{scan.Left.Action,scan.Right.Action};
+        for(int seat=0;seat<2;seat++)
+            if(preActions[seat].BorrowedStateOwner!=null&&preActions[seat].Y>0&&BorrowedFloor(seat,preActions[seat])==null)
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unproved borrowed floor checkpoint.");
         var result=_pair.Step(scan.Pair,left,right,Sample(0,input.Left,l.Facing,scan.Ground,continuity,input.Frame),Sample(1,input.Right,r.Facing,scan.Ground,continuity,input.Frame),
             live?Live(0):Facts(0,l,Opponent(1,r)),live?Live(1):Facts(1,r,Opponent(0,l)),admitGroundReaction:scan.Ground!=null||continuity?.Freeze(0,input.Frame)>0||continuity?.Freeze(1,input.Frame)>0,admitScriptedPause:airMode);
         if(result.Status!=SourceUnifiedRootStatus.Advanced)
             return Stop(SourceImportedRoundStatus.SourceRefused,$"seat {result.RefusedSeat}, {result.RefusedPhase}:{result.RefusedLine}: {result.Reason}");
         var next=result.After;var acts=new[]{result.Left!.Positive!,result.Right!.Positive!};
+        for(int seat=0;seat<2;seat++)
+            if(preActions[seat].BorrowedStateOwner!=null&&preActions[seat].Y>0&&BorrowedFloor(seat,preActions[seat]) is {} exit&&
+                (acts[seat].After.Y>0||!acts[seat].Transfers.Any(t=>t.Kind==SourceActionTransferKind.ChangeState&&t.From==preActions[seat].State&&
+                    t.To==exit.Target&&t.ControllerIndex==exit.Site&&t.SourceLine==exit.Line)))
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Borrowed floor exit did not execute its authored reset.");
         if(acts.Any(x=>x.Destroyed||x.After.Execution.StateType is not ("S" or "C" or "A" or "L")||x.After.Execution.MoveType is not ("I" or "A" or "H"))||acts.Any(x=>x.After.Execution.MoveType=="H")&&scan.Ground==null)
             return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked source root removal or reaction state.");
         SourceImportedGroundExchange? ground=scan.Ground;
@@ -878,7 +898,7 @@ public sealed class SourceImportedRoundProgram
                 else
                 {
                     var lp=acts[0].After;var rp=acts[1].After;
-                    bool FloorAllowed(int seat,SourceActionCursor actor)=>actor.Y<=0||AuthoredAirMotion(actor,_programs[seat].Actions)||ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)&&actor.State is 5030 or 5035 or 5040 or 5050 or 5101 or 5200 or 5210 or 291 or 292 or 293&& (actor.State==5101||actor.VelocityY>0)&&actor.Y<=Math.Abs(actor.VelocityY)+(actor.State==5101?Math.Max(_programs[seat].Actions.DownBounceOffsetY,_programs[seat].Actions.DownBounceGroundLevel):actor.State==5200?Math.Max(0,_programs[seat].Actions.GroundRecoverLevel):Math.Max(0,_programs[seat].Actions.AirGetHitGroundLevel));
+                    bool FloorAllowed(int seat,SourceActionCursor actor)=>actor.Y<=0||(actor.BorrowedStateOwner!=null?preActions[seat].Y<=0&&preActions[seat].BorrowedStateOwner==actor.BorrowedStateOwner&&BorrowedFloor(seat,actor)!=null:AuthoredAirMotion(actor,_programs[seat].Actions)||ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)&&actor.State is 5030 or 5035 or 5040 or 5050 or 5101 or 5200 or 5210 or 291 or 292 or 293&& (actor.State==5101||actor.VelocityY>0)&&actor.Y<=Math.Abs(actor.VelocityY)+(actor.State==5101?Math.Max(_programs[seat].Actions.DownBounceOffsetY,_programs[seat].Actions.DownBounceGroundLevel):actor.State==5200?Math.Max(0,_programs[seat].Actions.GroundRecoverLevel):Math.Max(0,_programs[seat].Actions.AirGetHitGroundLevel)));
                     if(!FloorAllowed(0,lp)||!FloorAllowed(1,rp))throw new InvalidOperationException("Unlinked native floor penetration.");
                     positions=PushGround(acts,true);
                 }
@@ -1200,7 +1220,7 @@ public sealed class SourceImportedRoundProgram
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
         var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))
             .Concat((result.Right!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(1,e)))
-            .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx").Select(e=>new SourceImportedReactionVisual(seat,e)))).ToArray();
+            .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx" or "envshake").Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=e.Kind=="envshake"?_programs[1-seat].Actions.Identity:null}))).ToArray();
         return new(SourceImportedRoundStatus.Advanced,committed,live&&ground!=null&&!ground.Paid?contacts.AsReadOnly():[]){Decisions=decisions,ReactionVisuals=visuals.Length==0?null:visuals};
     }
 }

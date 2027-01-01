@@ -102,6 +102,33 @@ public sealed partial class SourceActionBank
         }
         return false;
     }
+    internal (int Target,int Site,int Line)? BorrowedFloorExit(int state)
+    {
+        if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
+            Text(body.Header["movetype"],"value")!="H"||Text(body.Header["type"],"value") is not ("A" or "L")||Text(body.Header["physics"],"value")!="N")return null;
+        static bool Compare(JsonElement expr,string op,string symbol)
+        {
+            if(Text(expr,"kind")!="binary"||Text(expr,"value")!=op)return false;
+            var args=expr.GetProperty("args");
+            return args.GetArrayLength()==2&&Text(args[0],"kind")=="symbol"&&Text(args[0],"value")==symbol&&Text(args[1],"kind")=="number"&&Text(args[1],"value")=="0";
+        }
+        for(int index=0;index<body.Sites.Length;index++)
+        {
+            var site=body.Sites[index];
+            if(site.Barrier!=null||site.Code.Kind!="changestate"||site.Code.Values.Count!=1||
+                !site.Code.Values.TryGetValue("value",out var v)||Text(v,"kind")!="number"||
+                !int.TryParse(Text(v,"value"),out int target)||!BorrowedReactionCandidates.Contains(target)||!_states.TryGetValue(target,out var landing)||
+                Text(landing.Header["movetype"],"value")!="H"||Text(landing.Header["type"],"value")!="L"||Text(landing.Header["physics"],"value")!="N")continue;
+            var cond=site.Code.Condition;
+            if(Text(cond,"kind")!="binary"||Text(cond,"value")!="&&")continue;
+            var args=cond.GetProperty("args");
+            if(args.GetArrayLength()!=2||!Compare(args[0],">","vel y")||!Compare(args[1],">=","pos y"))continue;
+            if(landing.Sites.FirstOrDefault() is {} reset&&reset.Barrier==null&&reset.Code.Kind=="posset"&&Compare(reset.Code.Condition,"=","time")&&
+                reset.Code.Values.Count==1&&reset.Code.Values.TryGetValue("y",out var y)&&Text(y,"kind")=="number"&&Text(y,"value")=="0")
+                return (target,index,site.Line);
+        }
+        return null;
+    }
     internal bool OwnsHistoricalProjectile(int state,int index,int activationTime,int contactTime)
         =>activationTime>=0&&contactTime>activationTime&&_states.TryGetValue(state,out var body)&&index>=0&&index<body.Sites.Length&&
           body.Sites[index].Barrier==null&&body.Sites[index].Code.Kind=="projectile";
@@ -656,7 +683,15 @@ public sealed partial class SourceActionBank
                         _kind == "changestate" ? SourceActionTransferKind.ChangeState : SourceActionTransferKind.SelfState, index);
                     return true;
                 case "envshake":
-                    throw Missing("borrowed reaction environment shake host");
+                    if(!_borrowedState||!ForeignReaction(_state)||_moveType!="H"||_facts.Reaction?.FallFacts is not {Valid:true}||
+                        _facts.HelperContext!=null||!_facts.AirAwareGroundGuard||fields.Count!=4||
+                        !new[]{"time","ampl","phase","freq"}.All(fields.ContainsKey))throw Missing("borrowed reaction environment shake host");
+                    Effect(index,site);
+                    var shake=_effects[^1].Values;
+                    if(shake["time"].AsInt is <1 or >600||shake["time"].AsFloat!=shake["time"].AsInt||
+                        Math.Abs(shake["ampl"].AsFloat)>4096||Math.Abs(shake["phase"].AsFloat)>36000||Math.Abs(shake["freq"].AsFloat)>36000)
+                        throw Missing("bounded borrowed environment shake operands");
+                    break;
                 case "changeanim":
                 case "changeanim2":
                     if(_kind=="changeanim2"&&(_moveType!="H"||_facts.Reaction==null||_facts.HelperContext!=null||_borrowedState&&Text(fields["value"],"kind")!="number"))throw Missing("borrowed AIR animation authority");
