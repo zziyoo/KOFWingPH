@@ -30,9 +30,9 @@ def run(engine, project, out, size, lang):
            "--frozen-default-bindings", "--ui-flow-audit", "--ui-menu-audit", "--sim-pad", "--sim-pad-p1",
            "--sim-pad-p2", "--ui-quit-frame=510", f"--ui-initial-window={size}", f"--ui-shot-dir={path}",
            "--ui-shot-frames=" + ",".join(map(str, SHOTS))]
-    # Enter the editor by wrapping through Quit. Keep a direction held across
+    # Enter the editor by wrapping through Quit and Network. Keep a direction held across
     # Esc, and press Tab and F10 there to catch leaked editor or training keys.
-    keys = {12: "Enter", 24: "Up", 40: "Up", 68: "Enter", 82: "Tab", 86: "F10",
+    keys = {12: "Enter", 24: "Up", 40: "Up", 50: "Up", 68: "Enter", 82: "Tab", 86: "F10",
             98: "Tab", 104: "Down", 112: "Escape", 165: "Up", 175: "Enter", 196: "Escape",
             205: "S", 212: "S", 219: "Enter", 228: "P", 250: "Escape",
             260: "S", 268: "S", 276: "S", 310: "Enter", 322: "P", 430: "Escape"}

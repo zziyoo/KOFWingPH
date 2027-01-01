@@ -137,7 +137,7 @@ public sealed partial class GameRoot
             bool selected = i == _mainIndex;
             Color color = !item.Enabled ? new Color(0.42f, 0.45f, 0.54f)
                 : selected ? GameUi.Gold : GameUi.Text;
-            int y = 184 + i * 60;
+            int y = 178 + i * 54;
             string suffix = item.Enabled ? "" : L10n.T("menu.notAvailable");
             AddLabel(_ui, item.Label + suffix, new Vector2(138, y),
                 new Vector2(520, 52), selected ? 34 : 29, selected ? _extra : _bold, color);
@@ -1314,6 +1314,11 @@ public sealed partial class GameRoot
         BattleScene? battle = _battle;
         if (battle is null || _resultsShown)
             return;
+        if (_review is not null)
+        {
+            TickReview(delta);
+            return;
+        }
         if (_pauseOpen)
             return;
 
@@ -1691,7 +1696,7 @@ public sealed partial class GameRoot
         IReadOnlyList<FrameInput> history = battle.TrainingInputHistory;
         string recent = history.Count == 0 ? "-" :
             string.Join(" ", history.Skip(Math.Max(0, history.Count - 8))
-                .Select(frame => BitsToken(frame.ForPlayer(seat))));
+                .Select(frame => InputSymbols(frame.ForPlayer(seat))));
         MoveDefinition? move = fighter.MoveId is null ? null : definition?.FindMoveById(fighter.MoveId);
         string moveName = move is null ? L10n.T("train.idle")
             : DisplayMoveName(definition, move);
@@ -1699,10 +1704,7 @@ public sealed partial class GameRoot
         string frames = move is null ? "-"
             : string.Format(L10n.T("train.frameValue"),
                 move.StartupFrames, move.ActiveFrames, move.RecoveryFrames);
-        string stun = fighter.LogicState is FighterLogicState.Hitstun or FighterLogicState.AirHitstun
-            ? $"{fighter.StunRemainingFrames}f"
-            : fighter.LogicState is FighterLogicState.Blockstun or FighterLogicState.AirBlockstun
-                ? $"{fighter.StunRemainingFrames}f" : "-";
+        string stun = TrainingStunText(fighter);
         string label = seat == 0 ? "P1" : L10n.T("versus.dummy");
         ComboState offense = state.Fighter(1 - seat).Combo;
         int combo = offense.AttackerId == seat ? offense.Count : 0;
@@ -1728,7 +1730,7 @@ public sealed partial class GameRoot
         double defenseScale = DamageScaleValue(roster?.Fighter(1 - seat).DamageRules?.DefenseMultiplier);
         double effectiveScale = attackScale * defenseScale;
         return $"{label}   {moveName}\n" +
-            $"{L10n.T("train.input")}  {BitsToken(bits)}   {L10n.T("train.history")}  {recent}\n" +
+            $"{L10n.T("train.input")}  {InputSymbols(bits)}   {L10n.T("train.history")}  {recent}\n" +
             $"{L10n.T("train.phase")}  {phase}  {L10n.T("train.tick")} {fighter.MoveElapsedFrames}  " +
             $"{L10n.T("train.phaseRemaining")} {fighter.PhaseRemainingFrames}f\n" +
             $"{frames}    {L10n.T("train.stun")} {stun}\n" +
@@ -1748,6 +1750,12 @@ public sealed partial class GameRoot
             $"{L10n.T("train.position")}  {fighter.PositionXUnits},{fighter.PositionYUnits}   " +
             $"{L10n.T("train.health")} {fighter.Health}/{fighter.MaxHealth}";
     }
+
+    // Air hitstun lasts until landing and has no countdown. Landing and
+    // knockdown also use this field but are not hit/block stun timers.
+    private static string TrainingStunText(FighterState fighter) =>
+        fighter.LogicState is FighterLogicState.Hitstun or FighterLogicState.Blockstun or FighterLogicState.AirBlockstun
+            ? $"{fighter.StunRemainingFrames}F" : "—";
 
     private static string AdvantageText(int? frames) =>
         frames is { } value ? (value > 0 ? "+" : "") + value + "f" : "—";
@@ -2043,7 +2051,7 @@ public sealed partial class GameRoot
             return;
         }
         var panel = AddPanel(new Rect2(220, 32, 840, 656), new Color(0.05f, 0.06f, 0.1f, 0.97f));
-        AddLabel(panel, L10n.T("train.title"), new Vector2(26, 12), new Vector2(270, 46),
+        AddLabel(panel, L10n.T("train.title"), new Vector2(26, 12), new Vector2(227, 46),
             30, _extra, GameUi.Text);
         PracticeTabs(panel);
         Label counter = AddLabel(panel, "", new Vector2(640, 12), new Vector2(146, 46),

@@ -7,13 +7,13 @@ public sealed partial class GameRoot
 {
     private static readonly MoveListPage[] MoveListCategories = Enum.GetValues<MoveListPage>();
 
-    private void OpenMoveList(bool fromTraining)
+    private void OpenMoveList(bool fromTraining, int seat = 0)
     {
         if (_battle?.CurrentActiveRoster is null) return;
         _moveListFromTraining = fromTraining;
         _trainingMoveList = true;
         _trainingMenu = false;
-        _moveListSeat = 0;
+        _moveListSeat = seat;
         foreach (var side in _moveSides) side.Reset();
         _moveListCategory[0] = _moveListCategory[1] = 0;
         _moveListScroll[0] = _moveListScroll[1] = 0;
@@ -95,6 +95,13 @@ public sealed partial class GameRoot
     // Keep Space, Enter and the normal attack buttons on the existing seat-switch action.
     private bool HandleMoveShortcut(InputEventKey key)
     {
+        if (key.Keycode is Key.Key1 or Key.Key2)
+        {
+            if (_bindings.IsBound(key.Keycode)) return false;
+            if (key.Pressed && !key.Echo && _moveListSeat != (key.Keycode == Key.Key1 ? 0 : 1))
+                SwitchMoveListSeat();
+            return true;
+        }
         if (key.Keycode is not (Key.Tab or Key.F2 or Key.Pageup or Key.Pagedown)) return false;
         if (!key.Pressed || key.Echo) return true;
         if (key.Keycode == Key.F2) ToggleGroup(_moveListCategory[_moveListSeat]);

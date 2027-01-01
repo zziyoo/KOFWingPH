@@ -207,7 +207,8 @@ public partial class BattleScene : Node2D
         _trainingSteps++;
     }
 
-    internal Action<PresentationFrame, FightRoster>? TrainingFrame;
+    internal TrainingReplay? Replay { get; private set; }
+    internal Action<PresentationFrame, FightRoster, FrameInput>? TrainingFrame;
     internal Action<PresentationFrame>? HudFrame;
     internal Action? HudReset;
     internal Action? TrainingReset;
@@ -812,6 +813,11 @@ public partial class BattleScene : Node2D
         _stage = Stage.DuelBattle;
         BindDuelRound();
         ConfigureTrainingInput();
+        // Only the normal game roster has a reproducible training context here.
+        Replay = _isolatedObjectPlan is null && _activeRoster is not null
+            ? new TrainingReplay(_activeRoster, stage.Definition, _match.CurrentSourceRound,
+                playRoundEndOutro: !UsesResearchReplayArgs())
+            : null;
         SyncViewFromState();
         UpdateManagedCamera();
         _stageVisual?.Advance(0, paused: true);
@@ -841,7 +847,11 @@ public partial class BattleScene : Node2D
         _trainingRules.HealthRecoveryPerFrame = Math.Clamp(recoveryPerFrame, 0, 100);
     }
 
-    public void SetTrainingPower(int? p1, int? p2) => _trainingRules?.RequestPower(p1, p2);
+    public void SetTrainingPower(int? p1, int? p2)
+    {
+        _trainingRules?.RequestPower(p1, p2);
+        Replay?.RequestPower(p1, p2);
+    }
 
     public void SetTrainingInfinitePower(bool enabled)
     {
@@ -871,6 +881,7 @@ public partial class BattleScene : Node2D
         if (!_trainingMode || _trainingDirector is null)
             return;
         FramePaused = false;
+        Replay?.Reset();
         TrainingReset?.Invoke();
         LastPresentationLogicFrame = -1;
         _trainingDirector.Reset();
@@ -1249,6 +1260,7 @@ public partial class BattleScene : Node2D
         }
 
         if (_trainingMode && (pressed.Keycode is Key.F3 or Key.F10 ||
+            pressed.Keycode == Key.F12 && !InputBindings.Current.IsBound(Key.F12) ||
             LessonInput is not null && pressed.Keycode == Key.F4)) return;
         if (pressed.Keycode == Key.F4)
         {
@@ -2411,12 +2423,12 @@ public partial class BattleScene
             if (_trainingMode && _trainingStats is not null)
             {
                 _trainingStats.Observe(frame);
-                if (_activeRoster is { } trainingRoster) TrainingFrame?.Invoke(frame, trainingRoster);
-                if (LessonObserved is not null || _stepAudit)
+                if (TrainingFrame is not null || LessonObserved is not null || _stepAudit)
                 {
                     // History and the presentation queue both end at the latest commit,
                     // even when the scheduler submitted several steps in one render pass.
                     FrameInput input = TrainingInputHistory[TrainingInputHistory.Count - frames.Count + i];
+                    if (_activeRoster is { } trainingRoster) TrainingFrame?.Invoke(frame, trainingRoster, input);
                     LessonObserved?.Invoke(frame, input);
                     if (_stepAudit)
                     {

@@ -9,7 +9,7 @@ public sealed partial class GameRoot
     internal void PrintFlowAudit(int render)
     {
         bool tableAudit = _trainingMoveList && OS.GetCmdlineUserArgs().Contains("--ui-move-list-audit");
-        bool menuAudit = (_screen is Screen.MainMenu or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus)
+        bool menuAudit = (_review is not null || _trainingMenu || _screen is Screen.MainMenu or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus or Screen.Network)
             && OS.GetCmdlineUserArgs().Contains("--ui-menu-audit");
         if (tableAudit || menuAudit)
         {
@@ -51,6 +51,14 @@ public sealed partial class GameRoot
             trainingIds = _trainingMenu ? TrainingOptions.Select(o => o.Id.ToString()).ToArray() : null,
             trainingScroll = _trainingRowScroll,
             trainingTools = _trainingTools, toolIndex = (int)_toolIndex,
+            reviewCount = _battle?.Replay?.Count, review = _review is not null,
+            reviewFrame = _review is { Index: >= 0 } r ? r.Log[r.Index].Frame.LogicFrame : (int?)null,
+            reviewVerified = _review?.Verified, reviewEvent = _review?.Event.Text,
+            reviewSpeed = _review is null ? (double?)null : ReviewSpeeds[_review.Speed],
+            reviewPlaying = _review?.Playing, reviewBoxes = _review?.Preview.Boxes,
+            netStatus = _screen == Screen.Network ? _proofStatus : null, netPicking = _networkPicking,
+            netRound = _screen == Screen.Network && _proof is not null ? _proofRound + 1 : (int?)null,
+            netDelay = _screen == Screen.Network ? _roomDelay : (int?)null,
             meter = _frameMeter?.IsVisibleInTree(), meterTop = _meterTop, meterScale = _meterScale,
             meterCount = _frameMeter?.History.Count, meterFrame = _frameMeter?.History.Latest.Frame,
             meterPhase = _frameMeter?.History.Latest.P1.Phase.ToString(),

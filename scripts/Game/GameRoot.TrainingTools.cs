@@ -16,6 +16,8 @@ public sealed partial class GameRoot
     private bool _trainingTools;
     private TrainingFrameMeter? _frameMeter;
     private Label? _transport;
+    private Control? _quickActions;
+    private Label? _pauseAction;
     private bool _meterEnabled = true;
     private int _meterScale = 1;
     private bool _meterTop;
@@ -31,7 +33,27 @@ public sealed partial class GameRoot
             HorizontalAlignment.Center);
         _transport.AddThemeStyleboxOverride("normal", GameUi.PanelStyle(new Color("0a101deb"), null, 4, 0, 0));
         _transport.Visible = false;
-        scene.TrainingFrame = _frameMeter.Observe;
+        _quickActions = GameUi.Group("PracticeControls", new(550, 0), new(700, 29));
+        _transport.AddChild(_quickActions);
+        Label Quick(int x, int width, string key, Action action, bool gold = false)
+        {
+            var bg = MoveRect(_quickActions, x, 0, width, 29, gold ? "3a3020" : "23334d");
+            OnMoveClick(bg, action);
+            return MoveCell(bg, L10n.T(key), 1, 0, width - 2, 29, 15, gold ? GameUi.Gold : GameUi.Text);
+        }
+        _pauseAction = Quick(0, 114, "practice.freeze", () => scene.FramePaused = !scene.FramePaused);
+        Quick(120, 100, "practice.next", scene.RequestTrainingStep);
+        Quick(226, 102, "practice.strip", () => _meterEnabled = !_meterEnabled);
+        Quick(334, 112, "practice.boxes", () => scene.SetDebugBoxes(!scene.DebugBoxesVisible));
+        Quick(452, 116, "train.title", () => { OpenPause(); OpenTrainingMenu(); });
+        Quick(574, 126, _bindings.IsBound(Key.F12) ? "review.title" : "review.tab", () => OpenReview(), true);
+        _frameMeter.FrameSelected = frame => OpenReview(frame);
+        scene.TrainingFrame = (frame, roster, input) =>
+        {
+            _frameMeter.Observe(frame, roster);
+            if (!LessonRunning && scene.TrainingRules is { } rules)
+                scene.Replay?.Observe(frame, input, rules, _frameMeter.History.Latest, _frameMeter.History.AdvantageP1);
+        };
         scene.TrainingReset = _frameMeter.Reset;
         scene.TrainingPresented = () =>
         {
@@ -43,12 +65,14 @@ public sealed partial class GameRoot
 
     private void DetachTrainingTools()
     {
+        _review = null;
         CloseLessonSession();
         _trainingTools = false;
         _frameMeter?.QueueFree();
         _frameMeter = null;
         _transport?.QueueFree();
         _transport = null;
+        _quickActions = _pauseAction = null;
         if (_battle is null) return;
         _battle.TrainingFrame = null;
         _battle.TrainingReset = null;
@@ -66,6 +90,7 @@ public sealed partial class GameRoot
         if (_frameMeter is null || _transport is null || battle.TrainingDirector is not { } director) return;
         bool live = !_pauseOpen && !_introActive;
         _frameMeter.Visible = live && _meterEnabled;
+        _frameMeter.SelectableFrames = !LessonRunning && battle.Replay is { Count: > 0 };
         _hud.PlaceTrainingData(_meterEnabled && _meterTop && !LessonRunning, LessonRunning);
         _frameMeter.SetLayout(_meterScale, _meterTop && !LessonRunning);
         _transport.Position = new(15, LessonRunning ? 286 : _meterTop && _meterEnabled ? 219 : 137);
@@ -80,22 +105,35 @@ public sealed partial class GameRoot
             ? $"{L10n.T("practice.Delay")} {clips.RemainingDelayFrames}f"
             : clip.Playing ? $"{clip.Cursor}/{clip.FrameCount}" : $"{clip.FrameCount}f";
         string slot = LessonRunning ? "" : $"    ·    {L10n.T("practice.Slot")} {clips.SelectedSlot + 1}   {mode} {progress}";
-        string inputs = battle.CurrentEffectiveInput is { } frame
-            ? $"P1 {BitsToken(frame.Player1)}    P2 {BitsToken(frame.Player2)}" : "";
-        _transport.Text = $"{action}   F{Math.Max(0, battle.LastPresentationLogicFrame)}     {inputs}{slot}    ·    " +
-            L10n.T(LessonRunning ? "practice.stepHelp" : "practice.keys");
+        int logicFrame = battle.LastPresentationLogicFrame;
+        string inputs = logicFrame >= 0 && battle.CurrentEffectiveInput is { } frame && frame.Frame == logicFrame
+            ? $"P1 {InputSymbols(frame.Player1)}    P2 {InputSymbols(frame.Player2)}" : "";
+        _quickActions!.Visible = !LessonRunning;
+        _pauseAction!.Text = L10n.T(battle.FramePaused ? "practice.resume" : "practice.freeze");
+        string label = $"{action}   F{(logicFrame >= 0 ? logicFrame.ToString() : "—")}     {inputs}{slot}";
+        _transport.HorizontalAlignment = LessonRunning ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+        _transport.Text = LessonRunning ? $"{label}    ·    {L10n.T("practice.stepHelp")}" : $"   {label}";
     }
 
     private bool HandlePracticeShortcut(InputEventKey key)
     {
         if (_battle is not { } battle || _trainingMoveList) return false;
+        if (_review is not null) return HandleReviewShortcut(key);
         if (LessonsOpen && HandleLessonShortcut(key)) return true;
+        if (!LessonsOpen && !_introActive && (!_pauseOpen || _trainingMenu) && key.Keycode == Key.F12 && !_bindings.IsBound(Key.F12))
+        {
+            if (key.Pressed && !key.Echo) OpenReview();
+            return true;
+        }
         if (_trainingMenu)
         {
-            if (key.Keycode is not (Key.Tab or Key.F4)) return false;
+            if (key.Keycode is not (Key.Tab or Key.F4 or Key.Key1 or Key.Key2)) return false;
+            if (key.Keycode is Key.Key1 or Key.Key2 && _bindings.IsBound(key.Keycode)) return false;
             if (key.Pressed && !key.Echo)
             {
-                if (key.Keycode == Key.F4) EnterLessonMenu();
+                if (key.Keycode is Key.Key1 or Key.Key2)
+                    OpenMoveList(true, key.Keycode == Key.Key1 ? 0 : 1);
+                else if (key.Keycode == Key.F4) EnterLessonMenu();
                 else SwitchPracticePage();
             }
             return true;
@@ -126,12 +164,16 @@ public sealed partial class GameRoot
     {
         void Tab(int x, string key, Action action)
         {
-            var tab = MoveRect(panel, x, 16, 170, 38, "23304a");
-            MoveCell(tab, L10n.T(key), 0, 0, 170, 38, 17, GameUi.Text);
+            bool review = key == "review.tab";
+            if (review && _bindings.IsBound(Key.F12)) key = "review.title";
+            var tab = MoveRect(panel, x, 16, 135, 38, review ? "3a3020" : "23304a");
+            MoveCell(tab, L10n.T(key), 3, 0, 129, 38, 16, review ? GameUi.Gold : GameUi.Text);
             OnMoveClick(tab, action);
         }
-        Tab(310, _trainingTools ? "practice.basic" : "practice.more", SwitchPracticePage);
-        Tab(491, "practice.lessons", EnterLessonMenu);
+        Tab(260, _trainingTools ? "practice.basic" : "practice.more", SwitchPracticePage);
+        Tab(404, "practice.lessons", EnterLessonMenu);
+        if (_battle?.Replay is { Count: > 0 } && !_introActive)
+            Tab(548, "review.tab", () => OpenReview());
     }
 
     private string PracticeValue(PracticeTool tool, TrainingRecordings clips)
@@ -142,7 +184,7 @@ public sealed partial class GameRoot
             PracticeTool.Delay => $"{clips.StartDelayFrames} f",
             PracticeTool.Direction => TrainingValue(TrainingSetting.RecordDirection),
             PracticeTool.Preview => !clip.HasRecording ? L10n.T("train.recordIdle")
-                : $"{clips.PreviewIndex + 1} / {clip.FrameCount}     {BitsToken(clips.Preview(_battle!.CurrentBattleState!.Fighter(1).Facing))}",
+                : $"{clips.PreviewIndex + 1} / {clip.FrameCount}     {InputSymbols(clips.Preview(_battle!.CurrentBattleState!.Fighter(1).Facing))}",
             PracticeTool.Record => TrainingValue(TrainingSetting.Record),
             PracticeTool.PlayOnce or PracticeTool.PlayLoop => !clip.HasRecording ? "—" :
                 string.Format(L10n.T("practice.from"), clips.PreviewIndex + 1),
@@ -164,7 +206,7 @@ public sealed partial class GameRoot
     {
         if (_battle?.TrainingDirector?.Recordings is not { } clips) return;
         var panel = AddPanel(new Rect2(220, 32, 840, 656), new Color("0c111cfb"));
-        MoveCell(panel, L10n.T("practice.title"), 26, 12, 275, 46, 28, GameUi.Text, false, _extra);
+        MoveCell(panel, L10n.T("practice.title"), 26, 12, 224, 46, 28, GameUi.Text, false, _extra);
         PracticeTabs(panel);
         MoveCell(panel, $"{clips.SelectedSlot + 1} / {TrainingRecordings.SlotCount}", 702, 12, 104, 46, 20, GameUi.Gold);
         TrainingRule(panel, 24, 65, 792);
