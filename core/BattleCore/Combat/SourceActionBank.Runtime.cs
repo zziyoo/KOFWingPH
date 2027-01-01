@@ -880,7 +880,10 @@ public sealed partial class SourceActionBank
                     break;
                 case "envshake":
                     bool throwShake=_facts.ThrowAuthority is {IsReceiver:false}&&!_borrowedState&&_moveType=="A";
-                    if((!throwShake&&(!_borrowedState||!ForeignReaction(_state)||_moveType!="H"||_facts.Reaction?.FallFacts is not {Valid:true}||fields.Count!=4||!fields.ContainsKey("phase")))||
+                    bool capturedShake=_facts.ThrowAuthority is {IsReceiver:true} shakeAuthority&&_borrowedState&&
+                        shakeAuthority.Issuer==StateBank.Identity&&_moveType=="H"&&!Frozen;
+                    if((!throwShake&&(!_borrowedState||!ForeignReaction(_state)||_moveType!="H"||_facts.Reaction?.FallFacts is not {Valid:true}||
+                        !capturedShake&&(fields.Count!=4||!fields.ContainsKey("phase"))))||
                         _facts.HelperContext!=null||!_facts.AirAwareGroundGuard||!new[]{"time","ampl"}.All(fields.ContainsKey)||!throwShake&&!fields.ContainsKey("freq"))throw Missing("borrowed reaction or paired throw environment shake host");
                     Effect(index,site);
                     var shake=_effects[^1].Values;

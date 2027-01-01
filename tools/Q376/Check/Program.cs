@@ -58,12 +58,12 @@ foreach(int i in Enumerable.Range(0,5)){
    if(a.Execution.MoveType=="A"&&a.State>=1000&&a.State<5000){selected=true;if(start<0)start=t;}
    bool quiet=(c.Projectiles?.Instances.Count??0)==0&&c.Pair.Helpers?.Instances.Any(h=>h.Cursor.ActiveHit!=null)!=true;
    if(t>15+schedule.Count&&a.Control&&d.Control&&a.State==0&&d.State==0&&c.ThrowCapture==null&&c.Trade==null&&quiet){
-     outcome=!selected?"unselected":c.Continuity!.Paid.Count>0?"hit":"whiff";break;
+     outcome=!selected?"unselected":c.Continuity!.Paid.Count+(c.Continuity.ThrowPayments?.Count??0)>0?"hit":"whiff";break;
    }
   }
   cases++;if(outcome=="hit"){full++;hit++;}else if(outcome=="whiff"){full++;nohit++;}else if(outcome=="unselected")unselected++;else if(outcome=="horizon")horizon++;else blocked++;
   var aEnd=seat==0?c.Left.Action:c.Right.Action;var dEnd=seat==0?c.Right.Action:c.Left.Action;
-  Console.WriteLine(JsonSerializer.Serialize(new{role=i,peer,swap,space,command=raw,outcome,reason,selected,start,states,paid=c.Continuity?.Paid.Count??0,frame=c.Left.Action.Frame,a=aEnd.State,d=dEnd.State}));
+  Console.WriteLine(JsonSerializer.Serialize(new{role=i,peer,swap,space,command=raw,outcome,reason,selected,start,states,paid=c.Continuity?.Paid.Count??0,throwPaid=c.Continuity?.ThrowPayments?.Count??0,frame=c.Left.Action.Frame,a=aEnd.State,d=dEnd.State}));
  }
 }
 Console.WriteLine($"MATRIX cases={cases} frames={frames} full={full} hit={hit} whiff={nohit} unselected={unselected} blocked={blocked} horizon={horizon} verified={verified}");
