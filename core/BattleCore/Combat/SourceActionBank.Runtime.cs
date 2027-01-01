@@ -480,10 +480,12 @@ public sealed partial class SourceActionBank
             !values.ContainsKey("p1stateno");
     }
 
-    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target,bool allowSameOwnerRetarget=false,bool allowGroundLaunch=false,bool allowGroundTrip=false,bool allowGroundFall=false)
+    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target,bool allowSameOwnerRetarget=false,bool allowGroundLaunch=false,bool allowGroundTrip=false,bool allowGroundFall=false,bool allowNeutralHold=false)
     {
         ValidateCursor(before,allowSameOwnerRetarget?owner:null);
-        Need((allowGroundFall&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
+        Need((allowNeutralHold&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
+            before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&owner.OwnsBorrowedAirNeutralHold(target)||
+            allowGroundFall&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
             before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&owner.OwnsDirectGroundBorrowedFall(target)||
             allowGroundTrip&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
             before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&owner.OwnsGroundBorrowedTrip(target,this)||
@@ -1600,7 +1602,10 @@ public sealed partial class SourceActionBank
                 if(_facts.Contact.Hit!=0&&new SourceActionHitState(_bank.Identity,_active,_captured,_attackDistance).ReceiverState is {KeepState:false} transfer&&
                     !(_facts.BorrowedHitAuthority is {} authority&&transfer.UseAttackerLibrary&&_active is {} activation&&
                         authority.Owner==_bank.Identity&&authority.State==activation.State&&authority.Site==activation.Site&&authority.Time==activation.Time&&
-                        authority.Started==_started&&authority.Target==transfer.State&&_bank.OwnsHistoricalBorrowedHitDef(activation.State,activation.Site,activation.Time,_time,transfer.State)))
+                        authority.Started==_started&&authority.Target==transfer.State&&
+                        (authority.NeutralHoldNext is int next?activation.Time>=0&&_time>activation.Time&&
+                            _bank.BorrowedAirNeutralHoldContinuation(activation.State,activation.Site,transfer.State)==next:
+                            _bank.OwnsHistoricalBorrowedHitDef(activation.State,activation.Site,activation.Time,_time,transfer.State))))
                     throw new InvalidOperationException("Unlinked source HitDef receiver state transfer on contact.");
                 // For example -2 host writes, followed by -1 writes even on ticks
                 // that did not produce a new state. No host snapshots are installed.

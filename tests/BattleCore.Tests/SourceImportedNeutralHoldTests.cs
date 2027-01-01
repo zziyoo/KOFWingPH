@@ -1,0 +1,52 @@
+using System.Text.Json;
+using NewKOF.BattleCore.Simulation;
+using Xunit;
+
+namespace NewKOF.BattleCore.Tests;
+
+public sealed class SourceImportedNeutralHoldTests
+{
+    private static SourceImportedContactReceipt Receipt()=>new(
+        Frame:10,AttackerSeat:0,ReceiverSeat:1,AttackerOwner:"issuer",ReceiverOwner:"recipient",
+        AttackerArchive:"a",ReceiverArchive:"b",AttackerState:100,AttackerTime:10,HitDefId:0,Priority:5,
+        ReceiverState:101,ReceiverStateOwnerSeat:0,ReceiverStateOwner:"issuer",
+        ReceiverAnimationOwnerSeat:1,ReceiverAnimationOwner:"recipient",ReceiverPriorAnimation:0,
+        ReceiverFacing:-1,ReceiverX:10,ReceiverY:0,Guarded:false,Damage:0,
+        ReceiverLifeBefore:100,ReceiverLifeAfter:100,AttackerPowerBefore:0,AttackerPowerAfter:0,
+        ReceiverPowerBefore:0,ReceiverPowerAfter:0,AttackerFreeze:1,ReceiverShake:5,
+        HitTime:24,SlideTime:10,ControlTime:24,XVelocity:0,YVelocity:0,XAcceleration:0,YAcceleration:.35f,
+        Fall:false,AnimType:2,GroundType:1)
+        {Juggle=new(10,10,0,10,false,false),NeutralHoldNext=102};
+
+    [Fact]
+    public void NeutralHoldIsZeroCountNotAnOrdinaryComboHit()
+    {
+        var receipt=Receipt();
+        Assert.True(SourceImportedGroundExchange.IsBorrowedNeutralHold(receipt));
+        Assert.True(SourceImportedGroundExchange.OwnReceiptDomains(receipt));
+        Assert.Equal(0,receipt.HitCountContribution);
+        var payment=new SourceImportedPaidContact(receipt,0,0,0,false,2);
+        var chain=new SourceImportedRoundContinuity(100,100,[payment],default,default);
+        Assert.Equal(0,chain.ReceivedHitCount(1));
+        Assert.Equal(100,chain.Life(1));
+        var ordinary=receipt with{NeutralHoldNext=null,ReceiverState=5000,ReceiverStateOwnerSeat=1,ReceiverStateOwner="recipient"};
+        Assert.Equal(1,ordinary.HitCountContribution);
+        Assert.True(SourceImportedGroundExchange.OwnReceiptDomains(ordinary));
+        Assert.DoesNotContain("NeutralHoldNext",JsonSerializer.Serialize(ordinary));
+        Assert.DoesNotContain("HitCountContribution",JsonSerializer.Serialize(ordinary));
+        Assert.Equal(1,(chain with{Paid=[payment,new(ordinary,1,1,1,true,2)]}).ReceivedHitCount(1));
+    }
+
+    [Fact]
+    public void NeutralHoldMarkerCannotBroadenOtherReceiptDomains()
+    {
+        var r=Receipt();
+        foreach(var forged in new[]{r with{Guarded=true},r with{Damage=1,ReceiverLifeAfter=99},
+            r with{ReceiverStateOwnerSeat=1,ReceiverStateOwner="recipient"},r with{YVelocity=-1},
+            r with{NeutralHoldNext=-1},r with{Juggle=null},r with{Fall=true},r with{GuardPoint=true}})
+        {
+            Assert.False(SourceImportedGroundExchange.IsBorrowedNeutralHold(forged));
+            Assert.False(SourceImportedGroundExchange.OwnReceiptDomains(forged));
+        }
+    }
+}

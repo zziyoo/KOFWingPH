@@ -55,9 +55,17 @@ public sealed record SourceImportedGroundExchange(SourceImportedContactReceipt R
     internal static bool IsNonFallingLaunch(SourceImportedContactReceipt r)=>!r.Guarded&&!r.Fall&&r.Helper==null&&r.ProjectileInstance==null&&
         r.ReceiverState is 5000 or 5010&&r.ReceiverStateOwnerSeat==r.ReceiverSeat&&r.ReceiverStateOwner==r.ReceiverOwner&&
         r.ReceiverY==0&&r.AirType==0&&r.GroundType is 1 or 2&&r.YVelocity<0&&r.FallFacts is {Valid:true,Elapsed:0};
-    internal static bool OwnReceiptDomains(SourceImportedContactReceipt r)=>r.ReceiverAnimationOwnerSeat==r.ReceiverSeat&&r.ReceiverAnimationOwner==r.ReceiverOwner&&
+    internal static bool IsBorrowedNeutralHold(SourceImportedContactReceipt r)=>r.NeutralHoldNext is >=0&&
+        !r.Guarded&&!r.GuardPoint&&r.Helper==null&&r.ProjectileInstance==null&&r.ReceiverState>=0&&
+        r.ReceiverStateOwnerSeat==r.AttackerSeat&&r.ReceiverStateOwner==r.AttackerOwner&&
+        r.ReceiverAnimationOwnerSeat==r.ReceiverSeat&&r.ReceiverAnimationOwner==r.ReceiverOwner&&
+        r.ReceiverY==0&&r.GroundType is 1 or 2&&r.AirType==0&&!r.Fall&&r.FallFacts==null&&
+        r.Damage==0&&r.ReceiverLifeBefore==r.ReceiverLifeAfter&&r.XVelocity==0&&r.YVelocity==0&&r.XAcceleration==0&&
+        r.Juggle is {Valid:true,Falling:false}&&r.ReceiverShake>0;
+    internal static bool OwnReceiptDomains(SourceImportedContactReceipt r)=>r.NeutralHoldNext.HasValue?IsBorrowedNeutralHold(r):
+        r.ReceiverAnimationOwnerSeat==r.ReceiverSeat&&r.ReceiverAnimationOwner==r.ReceiverOwner&&
         (r.ReceiverStateOwnerSeat==r.ReceiverSeat&&r.ReceiverStateOwner==r.ReceiverOwner||IsBorrowedFallingReaction(r)||IsBorrowedGroundTrip(r));
-    internal static bool IsAirReaction(SourceImportedContactReceipt r)=>IsBorrowedFallingReaction(r)||IsBorrowedGroundTrip(r)||!r.Guarded&&(!r.Fall||r.FallFacts is {Valid:true})&&(r.ReceiverState==5020&&r.AirType is 1 or 2&&r.ReceiverY<=0||r.ReceiverState is 5000 or 5010&&r.ReceiverY==0&&(r.Fall||r.YVelocity!=0)||r.ReceiverState==5070&&r.ReceiverY==0&&r.GroundType==3&&r.Fall&&r.YVelocity<0);
+    internal static bool IsAirReaction(SourceImportedContactReceipt r)=>IsBorrowedNeutralHold(r)||IsBorrowedFallingReaction(r)||IsBorrowedGroundTrip(r)||!r.Guarded&&(!r.Fall||r.FallFacts is {Valid:true})&&(r.ReceiverState==5020&&r.AirType is 1 or 2&&r.ReceiverY<=0||r.ReceiverState is 5000 or 5010&&r.ReceiverY==0&&(r.Fall||r.YVelocity!=0)||r.ReceiverState==5070&&r.ReceiverY==0&&r.GroundType==3&&r.Fall&&r.YVelocity<0);
     internal bool Complete(SourceActionCursor receiver)=>receiver.Execution.MoveType=="I"&&(Receipt.Guarded||receiver.Control)&&
         (!IsAirReaction(Receipt)||receiver.Execution.StateType=="S"&&receiver.Y==0&&receiver.BorrowedStateOwner==null&&receiver.BorrowedAnimation==null);
     internal bool SameActivation(int seat,SourceActionCursor actor,SourceActionEffect effect)=>Receipt.ProjectileInstance==null&&Receipt.Helper==null&&seat==Receipt.AttackerSeat&&
@@ -312,6 +320,9 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
             if(receipt.AttackerSeat is not (0 or 1)||receipt.ReceiverSeat!=1-receipt.AttackerSeat||
                receipt.AttackerOwner!=attacker.Identity||receipt.ReceiverOwner!=receiver.Identity||
                !SourceImportedGroundExchange.OwnReceiptDomains(receipt)||g.Reaction.NonFallingTrip!=SourceImportedGroundExchange.IsBorrowedGroundTrip(receipt)||g.Reaction.NonFallingLaunch!=SourceImportedGroundExchange.IsNonFallingLaunch(receipt)||
+               SourceImportedGroundExchange.IsBorrowedNeutralHold(receipt)&&(!AirborneMovement||g.ComboHit||
+                    !g.Recovered&&(receiver.BorrowedStateOwner!=attacker.Identity||receiver.State!=receipt.ReceiverState||
+                        receiver.Y!=0||receiver.VelocityY!=0||!g.Paid&&receiver.BorrowedAnimation!=null))||
                SourceImportedGroundExchange.IsBorrowedGroundTrip(receipt)&&(!AirborneMovement||g.ComboHit||!g.Paid&&(receiver.BorrowedStateOwner!=attacker.Identity||receiver.State!=receipt.ReceiverState||receiver.BorrowedAnimation!=null))||
                SourceImportedGroundExchange.IsBorrowedFallingReaction(receipt)&&(!AirborneMovement||g.ComboHit!=SourceImportedGroundExchange.IsBorrowedAirReaction(receipt)||!g.Paid&&(receiver.BorrowedStateOwner!=attacker.Identity||receiver.State!=receipt.ReceiverState||receiver.BorrowedAnimation!=null))||
                receipt.Frame>=receiver.Frame||!AirborneMovement&&SourceImportedGroundExchange.IsAirReaction(receipt)||(receipt.Guarded?Guard==null||receipt.ReceiverState is not (150 or 152):receipt.ReceiverState is not (5000 or 5010)&&!(AirborneMovement&&SourceImportedGroundExchange.IsAirReaction(receipt)))||receipt.Fall&&!SourceImportedGroundExchange.IsAirReaction(receipt)||!SourceImportedGroundExchange.IsAirReaction(receipt)&&receipt.YVelocity!=0||receipt.XAcceleration!=0||
@@ -777,11 +788,11 @@ public sealed partial class SourceImportedRoundProgram
         SourceBorrowedHitAuthority? authority=null;
         if(self.ActiveHit is {} hit)
         {
-            var entry=ground is {} active&&active.SameActivation(seat,self,hit)&&(SourceImportedGroundExchange.IsBorrowedFallingReaction(active.Receipt)||SourceImportedGroundExchange.IsBorrowedGroundTrip(active.Receipt))?
+            var entry=ground is {} active&&active.SameActivation(seat,self,hit)&&(SourceImportedGroundExchange.IsBorrowedFallingReaction(active.Receipt)||SourceImportedGroundExchange.IsBorrowedGroundTrip(active.Receipt)||SourceImportedGroundExchange.IsBorrowedNeutralHold(active.Receipt))?
                 SourceImportedPaidContact.From(active,ActorId(1-seat)):
-                continuity?.Paid.LastOrDefault(p=>p.SameActivation(seat,ActorId(1-seat),self,hit)&&(SourceImportedGroundExchange.IsBorrowedFallingReaction(p.Receipt)||SourceImportedGroundExchange.IsBorrowedGroundTrip(p.Receipt)));
+                continuity?.Paid.LastOrDefault(p=>p.SameActivation(seat,ActorId(1-seat),self,hit)&&(SourceImportedGroundExchange.IsBorrowedFallingReaction(p.Receipt)||SourceImportedGroundExchange.IsBorrowedGroundTrip(p.Receipt)||SourceImportedGroundExchange.IsBorrowedNeutralHold(p.Receipt)));
             if(entry!=null)
-                authority=new(self.Identity,entry.Receipt.AttackerState,entry.ActivationSite,entry.ActivationTime,entry.ActivationStarted,entry.Receipt.ReceiverState);
+                authority=new(self.Identity,entry.Receipt.AttackerState,entry.ActivationSite,entry.ActivationTime,entry.ActivationStarted,entry.Receipt.ReceiverState,entry.Receipt.NeutralHoldNext);
         }
         return Facts(seat,self,Opponent(1-seat,peer,ground,continuity)) with{PalNo=(seat==0?cursor.Left:cursor.Right).Palette??1,Life=Life(seat,ground,continuity),HitPause=Freeze(seat,ground,continuity,self.Frame),Contact=Contact(seat,ground,continuity),Reaction=reaction,
             HitOver=reaction==null||reaction.HitTime<0,BorrowedHitAuthority=authority,
@@ -1355,7 +1366,10 @@ public sealed partial class SourceImportedRoundProgram
             bool RootReceipt(SourceImportedContactReceipt receipt,int site,int activationTime)
             {
                 var bank=_programs[receipt.AttackerSeat].Actions;
-                return SourceImportedGroundExchange.IsNonFallingLaunch(receipt)?
+                return SourceImportedGroundExchange.IsBorrowedNeutralHold(receipt)?
+                    airMode&&activationTime>=0&&receipt.AttackerTime>activationTime&&
+                    bank.BorrowedAirNeutralHoldContinuation(receipt.AttackerState,site,receipt.ReceiverState)==receipt.NeutralHoldNext:
+                    SourceImportedGroundExchange.IsNonFallingLaunch(receipt)?
                     airMode&&bank.OwnsHistoricalNonFallingLaunch(receipt.AttackerState,site,activationTime,receipt.AttackerTime,receipt.HitDefId):
                     SourceImportedGroundExchange.IsBorrowedGroundTrip(receipt)?
                     airMode&&bank.OwnsHistoricalGroundTripHitDef(receipt.AttackerState,site,activationTime,receipt.AttackerTime,receipt.ReceiverState,_programs[receipt.ReceiverSeat].Actions):
@@ -2355,6 +2369,19 @@ public sealed partial class SourceImportedRoundProgram
             if(c.Layer is SourceImportedContactLayer.Guard or SourceImportedContactLayer.GuardPoint&&decision.Kind==SourceImportedContactKind.Miss&&
                 layers.FirstOrDefault(x=>x.Layer is null or SourceImportedContactLayer.Body) is {} body)
             {c=body;decision=ResolveLayer(c);}
+            bool borrowedHold=false;
+            if(airMode&&live&&continuousMode&&continuity!=null&&!continued&&decision.Receipt is {} holdReceipt&&decision.Kind==SourceImportedContactKind.Hit&&
+                c.Projectile==null&&c.Helper==null&&priorityWinner==null&&
+                roots[c.ReceiverSeat].Action is {BorrowedStateOwner:null,BorrowedAnimation:null,ReactionEntryPending:false,ActiveHit:null} holdTarget&&
+                holdTarget.Execution.MoveType=="I"&&holdTarget.Execution.StateType is "S" or "C"&&holdTarget.Y==0&&
+                c.Proposal is {UseAttackerLibrary:true,KeepState:false} holdProposal&&holdProposal.State==holdReceipt.ReceiverState&&
+                _programs[c.AttackerSeat].Actions.OwnsRootHit(c.Activation)&&
+                _programs[c.AttackerSeat].Actions.BorrowedAirNeutralHoldContinuation(c.Activation.State,c.Activation.Site,holdReceipt.ReceiverState) is int continuation)
+            {
+                var proved=holdReceipt with{NeutralHoldNext=continuation};
+                if(SourceImportedGroundExchange.IsBorrowedNeutralHold(proved))
+                {borrowedHold=true;decision=decision with{Receipt=proved};}
+            }
             decisions=priorityMiss==null?[decision]:[decision,priorityMiss];
             if(decision.Receipt is {RetainedGuardPoint:true} retained)
             {
@@ -2394,12 +2421,12 @@ public sealed partial class SourceImportedRoundProgram
                 fallTarget.Execution.MoveType=="I"&&fallTarget.Execution.StateType is "S" or "C"&&fallTarget.Y==0&&
                 c.Proposal is {UseAttackerLibrary:true,KeepState:false} fallProposal&&fallProposal.State==gf.ReceiverState&&
                 _programs[c.AttackerSeat].Actions.OwnsHistoricalDirectGroundFallHitDef(c.Activation.State,c.Activation.Site,c.Activation.Time,gf.AttackerTime,gf.ReceiverState);
-            bool borrowed=borrowedAir||borrowedTrip||borrowedFall;
+            bool borrowed=borrowedAir||borrowedTrip||borrowedFall||borrowedHold;
             if(live&&decision.Receipt is {} receipt&&(decision.Kind==SourceImportedContactKind.Hit||guardMode&&decision.Kind==SourceImportedContactKind.Guard)&&
                (borrowed||receipt.ReceiverStateOwnerSeat==receipt.ReceiverSeat&&receipt.ReceiverAnimationOwnerSeat==receipt.ReceiverSeat)&&(!continued||borrowed||!SourceImportedGroundExchange.IsAirReaction(receipt)||airMode&&ground is {} previous&&(!SourceImportedGroundExchange.IsAirReaction(previous.Receipt)&&receipt.ReceiverState is 5000 or 5010||receipt.ReceiverState==5020&&receipt.Juggle!=null))&&
-               (receipt.Guarded?receipt.ReceiverState is 150 or 152:receipt.ReceiverState is 5000 or 5010||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&((c.Projectile!=null||c.Helper!=null)&&airMode||SourceActionBank.RoundStrikeAttribute(c.Activation.Values["attr"].Text,airMode))&&(!receipt.Fall||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&(receipt.YVelocity==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&receipt.XAcceleration==0&&
+               (receipt.Guarded?receipt.ReceiverState is 150 or 152:receipt.ReceiverState is 5000 or 5010||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&(borrowedHold||(c.Projectile!=null||c.Helper!=null)&&airMode||SourceActionBank.RoundStrikeAttribute(c.Activation.Values["attr"].Text,airMode))&&(!receipt.Fall||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&(receipt.YVelocity==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&receipt.XAcceleration==0&&
                (receipt.AttackerFreeze==0||_programs[c.AttackerSeat].Actions.Profile.HitPauseInput!=null)&&(receipt.ReceiverLifeAfter>0||airMode&&receipt.ReceiverLifeAfter==0)&&(receipt.ReceiverY==0||airMode&&SourceImportedGroundExchange.IsAirReaction(receipt))&&roots[c.ReceiverSeat].Action.Facing==receipt.ReceiverFacing&&
-               (c.Projectile!=null||c.Helper!=null||roots[c.AttackerSeat].Action.InheritedHit==null)&&(!c.Activation.Values.TryGetValue("numhits",out var hits)||hits.AsInt==1||receipt.Guarded&&SourceActionBank.IsGroundStrikingCapture(c.Activation)))
+               (c.Projectile!=null||c.Helper!=null||roots[c.AttackerSeat].Action.InheritedHit==null)&&(!c.Activation.Values.TryGetValue("numhits",out var hits)||hits.AsInt==1||borrowedHold&&hits.AsInt==0||receipt.Guarded&&SourceActionBank.IsGroundStrikingCapture(c.Activation)))
             {
                 try
                 {
@@ -2413,7 +2440,7 @@ public sealed partial class SourceImportedRoundProgram
                         lastBorrowedContact.Receipt.AttackerSeat==c.AttackerSeat&&lastBorrowedContact.Receipt.ReceiverSeat==c.ReceiverSeat&&
                         receiver.Action.BorrowedStateOwner==issuingBank.Identity&&receiver.Action.BorrowedAnimation?.Owner==issuingBank.Identity&&
                         receipt.ReceiverState==5020?issuingBank:null;
-                    var action=borrowed?_programs[c.ReceiverSeat].Actions.PrepareBorrowedReception(receiver.Action,issuingBank,receipt.ReceiverState,allowGroundTrip:borrowedTrip,allowGroundFall:borrowedFall):_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued,reversedReceiver,priorityDefeated,capturedIssuer:previousBorrower,forcedGuardPoint:receipt.GuardPoint);
+                    var action=borrowed?_programs[c.ReceiverSeat].Actions.PrepareBorrowedReception(receiver.Action,issuingBank,receipt.ReceiverState,allowGroundTrip:borrowedTrip,allowGroundFall:borrowedFall,allowNeutralHold:borrowedHold):_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued,reversedReceiver,priorityDefeated,capturedIssuer:previousBorrower,forcedGuardPoint:receipt.GuardPoint);
                     var attacker=roots[c.AttackerSeat];
                     if(c.Projectile==null&&c.Helper==null&&airMode&&attacker.Action.Execution.StateType=="A"&&NewCornerPush(c,attacker.Action,receipt.Guarded,receipt.ReceiverState==5020||borrowed).Initial!=0)
                         return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked airborne attack corner recoil.",contacts.AsReadOnly()) with{Decisions=decisions};
@@ -2429,7 +2456,7 @@ public sealed partial class SourceImportedRoundProgram
                     else if(c.Projectile==null)
                     {
                     var count=attacker.Action.HitCounts??throw new InvalidOperationException("Unknown native hit counters.");
-                    count=receipt.Guarded?count with{Guards=checked(count.Guards+(SourceActionBank.IsGroundStrikingCapture(c.Activation)?0:1))}:count with{Hits=checked(count.Hits+1),UniqueHits=checked(count.UniqueHits+1)};
+                    count=receipt.Guarded?count with{Guards=checked(count.Guards+(SourceActionBank.IsGroundStrikingCapture(c.Activation)?0:1))}:count with{Hits=checked(count.Hits+receipt.HitCountContribution),UniqueHits=checked(count.UniqueHits+1)};
                     roots[c.AttackerSeat]=attacker with{Action=attacker.Action with{HitCounts=count,Juggle=receipt.Juggle?.Falling==true?0:attacker.Action.Juggle}};
                     }
                     else

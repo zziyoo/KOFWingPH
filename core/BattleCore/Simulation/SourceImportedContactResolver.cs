@@ -34,6 +34,9 @@ public sealed record SourceImportedContactReceipt(int Frame,int AttackerSeat,int
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool RetainedGuardPoint {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int AirType {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceActionFallFacts? FallFacts {get;init;}
+    // Explicit source-proven zero-count capture. Null preserves legacy receipts.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? NeutralHoldNext {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal int HitCountContribution=>NeutralHoldNext.HasValue?0:1;
 }
 
 internal static class SourceImportedContactResolver

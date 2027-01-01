@@ -77,9 +77,9 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     {
         int count=0;
         foreach(var entry in Paid)
-            if(entry.Receipt.ReceiverSeat==seat&&!entry.Receipt.Guarded)count=entry.ComboHit?checked(count+1):1;
+            if(entry.Receipt.ReceiverSeat==seat&&!entry.Receipt.Guarded)count=entry.ComboHit?checked(count+entry.Receipt.HitCountContribution):entry.Receipt.HitCountContribution;
         if(current is {Paid:false}&&current.Receipt.ReceiverSeat==seat&&!current.Receipt.Guarded)
-            count=current.ComboHit?checked(count+1):1;
+            count=current.ComboHit?checked(count+current.Receipt.HitCountContribution):current.Receipt.HitCountContribution;
         return count;
     }
     internal SourceImportedRoundContinuity WithContact(int seat,SourceActionContact contact)
@@ -187,7 +187,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
             PayThrowsBefore(r.Frame);
             if(r.Frame<last||r.Frame==last&&!tradeHistory.Any(t=>p==t.RightAttack&&prior==t.LeftAttack.Receipt)||(r.Frame>=frame-1&&!(r.Frame==frame-1&&r.RetainedGuardPoint&&GuardPointProof?.Payment==p))||r.AttackerSeat is not (0 or 1)||r.ReceiverSeat!=1-r.AttackerSeat||
                r.RetainedGuardPoint&&(!r.GuardPoint||!r.Guarded||!gpHistory.Any(g=>g.Payment==p))||r.AttackerOwner!=roots[r.AttackerSeat].Identity||r.ReceiverOwner!=roots[r.ReceiverSeat].Identity||
-               !SourceImportedGroundExchange.OwnReceiptDomains(r)||SourceImportedGroundExchange.IsBorrowedGroundTrip(r)&&(!cursor.AirborneMovement||p!.ComboHit)||SourceImportedGroundExchange.IsBorrowedFallingReaction(r)&&(!cursor.AirborneMovement||p!.ComboHit!=SourceImportedGroundExchange.IsBorrowedAirReaction(r))||
+               !SourceImportedGroundExchange.OwnReceiptDomains(r)||SourceImportedGroundExchange.IsBorrowedNeutralHold(r)&&(!cursor.AirborneMovement||p!.ComboHit)||SourceImportedGroundExchange.IsBorrowedGroundTrip(r)&&(!cursor.AirborneMovement||p!.ComboHit)||SourceImportedGroundExchange.IsBorrowedFallingReaction(r)&&(!cursor.AirborneMovement||p!.ComboHit!=SourceImportedGroundExchange.IsBorrowedAirReaction(r))||
                p!.TargetActorId!=ids[r.ReceiverSeat]||p.ActivationSite<0||p.ActivationTime<0||p.ActivationStarted<0||p.ActivationStarted>r.Frame||
                !seen.Add((r.AttackerSeat,r.Helper?.InstanceId??0,r.AttackerState,p.ActivationSite,p.ActivationTime,p.ActivationStarted))||
                r.Helper is {} h&&(r.ProjectileInstance!=null||h.Seat!=r.AttackerSeat||h.ActionOwner!=r.AttackerOwner||h.Archive!=r.AttackerArchive||!h.Valid||h.Phase!=0||cursor.Pair.Helpers==null||h.InstanceId>=cursor.Pair.Helpers.NextInstanceId||h.NativeId>=cursor.Pair.Helpers.NextNativeId||h.CreatedFrame>r.Frame||r.AttackerFreeze!=0)||
@@ -198,7 +198,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
                r.AttackerPowerAfter<r.AttackerPowerBefore||r.ReceiverPowerAfter<r.ReceiverPowerBefore)
                 throw new ArgumentException("Unproved continuous payment chain.");
             life[r.ReceiverSeat]=r.ReceiverLifeAfter;last=r.Frame;prior=r;
-            if(!r.Guarded)hitCount[r.ReceiverSeat]=p.ComboHit?checked(hitCount[r.ReceiverSeat]+1):1;
+            if(!r.Guarded)hitCount[r.ReceiverSeat]=p.ComboHit?checked(hitCount[r.ReceiverSeat]+r.HitCountContribution):r.HitCountContribution;
         }
         PayThrowsBefore(frame);
         if(cursor.Ground is {} g)
