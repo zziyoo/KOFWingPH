@@ -1,0 +1,91 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using Xunit;
+
+namespace NewKOF.BattleCore.Tests;
+
+public sealed class SourceOrderedPowerTests
+{
+    static object Number(int n)=>new{kind="number",value=n.ToString(System.Globalization.CultureInfo.InvariantCulture),args=Array.Empty<object>()};
+    static object Symbol(string name)=>new{kind="symbol",value=name,args=Array.Empty<object>()};
+    static object Row(int line,object effect,object? guard=null)=>new{line,ignoreHitPause=false,gap=(string?)null,all=Array.Empty<object>(),groups=new[]{new[]{guard??Number(1)}},effect};
+    static object Add(int value)=>new{kind="poweradd-root",value=Number(value)};
+    static object Record(int slot)=>new{kind="varset",index=Number(slot),value=Symbol("power")};
+    static object IsPower(int value)=>new{kind="binary",value="=",args=new[]{Symbol("power"),Number(value)}};
+    static string Digest(byte[] wire)=>Convert.ToHexString(SHA256.HashData(wire));
+    static SourceRouteFacts Facts(bool admit=true)=>new(new Dictionary<string,int>{{"power",2999},{"powermax",3000}},new Dictionary<string,float>(),new Dictionary<string,string>(),false,true,true,false){AcceptRootPower=admit};
+    static SourceRouteChoice RunRows(SourceRouteFacts facts,params object[] rows)
+    {
+        using var doc=JsonDocument.Parse(JsonSerializer.SerializeToUtf8Bytes(rows));
+        return SourceOrderedSelection.EvaluateRows(doc.RootElement.EnumerateArray().ToArray(),new HashSet<string>(),facts,false,-2);
+    }
+    static SourceCommandBank Bank()
+    {
+        var wire=JsonSerializer.SerializeToUtf8Bytes(new{schema="source-command-bank-v1",engine="5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+            inputSource="8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37",compilerSource="34d82a65dac5e51077781833ef0c76f3a6790216dfd71a7afcb9237dc2adf6fb",legacy=true,
+            archive=new string('a',64),commandSource=new string('b',64),commonSource=(string?)null,
+            commands=new[]{new{name="a",time=15,stepTime=15,buffer=1,hitpause=true,pauseEnd=true,shared=true,steps=Array.Empty<object>(),order=Array.Empty<int>()}}});
+        return SourceCommandBank.Parse(wire,Digest(wire));
+    }
+    static SourceOrderedNegative Negative(SourceCommandBank b,object[] first,object[] second)
+    {
+        string source=new('c',64),member="own.cns";
+        var wire=JsonSerializer.SerializeToUtf8Bytes(new{schema="source-ordered-negative-v1",engine="5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",archive=b.Archive,commandBank=b.Identity,commandSource=b.CommandSource,commonSource=(string?)null,
+            executableMembers=new[]{new{member,source}},phases=new[]{new{state=-3,member,source,line=1,controllers=first},new{state=-2,member,source,line=10,controllers=second}}});
+        return SourceOrderedNegative.Parse(wire,Digest(wire),b);
+    }
+    [Fact]
+    public void PowerClampsPerControllerAndSubsequentTriggersSeeCurrentValue()
+    {
+        var result=RunRows(Facts(),Row(2,Add(50)),Row(3,Record(0),IsPower(3000)),Row(4,Add(-10)),Row(5,Record(1),IsPower(2990)));
+        Assert.Equal(SourceRouteStatus.None,result.Status);
+        Assert.Equal(2990,result.PowerWrite);
+        Assert.Equal(3000,result.VariableWrites[0]);
+        Assert.Equal(2990,result.VariableWrites[1]);
+    }
+    [Fact]
+    public void NativeIntegerSaturationCannotWrapMeter()
+    {
+        var result=RunRows(Facts(),Row(2,Add(int.MaxValue)),Row(3,Record(0)),Row(4,Add(int.MinValue)));
+        Assert.Equal(SourceRouteStatus.None,result.Status);
+        Assert.Equal(3000,result.VariableWrites[0]);
+        Assert.Equal(0,result.PowerWrite);
+    }
+    [Fact]
+    public void NegativePhasesCarryPowerAndDiscardItOnLaterRefusal()
+    {
+        var bank=Bank();
+        var first=new[]{Row(2,Add(1)),Row(3,Record(0))};
+        var second=new[]{Row(11,Add(-17),IsPower(3000)),Row(12,Record(1))};
+        var result=Negative(bank,first,second).Run(bank,bank.Begin(),Facts());
+        Assert.Equal(SourceRouteStatus.None,result.Status);
+        Assert.Equal(2983,result.PowerWrite);
+        Assert.Equal(3000,result.VariableWrites[0]);
+        Assert.Equal(2983,result.VariableWrites[1]);
+        var refused=Negative(bank,first,[..second,Row(13,new{kind="unsupported",sourceKind="unknown"})]).Run(bank,bank.Begin(),Facts());
+        Assert.Equal(SourceRouteStatus.Refused,refused.Status);
+        Assert.Null(refused.PowerWrite);
+        Assert.Empty(refused.VariableWrites);
+    }
+    [Fact]
+    public void SelectionSeesCurrentPowerAndReturnsItsDebitWithSelectedState()
+    {
+        using var doc=JsonDocument.Parse(JsonSerializer.SerializeToUtf8Bytes(new[]{Row(2,Add(1)),Row(3,Add(-1000),IsPower(3000)),Row(4,new{kind="changestate",destination=Number(3000)},IsPower(2000))}));
+        var result=SourceOrderedSelection.EvaluateRows(doc.RootElement.EnumerateArray().ToArray(),new HashSet<string>(),Facts(),false,-1);
+        Assert.Equal(SourceRouteStatus.Selected,result.Status);
+        Assert.Equal(3000,result.State);
+        Assert.Equal(2000,result.PowerWrite);
+    }
+    [Fact]
+    public void UnlinkedHostAndSuppressedConditionsNeverWritePower()
+    {
+        var refused=RunRows(Facts(false),Row(2,Add(1)));
+        Assert.Equal(SourceRouteStatus.Refused,refused.Status);
+        Assert.Null(refused.PowerWrite);
+        var untouched=RunRows(Facts(),Row(2,Add(1),Number(0)));
+        Assert.Equal(SourceRouteStatus.None,untouched.Status);
+        Assert.Null(untouched.PowerWrite);
+    }
+}

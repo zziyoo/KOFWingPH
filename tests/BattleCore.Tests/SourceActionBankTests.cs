@@ -14,7 +14,7 @@ public sealed class SourceActionBankTests
     private static object Site(int line, string kind, object condition, object values, string? barrier = null) =>
         new { line, kind, condition, values, persistent = 1, ignoreHitPause = false, barrier };
 
-    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true, string? helperPosture = null, string? holdVariant = null, int? sinInput = null, string? strikeCaptureVariant = null, string? airSelectionVariant = null)
+    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true, string? helperPosture = null, string? holdVariant = null, int? sinInput = null, string? strikeCaptureVariant = null, string? airSelectionVariant = null, bool powerProbe = false)
     {
         static uint F(float x) => BitConverter.SingleToUInt32Bits(x);
         uint[] size = [F(9), F(10), F(-45), F(2)];
@@ -29,6 +29,7 @@ public sealed class SourceActionBankTests
             Site(4, "helper", Number(1), new { }, "unsupported helper")
         };
         object[] second = [Site(6, "posadd", Number(1), new { x = Number(2) })];
+        if(powerProbe)second=[..second,Site(7,"varset",Number(1),new Dictionary<string,object>{["var(4)"]=Leaf("symbol","power")})];
         if(sinInput is int sin)
         {
             object operand=sin<0?new {kind="unary",value="-",args=new[]{Number(-sin)}}:Number(sin);
@@ -328,6 +329,21 @@ public sealed class SourceActionBankTests
         Assert.Equal(saved, JsonSerializer.Serialize(before));
         Assert.Equal(0, origin.Variables[3]);
         Assert.Equal(4, b.Step(before, new(0, default)).After.X);
+    }
+
+    [Fact]
+    public void StagedNegativePowerCommitsOnlyInsideSuccessfulPositiveStep()
+    {
+        var b=Bank(powerProbe:true);
+        var before=b.BeginSelected(Choose(b),Origin(1),new(0,default)).After;
+        var saved=JsonSerializer.Serialize(before);
+        var facts=new SourceActionFacts(0,default){PreparedPower=2999};
+        var result=b.Step(before,facts);
+        Assert.Equal(2999,result.After.Power);
+        Assert.Equal(2999,result.After.Execution.Variables["var(4)"]);
+        Assert.Equal(saved,JsonSerializer.Serialize(before));
+        Assert.Throws<SourceActionRefusedException>(()=>b.Step(before,facts,Choose(b,0)));
+        Assert.Equal(saved,JsonSerializer.Serialize(before));
     }
 
     [Fact]

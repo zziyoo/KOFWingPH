@@ -1115,6 +1115,7 @@ public sealed partial class SourceActionBank
             _hitKnown = true;
             _inherited = c.InheritedHit.HasValue;
             _width = _facts.PreparedWidth ?? (Frozen ? c.Width : default);
+            if(_facts.PreparedPower is int power){Need(_facts.HelperContext==null&&power>=0&&power<=_powerMax,"Invalid staged root power.");_power=power;}
             if(_facts.PreparedVelocity is {} velocity)(_vx,_vy)=velocity;
             if(_facts.PreparedPosition is {} position)(_x,_y)=position;
             _attackDistance = c.AttackDistance;

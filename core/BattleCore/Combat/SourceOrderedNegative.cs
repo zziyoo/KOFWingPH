@@ -10,6 +10,8 @@ public sealed record SourceNegativeChoice(SourceRouteStatus Status,IReadOnlyDict
 {
     public IReadOnlyDictionary<int,float> FloatWrites {get;init;}=new Dictionary<int,float>();
     public IReadOnlyDictionary<int,IReadOnlyDictionary<int,float>> PhaseFloatWrites {get;init;}=new Dictionary<int,IReadOnlyDictionary<int,float>>();
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? PowerWrite {get;init;}
     public SourceRootAssertions Assertions {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceScriptPauseRequest? Pause {get;init;}
     public SourceRootDefense? DefenseWrite {get;init;}
@@ -94,10 +96,11 @@ public sealed class SourceOrderedNegative
         SourceRootDefense? defense=null;
         SourceRootAttack? attack=null;
         SourceScriptPauseRequest? pause=null;
+        int? powerWrite=null;
         SourceNegativeChoice Result(SourceRouteStatus status,int? phase=null,int? line=null,string? reason=null)=>
             new(status,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes),complete.ToArray(),phase,line,reason,status==SourceRouteStatus.Refused?random:draws?.State,
                 status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,int>>():new Dictionary<int,IReadOnlyDictionary<int,int>>(byPhase))
-            {FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),
+            {PowerWrite=status==SourceRouteStatus.Refused?null:powerWrite,FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),
              PhaseFloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,IReadOnlyDictionary<int,float>>():new Dictionary<int,IReadOnlyDictionary<int,float>>(floatsByPhase),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,Pause=status==SourceRouteStatus.Refused?null:pause,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray(),HitByWrites=status==SourceRouteStatus.Refused||hitBy.Count==0?null:hitBy.ToArray(),ReactionVisuals=status==SourceRouteStatus.Refused||visuals.Count==0?null:visuals.ToArray()};
         if(facts.GlobalPaused)return Result(SourceRouteStatus.Suppressed);
         var ints=new Dictionary<string,int>(facts.Integers,StringComparer.Ordinal);
@@ -107,6 +110,7 @@ public sealed class SourceOrderedNegative
             var r=SourceOrderedSelection.EvaluateRows(_rows[phase+3],active,facts with{Integers=ints,Floats=floats},false,phase,draws);
             if(r.Status==SourceRouteStatus.Refused)return Result(r.Status,phase,r.SourceLine,r.Reason);
             Need(r.Status==SourceRouteStatus.None,"Unsupported negative transition result.");
+            if(r.PowerWrite is int power){powerWrite=power;ints["power"]=power;}
             foreach(var v in r.VariableWrites){writes[v.Key]=v.Value;ints[$"var({v.Key})"]=v.Value;}
             foreach(var v in r.FloatWrites){floatWrites[v.Key]=v.Value;floats[$"fvar({v.Key})"]=v.Value;}
             diagnostics.AddRange(r.Diagnostics);soundStops.AddRange(r.SoundStops);soundPlays.AddRange(r.SoundPlays);assertions|=r.Assertions;defense=r.DefenseWrite??defense;attack=r.AttackWrite??attack;

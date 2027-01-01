@@ -120,6 +120,8 @@ def controller(sec, guard_masks=False):
         else:effect={'kind':'unsupported','sourceKind':kind}
     elif kind == 'targetstate' and 'value' in attrs and set(attrs)<={'value','id'}:
         effect={'kind':'targetstate-root','id':expression(attrs.get('id','-1')),'destination':expression(attrs['value'])}
+    elif kind == 'poweradd' and set(attrs)=={'value'}:
+        effect={'kind':'poweradd-root','value':expression(attrs['value'])}
     elif kind == 'attackmulset' and set(attrs)=={'value'}:
         effect={'kind':'attackmulset','value':expression(attrs['value'])}
     elif kind == 'modifyexplod' and 'scale' in attrs and set(attrs)<={'id','scale'}:

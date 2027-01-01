@@ -139,6 +139,7 @@ public sealed record SourceActionFacts(int HitPause, SourceActionContact Contact
     [JsonIgnore] internal SourceActionWidth? PreparedWidth {get;init;}
     [JsonIgnore] internal SourceLiveStageBounds? PositiveStageBounds {get;init;}
     [JsonIgnore] internal SourceTargetTransfer? PositiveTargetTransfer {get;init;}
+    [JsonIgnore] internal int? PreparedPower {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedVelocity {get;init;}
     [JsonIgnore] internal (float X,float Y)? PreparedPosition {get;init;}
     [JsonIgnore] internal SourceRootHelperTransaction? RootHelperSpawner {get;init;}
