@@ -257,15 +257,36 @@ public static class SourceImportedRoundCheckpoint
     public static byte[] Capture(SourceImportedRoundCursor state)
     {
         state.Validate();
-        return JsonSerializer.SerializeToUtf8Bytes(new Wire(1,SourceUnifiedRootPairCheckpoint.Capture(state.Pair),state.Stage,state.LeftHitBy,state.RightHitBy,state.Ground,state.Guard,state.Continuity,state.Directional,state.Pushing,state.CornerPushing,state.AirborneMovement,state.Projectiles,state.Meters,state.Pause,state.ThrowCapture,state.Trade),Options);
+        return Encode(state,1);
     }
-    public static SourceImportedRoundCursor Restore(byte[] bytes)
+    private static byte[] Encode(SourceImportedRoundCursor state,int format)
+        =>JsonSerializer.SerializeToUtf8Bytes(new Wire(format,SourceUnifiedRootPairCheckpoint.Capture(state.Pair),state.Stage,state.LeftHitBy,state.RightHitBy,state.Ground,state.Guard,state.Continuity,state.Directional,state.Pushing,state.CornerPushing,state.AirborneMovement,state.Projectiles,state.Meters,state.Pause,state.ThrowCapture,state.Trade),Options);
+
+    // Format 2 is intentionally not a stand-alone checkpoint. It omits only the
+    // already validated GP proof prefix, supplied by the owning ordered ledger.
+    internal static byte[] CaptureGuardPointEntry(SourceImportedRoundCursor state)
+    {
+        state.Validate();
+        return state.Continuity?.GuardPointProof==null?Encode(state,1):
+            Encode(state with{Continuity=state.Continuity with{GuardPointProof=null,PreviousGuardPointProofs=null}},2);
+    }
+    internal static SourceImportedRoundCursor RestoreGuardPointEntry(byte[] bytes,IReadOnlyList<SourceImportedGuardPointProof> prefix)
+        =>RestoreCore(bytes,prefix);
+    public static SourceImportedRoundCursor Restore(byte[] bytes)=>RestoreCore(bytes,[]);
+    private static SourceImportedRoundCursor RestoreCore(byte[] bytes,IReadOnlyList<SourceImportedGuardPointProof> prefix)
     {
         if(bytes.Length is <1 or >48*1024*1024)throw new ArgumentException("Invalid imported round checkpoint length.");
         try
         {
             var w=JsonSerializer.Deserialize<Wire>(bytes,Options)??throw new ArgumentException("Missing imported round checkpoint.");
-            if(w.Format!=1||w.Pair==null)throw new ArgumentException("Wrong imported round checkpoint version.");
+            if(w.Format!=(prefix.Count==0?1:2)||w.Pair==null)throw new ArgumentException("Wrong imported round checkpoint version.");
+            if(prefix.Count>0)
+            {
+                if(w.Continuity==null||w.Continuity.GuardPointProof!=null||w.Continuity.PreviousGuardPointProofs!=null||
+                    prefix.Count>=SourceImportedRoundContinuity.GuardPointProofLimit)
+                    throw new ArgumentException("Unproved guard point checkpoint prefix.");
+                w=w with{Continuity=w.Continuity with{PreviousGuardPointProofs=prefix.Count==1?null:prefix.Take(prefix.Count-1).ToArray(),GuardPointProof=prefix[^1]}};
+            }
             var result=new SourceImportedRoundCursor(SourceUnifiedRootPairCheckpoint.Restore(w.Pair),w.Stage,w.LeftHitBy,w.RightHitBy,w.Ground,w.Guard,w.Continuity,w.Directional,w.Pushing,w.CornerPushing,w.AirborneMovement){Projectiles=w.Projectiles,Meters=w.Meters,Pause=w.Pause,ThrowCapture=w.ThrowCapture,Trade=w.Trade};
             result.Validate();return result;
         }
@@ -947,7 +968,7 @@ public sealed partial class SourceImportedRoundProgram
         if(live&&!continuousMode&&before.Ground?.Recovered==true)return new(SourceImportedRoundStatus.PhysicalBoundary,before,[],"Ground exchange complete; further contacts require the next host stage.");
         SourceImportedRoundStep Stop(SourceImportedRoundStatus kind,string reason,IReadOnlyList<SourceImportedContact>? contacts=null)
             =>new(kind,before,contacts??[],reason);
-        if(before.Continuity?.GuardPointProof is {} gpProof)Need(BoundGuardPointProof(gpProof),"Unbound guard point payment history.");
+        if(before.Continuity is {} gpHistory)Need(BoundGuardPointHistory(gpHistory),"Unbound guard point payment history.");
         if(before.Continuity?.TradeProof is {} tradeProof)Need(BoundTradeProof(tradeProof),"Unbound simultaneous trade proof.");
         if(before.Trade!=null)
         {
@@ -1766,7 +1787,7 @@ public sealed partial class SourceImportedRoundProgram
             decisions=priorityMiss==null?[decision]:[decision,priorityMiss];
             if(decision.Receipt is {RetainedGuardPoint:true} retained)
             {
-                if(!airMode||continued||ground!=null||continuity==null||continuity.Paid.Count!=0||continuity.GuardPointProof!=null||
+                if(!airMode||continued||ground!=null||continuity==null||continuity.GuardPointHistory.Count>=SourceImportedRoundContinuity.GuardPointProofLimit||
                     continuity.TradeProof!=null||continuity.Reversals!=null||continuity.CompletedThrowTimeline!=null||c.Projectile!=null||c.Helper!=null||
                     retained.ReceiverLifeAfter<=0||retained.AttackerFreeze is <0 or >3600||retained.ReceiverShake is <0 or >3600||
                     _programs.Any(p=>p.Actions.Profile.HitPauseInput==null))
@@ -1777,8 +1798,12 @@ public sealed partial class SourceImportedRoundProgram
                 roots[c.ReceiverSeat]=def with{Action=def.Action with{Power=retained.ReceiverPowerAfter}};
                 next=next with{Left=roots[0],Right=roots[1]};
                 var payment=new SourceImportedPaidContact(retained,c.Activation.Site,c.Activation.Time,atk.Action.Execution.StartedFrame,false,ActorId(c.ReceiverSeat));
-                continuity=continuity.WithContact(c.AttackerSeat,new(0,1,0)) with{Paid=[payment],
-                    GuardPointProof=new(SourceImportedRoundCheckpoint.Capture(before),input,payment)};
+                try
+                {
+                    continuity=(continuity.WithContact(c.AttackerSeat,new(0,1,0)) with{Paid=continuity.Paid.Append(payment).ToArray()})
+                        .WithGuardPoint(new(SourceImportedRoundCheckpoint.CaptureGuardPointEntry(before),input,payment));
+                }
+                catch(ArgumentException e){return Stop(SourceImportedRoundStatus.ContactPending,e.Message,contacts.AsReadOnly());}
             }
             else
             {
@@ -1796,9 +1821,9 @@ public sealed partial class SourceImportedRoundProgram
             {
                 try
                 {
-                    if(receipt.GuardPoint&&(!airMode||continued||continuity==null||continuity.Paid.Count!=0||
-                        continuity.GuardPointProof!=null||continuity.TradeProof!=null||continuity.CompletedThrowTimeline!=null))
-                        return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked repeated guard point receipt.",contacts.AsReadOnly());
+                    if(receipt.GuardPoint&&(!airMode||continued||continuity==null||continuity.GuardPointHistory.Count>=SourceImportedRoundContinuity.GuardPointProofLimit||
+                        continuity.TradeProof!=null||continuity.CompletedThrowTimeline!=null))
+                        return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked guard point domain or proof budget.",contacts.AsReadOnly());
                     var receiver=roots[c.ReceiverSeat];
                     var action=borrowed?_programs[c.ReceiverSeat].Actions.PrepareBorrowedReception(receiver.Action,_programs[c.AttackerSeat].Actions,receipt.ReceiverState):_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued,reversedReceiver,priorityDefeated,forcedGuardPoint:receipt.GuardPoint);
                     var attacker=roots[c.AttackerSeat];
@@ -1833,8 +1858,8 @@ public sealed partial class SourceImportedRoundProgram
                     if(continuity!=null&&c.Projectile==null&&helper==null)continuity=continuity.WithContact(c.AttackerSeat,receipt.Guarded?new(0,1,0):new(1,0,0));
                     if(receipt.GuardPoint)
                     {
-                        var proof=new SourceImportedGuardPointProof(SourceImportedRoundCheckpoint.Capture(before),input,SourceImportedPaidContact.From(ground,ActorId(c.ReceiverSeat)));
-                        continuity=continuity! with{GuardPointProof=proof};
+                        var proof=new SourceImportedGuardPointProof(SourceImportedRoundCheckpoint.CaptureGuardPointEntry(before),input,SourceImportedPaidContact.From(ground,ActorId(c.ReceiverSeat)));
+                        continuity=continuity!.WithGuardPoint(proof);
                     }
                 }
                 catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException)
@@ -1918,7 +1943,7 @@ public sealed partial class SourceImportedRoundProgram
         }
         try{committed.Validate();}
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
-        if(committed.Continuity?.GuardPointProof is {} gpCommitted&&gpCommitted.Input.Frame==input.Frame)RememberGuardPointProof(gpCommitted);
+        if(committed.Continuity?.GuardPointProof is {} gpCommitted&&gpCommitted.Input.Frame==input.Frame)RememberGuardPointHistory(committed.Continuity);
         var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))
             .Concat((result.Right!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(1,e)))
             .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx" or "envshake").Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=e.Kind=="envshake"?_programs[1-seat].Actions.Identity:null}))).ToArray();
