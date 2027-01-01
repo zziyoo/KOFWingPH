@@ -112,6 +112,62 @@ public sealed partial class SourceActionBank
         }
         return false;
     }
+    // A foreign air-fall controller can keep descending past y=0 until its
+    // authored SelfState threshold, as long as the actual receiver's state
+    // has a proved entry-time floor reset. No replacement or clamping.
+    internal (int Target,int Site,int Line,int Threshold)? BorrowedSelfFloorExit(int state,int anim,SourceActionBank receiver)
+    {
+        if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
+            Text(body.Header["movetype"],"value")!="H"||Text(body.Header["type"],"value")!="A"||Text(body.Header["physics"],"value")!="N")return null;
+        static int? Num(JsonElement node)=>Text(node,"kind")=="number"&&int.TryParse(Text(node,"value"),out int n)?n:null;
+        static bool Comparison(JsonElement node,string op,string symbol,out JsonElement rhs)
+        {
+            rhs=default;
+            if(Text(node,"kind")!="binary"||Text(node,"value")!=op)return false;
+            var a=node.GetProperty("args");
+            if(a.GetArrayLength()!=2||Text(a[0],"kind")!="symbol"||Text(a[0],"value")!=symbol)return false;
+            rhs=a[1];return true;
+        }
+        bool? AnimTest(JsonElement node)
+        {
+            var a=node.GetProperty("args");
+            if(Text(node,"kind")=="binary"&&Text(node,"value")=="||"&&a.GetArrayLength()==2)
+            {
+                var l=AnimTest(a[0]);var r=AnimTest(a[1]);return l.HasValue&&r.HasValue?l.Value||r.Value:null;
+            }
+            if(Text(node,"kind")=="interval"&&Text(node,"value")=="=[]"&&a.GetArrayLength()==3&&
+                Text(a[0],"kind")=="symbol"&&Text(a[0],"value")=="anim"&&Num(a[1]) is int low&&Num(a[2]) is int high&&low<=high)
+                return anim>=low&&anim<=high;
+            return null;
+        }
+        int? Threshold(JsonElement node)
+        {
+            if(Num(node) is int literal)return literal;
+            if(Text(node,"kind")!="call"||Text(node,"value")!="ifelse")return null;
+            var a=node.GetProperty("args");
+            if(a.GetArrayLength()!=3||AnimTest(a[0]) is not bool flag||Num(a[1]) is not int yes||Num(a[2]) is not int no||
+                yes is <0 or >25||no is <0 or >25)return null;
+            return flag?yes:no;
+        }
+        for(int i=0;i<body.Sites.Length;i++)
+        {
+            var site=body.Sites[i];
+            if(site.Barrier!=null||site.Code.Kind!="selfstate"||site.Code.Values.Count!=1||
+                !site.Code.Values.TryGetValue("value",out var value)||Num(value) is not int target||target!=5100||
+                !receiver._states.TryGetValue(target,out var landing)||Text(landing.Header["movetype"],"value")!="H"||
+                Text(landing.Header["type"],"value")!="L"||Text(landing.Header["physics"],"value")!="N")continue;
+            var cond=site.Code.Condition;
+            if(Text(cond,"kind") is not ("binary" or "group")||Text(cond,"value")!="&&")continue;
+            var args=cond.GetProperty("args");
+            if(args.GetArrayLength()!=2||!Comparison(args[0],">","vel y",out var vy)||Num(vy)!=0||
+                !Comparison(args[1],">=","pos y",out var rhs)||Threshold(rhs) is not int threshold||threshold is <0 or >25)continue;
+            if(landing.Sites.Any(reset=>reset.Barrier==null&&reset.Code.Kind=="posset"&&reset.Code.Values.Count==1&&
+                reset.Code.Values.TryGetValue("y",out var y)&&Num(y)==0&&Comparison(reset.Code.Condition,"=","time",out var t)&&Num(t)==0))
+                return (target,i,site.Line,threshold);
+        }
+        return null;
+    }
+
     internal (int Target,int Site,int Line)? BorrowedFloorExit(int state)
     {
         if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
@@ -164,10 +220,11 @@ public sealed partial class SourceActionBank
             (!values.ContainsKey("keepstate")||Literal("keepstate",0));
     }
 
-    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target)
+    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target,bool allowSameOwnerRetarget=false)
     {
-        ValidateCursor(before);
-        Need(before.Execution.MoveType=="H"&&before.Execution.StateType=="A"&&before.BorrowedStateOwner==null&&
+        ValidateCursor(before,allowSameOwnerRetarget?owner:null);
+        Need(before.Execution.MoveType=="H"&&before.Execution.StateType=="A"&&
+            (before.BorrowedStateOwner==null||allowSameOwnerRetarget&&before.BorrowedStateOwner==owner.Identity)&&
             owner._states.TryGetValue(target,out var body)&&Text(body.Header["movetype"],"value")=="H"&&
             (Text(body.Header["type"],"value")=="A"||Text(body.Header["type"],"value")=="U"&&owner.BorrowedReactionCandidates.Contains(target))&&
             (GroundReactionState(target)||owner.BorrowedReactionCandidates.Contains(target))&&before.ActiveHit==null,"Unproved borrowed receiver transfer.");
@@ -919,7 +976,16 @@ public sealed partial class SourceActionBank
                 case "turn": Turn(); break;
                 case "veladd": case "velset": case "velmul": case "posset": case "posadd": Motion(fields); break;
                 case "targetstate":
-                    if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)
+                    if(fields.TryGetValue("id",out var addressedTargetId))
+                    {
+                        if(!_facts.AirAwareGroundGuard||_borrowedState||_facts.HelperContext!=null||_facts.ThrowAuthority!=null)
+                            throw Missing("ordered normal TargetState authority");
+                        var addressed=Target(Eval(addressedTargetId).AsInt);
+                        if(addressed==null)break; // native exact-ID lookup has no target
+                        if(addressed.MoveType!="H"||addressed.StateType!="A"||addressed.Control!=false)
+                            throw Missing("ordered airborne TargetState receiver");
+                    }
+                    else if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)
                         throw Missing("paired throw TargetState authority");
                     Effect(index,site);
                     break;

@@ -107,7 +107,7 @@ public sealed class SourceOrderedSelection
         {"id","ctrl","roundstate","stateno","prevstateno","anim","animtime","time","power","powermax",
          "life","lifemax","palno","numproj","numhelper","numenemy","numpartner","numtarget","movecontact","movehit","moveguarded","movereversed",
          "alive","win","winko","lose","matchover","facing","hitpausetime","pausetime","hitshakeover","hitover","canrecover","inguarddist","ishelper",
-         "p2stateno","roundno","gametime","teamside","numexplod","roundsexisted","backedgedist","frontedgedist","backedgebodydist","frontedgebodydist"};
+         "p2stateno","p2life","roundno","gametime","teamside","numexplod","roundsexisted","backedgedist","frontedgedist","backedgebodydist","frontedgebodydist"};
     private static readonly HashSet<string> FloatSymbols=new(StringComparer.Ordinal)
         {"gamewidth","gameheight","p2bodydist x","p2bodydist y","p2dist x","p2dist y","vel x","vel y","pos x","pos y"};
     private static readonly HashSet<string> StringSymbols=new(StringComparer.Ordinal)

@@ -1338,9 +1338,19 @@ public sealed partial class SourceImportedRoundProgram
                 actor.BorrowedStateOwner==owner.Identity&&actor.Execution.MoveType=="H"&&actor.Execution.StateType is "A" or "L"&&
                 actor.Physics=="N"&&actor.VelocityY>0&&actor.Y<=actor.VelocityY?owner.BorrowedFloorExit(actor.State):null;
         }
+        (int Target,int Site,int Line,int Threshold)? BorrowedSelfFloor(int seat,SourceActionCursor actor)
+        {
+            var owner=_programs[1-seat].Actions;
+            if(!airMode||scan.Ground is not {Paid:true,Recovered:false} exchange||exchange.Receipt.ReceiverSeat!=seat||
+                exchange.Receipt.AttackerOwner!=owner.Identity||exchange.Receipt.Guarded||exchange.Receipt.Helper!=null||exchange.Receipt.ProjectileInstance!=null||
+                !SourceImportedGroundExchange.IsAirReaction(exchange.Receipt)||actor.BorrowedStateOwner!=owner.Identity||
+                actor.Execution.MoveType!="H"||actor.Execution.StateType!="A"||actor.Physics!="N"||actor.VelocityY<=0)return null;
+            var exit=owner.BorrowedSelfFloorExit(actor.State,actor.Animation,_programs[seat].Actions);
+            return exit is {} e&&actor.Y<=e.Threshold+actor.VelocityY?exit:null;
+        }
         var preActions=new[]{scan.Left.Action,scan.Right.Action};
         for(int seat=0;seat<2;seat++)
-            if(preActions[seat].BorrowedStateOwner!=null&&preActions[seat].Y>0&&BorrowedFloor(seat,preActions[seat])==null)
+            if(preActions[seat].BorrowedStateOwner!=null&&preActions[seat].Y>0&&BorrowedFloor(seat,preActions[seat])==null&&BorrowedSelfFloor(seat,preActions[seat])==null)
                 return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unproved borrowed floor checkpoint.");
         var result=_pair.Step(scan.Pair,left,right,Sample(0,input.Left,l.Facing,scan.Ground,continuity,input.Frame),Sample(1,input.Right,r.Facing,scan.Ground,continuity,input.Frame),
             live?Live(0):Facts(0,l,Opponent(1,r)),live?Live(1):Facts(1,r,Opponent(0,l)),admitGroundReaction:scan.Ground!=null||continuity?.Freeze(0,input.Frame)>0||continuity?.Freeze(1,input.Frame)>0,admitScriptedPause:airMode);
@@ -1352,6 +1362,12 @@ public sealed partial class SourceImportedRoundProgram
                 (acts[seat].After.Y>0||!acts[seat].Transfers.Any(t=>t.Kind==SourceActionTransferKind.ChangeState&&t.From==preActions[seat].State&&
                     t.To==exit.Target&&t.ControllerIndex==exit.Site&&t.SourceLine==exit.Line)))
                 return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Borrowed floor exit did not execute its authored reset.");
+        for(int seat=0;seat<2;seat++)
+            if(preActions[seat].BorrowedStateOwner!=null&&preActions[seat].Y>0&&BorrowedSelfFloor(seat,preActions[seat]) is {} ownExit&&
+                preActions[seat].Y>=ownExit.Threshold&&
+                (acts[seat].After.Y>0||acts[seat].After.BorrowedStateOwner!=null||!acts[seat].Transfers.Any(t=>t.Kind==SourceActionTransferKind.SelfState&&
+                    t.From==preActions[seat].State&&t.To==ownExit.Target&&t.ControllerIndex==ownExit.Site&&t.SourceLine==ownExit.Line)))
+                return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Borrowed self-state floor exit did not execute its authored reset.");
         if(acts.Any(x=>x.Destroyed||x.After.Execution.StateType is not ("S" or "C" or "A" or "L")||x.After.Execution.MoveType is not ("I" or "A" or "H"))||acts.Any(x=>x.After.Execution.MoveType=="H")&&scan.Ground==null)
             return Stop(SourceImportedRoundStatus.PhysicalBoundary,"Unlinked source root removal or reaction state.");
         SourceImportedGroundExchange? ground=scan.Ground;
@@ -1402,7 +1418,7 @@ public sealed partial class SourceImportedRoundProgram
                 else
                 {
                     var lp=acts[0].After;var rp=acts[1].After;
-                    bool FloorAllowed(int seat,SourceActionCursor actor)=>actor.Y<=0||(actor.BorrowedStateOwner!=null?preActions[seat].Y<=0&&preActions[seat].BorrowedStateOwner==actor.BorrowedStateOwner&&BorrowedFloor(seat,actor)!=null:AuthoredAirMotion(actor,_programs[seat].Actions)||ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)&&actor.State is 5030 or 5035 or 5040 or 5050 or 5101 or 5200 or 5210 or 291 or 292 or 293&& (actor.State==5101||actor.VelocityY>0)&&actor.Y<=Math.Abs(actor.VelocityY)+(actor.State==5101?Math.Max(_programs[seat].Actions.DownBounceOffsetY,_programs[seat].Actions.DownBounceGroundLevel):actor.State==5200?Math.Max(0,_programs[seat].Actions.GroundRecoverLevel):Math.Max(0,_programs[seat].Actions.AirGetHitGroundLevel)));
+                    bool FloorAllowed(int seat,SourceActionCursor actor)=>actor.Y<=0||(actor.BorrowedStateOwner!=null?preActions[seat].BorrowedStateOwner==actor.BorrowedStateOwner&&(preActions[seat].Y<=0&&BorrowedFloor(seat,actor)!=null||BorrowedSelfFloor(seat,actor)!=null):AuthoredAirMotion(actor,_programs[seat].Actions)||ground is {} ar&&ar.Receipt.ReceiverSeat==seat&&SourceImportedGroundExchange.IsAirReaction(ar.Receipt)&&actor.State is 5030 or 5035 or 5040 or 5050 or 5101 or 5200 or 5210 or 291 or 292 or 293&& (actor.State==5101||actor.VelocityY>0)&&actor.Y<=Math.Abs(actor.VelocityY)+(actor.State==5101?Math.Max(_programs[seat].Actions.DownBounceOffsetY,_programs[seat].Actions.DownBounceGroundLevel):actor.State==5200?Math.Max(0,_programs[seat].Actions.GroundRecoverLevel):Math.Max(0,_programs[seat].Actions.AirGetHitGroundLevel)));
                     if(!FloorAllowed(0,lp)||!FloorAllowed(1,rp))throw new InvalidOperationException("Unlinked native floor penetration.");
                     positions=PushGround(acts,true);
                 }
@@ -1830,7 +1846,14 @@ public sealed partial class SourceImportedRoundProgram
                     if(receipt.GuardPoint&&(!airMode||continued||continuity==null||continuity.AllProofCount>=SourceImportedRoundContinuity.GuardPointProofLimit))
                         return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked guard point domain or proof budget.",contacts.AsReadOnly());
                     var receiver=roots[c.ReceiverSeat];
-                    var action=borrowed?_programs[c.ReceiverSeat].Actions.PrepareBorrowedReception(receiver.Action,_programs[c.AttackerSeat].Actions,receipt.ReceiverState):_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued,reversedReceiver,priorityDefeated,forcedGuardPoint:receipt.GuardPoint);
+                    var issuingBank=_programs[c.AttackerSeat].Actions;
+                    // A new air hit may release the receiver from the same
+                    // attacker's previously borrowed ordinary hit state.
+                    var previousBorrower=continued&&ground is {Paid:true,Recovered:false} lastBorrowedContact&&
+                        lastBorrowedContact.Receipt.AttackerSeat==c.AttackerSeat&&lastBorrowedContact.Receipt.ReceiverSeat==c.ReceiverSeat&&
+                        receiver.Action.BorrowedStateOwner==issuingBank.Identity&&receiver.Action.BorrowedAnimation?.Owner==issuingBank.Identity&&
+                        receipt.ReceiverState==5020?issuingBank:null;
+                    var action=borrowed?_programs[c.ReceiverSeat].Actions.PrepareBorrowedReception(receiver.Action,issuingBank,receipt.ReceiverState):_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued,reversedReceiver,priorityDefeated,capturedIssuer:previousBorrower,forcedGuardPoint:receipt.GuardPoint);
                     var attacker=roots[c.AttackerSeat];
                     if(c.Projectile==null&&c.Helper==null&&airMode&&attacker.Action.Execution.StateType=="A"&&NewCornerPush(c,attacker.Action,receipt.Guarded,receipt.ReceiverState==5020||borrowed).Initial!=0)
                         return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked airborne attack corner recoil.",contacts.AsReadOnly()) with{Decisions=decisions};

@@ -785,6 +785,14 @@ public sealed partial class SourceActionBank
                         foreach(int n in ThrowDestinations(site.Code.Values["p1stateno"]))throwIssuers.Add(n);
                     }
                 }
+        foreach(var b in _states.Values.Where(b=>Text(b.Header["movetype"],"value") is "A" or "I" or "U"))
+        {
+            var hitIds=b.Sites.Where(s=>s.Code.Kind=="hitdef"&&s.Barrier==null&&
+                s.Code.Values.TryGetValue("attr",out var attr)&&attr.TryGetProperty("value",out var attrValue)&&attrValue.ValueKind==JsonValueKind.String&&attrValue.GetString()!.EndsWith("A",StringComparison.Ordinal))
+                .Select(s=>LiteralSite(s,"id")).Where(id=>id.HasValue).ToHashSet();
+            foreach(var site in b.Sites.Where(s=>s.Code.Kind=="targetstate"&&s.Barrier==null))
+                if(LiteralSite(site,"id") is int id&&hitIds.Contains(id))Add(LiteralSite(site,"value"));
+        }
         foreach(int n in throwIssuers)
             if(_states.TryGetValue(n,out var issuer))
                 foreach(var site in issuer.Sites.Where(s=>s.Code.Kind=="targetstate"&&s.Barrier==null))

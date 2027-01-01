@@ -160,7 +160,7 @@ public static class SourceLiveRouteFacts
             I("numhelper",a.Helpers?.Count);I("numproj",a.ProjectileSourceIds?.Count);I("numtarget",a.TargetHitIds?.Count);
             I("numexplod",a.Explods?.ObservedCount(new SourceExplodOwner(a.Seat,a.Seat)));
             if(a.Labels is {} labels){S("name",labels.Name);S("authorname",labels.AuthorName);}
-            X("gamewidth",b.GameWidth);X("gameheight",b.GameHeight);S("statetype",b.StateType);S("movetype",b.MoveType);if(b.P2RootAuthority){if(target.Labels is {} p2labels)S("p2name",p2labels.Name);S("p2statetype",target.Body.StateType);S("p2movetype",target.Body.MoveType);I("p2stateno",target.Root.State);}
+            X("gamewidth",b.GameWidth);X("gameheight",b.GameHeight);S("statetype",b.StateType);S("movetype",b.MoveType);if(b.P2RootAuthority){if(target.Labels is {} p2labels)S("p2name",p2labels.Name);S("p2statetype",target.Body.StateType);S("p2movetype",target.Body.MoveType);I("p2stateno",target.Root.State);I("p2life",Math.Max(0,target.Body.LifeMax-target.Round.Damage));}
             if(actor.StageBounds is {} bounds&&enemy.StageBounds==bounds)
             {
                 float x=F(r.PositionX),left=x-bounds.XMin/b.Scale,right=bounds.XMax/b.Scale-x;

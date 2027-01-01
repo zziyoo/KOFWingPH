@@ -138,6 +138,24 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     var issuerFacts=seat==0?lf:rf;var targetFacts=seat==0?rf:lf;
                     var owner=step.After.Action;var recipient=seat==0?ra.Action:la.Action;
                     var issuerBank=seat==0?left.Actions:right.Actions;var recipientBank=seat==0?right.Actions:left.Actions;
+                    if(stateEffects.Length==1&&stateEffects[0].Values.TryGetValue("id",out var targetId))
+                    {
+                        var selected=stateEffects[0];
+                        if(!admitGroundReaction||transferred!=null||issuerFacts.ThrowAuthority!=null||targetFacts.ThrowAuthority!=null||
+                            targetFacts.Reaction is not {Guarded:false}||attackerActor.SingleTargetNativeId!=targetActor.NativeActorId||
+                            attackerActor.TargetHitIds is not {Count:1} idsForTransfer||idsForTransfer[0]!=targetId.AsInt||
+                            recipient.Frame!=tick||recipient.BorrowedStateOwner is {} priorOwner&&priorOwner!=owner.Identity||recipient.Execution.StateType!="A"||
+                            !issuerBank.OwnsThrowTargetState(selected)||step.Positive!.Effects.Any(e=>e.Kind is "targetbind" or "targetlifeadd"))
+                            throw new InvalidOperationException("Unbound ordered normal TargetState.");
+                        try{recipient=recipientBank.PrepareBorrowedReception(recipient,issuerBank,selected.Values["value"].AsInt,allowSameOwnerRetarget:true);}
+                        catch(ArgumentException e){throw new InvalidOperationException("Unproved normal TargetState transfer: "+e.Message,e);}
+                        SourceLiveRouteActor TransferNormal(SourceLiveRouteActor actor)=>actor with{
+                            Root=actor.Root with{State=recipient.State,PreviousState=recipient.PreviousState,Time=0},Body=actor.Body with{OwnState=false}};
+                        if(seat==0){ra=ra with{Action=recipient};r=TransferNormal(r);rf=rf with{OwnState=false};}
+                        else{la=la with{Action=recipient};l=TransferNormal(l);lf=lf with{OwnState=false};}
+                    }
+                    else
+                    {
                     if(stateEffects.Length!=1||transferred!=null||issuerFacts.ThrowAuthority is not {IsReceiver:false} authority||
                         targetFacts.ThrowAuthority is not {IsReceiver:true} targetAuthority||authority.Issuer!=targetAuthority.Issuer||
                         authority.Receiver!=targetAuthority.Receiver||recipient.Identity!=authority.Receiver||owner.Identity!=authority.Issuer||
@@ -150,6 +168,7 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     SourceActionFacts Facts(SourceActionFacts f)=>f with{ThrowAuthority=targetAuthority with{State=recipient.State},OwnState=false};
                     if(seat==0){ra=ra with{Action=recipient};r=Transfer(r);rf=Facts(rf);}
                     else{la=la with{Action=recipient};l=Transfer(l);lf=Facts(lf);}
+                    }
                 }
                 var bindEffects=step.Positive?.Effects.Where(e=>e.Kind=="targetbind").ToArray()??[];
                 if(bindEffects.Length>0)

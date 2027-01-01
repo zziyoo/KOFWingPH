@@ -389,7 +389,10 @@ def operands(kind, fields, legacy_cns=True):
         out['name']=Expr('string',name[1:-1]).document()
         out['postype']=token(fields.pop('postype','P1'),'P1|LEFT|RIGHT')
         out['ownpal']=expression(fields.pop('ownpal','0'))
-        need('stateno' in fields and 'id' in fields,'missing normal-helper identity')
+        need('stateno' in fields and ('id' in fields or name!='""'),'missing normal-helper identity')
+        # Char.newHelper assigns helperId=0 before evaluating authored operands.
+        # Still refuse unnamed/implicit identity rather than guess the root's default name.
+        fields.setdefault('id','0')
         take(('stateno',),('stateno',))
         keyctrl=fields.pop('keyctrl','0')
         need(keyctrl in ('0','1'),'unproved normal-helper key control')
@@ -557,8 +560,13 @@ def operands(kind, fields, legacy_cns=True):
         out['scalex'],out['scaley']=effect_vector(fields.pop('scale'))
         if 'ignorehitpause' in fields:out['ignorehitpause']=expression(fields.pop('ignorehitpause'))
         need(all(pure_effect(x) for x in out.values()),'unproved ModifyExplod operand evaluation order')
-    elif kind == 'targetstate' and _THROW.get():
-        need(fields.pop('id','-1')=='-1' and fields.pop('index','-1')=='-1','unproved addressed throw TargetState')
+    elif kind == 'targetstate' and (_THROW.get() or legacy_cns and 'id' in fields):
+        selector=fields.pop('id','-1')
+        need(fields.pop('index','-1')=='-1','unproved indexed TargetState')
+        if _THROW.get():
+            need(selector=='-1','unproved addressed throw TargetState')
+        else:
+            out['id']=Expr('number',str(literal(selector,0,2147483647))).document()
         out['value']=Expr('number',str(literal(fields.pop('value','-1'),0,9999999))).document()
     elif kind == 'targetlifeadd' and _THROW.get():
         need(fields.pop('id','-1')=='-1' and fields.pop('index','-1')=='-1','unproved addressed TargetLifeAdd')
@@ -1343,7 +1351,11 @@ def _foreign_reaction_closure(states):
     roots=set();throw_issuers=set()
     for row in states.values():
         if row['header']['movetype']['value'] not in ('A','I','U'):continue
+        hit_ids={destination(c,'id') for c in row['controllers'] if c['kind']=='hitdef' and
+                 c['barrier'] is None and c['values'].get('attr',{}).get('value','').endswith('A')}
         for c in row['controllers']:
+            if c['kind']=='targetstate' and destination(c,'id') is not None and destination(c,'id') in hit_ids:
+                if (dest:=destination(c,'value')) in h:roots.add(dest)
             if c['kind']!='hitdef' or c['barrier'] is not None:continue
             owner=c['values'].get('p2getp1state')
             if owner is not None and _literal_state(owner)!=1:continue
@@ -1379,7 +1391,7 @@ def _borrowed_reaction_candidates(by_number):
         move=entry['movetype']['value']
         recovery=move=='I' and entry['type']['value']=='L' and entry['physics']['value']=='N'
         paired_throw=any(c['type']=='targetlifeadd' for c in row['controllers']) and any(c['type']=='targetbind' for c in row['controllers'])
-        relevant=None if recovery else ('changestate',) if move=='H' else ('hitdef','targetstate') if paired_throw else ('hitdef',)
+        relevant=None if recovery else ('changestate',) if move=='H' else ('hitdef','targetstate')
         controllers=[]
         for c in row['controllers']:
             if relevant is not None and c['type'] not in relevant:continue
