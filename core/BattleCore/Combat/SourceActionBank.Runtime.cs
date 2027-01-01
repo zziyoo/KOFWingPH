@@ -281,6 +281,69 @@ public sealed partial class SourceActionBank
             (!values.ContainsKey("keepstate")||Literal("keepstate",0));
     }
 
+    // A neutral foreign hold freezes motion and returns by authored AIR time.
+    // This proof grants no hit, payment or target-binding authority by itself.
+    internal bool OwnsBorrowedAirNeutralHold(int state)
+    {
+        if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
+            body.Header.Count!=5||Text(body.Header["type"],"value")!="A"||Text(body.Header["movetype"],"value")!="H"||
+            Text(body.Header["physics"],"value")!="N"||body.Sites.Length!=4)return false;
+        bool Zero(string key)=>body.Header.TryGetValue(key,out var v)&&Text(v,"kind")=="number"&&Text(v,"value")=="0";
+        if(!Zero("x")||!Zero("y"))return false;
+        static bool At(Site site,string symbol)
+        {
+            var e=site.Code.Condition;
+            if(site.Barrier!=null||site.Code.Persistent!=1||site.Code.IgnoreHitPause||site.CallPath!=null||
+                Text(e,"kind")!="binary"||Text(e,"value")!="=")return false;
+            var a=e.GetProperty("args");
+            return a.GetArrayLength()==2&&Text(a[0],"kind")=="symbol"&&Text(a[0],"value")==symbol&&
+                Text(a[1],"kind")=="number"&&Text(a[1],"value")=="0";
+        }
+        var v=body.Sites[0];var p=body.Sites[1];var a=body.Sites[2];var exit=body.Sites[3];
+        return v.Code.Kind=="velset"&&At(v,"time")&&v.Code.Values.Count==2&&LiteralSite(v,"x")==0&&LiteralSite(v,"y")==0&&
+            p.Code.Kind=="posset"&&At(p,"time")&&p.Code.Values.Count==1&&LiteralSite(p,"y")==0&&
+            a.Code.Kind=="changeanim2"&&At(a,"time")&&a.Code.Values.Count==1&&LiteralSite(a,"value") is int anim&&
+            _air.TryGetValue(anim,out var air)&&air.FiniteNonAttackingHold&&
+            exit.Code.Kind=="selfstate"&&At(exit,"animtime")&&exit.Code.Values.Count==2&&LiteralSite(exit,"value")==0&&LiteralSite(exit,"ctrl")==1;
+    }
+
+    // A capture strike has no combo-count or damage contribution, but it
+    // still produces MoveHit and an actual borrowed receiver state. Require
+    // a following own state selected by that exact MoveHit read.
+    internal int? BorrowedAirNeutralHoldContinuation(int state,int siteIndex,int target)
+    {
+        if(!OwnsBorrowedAirNeutralHold(target)||!_states.TryGetValue(state,out var root)||
+            Text(root.Header["type"],"value")!="S"||Text(root.Header["movetype"],"value")!="A"||
+            siteIndex<0||siteIndex>=root.Sites.Length)return null;
+        var s=root.Sites[siteIndex];var fields=s.Code.Values;
+        bool Flag(string key,string text)=>fields.TryGetValue(key,out var v)&&Text(v,"kind")=="string"&&Text(v,"value")==text;
+        bool Int(string key,int value,int fallback=0)=>fields.ContainsKey(key)?LiteralSite(s,key)==value:fallback==value;
+        if(s.Barrier!=null||s.Code.Kind!="hitdef"||s.Code.IgnoreHitPause||
+            !Flag("attr","S,HA")||!Flag("priority.type","HIT")||!Flag("guardflag","MA")||!Flag("hitflag","MAF")||
+            !Int("priority",5,4)||!Int("numhits",0,1)||!Int("damage",0)||!Int("guarddamage",0)||!Int("getpower",0,-1)||
+            !Int("p2stateno",target,-1)||!Int("p2getp1state",1,1)||!Int("fall",0)||!Int("keepstate",0)||
+            !Int("p2facing",1)||!Int("ground.velocity",0,-1)||!Int("ground.velocity.2",0,-1)||
+            !Int("air.velocity",0,-1)||!Int("air.velocity.2",0,-1)||
+            fields.ContainsKey("p1stateno")||fields.ContainsKey("chainid")||fields.ContainsKey("nochainid")||
+            fields.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal)))return null;
+        bool MoveHitOne(Site branch)
+        {
+            var e=branch.Code.Condition;
+            if(branch.Barrier!=null||branch.Code.Kind!="changestate"||branch.Code.Persistent!=1||branch.Code.IgnoreHitPause||
+                branch.Code.Values.Count!=1||Text(e,"kind")!="binary"||Text(e,"value")!="=")return false;
+            var args=e.GetProperty("args");
+            return args.GetArrayLength()==2&&Text(args[0],"kind")=="symbol"&&Text(args[0],"value")=="movehit"&&
+                Text(args[1],"kind")=="number"&&Text(args[1],"value")=="1";
+        }
+        var successors=root.Sites.Skip(siteIndex+1).Where(MoveHitOne).ToArray();
+        if(successors.Length!=1||LiteralSite(successors[0],"value") is not int next||
+            !_states.TryGetValue(next,out var body)||Text(body.Header["type"],"value")!="S"||
+            Text(body.Header["movetype"],"value")!="A"||
+            !body.Sites.Any(x=>x.Barrier==null&&x.Code.Kind=="targetbind")||
+            !body.Sites.Any(x=>x.Barrier==null&&x.Code.Kind=="hitdef"&&LiteralSite(x,"p2stateno")==target))return null;
+        return next;
+    }
+
     // A ground fall contact may be redirected before the receiver runs its
     // pending common hit entry. Only a proven foreign A/H/N launch with a
     // zero-velocity header and authored negative vertical impulse qualifies.

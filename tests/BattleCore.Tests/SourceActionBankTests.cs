@@ -14,7 +14,7 @@ public sealed class SourceActionBankTests
     private static object Site(int line, string kind, object condition, object values, string? barrier = null) =>
         new { line, kind, condition, values, persistent = 1, ignoreHitPause = false, barrier };
 
-    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true, string? helperPosture = null)
+    private static SourceActionBank Bank(string folder = "a", int anim = 5, bool partial = false, bool attackBoxes = true, string? helperPosture = null, string? holdVariant = null)
     {
         static uint F(float x) => BitConverter.SingleToUInt32Bits(x);
         uint[] size = [F(9), F(10), F(-45), F(2)];
@@ -83,7 +83,30 @@ public sealed class SourceActionBankTests
                 controllers=new[]{Site(19,"hitdef",Number(1),new {attr=Leaf("string","S,HP"),p2stateno=p2,p2getp1state=Number(1)})}}));
             var victim=new {type=Leaf("string","S"),movetype=Leaf("string","H"),physics=Leaf("string","N"),ctrl=Number(0)};
             states.Add(JsonSerializer.SerializeToNode(new {state=70,file,line=20,header=victim,controllers=Array.Empty<object>()}));
-            states.Add(JsonSerializer.SerializeToNode(new {state=71,file,line=21,header=new {type=Leaf("string","A"),victim.movetype,victim.physics,victim.ctrl},controllers=Array.Empty<object>()}));
+            object airborne=holdVariant==null?new {type=Leaf("string","A"),victim.movetype,victim.physics,victim.ctrl}:
+                new {type=Leaf("string","A"),victim.movetype,victim.physics,x=Number(0),y=Number(0)};
+            var holdControllers=holdVariant==null?Array.Empty<object>():new[]{
+                Site(22,"velset",Compare("=","time"),new {x=Number(0),y=Number(holdVariant=="moving"?1:0)}),
+                Site(23,"posset",Compare("=","time"),new {y=Number(holdVariant=="floating"?1:0)}),
+                Site(24,"changeanim2",Compare("=","time"),new {value=Number(anim)}),
+                Site(25,"selfstate",Compare("=","animtime"),new {value=Number(0),ctrl=Number(holdVariant=="no-control"?0:1)})};
+            states.Add(JsonSerializer.SerializeToNode(new {state=71,file,line=21,header=airborne,controllers=holdControllers}));
+            if(holdVariant!=null)
+            {
+                var capture=new Dictionary<string,object>{
+                    ["attr"]=Leaf("string","S,HA"),["guardflag"]=Leaf("string","MA"),["hitflag"]=Leaf("string","MAF"),
+                    ["getpower"]=Number(0),["damage"]=Number(holdVariant=="damage"?1:0),["guarddamage"]=Number(0),
+                    ["numhits"]=Number(holdVariant=="count"?1:0),["priority"]=Number(5),["priority.type"]=Leaf("string","HIT"),
+                    ["p2stateno"]=Number(71),["p2getp1state"]=Number(holdVariant=="owner"?0:1),["p2facing"]=Number(1),
+                    ["air.velocity"]=Number(0),["air.velocity.2"]=Number(0),["ground.velocity"]=Number(0),["ground.velocity.2"]=Number(0)};
+                var branch=new {kind="binary",value="=",args=new[]{Leaf("symbol",holdVariant=="branch"?"moveguarded":"movehit"),Number(1)}};
+                states.Add(JsonSerializer.SerializeToNode(new {state=72,file,line=26,header,
+                    controllers=new[]{Site(27,"hitdef",Number(1),capture),Site(28,"changestate",branch,new {value=Number(73)})}}));
+                var follow=new List<object>();
+                if(holdVariant!="bind")follow.Add(Site(30,"targetbind",Number(1),new {time=Number(1),x=Number(4),y=Number(0)}));
+                follow.Add(Site(31,"hitdef",Number(1),new {attr=Leaf("string","S,HA"),damage=Number(10),p2stateno=Number(71)}));
+                states.Add(JsonSerializer.SerializeToNode(new {state=73,file,line=29,header,controllers=follow}));
+            }
             bytes=JsonSerializer.SerializeToUtf8Bytes(document);
         }
         return SourceActionBank.Parse(bytes, Convert.ToHexString(SHA256.HashData(bytes)));
@@ -95,6 +118,33 @@ public sealed class SourceActionBankTests
         var b=Bank(helperPosture:"p2statetype");
         Assert.Equal(new[]{70,71},b.BorrowedReactionCandidates);
         Assert.Throws<ArgumentException>(()=>Bank(helperPosture:"statetype"));
+    }
+
+    [Theory]
+    [InlineData("valid",false,true)]
+    [InlineData("moving",false,false)]
+    [InlineData("floating",false,false)]
+    [InlineData("no-control",false,false)]
+    [InlineData("valid",true,false)]
+    public void AirNeutralHoldRequiresOrderedFiniteNonAttackingReceiverBody(string variant,bool attack,bool valid)
+    {
+        var b=Bank(attackBoxes:attack,helperPosture:"p2statetype",holdVariant:variant);
+        Assert.Equal(valid,b.OwnsBorrowedAirNeutralHold(71));
+        Assert.False(b.OwnsBorrowedAirNeutralHold(70));
+    }
+
+    [Theory]
+    [InlineData("valid",true)]
+    [InlineData("damage",false)]
+    [InlineData("count",false)]
+    [InlineData("owner",false)]
+    [InlineData("branch",false)]
+    [InlineData("bind",false)]
+    public void CaptureContinuationRequiresZeroCountIssuerOwnedMoveHitEdge(string variant,bool valid)
+    {
+        var b=Bank(attackBoxes:false,helperPosture:"p2statetype",holdVariant:variant);
+        Assert.Equal(valid?73:(int?)null,b.BorrowedAirNeutralHoldContinuation(72,0,71));
+        Assert.Null(b.BorrowedAirNeutralHoldContinuation(72,1,71));
     }
 
     private static SourceActionOrigin Origin(int facing) => new(0, 0, "S", "I", "S", false, facing, 0, 0, 0, 0,

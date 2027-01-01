@@ -998,6 +998,8 @@ public sealed partial class SourceActionBank
         public readonly int Id;
         private readonly SourceActionElement[] _elements;
         internal bool CollisionFree=>_elements.All(e=>e.Attack.Count==0&&e.Hurt.Count==0);
+        internal bool FiniteNonAttackingHold=>_total is >0 and <=600&&_elements.All(e=>e.Attack.Count==0&&
+            e.ThrowAttack is not {Count:>0}&&e.GuardPoint is not {Count:>0}&&e.Reversal is not {Count:>0}&&e.ProjectileCancel is not {Count:>0});
         private readonly IReadOnlyList<int> _durations;
         private readonly int[] _starts;
         private readonly int _loop, _total;
