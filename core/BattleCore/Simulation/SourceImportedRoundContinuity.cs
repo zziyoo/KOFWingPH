@@ -21,6 +21,7 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceThrowLifePayment>? ThrowPayments {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedThrowTimeline? CompletedThrowTimeline {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedTradeProof? TradeProof {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceImportedGuardPointProof? GuardPointProof {get;init;}
     internal SourceImportedRoundContinuity PayThrow(SourceThrowLifePayment payment)
         =>this with{ThrowPayments=(ThrowPayments??[]).Append(payment).ToArray()};
     internal int Freeze(int seat,int frame)=>Reversals?.LastOrDefault()?.Freeze(seat,frame)??0;
@@ -61,6 +62,8 @@ public sealed record SourceImportedRoundContinuity(int InitialLeftLife,int Initi
             !Good(LeftContact,frame)||!Good(RightContact,frame)||
             cursor.Ground==null&&cursor.ThrowCapture==null&&cursor.Trade==null&&(cursor.Left.Action.Execution.MoveType=="H"||cursor.Right.Action.Execution.MoveType=="H"))
             throw new ArgumentException("Invalid continuous round history.");
+        if(GuardPointProof is {} gp)gp.Validate(this,cursor);
+        else if(cursor.Ground?.Receipt.GuardPoint==true||Paid.Any(p=>p?.Receipt?.GuardPoint==true))throw new ArgumentException("Missing guard point proof.");
         if(TradeProof is {} proof)proof.Validate(this,cursor);
         else if(cursor.Trade!=null)throw new ArgumentException("Missing simultaneous trade proof.");
         int[] life=[InitialLeftLife,InitialRightLife];

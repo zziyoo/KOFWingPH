@@ -225,15 +225,17 @@ public sealed partial class SourceActionBank
         ValidateCursor(prepared,receiver?issuer:null);return prepared;
     }
 
-    internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target,bool continued=false,bool reversedReceiver=false,SourceActionEffect? priorityDefeated=null,SourceActionBank? capturedIssuer=null)
+    internal SourceActionCursor PrepareGroundReception(SourceActionCursor before,int target,bool continued=false,bool reversedReceiver=false,SourceActionEffect? priorityDefeated=null,SourceActionBank? capturedIssuer=null,bool forcedGuardPoint=false)
     {
         ValidateCursor(before,capturedIssuer);
         Need(capturedIssuer==null||continued&&before.BorrowedStateOwner==capturedIssuer.Identity&&before.BorrowedAnimation?.Owner==capturedIssuer.Identity&&target==5020,"Unproved capture-to-reaction entry.");
         bool lostPriority=priorityDefeated!=null&&before.ActiveHit==priorityDefeated&&OwnsRootHit(priorityDefeated)&&
             before.Execution.MoveType=="A"&&before.Execution.StateType is "S" or "C"&&before.CurrentHit is {Fault:SourceHitDefFault.None}&&
             before.InheritedHit==null&&before.ActiveReversal==null&&before.BorrowedAnimation==null&&before.BorrowedStateOwner==null&&target is 5000 or 5010;
+        bool guardPoint=forcedGuardPoint&&target is 150 or 152&&before.Execution.MoveType=="A"&&before.ActiveReversal==null&&
+            before.InheritedHit==null&&before.BorrowedAnimation==null&&before.BorrowedStateOwner==null;
         Need(GroundReactionState(target)&&target is 150 or 152 or 5000 or 5010 or 5020&&
-            (before.Execution.MoveType=="I"||continued&&before.Execution.MoveType=="H"&&!before.ReactionEntryPending||reversedReceiver&&before.Execution.MoveType=="A"&&before.ActiveHit==null&&before.ActiveReversal==null||lostPriority)&&(target==5020?before.Execution.StateType=="A"&&before.Y<=0:before.Y==0)&&_states.TryGetValue(target,out _),"Unproved ground receiver entry.");
+            (before.Execution.MoveType=="I"||continued&&before.Execution.MoveType=="H"&&!before.ReactionEntryPending||reversedReceiver&&before.Execution.MoveType=="A"&&before.ActiveHit==null&&before.ActiveReversal==null||lostPriority||guardPoint)&&(target==5020?before.Execution.StateType=="A"&&before.Y<=0:before.Y==0)&&_states.TryGetValue(target,out _),"Unproved ground receiver entry.");
         var body=_states[target];
         Need(Text(body.Header["movetype"],"value")=="H","Ground receiver state is not a reaction.");
         var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,

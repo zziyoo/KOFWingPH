@@ -1245,7 +1245,7 @@ def apply_collision_layers(bank, overlay):
     seen=set()
     fields={'throwAttack','throwHurt','guard','guardPoint','reversal'}
     for row in overlay['frames']:
-        need(isinstance(row,dict) and {'animation','element'}<=set(row)<=({'animation','element'}|fields) and
+        need(isinstance(row,dict) and {'animation','element'}<=set(row)<=({'animation','element','guardPointRule'}|fields) and
              bool(set(row)&fields) and type(row['animation']) is int and type(row['element']) is int,'invalid collision layer frame')
         a,i=row['animation'],row['element']
         need(a in actions and 1<=i<=len(actions[a]) and (a,i) not in seen,'duplicate or unbound collision layer frame')
@@ -1256,6 +1256,14 @@ def apply_collision_layers(bank, overlay):
                 need(isinstance(b,list) and len(b)==4 and all(type(v) is int and -2**31<=v<2**31 for v in b) and
                      b[0]<=b[2] and b[1]<=b[3],'invalid collision layer rectangle')
             actions[a][i-1][k]=deepcopy(boxes)
+        if 'guardPointRule' in row:
+            rule=row['guardPointRule']
+            need(isinstance(rule,dict) and set(rule)=={'mode','postures','classes'} and rule['mode']=='forceGuard' and
+                 isinstance(rule['postures'],str) and 0<len(rule['postures'])<=3 and len(set(rule['postures']))==len(rule['postures']) and set(rule['postures'])<=set('SCA') and
+                 isinstance(rule['classes'],str) and bool(rule['classes']) and len(set(rule['classes'].split(',')))==len(rule['classes'].split(',')) and
+                 set(rule['classes'].split(','))<={'NA','SA','HA','NP','SP','HP'} and bool(row.get('guardPoint')),
+                 'invalid authored guard point rule')
+            actions[a][i-1]['guardPointRule']=deepcopy(rule)
         seen.add((a,i))
     return result
 

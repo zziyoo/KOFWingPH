@@ -159,6 +159,15 @@ public readonly record struct SourceActionBox(int Left, int Top, int Right, int 
 public enum SourceActionBlend { None, Add, Subtract, SubtractAdd }
 public readonly record struct SourceActionAppearance(SourceActionBlend Blend, byte SourceAlpha, byte DestinationAlpha,
     float ScaleX, float ScaleY, float Angle);
+public sealed record SourceGuardPointRule(string Mode,string Postures,string Classes)
+{
+    internal bool Valid=>Mode=="forceGuard"&&!string.IsNullOrEmpty(Postures)&&Postures.Length<=3&&Postures.Distinct().Count()==Postures.Length&&
+        Postures.All(c=>"SCA".Contains(c))&&!string.IsNullOrEmpty(Classes)&&
+        Classes.Split(',').Distinct(StringComparer.Ordinal).Count()==Classes.Split(',').Length&&
+        Classes.Split(',').All(c=>c is "NA" or "SA" or "HA" or "NP" or "SP" or "HP");
+    internal bool Allows(string posture,string attack)=>Valid&&posture.Length==1&&Postures.Contains(posture,StringComparison.Ordinal)&&
+        Classes.Split(',').Contains(attack,StringComparer.Ordinal);
+}
 public sealed record SourceActionElement(int Group, int Image, int X, int Y, int Time, string Flip,
     IReadOnlyList<SourceActionBox> Attack, IReadOnlyList<SourceActionBox> Hurt, SourceActionAppearance Appearance)
 {
@@ -170,6 +179,7 @@ public sealed record SourceActionElement(int Group, int Image, int X, int Y, int
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? ThrowHurt {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? Guard {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? GuardPoint {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceGuardPointRule? GuardPointRule {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceActionBox>? Reversal {get;init;}
 }
 public sealed record SourceActionPose(int Animation, int AirTime, int AnimTime, int Element, int ElementTime,
@@ -878,7 +888,15 @@ public sealed partial class SourceActionBank
                 bool reflect=cell.TryGetProperty("projectileReflect",out var reflectNode),reflectable=cell.TryGetProperty("projectileReflectable",out var reflectableNode);
                 string[] fields=["group","image","x","y","time","flip","attack","hurt","appearance",..(authoredClash?new[]{"projectileClash"}:[]),..(reflect?new[]{"projectileReflect"}:[]),..(reflectable?new[]{"projectileReflectable"}:[])];
                 string[] layers=["throwAttack","throwHurt","guard","guardPoint","reversal"];
-                Shape(cell,[..fields,..layers.Where(k=>cell.TryGetProperty(k,out _))]);
+                bool hasGpRule=cell.TryGetProperty("guardPointRule",out var gpRule);
+                Shape(cell,[..fields,..layers.Where(k=>cell.TryGetProperty(k,out _)),..(hasGpRule?new[]{"guardPointRule"}:[])]);
+                SourceGuardPointRule? guardRule=null;
+                if(hasGpRule)
+                {
+                    Shape(gpRule,"mode","postures","classes");
+                    guardRule=new(Text(gpRule,"mode"),Text(gpRule,"postures"),Text(gpRule,"classes"));
+                    Need(guardRule.Valid&&cell.TryGetProperty("guardPoint",out var gp)&&gp.GetArrayLength()>0,"Invalid authored guard point rule.");
+                }
                 IReadOnlyList<SourceActionBox>? Optional(string k)=>cell.TryGetProperty(k,out var raw)?Boxes(raw):null;
                 Need((!reflect||reflectNode.ValueKind is JsonValueKind.True or JsonValueKind.False)&&(!reflectable||reflectableNode.ValueKind is JsonValueKind.True or JsonValueKind.False),"Invalid authored reflection flags.");
                 int duration = cell.GetProperty("time").GetInt32();
@@ -889,7 +907,7 @@ public sealed partial class SourceActionBank
                     cell.GetProperty("x").GetInt32(), cell.GetProperty("y").GetInt32(), duration, flip!,
                     Boxes(cell.GetProperty("attack")), Boxes(cell.GetProperty("hurt")), Appearance(cell.GetProperty("appearance")))
                     {ProjectileClash=authoredClash?Boxes(clash):null,ProjectileReflect=reflect&&reflectNode.GetBoolean(),ProjectileReflectable=reflectable&&reflectableNode.GetBoolean(),
-                     ThrowAttack=Optional("throwAttack"),ThrowHurt=Optional("throwHurt"),Guard=Optional("guard"),GuardPoint=Optional("guardPoint"),Reversal=Optional("reversal")};
+                     ThrowAttack=Optional("throwAttack"),ThrowHurt=Optional("throwHurt"),Guard=Optional("guard"),GuardPoint=Optional("guardPoint"),GuardPointRule=guardRule,Reversal=Optional("reversal")};
                 _starts[i++] = _total;
                 _total = duration == -1 ? -1 : checked(_total + duration);
             }

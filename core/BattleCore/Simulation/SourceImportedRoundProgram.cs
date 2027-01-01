@@ -10,6 +10,7 @@ namespace NewKOF.BattleCore.Simulation;
 public readonly record struct SourceImportedRoundInput(int Frame,SourceCommandKeys Left,SourceCommandKeys Right);
 public enum SourceImportedRoundStatus { Advanced, SourceRefused, ContactPending, PhysicalBoundary, RoundComplete }
 public enum SourceImportedContactLayer { Body, Guard, Throw, GuardPoint }
+public sealed record SourceImportedGuardPointSite(int Animation,int Clock,int Element);
 
 /// <summary>Geometric overlap of two live source-owned poses, not an admitted hit or guard.</summary>
 public sealed record SourceImportedContact(int Frame,int AttackerSeat,int ReceiverSeat,string AttackerOwner,
@@ -18,6 +19,7 @@ public sealed record SourceImportedContact(int Frame,int AttackerSeat,int Receiv
     IReadOnlyList<SourceCandidateHitBySlot>? ReceiverHitBy)
 {
     public SourceImportedProjectile? Projectile {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedGuardPointSite? GuardPointSite {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceImportedContactLayer? Layer {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootHelperBirth? Helper {get;init;}
 }
@@ -192,6 +194,8 @@ public sealed record SourceImportedRoundCursor(SourceUnifiedRootPairCursor Pair,
         if(Ground is {} g)
         {
             var receipt=g.Receipt??throw new ArgumentException("Missing ground exchange receipt.");
+            if(receipt.Guarded&&!g.Paid&&!receipt.GuardPoint&&Guard?.At(receipt.ReceiverSeat).Guarding!=true)
+                throw new ArgumentException("Unproved pending normal guard.");
             if(receipt.ProjectileInstance is int projectileId&&(!AirborneMovement||Projectiles==null||projectileId<1||projectileId>=Projectiles.NextId||g.ContactAge!=0||receipt.AttackerFreeze!=0)||receipt.Helper is {} helper&&(!AirborneMovement||receipt.ProjectileInstance!=null||helper.Seat!=receipt.AttackerSeat||helper.Archive!=receipt.AttackerArchive||helper.ActionOwner!=receipt.AttackerOwner||!helper.Valid||helper.Phase!=0||Pair.Helpers==null||helper.InstanceId>=Pair.Helpers.NextInstanceId||helper.NativeId>=Pair.Helpers.NextNativeId||g.ContactAge!=0||receipt.AttackerFreeze!=0)||CornerPushing!=(g.CornerPush!=null)||g.CornerPush is {Valid:false}||g.CornerPush is {} cp&&!g.Paid&&cp.Initial!=cp.Remaining||g.Reaction==null||receipt.Frame<0||receipt.AttackerFreeze<0||receipt.ReceiverShake<0||receipt.HitTime<0)
                 throw new ArgumentException("Invalid ground exchange clocks.");
             var receiver=receipt.ReceiverSeat==0?Left.Action:Right.Action;
@@ -290,6 +294,7 @@ public sealed partial class SourceImportedRoundProgram
     private readonly SourceUnifiedRootProgram[] _programs;
     private readonly SourceUnifiedRootPairProgram _pair;
     private readonly SourceLiveStageBounds _bounds;
+    private readonly List<byte[]> _verifiedGuardPointProofs=[];
     private readonly List<byte[]> _verifiedTradeProofs=[];
     private readonly List<byte[]> _verifiedThrowFrames=[];
     private readonly List<byte[]> _verifiedThrowHistories=[];
@@ -920,6 +925,7 @@ public sealed partial class SourceImportedRoundProgram
         if(live&&!continuousMode&&before.Ground?.Recovered==true)return new(SourceImportedRoundStatus.PhysicalBoundary,before,[],"Ground exchange complete; further contacts require the next host stage.");
         SourceImportedRoundStep Stop(SourceImportedRoundStatus kind,string reason,IReadOnlyList<SourceImportedContact>? contacts=null)
             =>new(kind,before,contacts??[],reason);
+        if(before.Continuity?.GuardPointProof is {} gpProof)Need(BoundGuardPointProof(gpProof),"Unbound guard point payment history.");
         if(before.Continuity?.TradeProof is {} tradeProof)Need(BoundTradeProof(tradeProof),"Unbound simultaneous trade proof.");
         if(before.Trade!=null)
         {
@@ -1390,7 +1396,9 @@ public sealed partial class SourceImportedRoundProgram
                 for(int j=0;j<boxes.Count;j++)
                 {
                     var hurt=World(boxes[j],defender.After);
-                    if(Touches(attack,hurt))contacts.Add(create(j,hurt) with{Layer=layer});
+                    if(Touches(attack,hurt))contacts.Add(create(j,hurt) with{Layer=layer,
+                        GuardPointSite=layer==SourceImportedContactLayer.GuardPoint&&defender.Display.Frame.GuardPointRule!=null?
+                            new(defender.Display.Animation,defender.Display.AirTime,defender.Display.Element):null});
                 }
             }
             if(SourceActionCollision.IsThrow(hit)){Scan(defender.Local.HitHurtBoxes(hit),SourceImportedContactLayer.Throw);return;}
@@ -1575,7 +1583,21 @@ public sealed partial class SourceImportedRoundProgram
             SourceActionEffect? priorityDefeated=null;
             SourceImportedContactDecision? priorityWinner=null,priorityMiss=null;
             int selected=0;
-            bool contested=candidates.Length==2||candidates.Length==1&&
+            bool soloGuardPoint=false;
+            if(airMode&&!metered&&!continued&&continuity!=null&&candidates.Length==1&&
+                candidates[0].FirstOrDefault(x=>x.Layer==SourceImportedContactLayer.GuardPoint&&x.GuardPointSite!=null&&x.Helper==null&&x.Projectile==null) is {} gp&&
+                roots[gp.ReceiverSeat].Action.ActiveHit is {} counter&&SimpleThrowCounter(roots[gp.ReceiverSeat].Action,_programs[gp.ReceiverSeat].Actions,counter))
+            {
+                var from=acts[gp.ReceiverSeat];var to=acts[gp.AttackerSeat];
+                bool reverse=from.Local.HitAttackBoxes(counter).Any(x=>to.Local.HitHurtBoxes(counter).Any(y=>Touches(World(x,from.After),World(y,to.After))));
+                if(!reverse)
+                {
+                    var check=SourceImportedContactResolver.Resolve(gp,roots[gp.AttackerSeat],roots[gp.ReceiverSeat],_programs[gp.AttackerSeat].Actions,
+                        _programs[gp.ReceiverSeat].Actions,gp.ReceiverSeat==0?input.Left:input.Right,false,continuity.Life(gp.ReceiverSeat),airToGround:true);
+                    soloGuardPoint=check.Receipt is {GuardPoint:true,Guarded:true};
+                }
+            }
+            bool contested=candidates.Length==2||candidates.Length==1&&!soloGuardPoint&&
                 candidates[0].Any(c=>c.Projectile==null&&c.Helper==null&&roots[c.ReceiverSeat].Action.ActiveHit!=null&&roots[c.ReceiverSeat].Action.Execution.MoveType=="A");
             if(contested||candidates.Length!=1)
             {
@@ -1676,7 +1698,11 @@ public sealed partial class SourceImportedRoundProgram
                 _programs[c.AttackerSeat].Actions,_programs[c.ReceiverSeat].Actions,c.ReceiverSeat==0?input.Left:input.Right,guardMode?nextGuard!.At(c.ReceiverSeat).Guarding:null,
                 continuity?.Life(c.ReceiverSeat),continued,continued&&ground!.Receipt.Guarded,airMode,continued?ground!.Receipt:null,metered,before.Meters?.At(c.ReceiverSeat) is {Phase:SourceImportedMeterPhase.Dizzy} or {DizzyRearm:true},reversedReceiver,helper,c.Projectile==null?null:_programs[c.Projectile.DefinitionSeat].Actions);
             var decision=priorityWinner??ResolveLayer(c);
-            if(c.Layer==SourceImportedContactLayer.Guard&&decision.Kind==SourceImportedContactKind.Miss&&layers.FirstOrDefault(x=>x.Layer==SourceImportedContactLayer.Body) is {} body)
+            if(c.Layer==SourceImportedContactLayer.GuardPoint&&decision.Kind==SourceImportedContactKind.Miss&&
+                layers.FirstOrDefault(x=>x.Layer==SourceImportedContactLayer.Guard) is {} guardCandidate)
+            {c=guardCandidate;decision=ResolveLayer(c);}
+            if(c.Layer is SourceImportedContactLayer.Guard or SourceImportedContactLayer.GuardPoint&&decision.Kind==SourceImportedContactKind.Miss&&
+                layers.FirstOrDefault(x=>x.Layer is null or SourceImportedContactLayer.Body) is {} body)
             {c=body;decision=ResolveLayer(c);}
             decisions=priorityMiss==null?[decision]:[decision,priorityMiss];
             bool borrowed=airMode&&continued&&decision.Receipt is {} br&&SourceImportedGroundExchange.IsBorrowedAirReaction(br)&&
@@ -1693,8 +1719,11 @@ public sealed partial class SourceImportedRoundProgram
             {
                 try
                 {
+                    if(receipt.GuardPoint&&(!airMode||metered||continued||continuity==null||continuity.Paid.Count!=0||
+                        continuity.GuardPointProof!=null||continuity.TradeProof!=null||continuity.CompletedThrowTimeline!=null))
+                        return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked repeated or metered guard point receipt.",contacts.AsReadOnly());
                     var receiver=roots[c.ReceiverSeat];
-                    var action=borrowed?_programs[c.ReceiverSeat].Actions.PrepareBorrowedReception(receiver.Action,_programs[c.AttackerSeat].Actions,receipt.ReceiverState):_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued,reversedReceiver,priorityDefeated);
+                    var action=borrowed?_programs[c.ReceiverSeat].Actions.PrepareBorrowedReception(receiver.Action,_programs[c.AttackerSeat].Actions,receipt.ReceiverState):_programs[c.ReceiverSeat].Actions.PrepareGroundReception(receiver.Action,receipt.ReceiverState,continued,reversedReceiver,priorityDefeated,forcedGuardPoint:receipt.GuardPoint);
                     var attacker=roots[c.AttackerSeat];
                     if(c.Projectile==null&&c.Helper==null&&airMode&&attacker.Action.Execution.StateType=="A"&&NewCornerPush(c,attacker.Action,receipt.Guarded,receipt.ReceiverState==5020||borrowed).Initial!=0)
                         return Stop(SourceImportedRoundStatus.ContactPending,"Unlinked airborne attack corner recoil.",contacts.AsReadOnly()) with{Decisions=decisions};
@@ -1725,6 +1754,11 @@ public sealed partial class SourceImportedRoundProgram
                         receipt.AttackerFreeze,c.Projectile!=null||helper!=null?0:1,c.Activation.State,c.Activation.Site,c.Activation.Time,c.Projectile?.Birth.ProjectileOrigin?.StartedFrame??helper?.Cursor.Execution.StartedFrame??attacker.Action.Execution.StartedFrame,false,false,continued&&!receipt.Guarded&&!ground!.Receipt.Guarded)
                         {CornerPush=cornerMode?(c.Projectile!=null||helper!=null?new SourceImportedCornerPush(0,0,0):NewCornerPush(c,attacker.Action,receipt.Guarded,receipt.ReceiverState==5020||borrowed)):null};
                     if(continuity!=null&&c.Projectile==null&&helper==null)continuity=continuity.WithContact(c.AttackerSeat,receipt.Guarded?new(0,1,0):new(1,0,0));
+                    if(receipt.GuardPoint)
+                    {
+                        var proof=new SourceImportedGuardPointProof(SourceImportedRoundCheckpoint.Capture(before),input,SourceImportedPaidContact.From(ground,ActorId(c.ReceiverSeat)));
+                        continuity=continuity! with{GuardPointProof=proof};
+                    }
                 }
                 catch(Exception e)when(e is ArgumentException or InvalidOperationException or ArithmeticException)
                 {return Stop(SourceImportedRoundStatus.ContactPending,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
@@ -1806,6 +1840,7 @@ public sealed partial class SourceImportedRoundProgram
         }
         try{committed.Validate();}
         catch(ArgumentException e){return Stop(SourceImportedRoundStatus.PhysicalBoundary,e.Message,contacts.AsReadOnly()) with{Decisions=decisions};}
+        if(committed.Continuity?.GuardPointProof is {} gpCommitted&&committed.Ground is {Paid:false,Receipt.GuardPoint:true})RememberGuardPointProof(gpCommitted);
         var visuals=(result.Left!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(0,e))
             .Concat((result.Right!.Negative?.ReactionVisuals??[]).Select(e=>new SourceImportedReactionVisual(1,e)))
             .Concat(acts.SelectMany((a,seat)=>a.Effects.Where(e=>e.Kind is "gamemakeanim" or "fallenvshake" or "groundimpactfx" or "palfx" or "recoveryimpactfx" or "envshake").Select(e=>new SourceImportedReactionVisual(seat,e){SourceOwner=e.Kind=="envshake"?_programs[1-seat].Actions.Identity:null}))).ToArray();

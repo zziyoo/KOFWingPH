@@ -610,3 +610,9 @@ class CollisionLayerAuthoringTests(unittest.TestCase):
             with self.assertRaises(ValueError): apply_collision_layers(bank,{**overlay,'frames':[bad]})
         with self.assertRaises(ValueError): apply_collision_layers(bank,{**overlay,'archive':'x'*64})
         with self.assertRaises(ValueError): apply_collision_layers(bank,{**overlay,'frames':[row,row]})
+        rule={'mode':'forceGuard','postures':'SCA','classes':'NA,SA,HA,SP'}
+        with_rule={**row,'guardPointRule':rule}
+        self.assertEqual(apply_collision_layers(bank,{**overlay,'frames':[with_rule]})['animations'][0]['elements'][0]['guardPointRule'],rule)
+        for invalid in [{**rule,'mode':'keepState'},{**rule,'postures':'SS'},{**rule,'classes':'NT'},{**rule,'classes':'NA,NA'}]:
+            with self.assertRaises(ValueError):apply_collision_layers(bank,{**overlay,'frames':[{**row,'guardPointRule':invalid}]})
+        with self.assertRaises(ValueError):apply_collision_layers(bank,{**overlay,'frames':[{**row,'guardPoint':[],'guardPointRule':rule}]})
