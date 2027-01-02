@@ -1,0 +1,9 @@
+# Q416: counted strike-capture foreign graph discovery
+
+The compiler and runtime schema now independently discover a finite foreign receiver pair from a positive nonlethal S,SA HitDef, its exact MoveHit=1 branch, and the destination attack body containing two distinct unaddressed TargetState sites, a one-tick target bind, and a literal negative TargetLifeAdd. The first target site is Time=0. The original foreign H bodies are no longer rejected as disconnected. This is discovery only: no new live target transfer or payment authority is granted by the inventory.
+
+The old native receiver's single-tick explicit color=1 additive palette is preserved as authored, without inventing a multiply term. Shared F-prefixed Explod animations retain their shared source and exact operands. The pinned native legacy supermove is a boolean, so literal 2 is true and lowers to supermovetime=-1 for this bounded foreign-reaction shape. The runtime schema limits these additional presentation shapes to H bodies and live execution remains refused until a paired receiver authority is proved.
+
+Verification: 41 focused C# tests, four new Python tests, five legacy dynamic receiver tests and two delayed-capture Python tests pass. The broader action-bank Python test suite runs 44 cases (34 pass, 9 skipped, 1 failure); test_borrowed_anim_operands_are_scoped fails identically on Q415. Real selected source now compiles both receiver states with no barriers. Its four light routes reach two proper far whiffs and two atomically refused near-capture TargetState sites, 238 logic frames and 240 strict checkpoint checks. Full target transfer, binding, target-life settlement and recovery remain subsequent work. Private original packages and compiled banks stay excluded.
+
+Final old five-role gate: 96/96 complete, 12,264 logic frames, 314 checkpoint checks.

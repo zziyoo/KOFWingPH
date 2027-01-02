@@ -114,7 +114,81 @@ public sealed partial class SourceActionBank
         effect.Values.TryGetValue("value.number",out var number)&&number.AsInt>=0&&OwnsCapturedContact(effect,"playsnd");
 
     internal bool OwnsHelperHit(SourceActionEffect effect)=>
-        effect.Values.TryGetValue("attr",out var attr)&&attr.Text is "S,SP" or "C,SP" or "A,SP" or "A,HP"&&OwnsCapturedContact(effect,"hitdef");
+        effect.Values.TryGetValue("attr",out var attr)&&
+        (attr.Text is "S,SP" or "C,SP" or "A,SP" or "A,HP"||attr.Text=="S,HP"&&OwnsConditionalHelperReceiverEffect(effect))&&
+        OwnsCapturedContact(effect,"hitdef");
+
+    // Authorizes the live helper activation inventory only. The contact host
+    // must separately prove the actual recipient transfer and payment.
+    internal bool OwnsConditionalHelperReceiverEffect(SourceActionEffect effect)
+    {
+        if(!OwnsCapturedContact(effect,"hitdef")||!_states.TryGetValue(effect.State,out var body)||
+            Text(body.Header["movetype"],"value")!="A"||Text(body.Header["type"],"value") is not ("S" or "A")||
+            !effect.Values.TryGetValue("attr",out var attr)||attr.Text!="S,HP"||
+            !effect.Values.TryGetValue("p2getp1state",out var owner)||owner.Text!=null||owner.LegacyUndefined||owner.AsInt!=1||
+            !effect.Values.TryGetValue("p2stateno",out var target)||target.Text!=null||target.LegacyUndefined||target.AsFloat!=target.AsInt||
+            effect.Values.ContainsKey("p1stateno")||effect.Values.GetValueOrDefault("hitpauseattacker").AsInt!=0)return false;
+        return ConditionalHelperPostureTargets(effect.State,effect.Site) is {} pair&&(target.AsInt==pair.Ground||target.AsInt==pair.Air);
+    }
+
+    internal (int Ground,int Air)? ConditionalHelperPostureTargets(int state,int siteIndex)
+    {
+        if(!_states.TryGetValue(state,out var body)||siteIndex<0||siteIndex>=body.Sites.Length||
+            Text(body.Header["movetype"],"value")!="A"||Text(body.Header["type"],"value") is not ("S" or "A"))return null;
+        var site=body.Sites[siteIndex];var f=site.Code.Values;
+        if(site.Barrier!=null||site.Code.Kind!="hitdef"||!f.TryGetValue("attr",out var attr)||Text(attr,"value")!="S,HP"||
+            LiteralSite(site,"p2getp1state")!=1||f.ContainsKey("p1stateno")||
+            f.ContainsKey("hitpauseattacker")&&LiteralSite(site,"hitpauseattacker")!=0||!f.TryGetValue("p2stateno",out var e)||
+            Text(e,"kind")!="call"||Text(e,"value")!="ifelse")return null;
+        var args=e.GetProperty("args");
+        if(args.GetArrayLength()!=3||Text(args[0],"kind")!="binary"||Text(args[0],"value")!="!=")return null;
+        var cmp=args[0].GetProperty("args");
+        if(cmp.GetArrayLength()!=2||Text(cmp[0],"kind")!="symbol"||Text(cmp[0],"value")!="p2statetype"||
+            Text(cmp[1],"kind")!="string"||Text(cmp[1],"value")!="A"||Text(args[1],"kind")!="number"||Text(args[2],"kind")!="number"||
+            !int.TryParse(Text(args[1],"value"),out int ground)||!int.TryParse(Text(args[2],"value"),out int air)||ground==air||
+            !BorrowedReactionCandidates.Contains(ground)||!BorrowedReactionCandidates.Contains(air)||
+            !_states.TryGetValue(ground,out var g)||Text(g.Header["type"],"value")!="S"||
+            !_states.TryGetValue(air,out var a)||Text(a.Header["type"],"value")!="A")return null;
+        return (ground,air);
+    }
+
+    // Standing stationary foreign state. Its later launch is still a separate
+    // source execution boundary; prove the bounded palette and authored AIR.
+    internal bool OwnsConditionalHelperParalysisBody(int state)
+    {
+        if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var b)||
+            Text(b.Header["type"],"value")!="S"||Text(b.Header["movetype"],"value")!="H"||Text(b.Header["physics"],"value")!="N"||
+            b.Header.Count!=6||b.Sites.Length!=6)return false;
+        bool Zero(string key)=>b.Header.TryGetValue(key,out var v)&&Text(v,"kind")=="number"&&Text(v,"value")=="0";
+        if(!Zero("x")||!Zero("y")||!Zero("ctrl")||b.Sites.Any(s=>s.Barrier!=null||s.Code.Persistent!=1||s.CallPath!=null))return false;
+        static bool At(Site site,string symbol,string op,int n)
+        {
+            var e=site.Code.Condition;if(Text(e,"kind")!="binary"||Text(e,"value")!=op)return false;
+            var a=e.GetProperty("args");return a.GetArrayLength()==2&&Text(a[0],"kind")=="symbol"&&Text(a[0],"value")==symbol&&Text(a[1],"kind")=="number"&&Text(a[1],"value")==n.ToString(CultureInfo.InvariantCulture);
+        }
+        var sites=b.Sites;
+        return sites[0].Code.Kind=="null"&&At(sites[0],"pos y","!=",0)&&sites[0].Code.Values.Count==0&&
+            sites[1].Code.Kind=="varset"&&At(sites[1],"time","=",1)&&sites[1].Code.Values.Count==1&&
+            sites[1].Code.Values.Keys.Single().StartsWith("var(",StringComparison.Ordinal)&&LiteralSite(sites[1],sites[1].Code.Values.Keys.Single())==1&&
+            sites[2].Code.Kind=="null"&&At(sites[2],"time","=",0)&&sites[2].Code.Values.Count==0&&
+            sites[3].Code.Kind=="changeanim2"&&At(sites[3],"time","=",0)&&sites[3].Code.Values.Count==1&&LiteralSite(sites[3],"value") is int anim&&
+            _air.TryGetValue(anim,out var holdAir)&&holdAir.FiniteNonAttackingHold&&
+            sites[4].Code.Kind=="palfx"&&sites[4].Code.IgnoreHitPause&&Text(sites[4].Code.Condition,"kind")=="number"&&Text(sites[4].Code.Condition,"value")=="1"&&
+            sites[4].Code.Values.Count==8&&new[]{"time","color","add","add.2","add.3","mul","mul.2","mul.3"}.All(sites[4].Code.Values.ContainsKey)&&
+            LiteralSite(sites[4],"time")==1&&LiteralSite(sites[4],"color")==1&&
+            sites[5].Code.Kind=="changestate"&&At(sites[5],"animtime","=",0)&&sites[5].Code.Values.Count==2&&LiteralSite(sites[5],"ctrl")==0&&
+            LiteralSite(sites[5],"value") is int release&&BorrowedReactionCandidates.Contains(release)&&_states.TryGetValue(release,out var launched)&&
+            Text(launched.Header["type"],"value")=="A"&&Text(launched.Header["movetype"],"value")=="H"&&Text(launched.Header["physics"],"value")=="N"&&
+            sites.Where((_,i)=>i!=4).All(t=>!t.Code.IgnoreHitPause);
+    }
+
+    internal bool OwnsConditionalHelperReleaseState(int entry,int release)
+        =>OwnsConditionalHelperParalysisBody(entry)&&_states.TryGetValue(entry,out var body)&&LiteralSite(body.Sites[^1],"value")==release;
+
+    internal bool OwnsHistoricalConditionalHelperHold(SourceRootHelperBirth birth,int state,int index,int activationTime,int contactTime,int target)
+        =>OwnsPositiveHelperBirth(birth)&&activationTime>=0&&contactTime>activationTime&&
+            ConditionalHelperPostureTargets(state,index) is {} pair&&pair.Ground==target&&OwnsConditionalHelperParalysisBody(target);
+
     private bool OwnsCapturedContact(SourceActionEffect effect,string kind)
         =>effect.Kind==kind&&effect.Time>=0&&_states.TryGetValue(effect.State,out var body)&&effect.Site>=0&&effect.Site<body.Sites.Length&&
           body.Sites[effect.Site] is {} site&&site.Barrier==null&&site.Code.Kind==kind&&site.Line==effect.Line&&
@@ -127,7 +201,7 @@ public sealed partial class SourceActionBank
     // Some native anti-air states keep StateDef physics S while switching
     // StateType to A and explicitly integrate vertical velocity. Allow only
     // their authored descending floor crossing into a state that resets y.
-    internal bool HasAuthoredFloorExit(int state)
+    internal bool HasAuthoredFloorExit(int state,int? requiredTarget=null)
     {
         if(!_states.TryGetValue(state,out var body))return false;
         static bool Compare(JsonElement expr,string op,string symbol)
@@ -139,7 +213,7 @@ public sealed partial class SourceActionBank
         foreach(var site in body.Sites)
         {
             if(site.Barrier!=null||site.Code.Kind!="changestate"||!site.Code.Values.TryGetValue("value",out var value)||
-                Text(value,"kind")!="number"||!int.TryParse(Text(value,"value"),out int target)||!_states.TryGetValue(target,out var landing)||
+                Text(value,"kind")!="number"||!int.TryParse(Text(value,"value"),out int target)||requiredTarget is int expected&&target!=expected||!_states.TryGetValue(target,out var landing)||
                 Text(landing.Header["type"],"value")!="S"||Text(landing.Header["physics"],"value")!="S")continue;
             var condition=site.Code.Condition;
             if(Text(condition,"kind")!="binary"||Text(condition,"value")!="&&")continue;
@@ -153,7 +227,7 @@ public sealed partial class SourceActionBank
     // A foreign air-fall controller can keep descending past y=0 until its
     // authored SelfState threshold, as long as the actual receiver's state
     // has a proved entry-time floor reset. No replacement or clamping.
-    internal (int Target,int Site,int Line,int Threshold)? BorrowedSelfFloorExit(int state,int anim,SourceActionBank receiver,int? borrowedAirTime=null)
+    internal (int Target,int Site,int Line,int Threshold)? BorrowedSelfFloorExit(int state,int anim,SourceActionBank receiver,int? borrowedAirTime=null,int? borrowedStateTime=null)
     {
         if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
             Text(body.Header["movetype"],"value")!="H"||Text(body.Header["type"],"value")!="A"||Text(body.Header["physics"],"value")!="N")return null;
@@ -200,12 +274,16 @@ public sealed partial class SourceActionBank
             bool Downward(JsonElement node)
             {
                 if(Comparison(node,">","vel y",out var vy)&&Num(vy)==0)return true;
-                if(borrowedAirTime is not int clock||!_air.TryGetValue(anim,out var air)||
-                    Text(node,"kind") is not ("binary" or "group")||Text(node,"value")!="&&")return false;
+                if(Text(node,"kind") is not ("binary" or "group")||Text(node,"value")!="&&")return false;
                 var parts=node.GetProperty("args");
                 if(parts.GetArrayLength()!=2||!Comparison(parts[1],">","vel y",out vy)||Num(vy)!=0)return false;
                 var condition=parts[0];
-                if(Text(condition,"kind")!="legacy-animelem"||Text(condition,"value")!=">=")return false;
+                // Some native foreign launch tails require the actual StateTime
+                // to have advanced before downward floor exit.
+                if(Comparison(condition,">","time",out var elapsed)&&Num(elapsed)==0)
+                    return borrowedStateTime is >0;
+                if(borrowedAirTime is not int clock||!_air.TryGetValue(anim,out var air)||
+                    Text(condition,"kind")!="legacy-animelem"||Text(condition,"value")!=">=")return false;
                 var terms=condition.GetProperty("args");
                 return terms.GetArrayLength()==2&&Num(terms[0]) is int elem&&Num(terms[1])==0&&
                     air.ContainsElement(elem)&&air.ElementTime(clock,elem)>=0;
@@ -279,6 +357,111 @@ public sealed partial class SourceActionBank
             int.TryParse(Text(v,"value"),System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int n)&&n==expected;
         return Literal("p2stateno",target)&&(!values.ContainsKey("p2getp1state")||Literal("p2getp1state",1))&&
             (!values.ContainsKey("keepstate")||Literal("keepstate",0));
+    }
+
+    // A neutral foreign hold freezes motion and returns by authored AIR time.
+    // This proof grants no hit, payment or target-binding authority by itself.
+    internal bool OwnsBorrowedAirNeutralHold(int state)
+    {
+        if(!BorrowedReactionCandidates.Contains(state)||!_states.TryGetValue(state,out var body)||
+            body.Header.Count!=5||Text(body.Header["type"],"value")!="A"||Text(body.Header["movetype"],"value")!="H"||
+            Text(body.Header["physics"],"value")!="N"||body.Sites.Length!=4)return false;
+        bool Zero(string key)=>body.Header.TryGetValue(key,out var v)&&Text(v,"kind")=="number"&&Text(v,"value")=="0";
+        if(!Zero("x")||!Zero("y"))return false;
+        static bool At(Site site,string symbol)
+        {
+            var e=site.Code.Condition;
+            if(site.Barrier!=null||site.Code.Persistent!=1||site.Code.IgnoreHitPause||site.CallPath!=null||
+                Text(e,"kind")!="binary"||Text(e,"value")!="=")return false;
+            var a=e.GetProperty("args");
+            return a.GetArrayLength()==2&&Text(a[0],"kind")=="symbol"&&Text(a[0],"value")==symbol&&
+                Text(a[1],"kind")=="number"&&Text(a[1],"value")=="0";
+        }
+        var v=body.Sites[0];var p=body.Sites[1];var a=body.Sites[2];var exit=body.Sites[3];
+        return v.Code.Kind=="velset"&&At(v,"time")&&v.Code.Values.Count==2&&LiteralSite(v,"x")==0&&LiteralSite(v,"y")==0&&
+            p.Code.Kind=="posset"&&At(p,"time")&&p.Code.Values.Count==1&&LiteralSite(p,"y")==0&&
+            a.Code.Kind=="changeanim2"&&At(a,"time")&&a.Code.Values.Count==1&&LiteralSite(a,"value") is int anim&&
+            _air.TryGetValue(anim,out var air)&&air.FiniteNonAttackingHold&&
+            exit.Code.Kind=="selfstate"&&At(exit,"animtime")&&exit.Code.Values.Count==2&&LiteralSite(exit,"value")==0&&LiteralSite(exit,"ctrl")==1;
+    }
+
+    // A capture strike has no combo-count or damage contribution, but it
+    // still produces MoveHit and an actual borrowed receiver state. Require
+    // a following own state selected by that exact MoveHit read.
+    internal int? BorrowedAirNeutralHoldContinuation(int state,int siteIndex,int target)
+    {
+        if(!OwnsBorrowedAirNeutralHold(target)||!_states.TryGetValue(state,out var root)||
+            Text(root.Header["type"],"value")!="S"||Text(root.Header["movetype"],"value")!="A"||
+            siteIndex<0||siteIndex>=root.Sites.Length)return null;
+        var s=root.Sites[siteIndex];var fields=s.Code.Values;
+        bool Flag(string key,string text)=>fields.TryGetValue(key,out var v)&&Text(v,"kind")=="string"&&Text(v,"value")==text;
+        bool Int(string key,int value,int fallback=0)=>fields.ContainsKey(key)?LiteralSite(s,key)==value:fallback==value;
+        if(s.Barrier!=null||s.Code.Kind!="hitdef"||s.Code.IgnoreHitPause||
+            !Flag("attr","S,HA")||!Flag("priority.type","HIT")||!Flag("guardflag","MA")||!Flag("hitflag","MAF")||
+            !Int("priority",5,4)||!Int("numhits",0,1)||!Int("damage",0)||!Int("guarddamage",0)||!Int("getpower",0,-1)||
+            !Int("p2stateno",target,-1)||!Int("p2getp1state",1,1)||!Int("fall",0)||!Int("keepstate",0)||
+            !Int("p2facing",1)||!Int("ground.velocity",0,-1)||!Int("ground.velocity.2",0,-1)||
+            !Int("air.velocity",0,-1)||!Int("air.velocity.2",0,-1)||
+            fields.ContainsKey("p1stateno")||fields.ContainsKey("chainid")||fields.ContainsKey("nochainid")||
+            fields.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal)))return null;
+        bool MoveHitOne(Site branch)
+        {
+            var e=branch.Code.Condition;
+            if(branch.Barrier!=null||branch.Code.Kind!="changestate"||branch.Code.Persistent!=1||branch.Code.IgnoreHitPause||
+                branch.Code.Values.Count!=1||Text(e,"kind")!="binary"||Text(e,"value")!="=")return false;
+            var args=e.GetProperty("args");
+            return args.GetArrayLength()==2&&Text(args[0],"kind")=="symbol"&&Text(args[0],"value")=="movehit"&&
+                Text(args[1],"kind")=="number"&&Text(args[1],"value")=="1";
+        }
+        var successors=root.Sites.Skip(siteIndex+1).Where(MoveHitOne).ToArray();
+        if(successors.Length!=1||LiteralSite(successors[0],"value") is not int next||
+            !_states.TryGetValue(next,out var body)||Text(body.Header["type"],"value")!="S"||
+            Text(body.Header["movetype"],"value")!="A"||
+            !body.Sites.Any(x=>x.Barrier==null&&x.Code.Kind=="targetbind")||
+            !body.Sites.Any(x=>x.Barrier==null&&x.Code.Kind=="hitdef"&&LiteralSite(x,"p2stateno")==target))return null;
+        return next;
+    }
+
+    // A counted, nonlethal continuation strike may retarget the same
+    // authenticated neutral-hold graph to another proved stationary H body.
+    internal bool OwnsBorrowedAirNeutralHoldRepeat(int state,int siteIndex,int target)
+    {
+        if(!OwnsBorrowedAirNeutralHold(target)||!_states.TryGetValue(state,out var body)||
+            Text(body.Header["type"],"value")!="S"||Text(body.Header["movetype"],"value")!="A"||
+            siteIndex<0||siteIndex>=body.Sites.Length)return false;
+        var s=body.Sites[siteIndex];var f=s.Code.Values;
+        bool Flag(string key,string text)=>f.TryGetValue(key,out var v)&&Text(v,"kind")=="string"&&Text(v,"value")==text;
+        bool Int(string key,int value,int fallback=0)=>f.ContainsKey(key)?LiteralSite(s,key)==value:fallback==value;
+        return s.Barrier==null&&s.Code.Kind=="hitdef"&&!s.Code.IgnoreHitPause&&Flag("attr","S,HA")&&
+            Flag("hitflag","MAF")&&Flag("priority.type","HIT")&&Flag("ground.type","LOW")&&Int("priority",3,4)&&
+            !f.ContainsKey("guardflag")&&Int("numhits",1,1)&&LiteralSite(s,"damage") is >0 and <=10000&&
+            Int("guarddamage",0)&&Int("getpower",0,-1)&&Int("kill",0,1)&&
+            Int("p2stateno",target,-1)&&Int("p2getp1state",1,1)&&Int("fall",0)&&Int("air.fall",0)&&Int("keepstate",0)&&
+            Int("ground.velocity",0,-1)&&Int("ground.velocity.2",0)&&Int("air.velocity",0)&&Int("air.velocity.2",0)&&
+            !f.ContainsKey("p1stateno")&&!f.ContainsKey("chainid")&&!f.ContainsKey("nochainid")&&
+            !f.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal))&&
+            body.Sites.Any(t=>t.Barrier==null&&t.Code.Kind=="targetbind");
+    }
+
+    internal bool OwnsBorrowedAirNeutralHoldRelease(int state,int siteIndex)
+    {
+        if(!_states.TryGetValue(state,out var body)||Text(body.Header["type"],"value")!="S"||
+            Text(body.Header["movetype"],"value")!="A"||siteIndex<0||siteIndex>=body.Sites.Length)return false;
+        var s=body.Sites[siteIndex];var f=s.Code.Values;
+        bool Flag(string key,string text)=>f.TryGetValue(key,out var v)&&Text(v,"kind")=="string"&&Text(v,"value")==text;
+        bool Int(string key,int value,int fallback=0)=>f.ContainsKey(key)?LiteralSite(s,key)==value:fallback==value;
+        bool Negative(string key)=>f.TryGetValue(key,out var e)&&Text(e,"kind")=="unary"&&Text(e,"value")=="-"&&
+            e.GetProperty("args").GetArrayLength()==1&&Text(e.GetProperty("args")[0],"kind")=="number"&&
+            Numeric(Text(e.GetProperty("args")[0],"value")).AsFloat is >0 and <=64;
+        return s.Barrier==null&&s.Code.Kind=="hitdef"&&!s.Code.IgnoreHitPause&&Flag("attr","S,HA")&&
+            Flag("hitflag","MAF")&&Flag("priority.type","HIT")&&Flag("ground.type","HIGH")&&Int("priority",3,4)&&
+            !f.ContainsKey("guardflag")&&Int("numhits",1,1)&&LiteralSite(s,"damage") is >0 and <=10000&&
+            Int("guarddamage",0)&&Int("getpower",0,-1)&&Int("fall",1)&&Int("fall.recover",0,1)&&
+            Negative("air.velocity")&&Negative("air.velocity.2")&&Negative("ground.velocity")&&Negative("ground.velocity.2")&&
+            !f.ContainsKey("p1stateno")&&!f.ContainsKey("p2stateno")&&Int("keepstate",0)&&
+            !f.ContainsKey("chainid")&&!f.ContainsKey("nochainid")&&
+            !f.Keys.Any(k=>k.StartsWith("snap",StringComparison.Ordinal)||k.StartsWith("mindist",StringComparison.Ordinal)||k.StartsWith("maxdist",StringComparison.Ordinal))&&
+            body.Sites.Any(t=>t.Barrier==null&&t.Code.Kind=="targetbind");
     }
 
     // A ground fall contact may be redirected before the receiver runs its
@@ -417,10 +600,15 @@ public sealed partial class SourceActionBank
             !values.ContainsKey("p1stateno");
     }
 
-    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target,bool allowSameOwnerRetarget=false,bool allowGroundLaunch=false,bool allowGroundTrip=false,bool allowGroundFall=false)
+    internal SourceActionCursor PrepareBorrowedReception(SourceActionCursor before,SourceActionBank owner,int target,bool allowSameOwnerRetarget=false,bool allowGroundLaunch=false,bool allowGroundTrip=false,bool allowGroundFall=false,bool allowNeutralHold=false,bool allowConditionalHelperHold=false)
     {
         ValidateCursor(before,allowSameOwnerRetarget?owner:null);
-        Need((allowGroundFall&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
+        Need((allowConditionalHelperHold&&before.Y==0&&owner.OwnsConditionalHelperParalysisBody(target)&&
+            (before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.BorrowedStateOwner==null&&before.BorrowedAnimation==null||
+             allowSameOwnerRetarget&&before.Execution.MoveType=="H"&&before.Execution.StateType=="S"&&before.BorrowedStateOwner==owner.Identity&&before.BorrowedAnimation?.Owner==owner.Identity)||
+            allowNeutralHold&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
+            before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&owner.OwnsBorrowedAirNeutralHold(target)||
+            allowGroundFall&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
             before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&owner.OwnsDirectGroundBorrowedFall(target)||
             allowGroundTrip&&before.Execution.MoveType=="I"&&before.Execution.StateType is "S" or "C"&&before.Y==0&&
             before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&owner.OwnsGroundBorrowedTrip(target,this)||
@@ -428,7 +616,7 @@ public sealed partial class SourceActionBank
             before.Execution.StateType is "S" or "C"&&before.ReactionEntryPending&&before.Y==0&&before.State is 5000 or 5010&&owner.OwnsGroundBorrowedLaunch(target)))&&
             (before.BorrowedStateOwner==null||allowSameOwnerRetarget&&before.BorrowedStateOwner==owner.Identity)&&
             owner._states.TryGetValue(target,out var body)&&Text(body.Header["movetype"],"value")=="H"&&
-            (Text(body.Header["type"],"value")=="A"||Text(body.Header["type"],"value")=="U"&&owner.BorrowedReactionCandidates.Contains(target))&&
+            (Text(body.Header["type"],"value")=="A"||allowConditionalHelperHold&&Text(body.Header["type"],"value")=="S"&&owner.OwnsConditionalHelperParalysisBody(target)||Text(body.Header["type"],"value")=="U"&&owner.BorrowedReactionCandidates.Contains(target))&&
             (GroundReactionState(target)||owner.BorrowedReactionCandidates.Contains(target))&&before.ActiveHit==null,"Unproved borrowed receiver transfer.");
         var b=owner._states[target];
         var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
@@ -438,6 +626,29 @@ public sealed partial class SourceActionBank
             ActiveHit=null,ActiveReversal=null,InheritedHit=null,MotionRepeatCounters=b.RepeatsMotion?new int[b.Motion]:null,HitCounts=new(0,0,0),
             AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,ReactionEntryPending=true,BorrowedStateOwner=owner.Identity};
         ValidateCursor(prepared,owner);return prepared;
+    }
+
+    internal SourceActionCursor PrepareCountedStrikeReceiver(SourceActionCursor before,SourceActionBank issuer,SourceCountedStrikeCapturePlan plan,SourceActionEffect effect)
+    {
+        int target=effect.Values["value"].AsInt;
+        bool first=target==plan.Hold;
+        ValidateCursor(before,first?null:issuer);
+        Need(issuer.CountedStrikeCapturePlan(plan.Initial,plan.HitSite,plan.HitId)==plan&&issuer.OwnsThrowTargetState(effect)&&effect.State==plan.Finish&&
+            before.Execution.MoveType=="H"&&!before.Control&&before.ActiveHit==null&&!before.ThrowEntryPending&&!before.ReactionEntryPending&&
+            (first?before.BorrowedStateOwner==null&&before.BorrowedAnimation==null&&before.State is 5000 or 5010&&before.Y==0&&effect.Time==0:
+                target==plan.Release&&before.BorrowedStateOwner==issuer.Identity&&before.State==plan.Hold&&before.Execution.StateType=="A")&&
+            issuer._states.TryGetValue(target,out var receiver)&&Text(receiver.Header["type"],"value")=="A"&&
+            Text(receiver.Header["movetype"],"value")=="H"&&Text(receiver.Header["physics"],"value")=="N",
+            "Unproved counted strike receiver state.");
+        var body=issuer._states[target];
+        var execution=new SourceActionState(Move(target),before.Frame,before.Execution.Variables,
+            Enumerable.Repeat(-1,body.Ordinary).ToArray(),-1,"H",before.Execution.StateType,0,Enumerable.Repeat(-1,body.Motion).ToArray())
+            {RepeatCounters=body.Repeats?new int[body.Ordinary]:null};
+        var prepared=before with{State=target,PreviousState=before.State,Time=0,Control=false,Execution=execution,
+            ActiveHit=null,ActiveReversal=null,InheritedHit=null,MotionRepeatCounters=body.RepeatsMotion?new int[body.Motion]:null,
+            HitCounts=new(0,0,0),AttackDistance=Profile.AttackDistance,GuardHeight=Profile.GuardHeight,
+            ReactionEntryPending=true,BorrowedStateOwner=issuer.Identity};
+        ValidateCursor(prepared,issuer);return prepared;
     }
 
     internal SourceActionCursor PrepareDelayedCarryReceiver(SourceActionCursor before,SourceActionBank issuer,SourceDelayedCarryPlan plan,int target)
@@ -904,6 +1115,7 @@ public sealed partial class SourceActionBank
             _hitKnown = true;
             _inherited = c.InheritedHit.HasValue;
             _width = _facts.PreparedWidth ?? (Frozen ? c.Width : default);
+            if(_facts.PreparedPower is int power){Need(_facts.HelperContext==null&&power>=0&&power<=_powerMax,"Invalid staged root power.");_power=power;}
             if(_facts.PreparedVelocity is {} velocity)(_vx,_vy)=velocity;
             if(_facts.PreparedPosition is {} position)(_x,_y)=position;
             _attackDistance = c.AttackDistance;
@@ -1123,6 +1335,16 @@ public sealed partial class SourceActionBank
                 case "envcolor":
                     bool helperFlash=_facts.HelperContext!=null&&_facts.Contact.Hit==1&&_facts.Subjects?.Targets is {Count:1}&&
                         _moveType=="A"&&_active is {} activeFlash&&StateBank.OwnsHelperHit(activeFlash);
+                    bool holdFlash=_facts.NeutralHoldAuthority is {IsReceiver:false} flashHold&&flashHold.Issuer==_bank.Identity&&
+                        _state==flashHold.Continuation&&_active is {} releaseHit&&_bank.OwnsRootHit(releaseHit)&&
+                        _bank.OwnsBorrowedAirNeutralHoldRelease(releaseHit.State,releaseHit.Site)&&_bank.BorrowedAirNeutralHoldContinuation(flashHold.Entry,flashHold.EntrySite,flashHold.EntryTarget)==flashHold.Continuation;
+                    if(holdFlash&&!_borrowedState&&!Frozen&&_facts.AirAwareGroundGuard&&_facts.HelperContext==null)
+                    {
+                        Effect(index,site);var flash=_effects[^1].Values;
+                        if(flash["time"].AsInt!=2||flash["under"].AsInt!=1||new[]{"value","value.2","value.3"}.Any(k=>flash[k].AsInt!=255))
+                            throw Missing("unproved neutral hold release environment flash operands");
+                        break;
+                    }
                     if((_facts.SuperPauseOwner&&_facts.HelperContext==null||helperFlash)&&!_borrowedState&&!Frozen&&_facts.AirAwareGroundGuard)
                     {
                         Effect(index,site);var flash=_effects[^1].Values;
@@ -1189,6 +1411,15 @@ public sealed partial class SourceActionBank
                     _effects.Add(new(_state,_time,index,site.Line,_kind,new ReadOnlyDictionary<string,SourceActionValue>(helperValues)));
                     break;
                 case "fightfxexplod":
+                    if(_borrowedState&&_facts.ThrowAuthority is {IsReceiver:true,CountedStrike:{} fxPlan}&&
+                        _state==fxPlan.Release&&_moveType=="H"&&_facts.HelperContext==null&&!Frozen&&
+                        StateBank.CountedStrikeCapturePlan(fxPlan.Initial,fxPlan.HitSite,fxPlan.HitId)==fxPlan&&
+                        _facts.ExplodContext is {} borrowedFx)
+                    {
+                        Effect(index,site);
+                        borrowedFx.RequestBorrowedFightFx(StateBank,_effects[^1],_x,_y,_facing);
+                        break;
+                    }
                     if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen||
                         _facts.ExplodContext is not {} fxContext)throw Missing("paired throw shared fightfx authority");
                     Effect(index,site);
@@ -1275,6 +1506,30 @@ public sealed partial class SourceActionBank
                     if(_facts.HelperContext!=null||!_facts.AirAwareGroundGuard)throw Missing("root player push scope");
                     _pushDisabled=!Value().Truth;break;
                 case "palfx":
+                    if(_borrowedState&&_facts.ThrowAuthority is {IsReceiver:true,CountedStrike:{} capturedPlan}&&
+                        _state==capturedPlan.Release&&_moveType=="H"&&_facts.HelperContext==null&&
+                        StateBank.CountedStrikeCapturePlan(capturedPlan.Initial,capturedPlan.HitSite,capturedPlan.HitId)==capturedPlan&&
+                        fields.Count==5&&new[]{"time","color","add","add.2","add.3"}.All(fields.ContainsKey))
+                    {
+                        Effect(index,site);var palette=_effects[^1].Values;
+                        bool Bounded(string key,int lo,int hi)=>palette[key].Text==null&&!palette[key].LegacyUndefined&&
+                            palette[key].AsFloat==palette[key].AsInt&&palette[key].AsInt>=lo&&palette[key].AsInt<=hi;
+                        if(!Bounded("time",1,1)||!Bounded("color",1,1)||new[]{"add","add.2","add.3"}.Any(k=>!Bounded(k,-255,255)))
+                            throw Missing("unproved counted strike receiver palette");
+                        _effects[^1]=_effects[^1] with{VisualOwner=_bank.Identity};break;
+                    }
+                    if(_borrowedState&&_facts.ConditionalHelperReceiverState==_state&&_moveType=="H"&&
+                        _facts.HelperContext==null&&StateBank.OwnsConditionalHelperParalysisBody(_state))
+                    {
+                        Effect(index,site);var pal=_effects[^1].Values;
+                        bool BoundedPalette(string k,int min,int max)=>pal[k].Text==null&&!pal[k].LegacyUndefined&&pal[k].AsFloat==pal[k].AsInt&&pal[k].AsInt>=min&&pal[k].AsInt<=max;
+                        if(pal.Count!=8||!BoundedPalette("time",1,1)||!BoundedPalette("color",1,1)||
+                            new[]{"add","add.2","add.3"}.Any(k=>!BoundedPalette(k,-255,255))||
+                            new[]{"mul","mul.2","mul.3"}.Any(k=>!BoundedPalette(k,0,1024)))
+                            throw Missing("unproved borrowed receiver palette operands");
+                        _effects[^1]=_effects[^1] with{VisualOwner=_bank.Identity};
+                        break;
+                    }
                     if(!_borrowedState&&_facts.HelperContext==null&&_moveType=="A"&&!Frozen&&_facts.AirAwareGroundGuard&&
                         fields.Count==7&&new[]{"time","add","add.2","add.3","mul","mul.2","mul.3"}.All(fields.ContainsKey))
                     {
@@ -1378,7 +1633,9 @@ public sealed partial class SourceActionBank
                     _x=targetX+bx*target.Facing!.Value;_y=targetY+by;
                     break;
                 case "targetbind":
-                    if(_facts.ThrowAuthority is not {IsReceiver:false}||_borrowedState||_facts.HelperContext!=null||Frozen)
+                    bool neutralBind=_facts.NeutralHoldAuthority is {IsReceiver:false} hold&&hold.Issuer==_bank.Identity&&
+                        _state==hold.Continuation&&_bank.BorrowedAirNeutralHoldContinuation(hold.Entry,hold.EntrySite,hold.EntryTarget)==hold.Continuation;
+                    if((_facts.ThrowAuthority is not {IsReceiver:false}&&!neutralBind)||_borrowedState||_facts.HelperContext!=null||Frozen)
                         throw Missing("paired throw TargetBind authority");
                     Effect(index,site);
                     break;
@@ -1537,7 +1794,13 @@ public sealed partial class SourceActionBank
                 if(_facts.Contact.Hit!=0&&new SourceActionHitState(_bank.Identity,_active,_captured,_attackDistance).ReceiverState is {KeepState:false} transfer&&
                     !(_facts.BorrowedHitAuthority is {} authority&&transfer.UseAttackerLibrary&&_active is {} activation&&
                         authority.Owner==_bank.Identity&&authority.State==activation.State&&authority.Site==activation.Site&&authority.Time==activation.Time&&
-                        authority.Started==_started&&authority.Target==transfer.State&&_bank.OwnsHistoricalBorrowedHitDef(activation.State,activation.Site,activation.Time,_time,transfer.State)))
+                        authority.Started==_started&&authority.Target==transfer.State&&
+                        (authority.ConditionalHelper?_facts.HelperContext!=null&&_bank.OwnsConditionalHelperReceiverEffect(activation)&&
+                            _bank.OwnsConditionalHelperParalysisBody(transfer.State):
+                            authority.NeutralHoldNext is int next?activation.Time>=0&&_time>activation.Time&&
+                            (authority.NeutralHoldRepeat?activation.State==next&&_bank.OwnsBorrowedAirNeutralHoldRepeat(activation.State,activation.Site,transfer.State):
+                            _bank.BorrowedAirNeutralHoldContinuation(activation.State,activation.Site,transfer.State)==next):
+                            _bank.OwnsHistoricalBorrowedHitDef(activation.State,activation.Site,activation.Time,_time,transfer.State))))
                     throw new InvalidOperationException("Unlinked source HitDef receiver state transfer on contact.");
                 // For example -2 host writes, followed by -1 writes even on ticks
                 // that did not produce a new state. No host snapshots are installed.

@@ -1,0 +1,7 @@
+# Q413: original hold release and recovery
+
+The final falling S,HA strike in the authenticated neutral-hold continuation has a separate historical release marker. It cannot be used by unrelated ordinary strikes or to retain a foreign receiver library after release. The source proof requires the authored negative horizontal/vertical launch, falling, no p1/p2 state transfer and the proved original capture chain. The real receiver changes to its own airborne hit state and recovers through its own state graph.
+
+The original two-tick white EnvColor request is compiled only for the bounded white/under shape and executed only while the proved final strike is active in the neutral-hold continuation. This records the real visual request; it is not a claim of client rendering verification.
+
+Real source gate: all eight funded light/heavy routes complete. Six true captures each settle the original zero-count entry plus eight counted strikes (40,32,31,31,30,30,29,108 effective damage; 331 damage total, life 669). The final hit releases into state 5020, advances through airborne hit, landing, lying down and recovery, and both actors return to controllable standing state. Two far light whiffs have no payment or flash. 2,458 frames, exact rollback each frame. The separate actual visual request assertion confirms one two-tick white request per capture. 33 focused C# tests and four Python legacy source tests pass. No original source package or private assets are published. Other move families remain independently unproved.

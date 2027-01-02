@@ -176,6 +176,39 @@ class Boot(unittest.TestCase):
         self.assertEqual("MainMenu", states[180]["screen"])
         self.assertEqual("ResourcePacks", states[210]["screen"])
 
+    def test_network_menu_opens_official_friend_room_and_returns(self):
+        self.install()
+        out = self.boot("--ui-flow-audit", "--ui-net-menu-probe", "--ui-quit-frame=440",
+                        *tap(12, "Enter"), *tap(22, "Right"), *tap(45, "Escape"),
+                        *tap(70, "Up"), *tap(90, "Up"), *tap(110, "Enter"),
+                        *tap(135, "Down"), *tap(155, "Right"), *tap(175, "Down"),
+                        *tap(195, "Right"), *tap(215, "Down"), *tap(235, "Right"),
+                        *tap(255, "Down"), *tap(275, "Down"), *tap(295, "Enter"))
+        self.assertIn("[NetMenu] entered delay=3 window=9 transport=Reliable", out)
+        self.assertIn("[NetMenu] back to shell", out)
+        self.assertGreaterEqual(out.count("packs=1 rejected=0"), 2)
+        self.assertNotIn("[LAN] bound", out)
+
+    def test_english_network_menu_return(self):
+        self.install()
+        (self.profile / "settings.json").write_bytes(encode(dict(language="en")))
+        out = self.boot("--ui-flow-audit", "--ui-menu-audit", "--ui-net-menu-probe", "--ui-quit-frame=260",
+                        *tap(12, "Enter"), *tap(22, "Right"), *tap(45, "Escape"), *tap(70, "Up"),
+                        *tap(90, "Up"), *tap(110, "Enter"), *tap(135, "Up"), *tap(155, "Enter"))
+        self.assertIn("[NetMenu] entered delay=2 window=8 transport=Redundant", out)
+        self.assertIn("[NetMenu] back to shell", out)
+        self.assertIn("Open friend room", out)
+        self.assertNotIn("[LAN] bound", out)
+
+    def test_network_menu_blocks_research_override(self):
+        self.install()
+        out = self.boot("--ui-flow-audit", "--ui-net-menu-probe", "--ui-quit-frame=210",
+                        "--ui-e5=walls", *tap(12, "Enter"), *tap(22, "Right"), *tap(45, "Escape"), *tap(70, "Up"),
+                        *tap(90, "Up"), *tap(110, "Enter"), *tap(135, "Up"), *tap(155, "Enter"))
+        self.assertIn("[MvpScreen] Network", out)
+        self.assertNotIn("[NetMenu] entered", out)
+        self.assertNotIn("[LAN] bound", out)
+
     def test_external_training_review_keeps_live_frame_and_checks_replay(self):
         self.install()
         out = self.boot("--ui-auto-start=training", *tap(98, "A"), "--ui-auto-stage=signal-lab",

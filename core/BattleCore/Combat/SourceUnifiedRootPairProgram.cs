@@ -192,7 +192,24 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     var issuerFacts=seat==0?lf:rf;var targetFacts=seat==0?rf:lf;
                     var owner=step.After.Action;var recipient=seat==0?ra.Action:la.Action;
                     var issuerBank=seat==0?left.Actions:right.Actions;var recipientBank=seat==0?right.Actions:left.Actions;
-                    if(transferred!=null&&issuerFacts.ThrowAuthority is {IsReceiver:false,DelayedCarry:{} delayed} orderedAuthority)
+                    if(issuerFacts.ThrowAuthority is {IsReceiver:false,CountedStrike:{} counted} strikeAuthority)
+                    {
+                        if(transferred!=null||stateEffects.Length!=1||targetFacts.ThrowAuthority is not {IsReceiver:true,CountedStrike:{} peerPlan} peerAuthority||
+                            counted!=peerPlan||strikeAuthority.Issuer!=peerAuthority.Issuer||strikeAuthority.Receiver!=peerAuthority.Receiver||
+                            owner.Identity!=strikeAuthority.Issuer||recipient.Identity!=strikeAuthority.Receiver||recipient.Frame!=tick||
+                            owner.State!=counted.Finish||stateEffects[0].State!=counted.Finish||targetFacts.HitPause!=0||
+                            attackerActor.SingleTargetNativeId!=targetActor.NativeActorId||attackerActor.TargetHitIds is not {Count:1} strikeTargets||strikeTargets[0]!=counted.HitId||
+                            step.Positive!.Effects.Any(e=>e.Kind=="targetlifeadd"||e.Kind=="targetbind"))
+                            throw new InvalidOperationException("Unbound counted strike TargetState.");
+                        recipient=recipientBank.PrepareCountedStrikeReceiver(recipient,issuerBank,counted,stateEffects[0]);
+                        SourceLiveRouteActor TransferCounted(SourceLiveRouteActor actor)=>actor with{
+                            Root=actor.Root with{State=recipient.State,PreviousState=recipient.PreviousState,Time=0},
+                            Body=actor.Body with{OwnState=false,StateType=recipient.Execution.StateType}};
+                        SourceActionFacts CountedFacts(SourceActionFacts f)=>f with{ThrowAuthority=peerAuthority with{State=recipient.State},OwnState=false};
+                        if(seat==0){ra=ra with{Action=recipient};r=TransferCounted(r);rf=CountedFacts(rf);}
+                        else{la=la with{Action=recipient};l=TransferCounted(l);lf=CountedFacts(lf);}
+                    }
+                    else if(transferred!=null&&issuerFacts.ThrowAuthority is {IsReceiver:false,DelayedCarry:{} delayed} orderedAuthority)
                     {
                         if(stateEffects.Length!=1||!issuerBank.OwnsThrowTargetState(stateEffects[0])||
                             stateEffects[0].State!=delayed.Initial||stateEffects[0].Values.GetValueOrDefault("id").AsInt!=delayed.HitId||
@@ -277,14 +294,33 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     var owner=step.After.Action;var boundTarget=seat==0?ra.Action:la.Action;
                     var issuerFacts=seat==0?lf:rf;var receiverFacts=seat==0?rf:lf;
                     var issuerBank=seat==0?left.Actions:right.Actions;
-                    if(bindEffects.Length!=1||issuerFacts.ThrowAuthority is not {IsReceiver:false} authority||
-                        receiverFacts.ThrowAuthority is not {IsReceiver:true} victimAuthority||
-                        authority.Issuer!=victimAuthority.Issuer||authority.Receiver!=victimAuthority.Receiver||
-                        owner.Identity!=authority.Issuer||boundTarget.Identity!=authority.Receiver||boundTarget.Frame!=tick||
-                        boundTarget.BorrowedStateOwner!=owner.Identity||!issuerBank.OwnsThrowBind(bindEffects[0]))
+                    bool neutral=issuerFacts.NeutralHoldAuthority is {IsReceiver:false} hold&&receiverFacts.NeutralHoldAuthority is {IsReceiver:true} victimHold&&
+                        hold==victimHold with{IsReceiver=false}&&owner.Identity==hold.Issuer&&boundTarget.Identity==hold.Receiver&&
+                        owner.State==hold.Continuation&&boundTarget.State==hold.Hold&&boundTarget.BorrowedAnimation?.Owner==owner.Identity&&
+                        owner.Y==0&&boundTarget.Y==0&&owner.VelocityX==0&&owner.VelocityY==0&&boundTarget.VelocityX==0&&boundTarget.VelocityY==0&&
+                        issuerBank.BorrowedAirNeutralHoldContinuation(hold.Entry,hold.EntrySite,hold.EntryTarget)==hold.Continuation&&
+                        attackerActor.SingleTargetNativeId==targetActor.NativeActorId&&attackerActor.TargetHitIds is {Count:1}&&
+                        stateEffects.Length==0&&payments.Length==0&&bindToEffects.Length==0;
+                    bool paired=issuerFacts.ThrowAuthority is {IsReceiver:false} authority&&receiverFacts.ThrowAuthority is {IsReceiver:true} victimAuthority&&
+                        authority.Issuer==victimAuthority.Issuer&&authority.Receiver==victimAuthority.Receiver&&
+                        owner.Identity==authority.Issuer&&boundTarget.Identity==authority.Receiver;
+                    if((neutral?bindEffects.Length is <1 or >2:bindEffects.Length!=1)||(!neutral&&!paired)||boundTarget.Frame!=tick||
+                        boundTarget.BorrowedStateOwner!=owner.Identity||bindEffects.Any(e=>!issuerBank.OwnsThrowBind(e)))
                         throw new InvalidOperationException("Unbound ordered throw TargetBind.");
-                    var v=bindEffects[0].Values;float x=v["x"].AsFloat,y=v["y"].AsFloat;
-                    bool indefinite=authority.DelayedCarry is {} carry&&v["time"].AsInt==-1&&owner.State==carry.Carry&&boundTarget.State==carry.ReceiverEntry;
+                    // Native targetBind writes a single bindPos/time; a second
+                    // authored one-tick controller on the same recipient replaces
+                    // the first before the receiver runs. Preserve ordered effects.
+                    if(neutral&&(bindEffects.Any(e=>e.Values["time"].AsInt!=1||e.Values["y"].AsFloat!=0||
+                        Math.Abs(e.Values["x"].AsFloat)>4096||!float.IsFinite(e.Values["x"].AsFloat)||owner.State!=e.State)||
+                        bindEffects.Length==2&&bindEffects[0].Site>=bindEffects[1].Site))
+                        throw new InvalidOperationException("Unproved stationary neutral hold TargetBind.");
+                    bool countedBind=issuerFacts.ThrowAuthority is {IsReceiver:false,CountedStrike:{} sourceCapture}&&
+                        receiverFacts.ThrowAuthority is {IsReceiver:true,CountedStrike:{} victimCapture}&&sourceCapture==victimCapture&&
+                        owner.State==sourceCapture.Finish&&boundTarget.State==sourceCapture.Hold&&boundTarget.Execution.StateType=="A"&&
+                        owner.VelocityX==0&&owner.VelocityY==0&&boundTarget.VelocityX==0&&boundTarget.VelocityY==0&&
+                        stateEffects.Length==0&&payments.Length==0&&bindToEffects.Length==0;
+                    var v=bindEffects[^1].Values;float x=v["x"].AsFloat,y=v["y"].AsFloat;
+                    bool indefinite=issuerFacts.ThrowAuthority?.DelayedCarry is {} carry&&v["time"].AsInt==-1&&owner.State==carry.Carry&&boundTarget.State==carry.ReceiverEntry;
                     if(v["time"].AsInt!=1&&!indefinite||!float.IsFinite(x)||!float.IsFinite(y)||Math.Abs(x)>4096||Math.Abs(y)>4096)
                         throw new InvalidOperationException("Unlinked TargetBind duration or position.");
                     boundTarget=boundTarget with{X=owner.X+owner.Facing*x,Y=owner.Y+y,
@@ -293,7 +329,7 @@ public sealed class SourceUnifiedRootPairProgram(SourceUnifiedRootProgram left,S
                     SourceLiveRouteActor Bound(SourceLiveRouteActor actor)=>actor with{
                         Root=actor.Root with{PositionX=Bits(boundTarget.X),VelocityX=Bits(boundTarget.VelocityX)},
                         Body=actor.Body with{PositionY=boundTarget.Y,VelocityY=boundTarget.VelocityY,Unbound=false,
-                            ResolvedThrowBind=boundTarget.Execution.StateType=="S"&&owner.X==BitConverter.UInt32BitsToSingle(attackerActor.Root.PositionX)&&
+                            ResolvedThrowBind=(boundTarget.Execution.StateType=="S"||neutral||countedBind)&&owner.X==BitConverter.UInt32BitsToSingle(attackerActor.Root.PositionX)&&
                                 owner.Y==attackerActor.Body.PositionY&&owner.Facing==attackerActor.Root.Facing}};
                     if(seat==0){ra=ra with{Action=boundTarget};r=Bound(r);rf=rf with{ThrowBoundThisFrame=true};}
                     else{la=la with{Action=boundTarget};l=Bound(l);lf=lf with{ThrowBoundThisFrame=true};}
@@ -390,7 +426,8 @@ public static class SourceRootExplodClock
            la.Frame<tick||la.Frame>tick+1||ra.Frame<tick||ra.Frame>tick+1)
             throw new InvalidOperationException("Mixed root effect clock boundary.");
         var roots=new[]{l,r};var after=new[]{la,ra};
-        if(staged.ExternalFightFx?.Any(e=>e.Frame>tick||e.NativeId!=roots[e.Seat].NativeActorId||e.Archive!=roots[e.Seat].Archive||e.ActionOwner!=roots[e.Seat].Root.Owner)==true)
+        if(staged.ExternalFightFx?.Any(e=>e.Frame>tick||e.NativeId!=roots[e.Seat].NativeActorId||e.Archive!=roots[e.Seat].Archive||e.ActionOwner!=roots[e.Seat].Root.Owner||
+            e.DefinitionOwner!=null&&(e.DefinitionOwner!=roots[1-e.Seat].Root.Owner||e.DefinitionArchive!=roots[1-e.Seat].Archive))==true)
             throw new InvalidOperationException("Unproved common fightfx owner.");
         foreach(var e in staged.Instances)
         {

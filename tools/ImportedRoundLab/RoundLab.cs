@@ -6,6 +6,7 @@ using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
+using NewKOF.Game;
 
 public partial class RoundLab : Node2D
 {
@@ -14,6 +15,18 @@ public partial class RoundLab : Node2D
     {
         public readonly Dictionary<(int,int),SpriteRecord> Sprites=new();
         public readonly Dictionary<int,Texture2D> Pages=new();
+        public Art(ImportedRosterCatalog.Loaded role)
+        {
+            foreach(var (key,s) in role.Sprites)
+                Sprites.Add(key,new(s.Page,s.X,s.Y,s.Width,s.Height,s.AxisX,s.AxisY));
+            foreach(var (page,bytes) in role.Atlases)
+            {
+                var img=new Image();
+                if(img.LoadPngFromBuffer(bytes.ToArray())!=Error.Ok||img.IsEmpty())
+                    throw new InvalidDataException("Invalid verified source atlas.");
+                Pages.Add(page,ImageTexture.CreateFromImage(img));
+            }
+        }
         public Art(string dir,string expectedZip)
         {
             using var doc=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(dir,"manifest.json")));
@@ -41,12 +54,17 @@ public partial class RoundLab : Node2D
     private SourceImportedRoundProgram? _program;
     private SourceImportedRoundCursor? _round;
     private string _status="Loading";
+    private bool _embedded;
+    private Action? _embeddedExit;
+    private readonly Dictionary<string,string> _embeddedNames=new();
     private bool _captureSmoke,_captureGuardSmoke,_captureHeavy,_captureGuardSeen;
     private bool _selectSmoke,_pairedSmoke,_gpSmoke,_forceGp,_pairedLock,_throwSmoke,_throwStrikeSmoke,_throwSeen;
     private int _pairedActiveTicks;
     private string _dataRoot="";
     private string[] _roles=["3","0"];
     private string[] _availableRoles=[];
+    private ImportedRosterCatalog? _standaloneCatalog;
+    private bool _ioriSmoke;
     private readonly Dictionary<string,(SourceUnifiedRootProgram Bank,Art Visuals)> _loaded=new();
     private readonly HashSet<string> _selectedDuringSmoke=[];
     private bool _koSmoke,_metered,_meterSmoke,_meterGuard,_meterSeen,_reversalSmoke,_antiwaveSmoke;
@@ -95,15 +113,35 @@ public partial class RoundLab : Node2D
         return SourceUnifiedRootProgram.Parse(m,Convert.ToHexString(SHA256.HashData(m)).ToLowerInvariant(),
             F("source-command-bank.json"),F("source-ordered-selection.json"),F("source-ordered-negative.json"),act);
     }
+    internal void ConfigureImported(ImportedRosterCatalog.Loaded left,ImportedRosterCatalog.Loaded right,bool chinese,Action exit)
+    {
+        if(IsInsideTree())throw new InvalidOperationException("Configure before opening a round.");
+        _embedded=true;_embeddedExit=exit;
+        foreach(var role in new[]{left,right})
+        {
+            _loaded.TryAdd(role.Entry.Id,(role.Program,new Art(role)));
+            _embeddedNames[role.Entry.Id]=chinese?role.Entry.DisplayNameZh:role.Entry.DisplayName;
+        }
+        _roles=[left.Entry.Id,right.Entry.Id];_availableRoles=_roles.Distinct().ToArray();
+        _metered=true;
+    }
     public override void _Ready()
     {
         try
         {
+            if(_embedded){LoadPair(_roles);GD.Print("[ImportedRound] ready "+string.Join(" / ",_roles));return;}
             var args=OS.GetCmdlineUserArgs();
             string Arg(string key,string fallback){int i=Array.IndexOf(args,key);return i>=0&&i+1<args.Length?args[i+1]:fallback;}
             _dataRoot=Arg("--data",Path.Combine(ProjectSettings.GlobalizePath("res://"),"private-data"));
             _roles=[Arg("--left","3"),Arg("--right","0")];
-            _availableRoles=Enumerable.Range(0,5).Select(i=>i.ToString()).Where(i=>File.Exists(Path.Combine(_dataRoot,"banks",i,"source-unified-root.json"))&&File.Exists(Path.Combine(_dataRoot,"art",i,"manifest.json"))).ToArray();
+            if(File.Exists(Path.Combine(_dataRoot,"imported-roster.json")))
+            {
+                _standaloneCatalog=ImportedRosterCatalog.Open(_dataRoot);
+                _availableRoles=_standaloneCatalog.Entries.Select(entry=>entry.Id).ToArray();
+                foreach(var entry in _standaloneCatalog.Entries)_embeddedNames[entry.Id]=entry.DisplayName;
+            }
+            else _availableRoles=Enumerable.Range(0,5).Select(i=>i.ToString()).Where(i=>File.Exists(Path.Combine(_dataRoot,"banks",i,"source-unified-root.json"))&&File.Exists(Path.Combine(_dataRoot,"art",i,"manifest.json"))).ToArray();
+            _ioriSmoke=args.Contains("--iori-smoke");
             var roles=_roles;
             _helperWaveSmoke=args.Contains("--helper-wave-smoke");_helperWaveWhiff=args.Contains("--helper-wave-whiff");_helperWaveStrong=args.Contains("--helper-wave-strong");
             _startupSmoke=args.Contains("--startup-smoke");_selectSmoke=args.Contains("--select-smoke");
@@ -118,9 +156,9 @@ public partial class RoundLab : Node2D
             _airTrigger=float.Parse(Arg("--air-trigger","-55"),System.Globalization.CultureInfo.InvariantCulture);_attackAt=int.Parse(Arg("--attack-frame","-1"));
             _borrowedSmoke=args.Contains("--borrowed-smoke");_airGroundGuard=args.Contains("--air-ground-guard");_airBackSmoke=args.Contains("--air-back-smoke");_pushSmoke=args.Contains("--push-smoke");_groundLaunch=args.Contains("--ground-launch");_denyUkemi=args.Contains("--deny-ukemi");_ukemiSmoke=args.Contains("--ukemi-air")||args.Contains("--ukemi-ground")||_denyUkemi;_ukemiGround=args.Contains("--ukemi-ground");_fallSmoke=args.Contains("--fall-smoke")||_ukemiSmoke;_anonymousSmoke=args.Contains("--anonymous-smoke");_airReceiver=args.Contains("--air-receiver");_jumpSmoke=_airPushSmoke||_crossSmoke||args.Contains("--jump-smoke")||_jumpAttack||_jumpHit||_airReceiver;_forwardJump=_crossSmoke||args.Contains("--forward");
             _basicKey=Arg("--button","a") switch{"x"=>Key.U,"y"=>Key.I,"b"=>Key.K,"c"=>Key.L,"z"=>Key.O,_=>Key.J};
-            _smoke=_captureSmoke||_selectSmoke||_pairedSmoke||_helperWaveSmoke||_projectileSmoke||_specialSmoke||args.Contains("--smoke")||_startupSmoke||_movementSmoke||_guardSmoke||_basicSmoke||_jumpSmoke;
-            _metered=_captureSmoke||_meterSmoke||_pairedSmoke&&!args.Contains("--no-meters")||!_smoke&&!args.Contains("--no-meters");
-            if(_captureSmoke){_x0=-34;_x1=34;}else if(_pairedSmoke){_x0=_throwStrikeSmoke?-24:_throwSmoke?-18:-30;_x1=-_x0;}else if(_helperWaveSmoke){if(roles[0]!="4"||roles[1]!="0")throw new ArgumentException("Helper smoke requires Terry/Krizalid.");float hspace=_helperWaveWhiff?100:_helperWaveStrong?50:35;_x0=-hspace;_x1=hspace;}else if(_reversalSmoke){_x0=-30;_x1=30;}else if(_projectileSmoke){float spacing=float.Parse(Arg("--spacing","90"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <50 or >130)throw new ArgumentException("Invalid projectile spacing.");_x0=-spacing;_x1=spacing;}else if(_specialSmoke||_airPushSmoke||_crossSmoke||_jumpHit||_airReceiver){float spacing=float.Parse(Arg("--spacing","34"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <20 or >100||!float.IsFinite(spacing))throw new ArgumentException("Invalid jump test spacing.");_x0=-spacing;_x1=spacing;
+            _smoke=_ioriSmoke||_captureSmoke||_selectSmoke||_pairedSmoke||_helperWaveSmoke||_projectileSmoke||_specialSmoke||args.Contains("--smoke")||_startupSmoke||_movementSmoke||_guardSmoke||_basicSmoke||_jumpSmoke;
+            _metered=_ioriSmoke||_captureSmoke||_meterSmoke||_pairedSmoke&&!args.Contains("--no-meters")||!_smoke&&!args.Contains("--no-meters");
+            if(_ioriSmoke){if(roles[0]!="5"||roles[1]!="1")throw new ArgumentException("Iori smoke requires Iori/Kyo.");_x0=-34;_x1=34;}else if(_captureSmoke){_x0=-34;_x1=34;}else if(_pairedSmoke){_x0=_throwStrikeSmoke?-24:_throwSmoke?-18:-30;_x1=-_x0;}else if(_helperWaveSmoke){if(roles[0]!="4"||roles[1]!="0")throw new ArgumentException("Helper smoke requires Terry/Krizalid.");float hspace=_helperWaveWhiff?100:_helperWaveStrong?50:35;_x0=-hspace;_x1=hspace;}else if(_reversalSmoke){_x0=-30;_x1=30;}else if(_projectileSmoke){float spacing=float.Parse(Arg("--spacing","90"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <50 or >130)throw new ArgumentException("Invalid projectile spacing.");_x0=-spacing;_x1=spacing;}else if(_specialSmoke||_airPushSmoke||_crossSmoke||_jumpHit||_airReceiver){float spacing=float.Parse(Arg("--spacing","34"),System.Globalization.CultureInfo.InvariantCulture);if(spacing is <20 or >100||!float.IsFinite(spacing))throw new ArgumentException("Invalid jump test spacing.");_x0=-spacing;_x1=spacing;
                 _basicKey=Arg("--button","x") switch{"a"=>Key.J,"b"=>Key.K,"y"=>Key.I,"c"=>Key.L,"z"=>Key.O,_=>Key.U};}else if(_jumpSmoke){_x0=-115;_x1=115;}else if(_guardSmoke||_basicSmoke){_x0=-35;_x1=35;}else if(_smoke&&!_startupSmoke&&!_movementSmoke){_x0=55;_x1=120;}
             LoadPair(roles);
             GD.Print($"LAB READY {_names[0]} vs {_names[1]}, atlas pages {_art[0].Pages.Count}+{_art[1].Pages.Count}");
@@ -134,6 +172,11 @@ public partial class RoundLab : Node2D
         bool guard=_gpSmoke&&_pairedLock&&seat==1;
         bool dizzy=_pairedSmoke&&!_gpSmoke&&_pairedLock;
         if(!gp&&!guard&&!dizzy&&_loaded.TryGetValue(id,out var cached))return cached;
+        if(_standaloneCatalog!=null&&!gp&&!guard&&!dizzy)
+        {
+            var verified=_standaloneCatalog.Load(id);
+            var loaded=(verified.Program,new Art(verified));_loaded[id]=loaded;return loaded;
+        }
         var bank=LoadBank(Path.Combine(_dataRoot,"banks",id),gp,_forceGp,guard,dizzy);
         var result=(bank,new Art(Path.Combine(_dataRoot,"art",id),bank.Actions.Archive));
         if(!gp&&!guard&&!dizzy)_loaded[id]=result;
@@ -144,7 +187,7 @@ public partial class RoundLab : Node2D
         var left=LoadRole(roles[0],0);var right=LoadRole(roles[1],1);
         var program=new SourceImportedRoundProgram(left.Bank,right.Bank,new(-160,160));
         _banks[0]=left.Bank;_banks[1]=right.Bank;_art[0]=left.Visuals;_art[1]=right.Visuals;
-        for(int i=0;i<2;i++)_names[i]=_banks[i].Labels?.Name??$"P{i+1}";
+        for(int i=0;i<2;i++)_names[i]=_embeddedNames.GetValueOrDefault(roles[i])??_banks[i].Labels?.Name??$"P{i+1}";
         _roles=roles.ToArray();_program=program;_missingSprites.Clear();
         ResetRound();
     }
@@ -155,6 +198,7 @@ public partial class RoundLab : Node2D
         try{LoadPair(next);GD.Print($"LAB SELECTED {_names[0]} vs {_names[1]}");}
         catch(Exception e){_blocked=true;_status=$"Role selection failed: {e.Message}";GD.PushError(e.ToString());QueueRedraw();}
     }
+    internal (int Frame,float X,bool Blocked) EmbeddedProbe()=> (_round?.Left.Action.Frame??-1,_round?.Left.Action.X??0,_blocked);
     private void ResetRound()
     {
         if(_program==null)return;
@@ -167,10 +211,15 @@ public partial class RoundLab : Node2D
         var key=k.PhysicalKeycode==Key.None?k.Keycode:k.PhysicalKeycode;
         if(k.Pressed)
         {
+            if(_embedded&&!k.Echo&&key==Key.Escape)
+            {
+                if(_embeddedExit!=null)Callable.From(_embeddedExit).CallDeferred();
+                GetViewport().SetInputAsHandled();return;
+            }
             _held.Add(key);
             if(!k.Echo&&key==Key.R&&!_smoke)ResetRound();
             if(!k.Echo&&(key==Key.F1||key==Key.Ctrl)){_debug=!_debug;QueueRedraw();}
-            if(!k.Echo&&(!_smoke||_selectSmoke))
+            if(!_embedded&&!k.Echo&&(!_smoke||_selectSmoke))
             {
                 if(key==Key.F2)CycleRole(0);
                 if(key==Key.F3)CycleRole(1);
@@ -194,6 +243,15 @@ public partial class RoundLab : Node2D
     private void SmokeInput()
     {
         // Same Godot keyboard event path as a real player; no direct source input injection.
+        if(_ioriSmoke)
+        {
+            if(_smokeTick==12)Press(Key.D,true);
+            if(_smokeTick==13){Press(Key.D,false);Press(Key.S,true);}
+            if(_smokeTick==14){Press(Key.S,false);Press(Key.A,true);}
+            if(_smokeTick==15){Press(Key.A,false);Press(Key.J,true);}
+            if(_smokeTick==16)Press(Key.J,false);
+            return;
+        }
         if(_captureSmoke)
         {
             Key punch=_captureHeavy?Key.K:Key.J;
@@ -365,7 +423,7 @@ public partial class RoundLab : Node2D
             bool changed=oldLeft!=_banks[0].Actions.Archive&&oldRight!=_banks[1].Actions.Archive&&oldMode!=_metered&&_round.Left.Action.Frame==1;
             _selectedDuringSmoke.Add(_roles[0]);
             for(int i=1;i<_availableRoles.Length;i++){Press(Key.F2,true);Press(Key.F2,false);Input.FlushBufferedEvents();_selectedDuringSmoke.Add(_roles[0]);}
-            changed&=_selectedDuringSmoke.Count==_availableRoles.Length&&_availableRoles.Length==5&&!_blocked;
+            changed&=_selectedDuringSmoke.Count==_availableRoles.Length&&_availableRoles.Length>=2&&!_blocked;
             GD.Print($"LAB SELECT {(changed?"PASS":"FAIL")} {_names[0]} vs {_names[1]} meter={_metered} roles={string.Join(",",_selectedDuringSmoke.Order())}");
             GetTree().Quit(changed?0:15);return;
         }
@@ -390,6 +448,27 @@ public partial class RoundLab : Node2D
         SourceImportedRoundStep step;
         try{step=_metered?_program.StepMeteredCombat(before,input):_program.StepAirCombat(before,input);}
         catch(Exception e){_blocked=true;_status=$"SOURCE BOUNDARY: {e.Message}";GD.PushError(e.ToString());QueueRedraw();if(_smoke)GetTree().Quit(3);return;}
+        if(_ioriSmoke)
+        {
+            if(step.Status!=SourceImportedRoundStatus.Advanced){GD.Print($"LAB IORI FAIL {input.Frame}: {step.Reason}");GetTree().Quit(16);return;}
+            var replay=_program.StepMeteredCombat(SourceImportedRoundCheckpoint.Restore(SourceImportedRoundCheckpoint.Capture(before)),input);
+            if(replay.Status!=step.Status||!SourceImportedRoundCheckpoint.Capture(replay.After).SequenceEqual(SourceImportedRoundCheckpoint.Capture(step.After))||
+                JsonSerializer.Serialize(replay.ReactionVisuals)!=JsonSerializer.Serialize(step.ReactionVisuals))
+            {GD.Print("LAB IORI REPLAY FAIL");GetTree().Quit(16);return;}
+            _round=step.After;_smokeTick++;_rollbackSteps++;
+            var ledger=_round.Continuity!;var a=_round.Left.Action;var d=_round.Right.Action;
+            _throwSeen|=_round.ThrowCapture!=null;_receiverStates.Add(d.State);
+            bool settled=_throwSeen&&_round.ThrowCapture==null&&ledger.CompletedThrowTimeline is {Released:true};
+            if(settled&&a.State==0&&d.State==0&&a.Control&&d.Control||_smokeTick>=360)
+            {
+                bool pass=settled&&a.State==0&&d.State==0&&a.Control&&d.Control&&_rollbackSteps==_smokeTick&&
+                    ledger.Paid.Count==2&&ledger.ThrowPayments is {Count:1}&&ledger.ThrowPayments[0].Damage==50&&ledger.Life(1)==896&&
+                    new[]{1307,1308,5101,5110,5120}.All(_receiverStates.Contains);
+                GD.Print($"LAB IORI {(pass?"PASS":"FAIL")} ticks={_smokeTick} hp={ledger.Life(1)} rollback={_rollbackSteps}");
+                GetTree().Quit(pass?0:16);
+            }
+            QueueRedraw();return;
+        }
         if(_captureSmoke)
         {
             if(step.Status!=SourceImportedRoundStatus.Advanced){GD.Print($"LAB CAPTURE FAIL {input.Frame}: {step.Reason}");GetTree().Quit(15);return;}
@@ -739,6 +818,6 @@ public partial class RoundLab : Node2D
         }
         DrawString(font,new(24,475),_status.Length>130?_status[..130]:_status,fontSize:15,modulate:_round?.WinnerSeat!=null?Colors.Gold:_blocked?Colors.OrangeRed:Colors.White);
         DrawString(font,new(24,502),"P1 WASD + JKL/UIO   P2 arrows + numpad 123/456    R reset   Ctrl/F1 boxes",fontSize:16);
-        DrawString(font,new(24,524),"F2 P1 role   F3 P2 role   F4 metered/combat (new round)   Unsupported source stops; R restart.",fontSize:13);
+        DrawString(font,new(24,524),_embedded?"Esc return to menu   Unsupported source stops; R restart.":"F2 P1 role   F3 P2 role   F4 metered/combat (new round)   Unsupported source stops; R restart.",fontSize:13);
     }
 }

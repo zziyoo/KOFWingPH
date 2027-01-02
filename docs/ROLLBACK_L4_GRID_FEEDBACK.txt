@@ -1,0 +1,29 @@
+cursor-Grid-jitter-4-none R1 F63 P2 -> P1  t0 QPC=33099884951 Hz=10000000
+Same Windows host only. # = per-process application trace ordinal, not a packet ID.
+tx before ENet send, rx after ENet read. Repeated bundles cannot be paired uniquely.
+~ = mapped between QPC and process-local Godot time using median wire offset.
+P1 Godot @t0 ~14012.769 ms, paired clock residual p99/max 0.0032/0.1562 ms
+P2 Godot @t0 ~7966.987 ms, paired clock residual p99/max 0.0030/0.0424 ms
+   QPC (ms)     Godot (ms)  observation
+     +0.000  P2     7966.987  #277 tx ch1 bundle end F63 slot=0 original bits=0000
+    +16.830  P2     7983.817  #282 tx ch1 bundle end F64 slot=1 copy bits=0000
+    +33.482  P2     8000.468  #288 tx ch1 bundle end F65 slot=2 copy bits=0000
+    +49.949  P2     8016.935  #292 tx ch1 bundle end F66 slot=3 copy bits=0000
+    +66.533  P2     8033.521  #295 tx ch0 hash F63=F8DB404E363C584F
+    +66.670  P2     8033.657  #297 tx ch1 bundle end F63 slot=0 repeat bits=0000
+    +66.784  P2    ~8033.771  update exit confirmed through F63: next=64 confirmed=63 verified=41
+   +100.014  P2     8067.001  #330 tx ch1 bundle end F65 slot=2 repeat bits=0000
+  ~+111.449  P1    14124.218  script sample F68 -> target F72 (right)
+   +161.256  P1   ~14174.026  window at entry: next=71 confirmed=62 verified=52 waiting F63
+   +195.089  P1    14207.858  #305 rx ch0 hash F63=F8DB404E363C584F
+   +349.765  P2     8316.753  #377 tx ch0 reliable repair F63 bits=0000
+   +378.099  P1    14390.872  #324 rx ch0 reliable repair F63 bits=0000 FIRST COVERING RX
+   +378.619  P1    14391.389  #325 tx ch0 hash F63=F8DB404E363C584F
+   +378.636  P1   ~14391.405  last blocked poll: 14 entries, sum(period)=233.3283 ms pollConfirmed=63 unblocked=1 repairFirst=1 copyFirst=0
+   +378.875  P1   ~14391.644  update exit confirmed,verified through F63: next=71 confirmed=63 verified=63
+  ~+411.929  P1    14424.698  submitted F72 walk#0, sample +300.480 ms
+  ~+414.560  P1    14427.329  PostDraw corrected=0, sample +303.111 ms
+   +415.884  P2     8382.872  #384 rx ch0 hash F63=F8DB404E363C584F
+   +416.337  P2    ~8383.324  update exit verified through F63: next=83 confirmed=74 verified=63
+  ~+578.588  P1    14591.357  target confirmed, sample +467.139 ms
+Window sum uses entry intervals including a possible resolving poll, distinct from TrackWait.
