@@ -111,10 +111,11 @@ def run(args):
     if args.retry_losses and args.profile != 'retry':
         raise ValueError('Use --retry-losses only with --profile retry')
     if args.profile == 'retry':
-        if (not args.background_jitter or args.to != '2' or args.delay != 2 or args.delay_ms or
+        from rollback_l8_relay import RETRY_TARGETS
+        if (not args.background_jitter or args.delay != 2 or args.delay_ms or
                 args.transport != 'redundant' or args.hold_ms != 2265 or
-                (args.matches, args.round, args.frame) not in ((3, 5, 2), (6, 11, 536))):
-            raise ValueError('Use retry with background jitter, D2, to P2, three matches R5 F2 or six R11 F536')
+                RETRY_TARGETS.get((args.round, args.frame)) != (args.matches, args.to)):
+            raise ValueError('Use retry with jitter, D2, to P2 (3 matches R5 F2 or 6 R11 F536) or P1 (3 R5 F284)')
     if args.record_ordered:
         from rollback_l9_ordered import HOLDS
         paired = (args.profile == 'hold' and args.background_jitter and args.delay == 2
@@ -158,10 +159,9 @@ def run(args):
 
     try:
         if args.profile != 'clean':
-            # Only the recorded R2 F328 fixture has P2 as its source.
-            # Keep the hold on the sender side, before jitter in both directions.
+            # Keep the intervention on the sender side in both directions.
             hold_port, jitter_port = args.port, args.port+1
-            if args.record_ordered and args.profile == 'hold' and args.to == '1':
+            if args.to == '1' and (args.profile == 'retry' or args.record_ordered and args.profile == 'hold'):
                 hold_port, jitter_port = jitter_port, hold_port
             cmd = [sys.executable, '-B', Path(__file__).with_name('rollback_l8_relay.py'), str(hold_port), folder,
                    '--to', args.to, '--round', str(args.round), '--frame', str(args.frame), '--hold-ms', str(args.hold_ms),

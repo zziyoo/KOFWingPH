@@ -11,7 +11,7 @@ from math import ceil
 
 from rollback_l3_summary import require, rows
 from rollback_l4_summary import read
-from rollback_l8_relay import commands
+from rollback_l8_relay import RETRY_TARGETS, commands
 
 # (matches, round, frame, hold ms) -> receiver. The jitter relay records
 # channel 0 AFTER the hold relay, including the reverse R2 F328 fixture.
@@ -192,11 +192,13 @@ def inspect(folder, result, wires, hz):
     if retry:
         # The first instrumented pilot always removed three attempts.
         forced_losses = load.get('retryLosses', 3)
-        require(set(intervention['targets']) == {'2'} and result['delay'] == 2 and
+        fixture = RETRY_TARGETS.get((intervention['round'], intervention['frame']))
+        require(fixture and fixture[0] == result['matches'] and set(intervention['targets']) == {fixture[1]} and
+                result['delay'] == 2 and
                 forced_losses in (3, 4) and forced_losses == intervention.get('retryLosses', 3) and
-                not intervention['holdMs'] and not intervention['delayMs'] and
-                (result['matches'], intervention['round'], intervention['frame']) in ((3, 5, 2), (6, 11, 536)),
+                not intervention['holdMs'] and not intervention['delayMs'],
                 'Wrong retry fixture')
+        destination = fixture[1]
     records = [defaultdict(list), defaultdict(list)]
     previous = [(0, 0, 0), (0, 0, 0)]
     forwarded = []

@@ -32,6 +32,8 @@ from time import perf_counter
 SIZE = (0, 8, 48, 44, 8, 4, 6, 8, 24, 8, 12, 16, 24)
 LENGTH_OFFSET = {6: 4, 7: 6, 8: 6, 9: 6, 12: 6}
 LOOPBACK = '127.0.0.1'
+# Observed loss controls only. (round, frame) -> (matches, receiver).
+RETRY_TARGETS = {(5, 2): (3, '2'), (11, 536): (6, '2'), (5, 284): (3, '1')}
 
 
 def commands(data):
@@ -321,6 +323,18 @@ def self_test():
             assert sent == [(2, h + ack + other)]*losses + [(2, h + ack + hashed + other)]*2
             assert [a['action'] for a in r.targets[2]['attempts']] == ['drop']*losses+['pass']*2
             assert not r.pending and r.targets[2]['passS'] == times[losses]
+            # An actual R5 F284 gap was in the other direction. The
+            # paired command and the opposite stream must survive.
+            rev = argparse.Namespace(**vars(args))
+            rev.to, rev.round, rev.frame = '1', 5, 284
+            r, sent = Relay(rev), []
+            f284 = hashed[:6] + struct.pack('<2sBBBIQ', b'NK', version, 6, 5, 284, 123)
+            for now in times[:losses+1]:
+                r.receive(2, h + f284, now)
+                r.receive(1, h + f284 + hashed, now)
+                r.drain(now, send)
+            assert sent == [(2, h + f284), (1, h + hashed)]*losses + [(2, h + f284), (1, h + f284 + hashed)]
+            assert not r.pending and set(r.targets) == {1} and r.targets[1]['passS'] == times[losses]
         # Long after the normal timed release, a permanent outage must
         # still drop only the chosen command. Never drop its neighbours.
         cfg = argparse.Namespace(**vars(args))
@@ -446,10 +460,10 @@ if __name__ == '__main__':
             if not args.once:
                 p.error('Use --ack-losses with --once only')
             settings(args)
-        if args.retry and (args.to != '2' or (args.round, args.frame) not in ((5, 2), (11, 536))
+        if args.retry and (RETRY_TARGETS.get((args.round, args.frame), (0, None))[1] != args.to
                            or args.delay_ms or args.stall_input or args.sweep_input
                            or args.requests_after is not None or args.partial_reply):
-            p.error('Use --retry only for P1 to P2 R5 F2 or R11 F536')
+            p.error('Use --retry only for P1 to P2 R5 F2 or R11 F536, or P2 to P1 R5 F284')
         if not (1024 <= args.port < 65535 and 1 <= args.round <= 250 and 0 <= args.frame <= 1000000
                 and 0 <= args.hold_ms <= 8000 and 0 <= args.delay_ms <= 500):
             p.error('Invalid loopback fixture settings')

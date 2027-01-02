@@ -524,8 +524,15 @@ def check_recovery(baseline, result, negative):
     reverse = result['seats']['p1']['targetFromOriginalTx'] is not None
     receiver, other = ('p1', 'p2') if reverse else ('p2', 'p1')
     target = result['seats'][receiver]['targetFromOriginalTx']
-    # P2 -> P1 R2 F328 stalled before the R5 F2 intervention.
-    if reverse:
+    if retry:
+        from rollback_l8_relay import RETRY_TARGETS
+        require(target, 'Missing retry target')
+        fixture = (target['round'], target['frame'])
+        require(jitter and result['load'].get('recordOrdered') and
+                RETRY_TARGETS.get(fixture) == (matches, receiver[-1]), 'Wrong retry fixture')
+        fixtures[True, matches] = (*fixture, 0)
+    elif reverse:
+        # P2 -> P1 R2 F328 stalled before the R5 F2 intervention.
         from rollback_l9_ordered import HOLDS
         require(profile == 'hold' and jitter and result['load'].get('recordOrdered') and
                 HOLDS.get((matches, 2, 328, 3175)) == '1', 'Wrong reverse hold fixture')
@@ -545,8 +552,6 @@ def check_recovery(baseline, result, negative):
                 (profile == 'hold' or (retry and matches in (3, 6))), 'Unexpected control length')
         rd, frame, hold = fixtures[jitter, matches]
         delay = 0
-        if retry:
-            hold = 0
     limit = frame + 128
     for case in (baseline, result, negative):
         seat = case['seats'][receiver]
@@ -561,8 +566,8 @@ def check_recovery(baseline, result, negative):
                 case['matches'] == result['matches'] and load.get('backgroundJitter', False) == jitter and
                 load.get('recordOrdered', False) == result['load'].get('recordOrdered', False) and
                 load['profile'] == profile and load.get('sameAssemblies') and
-                (not retry or len(case['ordered']['p2']['droppedAtFirstRelayMs']) ==
-                 result['load'].get('retryLosses', 3)) and
+                (not retry or len(case['ordered'][receiver].get('droppedAtFirstRelayMs', [])) ==
+                 load.get('retryLosses', 3) == result['load'].get('retryLosses', 3)) and
                 load['transport'] == 'Redundant' and load['witness'] and not load['keyProbe'] and
                 not load['jitDump'] and not load['observer'] and
                 case['wireVersion'] == (2 if case is baseline else 3) and

@@ -496,10 +496,11 @@ def challenge_retry(source):
     """Challenge the loss count, the reliable sequence and the separate jitter path."""
     _, receipt = audit(source)
     require(receipt['load']['profile'] == 'retry', 'Use an observed retry capture')
+    dst, = [p[-1] for p in SEATS if 'droppedAtFirstRelayMs' in receipt['ordered'][p]]
     with mutations(source) as reject:
         reject('load.json', 'Missing ordered observation', lambda r: r.pop('recordOrdered'))
-        reject('shaper.json', 'configured losses', lambda r: r['targets']['2']['attempts'][0].update(action='pass'))
-        reject('shaper.json', 'configured losses', lambda r: r['targets']['2'].update(ackS=0))
+        reject('shaper.json', 'configured losses', lambda r: r['targets'][dst]['attempts'][0].update(action='pass'))
+        reject('shaper.json', 'configured losses', lambda r: r['targets'][dst].update(ackS=0))
         reject('load.json', 'Wrong retry fixture', lambda r: r.update(retryLosses=7-r.get('retryLosses', 3)))
         reject('background/ordered.csv', 'Missing ordered attempts')
         reject('background/ordered.csv', 'Invalid reliable sequence', lambda r: r.update(sequence=0))
