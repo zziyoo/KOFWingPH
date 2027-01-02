@@ -223,6 +223,17 @@ class ActionBankUnitTests(unittest.TestCase):
         self.assertEqual(['time','ampl','freq'],list(compile_site(shake)['values']))
         self.assertIsNotNone(compile_site(shake,legacy_cns=False)['barrier'])
 
+    def test_authored_jump_afterimage_preserves_literal_parameters(self):
+        raw='type=AfterImage\ntrigger1=Time=0\ntime=20\nlength=8\npalcontrast=256,256,256\npalpostbright=-25,0,0\npalmul=1,1,1\nframegap=3\nignorehitpause=1'
+        row=site(raw)
+        self.assertIsNone(row['barrier'])
+        self.assertTrue(row['ignoreHitPause'])
+        self.assertEqual(expression('20'),row['values']['time'])
+        self.assertEqual(expression('-25'),row['values']['palpostbright'])
+        self.assertEqual(expression('1'),row['values']['ignorehitpause'])
+        self.assertIsNotNone(site(raw.replace('time=20','time=random'))['barrier'])
+        self.assertIsNotNone(site(raw.replace('framegap=3','framegap=0'))['barrier'])
+
     def test_legacy_afterimage_termination_only(self):
         row=dict(line=1,type='afterimagetime',entries=[('type','afterimagetime'),('trigger1','time=0'),('time','0')])
         self.assertIsNone(compile_site(row)['barrier'])

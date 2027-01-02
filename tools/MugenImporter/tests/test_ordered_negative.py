@@ -50,9 +50,17 @@ class OrderedNegativeTest(unittest.TestCase):
         raw='[Statedef -2]\n[State -2,hit]\ntype=AfterImage\ntrigger1=movetype=H\ntime=1\n'
         effect=self.build(raw)['phases'][1]['controllers'][0]['effect']
         self.assertEqual({'kind':'reaction-afterimage','time':1},effect)
-        for tail in ('time=2','time=1\nlength=10','time=1\nignorehitpause=1'):
+        for tail in ('time=random','time=1\nlength=0','time=1\nredirectid=1'):
             effect=self.build(raw.replace('time=1',tail))['phases'][1]['controllers'][0]['effect']
             self.assertEqual('unsupported',effect['kind'])
+
+    def test_negative_jump_afterimage_source_values_are_retained(self):
+        raw='[Statedef -3]\n[State -3,jump]\ntype=AfterImage\ntrigger1=stateno=50\ntime=25\nlength=8\ntimegap=2\nframegap=4\ntrans=add1\npalcontrast=128,128,128\n'
+        effect=self.build(raw)['phases'][0]['controllers'][0]['effect']
+        self.assertEqual('afterimage-local',effect['kind'])
+        self.assertEqual('25',effect['values']['time']['value'])
+        self.assertEqual('ADD1',effect['values']['trans']['value'])
+        self.assertEqual('unsupported',self.build(raw.replace('time=25','time=random'))['phases'][0]['controllers'][0]['effect']['kind'])
 
     def test_p2_random_explod_preserves_native_parameters(self):
         raw='[Statedef -2]\n[State -2,explods]\ntype=Explod\ntrigger1=1\nanim=4135\npos=0,-50\npostype=p2\nsprpriority=9\nbindtime=1\nrandom=100,100\nownpal=1\nsupermove=1\n'

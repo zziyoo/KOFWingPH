@@ -66,6 +66,15 @@ internal sealed class PlayerCameraMotion
         return (center, width / aspect, width);
     }
 
+    // Source actors use the same authored stage lens as the regular battle scene.
+    public (double CenterX,double Unit,double Ground) ResolveImportedFrame(double stageLeft,double stageRight,
+        double cameraLeft,double cameraRight,double p1X,double p2X,bool scroll,double delta,double width,double height,bool snap=false)
+    {
+        var frame=ResolveFrame(stageLeft,stageRight,cameraLeft,cameraRight,p1X,p2X,width/height,scroll,delta,snap);
+        var unit=height/frame.Height;
+        return (frame.CenterX,unit,height*.5+ArenaAboveGround(frame.Height)*unit);
+    }
+
     private static double Approach(double current, double target, double dt)
     {
         if (dt <= 0)

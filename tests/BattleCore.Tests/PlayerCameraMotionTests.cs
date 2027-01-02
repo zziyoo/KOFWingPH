@@ -137,6 +137,18 @@ public sealed class PlayerCameraMotionTests
         Assert.Equal(0, left.CenterX, 7);
     }
 
+    [Fact]
+    public void ImportedTrainingUsesSameStageFrameAtBothWalls()
+    {
+        var camera=new PlayerCameraMotion();
+        var a=camera.ResolveImportedFrame(-190,190,-30,30,-190,-130,false,1d/60,960,540);
+        var b=camera.ResolveImportedFrame(-190,190,-30,30,130,190,false,1d/60,960,540);
+        Assert.Equal(a,b);
+        Assert.Equal(960d/456,a.Unit,7);
+        Assert.Equal(486,a.Ground,7);
+        Assert.Equal(0,a.CenterX,7);
+    }
+
     [Theory]
     [InlineData(1.0, 1.0)]
     [InlineData(0.8, 1.0)]

@@ -261,6 +261,7 @@ public sealed partial class GameRoot : Control
             GD.Print("[NetMenu] back to shell");
             if (probe) Callable.From(() => GetTree().Quit()).CallDeferred();
         }
+        else if (HasArg("--ui-imported-playability-smoke")) _ = RunImportedPlayabilitySmoke();
         else if (HasArg("--ui-imported-practice-smoke")) _ = RunImportedPracticeSmoke();
         else if (HasArg("--ui-imported-smoke")) _ = RunImportedSmoke();
         PerfProbe.End("boot-title", perfTitle);

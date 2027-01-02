@@ -80,24 +80,30 @@ public sealed class SourceCommandBank
     private void Validate(SourceCommandBankCursor c)
     {
         ArgumentNullException.ThrowIfNull(c);
-        Need(c.Identity==_identity&&c.Frame is >=0 and <100_000_000&&c.Ages?.Length==Basic.Length&&c.Cells?.Length==_definitions.Length&&
-             c.Ages!.All(x=>x>=-c.Frame&&x<=c.Frame&&(c.Frame==0?x==0:x!=0)),"Invalid command bank cursor.");
+        Need(c.Identity==_identity&&c.Frame is >=0 and <100_000_000&&c.Ages?.Length==Basic.Length&&c.Cells?.Length==_definitions.Length,"Invalid command bank cursor.");
+        foreach(int age in c.Ages!)Need(age>=-c.Frame&&age<=c.Frame&&(c.Frame==0?age==0:age!=0),"Invalid command bank cursor.");
         for(int i=0;i<_definitions.Length;i++)
         {
             var cell=c.Cells![i];var def=_definitions[i];
             Need(cell!=null&&cell.Time>=0&&cell.Time<=def.Time&&cell.Buffer>=0&&cell.Buffer<=def.Buffer+600&&cell.StepTimers?.Length==def.Steps.Length&&
                 (def.Steps.Length==64||(cell.Completed>>def.Steps.Length)==0)&&
-                cell.StepTimers!.Select((t,j)=>t>=0&&t<=def.Time&&((cell.Completed>>j&1)!=0||t==0)).All(x=>x)&&
                 (c.Frame!=0||cell.Time==0&&cell.Buffer==0&&cell.Completed==0),"Invalid command cell.");
+            var timers=cell!.StepTimers!;
+            for(int j=0;j<timers.Length;j++)
+            {
+                int timer=timers[j];Need(timer>=0&&timer<=def.Time&&((cell.Completed>>j&1)!=0||timer==0),"Invalid command cell.");
+            }
         }
     }
     public bool Active(SourceCommandBankCursor cursor,string name)
     {
-        Validate(cursor);return _names.TryGetValue(name,out var rows)&&rows.Any(i=>cursor.Cells[i].Buffer>0);
+        Validate(cursor);if(!_names.TryGetValue(name,out var rows))return false;foreach(int i in rows)if(cursor.Cells[i].Buffer>0)return true;return false;
     }
     public string[] ActiveNames(SourceCommandBankCursor cursor)
     {
-        Validate(cursor);return _names.Where(p=>p.Value.Any(i=>cursor.Cells[i].Buffer>0)).Select(p=>p.Key).ToArray();
+        Validate(cursor);List<string>? active=null;
+        foreach(var pair in _names)foreach(int i in pair.Value)if(cursor.Cells[i].Buffer>0){(active??=new()).Add(pair.Key);break;}
+        return active?.ToArray()??Array.Empty<string>();
     }
     public SourceCommandBankCursor Step(SourceCommandBankCursor cursor,SourceCommandSample sample)
     {

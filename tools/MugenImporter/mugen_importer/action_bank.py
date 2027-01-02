@@ -620,8 +620,23 @@ def operands(kind, fields, legacy_cns=True):
                 vector(out, key, fields.pop(key))
         need(out, 'missing Width operand')
     elif kind == 'afterimage':
-        need(set(fields)=={'time'} and fields['time']=='1', 'unproved AfterImage configuration')
-        take(('time',), ('time',))
+        # Pure presentation operands. Keep the literal source values; unbounded or
+        # executable expressions are not admitted as part of the visual bridge.
+        scalar={'time':(-1,600),'length':(1,60),'timegap':(1,60),'framegap':(1,60),
+                'palcolor':(0,256),'palinvertall':(0,1),'sprpriority':(-16,16),'ignorehitpause':(0,1)}
+        need('time' in fields,'missing AfterImage time')
+        for key,(lo,hi) in scalar.items():
+            if key in fields:literal(fields[key],lo,hi)
+        take(('time','length','timegap','framegap','palcolor','palinvertall'))
+        for key in ('palbright','palcontrast','palpostbright','paladd','palmul'):
+            if key not in fields:continue
+            parts=split_values(fields[key]);need(len(parts)==3,'unproved AfterImage palette arity')
+            for part in parts:
+                if key=='palmul':need(re.fullmatch(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)',part) and 0<=float(part)<=8,'unproved AfterImage multiplier')
+                else:literal(part,-4096,4096)
+            vector(out,key,fields.pop(key),3)
+        if 'trans' in fields:out['trans']=token(fields.pop('trans'),'NONE|ADD|ADD1|SUB')
+        take(('sprpriority','ignorehitpause'))
     elif kind == 'afterimagetime' and legacy_cns:
         need(set(fields)=={'time'} and fields['time']=='0', 'unproved AfterImageTime configuration')
         take(('time',), ('time',))
@@ -814,9 +829,9 @@ def _compile_site(site, legacy_cns=True):
         if (_THROW.get() or _REACTION.get() and legacy_cns) and re.fullmatch(r'f[0-9]+',fields.get('anim',''),re.I):
             kind='fightfxexplod'
             fields['anim']=fields['anim'][1:]
-    if kind=='modifyexplod' and explicit_ihp:fields['ignorehitpause']='1' if ignore else '0'
+    if kind in ('modifyexplod','afterimage') and explicit_ihp:fields['ignorehitpause']='1' if ignore else '0'
     try:
-        need(kind not in ('afterimage','afterimagetime') or not ignore, 'unproved AfterImage hitpause history')
+        need(kind!='afterimagetime' or not ignore, 'unproved AfterImageTime hitpause history')
         values = operands(kind, fields, legacy_cns)
         barrier = None
     except ValueError as exc:

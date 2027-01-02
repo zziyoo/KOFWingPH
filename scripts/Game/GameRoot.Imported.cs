@@ -152,7 +152,7 @@ public sealed partial class GameRoot
             var right=_importedCatalog.Load(SourceEntry(1).Id);
             _importedRound=new ImportedBattleView(left,right,Stage,_bindings,_bold,
                 ArgInt("--ui-round-time",_settings.RoundTimeSeconds),ArgInt("--ui-rounds",_settings.RoundsToWin),
-                _settings.MaxRounds,ShowMainMenu,ReselectSourceFighters,path=>_audio.Sfx(path),_mode==MatchMode.Training){Name="ImportedBattle",Scale=new(1280f/960,720f/540)};
+                _settings.MaxRounds,ShowMainMenu,ReselectSourceFighters,path=>_audio.Sfx(path),_mode==MatchMode.Training,HasArg("--ui-imported-playability-smoke")){Name="ImportedBattle",Scale=new(1280f/960,720f/540)};
             _menu.ReleaseAll();_screen=Screen.Battle;_screenEpoch++;
             _ui.Visible=false;_backdrop.Visible=false;_hud.Visible=false;
             AddChild(_importedRound);
@@ -241,6 +241,56 @@ public sealed partial class GameRoot
             GD.Print($"IMPORTED SHELL PASS entries={_importedCatalog.Entries.Count}");GetTree().Quit();
         }
         catch(Exception e){GD.PushError("IMPORTED SHELL FAIL "+e);GetTree().Quit(7);}
+    }
+    // Normal-menu acceptance: each new role must jump, land and retain the original
+    // fixed training lens. Captured core timing excludes drawing and startup.
+    private async Task RunImportedPlayabilitySmoke()
+    {
+        try
+        {
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);ShowMainMenu();
+            if(_importedCatalog==null)throw new InvalidOperationException("Missing source data.");
+            for(int n=0;n<_importedCatalog.Entries.Count;n++)
+            {
+                _mainIndex=MainMenuIndex("menu.practice");ConfirmMain();
+                if(!_sourceMatch||_screen!=Screen.CharacterSelect)throw new InvalidOperationException("Normal practice picker missing.");
+                for(int i=0;i<n;i++)SourceSelectInput(new(MenuCommand.Right,0));
+                SourceSelectInput(new(MenuCommand.Confirm,0));
+                int rival=Math.Min(4,_importedCatalog.Entries.Count-1);
+                for(int i=1;i<rival;i++)SourceSelectInput(new(MenuCommand.Right,0));
+                SourceSelectInput(new(MenuCommand.Confirm,0));Confirm();
+                for(int i=0;i<360&&_screen==Screen.Versus;i++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+                if(_importedRound==null||_screen!=Screen.Battle||!_importedRound.StageReady)throw new InvalidOperationException("Native practice not opened.");
+                void KeyEvent(Key key,bool down){Input.ParseInputEvent(new InputEventKey{Keycode=key,PhysicalKeycode=key,Pressed=down});Input.FlushBufferedEvents();}
+                void Tap(Key key){KeyEvent(key,true);KeyEvent(key,false);}
+                var up=_bindings.Keys(0,FightAction.Up)[0];var down=_bindings.Keys(0,FightAction.Down)[0];
+                var front=_bindings.Keys(0,FightAction.Right)[0];var back=_bindings.Keys(0,FightAction.Left)[0];
+                async Task Frames(int count){for(int i=0;i<count;i++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);}
+                await Frames(4);var lens=_importedRound.PlayabilityProbe();
+                if(Math.Abs(lens.Unit-960f/456)>0.01||Math.Abs(lens.Ground-486)>0.01||Math.Abs(lens.Camera)>0.01)throw new InvalidOperationException("Training map lens differs from normal game.");
+                foreach(int direction in new[]{0,1,-1})
+                {
+                    Tap(Key.Escape);Tap(Key.Down);Tap(Key.Down);Tap(Key.Enter);await Frames(12);
+                    if(direction!=0){KeyEvent(down,true);await Frames(7);KeyEvent(down,false);await Frames(1);KeyEvent(direction==1?front:back,true);}
+                    KeyEvent(up,true);await Frames(5);KeyEvent(up,false);
+                    if(direction!=0)KeyEvent(direction==1?front:back,false);
+                    bool jumped=false;
+                    for(int i=0;i<100;i++)
+                    {
+                        await Frames(1);var state=_importedRound.PlayabilityProbe();
+                        if(state.Blocked)throw new InvalidOperationException($"Source jump interrupted role={n} direction={direction} frame={state.Frame}");
+                        jumped|=state.Y<-.1f;
+                        if(state.Unit!=lens.Unit||state.Ground!=lens.Ground||state.Camera!=lens.Camera)throw new InvalidOperationException("Training map lens drift.");
+                    }
+                    if(!jumped||Math.Abs(_importedRound.PlayabilityProbe().Y)>0.01)throw new InvalidOperationException("Jump or landing not reached.");
+                }
+                var timing=_importedRound.PlayabilityTiming();
+                GD.Print($"IMPORTED PLAYABILITY PASS role={n} jump=3 coreMedianMs={timing.Median:F2} coreP95Ms={timing.P95:F2} samples={timing.Samples}");
+                ShowMainMenu();await Frames(2);
+            }
+            GD.Print($"IMPORTED PLAYABILITY ALL PASS entries={_importedCatalog.Entries.Count}");GetTree().Quit();
+        }
+        catch(Exception e){GD.PushError("IMPORTED PLAYABILITY FAIL "+e);GetTree().Quit(7);}
     }
     // Tests the real practice menu; no debug-only picker.
     private async Task RunImportedPracticeSmoke()

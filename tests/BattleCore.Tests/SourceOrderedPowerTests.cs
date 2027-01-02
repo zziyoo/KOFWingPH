@@ -29,12 +29,52 @@ public sealed class SourceOrderedPowerTests
             commands=new[]{new{name="a",time=15,stepTime=15,buffer=1,hitpause=true,pauseEnd=true,shared=true,steps=Array.Empty<object>(),order=Array.Empty<int>()}}});
         return SourceCommandBank.Parse(wire,Digest(wire));
     }
+    [Fact]
+    public void RepeatedCommandInventoryValidationDoesNotAllocatePerRow()
+    {
+        var wire=JsonSerializer.SerializeToUtf8Bytes(new{schema="source-command-bank-v1",engine="5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+            inputSource="8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37",compilerSource="34d82a65dac5e51077781833ef0c76f3a6790216dfd71a7afcb9237dc2adf6fb",legacy=true,
+            archive=new string('a',64),commandSource=new string('b',64),commonSource=(string?)null,
+            commands=Enumerable.Range(0,250).Select(i=>new{name="command"+i,time=15,stepTime=15,buffer=1,hitpause=true,pauseEnd=true,shared=true,
+                steps=new[]{new{greater=false,keys=new[]{new{key="a",held=false,release=false,lenient=false,charge=0}}}},order=new[]{0}}).ToArray()});
+        var bank=SourceCommandBank.Parse(wire,Digest(wire));var idle=bank.Begin();
+        Assert.Empty(bank.ActiveNames(idle));
+        long before=GC.GetAllocatedBytesForCurrentThread();
+        for(int i=0;i<100;i++)Assert.Empty(bank.ActiveNames(idle));
+        long allocated=GC.GetAllocatedBytesForCurrentThread()-before;
+        Assert.True(allocated<250_000,$"Repeated inventory allocated {allocated} bytes.");
+        var pressed=bank.Step(idle,new(SourceCommandKeys.A,1));Assert.Equal(250,bank.ActiveNames(pressed).Length);
+    }
     static SourceOrderedNegative Negative(SourceCommandBank b,object[] first,object[] second)
     {
         string source=new('c',64),member="own.cns";
         var wire=JsonSerializer.SerializeToUtf8Bytes(new{schema="source-ordered-negative-v1",engine="5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",archive=b.Archive,commandBank=b.Identity,commandSource=b.CommandSource,commonSource=(string?)null,
             executableMembers=new[]{new{member,source}},phases=new[]{new{state=-3,member,source,line=1,controllers=first},new{state=-2,member,source,line=10,controllers=second}}});
         return SourceOrderedNegative.Parse(wire,Digest(wire),b);
+    }
+    [Fact]
+    public void NegativeScriptReadsAuthoritativeSystemVariable()
+    {
+        var facts=Facts() with {Integers=new Dictionary<string,int>{{"power",2999},{"powermax",3000},{"sysvar(1)",2}}};
+        var call=new{kind="call",value="sysvar",args=new[]{Number(1)}};
+        var row=Row(2,new{kind="varset",index=Number(0),value=call});
+        var result=RunRows(facts,row);
+        Assert.Equal(SourceRouteStatus.None,result.Status);
+        Assert.Equal(2,result.VariableWrites[0]);
+        Assert.Equal(SourceRouteStatus.Refused,RunRows(Facts(),row).Status);
+    }
+    [Fact]
+    public void RepeatedSourcePredicatesDoNotAllocatePerExpressionTree()
+    {
+        var guard=new{kind="binary",value="=",args=new[]{Symbol("power"),Number(0)}};
+        var fixture=Enumerable.Range(1,250).Select(i=>Row(i,Add(1),guard)).ToArray();
+        using var doc=JsonDocument.Parse(JsonSerializer.SerializeToUtf8Bytes(fixture));
+        var rows=doc.RootElement.EnumerateArray().ToArray();var active=new HashSet<string>();var facts=Facts();
+        for(int i=0;i<3;i++)Assert.Equal(SourceRouteStatus.None,SourceOrderedSelection.EvaluateRows(rows,active,facts,false,-2).Status);
+        long before=GC.GetAllocatedBytesForCurrentThread();
+        for(int i=0;i<20;i++)Assert.Null(SourceOrderedSelection.EvaluateRows(rows,active,facts,false,-2).PowerWrite);
+        long allocated=GC.GetAllocatedBytesForCurrentThread()-before;
+        Assert.True(allocated<1_000_000,$"Repeated identical predicates allocated {allocated} bytes.");
     }
     [Fact]
     public void PowerClampsPerControllerAndSubsequentTriggersSeeCurrentValue()

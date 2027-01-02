@@ -733,7 +733,8 @@ public sealed partial class SourceActionBank
                 var values = Values(site.GetProperty("values"));
                 if (barrier == null)
                 {
-                    Need(kind is not ("afterimage" or "afterimagetime")||!site.GetProperty("ignoreHitPause").GetBoolean(),"Unproved AfterImage hitpause history.");
+                    Need(kind!="afterimagetime"||!site.GetProperty("ignoreHitPause").GetBoolean(),"Unproved AfterImageTime hitpause history.");
+                    if(kind=="afterimage")Need((values.TryGetValue("ignorehitpause",out var ihp)&&Text(ihp,"value")=="1")==site.GetProperty("ignoreHitPause").GetBoolean(),"Mixed AfterImage hitpause receipt.");
                     ValidateFields(kind, values);
                     Need(!(kind=="palfx"&&values.ContainsKey("color")&&values.Count==5||
                            kind=="fightfxexplod"&&Text(values["supermovetime"],"kind")=="unary")||

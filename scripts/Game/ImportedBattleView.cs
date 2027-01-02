@@ -17,11 +17,21 @@ internal sealed partial class ImportedBattleView : Node2D
     private readonly Font _font;
     private readonly Action _exit, _reselect;
     private readonly bool _training;
+    private readonly List<double>? _playabilityTimings;
     private bool _framePaused, _stepRequested, _trainingSettings, _trainingInfo=true;
     private int _dummyMode, _trainingSettingIndex;
     private int _startPowerMode;
     private sealed record ReviewFrame(SourceImportedRoundCursor Before, SourceImportedRoundInput Input, SourceImportedRoundCursor After);
     private readonly List<ReviewFrame> _reviewFrames=[];
+    private readonly record struct TrailPose(int Seat,SourceActionElement Element,float X,float Y,int Facing);
+    private sealed class SourceTrail
+    {
+        public int Age,Time,Length,FrameGap,TimeGap;
+        public bool IgnoreHitPause;
+        public Color Tint;
+        public readonly List<TrailPose> Poses=[];
+    }
+    private readonly SourceTrail?[] _trails=new SourceTrail?[2];
     private SourceImportedRoundCursor? _reviewCursor;
     private int _reviewIndex=-1;
     private string? _reviewError;
@@ -37,17 +47,19 @@ internal sealed partial class ImportedBattleView : Node2D
     private bool _paused, _finished, _debug, _settled;
     private string? _error;
     private float _cameraX;
-    private const float Unit = 3f;
-    private const float Ground = 459f;
+    private readonly PlayerCameraMotion _cameraMotion=new();
+    private float Unit=1f;
+    private float Ground=486f;
 
     internal ImportedBattleView(ImportedRosterCatalog.Loaded left, ImportedRosterCatalog.Loaded right,
         StageRuntime stage, InputBindings bindings, Font font, int seconds, int rounds, int maxRounds,
-        Action exit, Action reselect, Action<string> sound, bool training=false)
+        Action exit, Action reselect, Action<string> sound, bool training=false,bool measurePlayability=false)
     {
         _roles = [left,right]; _stage=stage; _bindings=bindings; _font=font; _exit=exit; _reselect=reselect; _sound=sound; _training=training;
+        _playabilityTimings=measurePlayability?new():null;
         _roundSeconds=Math.Max(1,seconds); _roundsToWin=Math.Max(1,rounds); _maxRounds=Math.Max(maxRounds,2*_roundsToWin-1);
         _half=Math.Max(80f,Math.Min((float)Math.Abs(stage.Definition.MinX.ToDouble()),(float)Math.Abs(stage.Definition.MaxX.ToDouble())));
-        _start=Math.Min(_half-10,Math.Clamp(stage.StartHalfDistance,30,65));
+        _start=Math.Min(_half-10,stage.StartHalfDistance);
         _program=new(left.Program,right.Program,new(-_half,_half));
         _round=_program.Begin(-_start,_start,1); _clock=_roundSeconds*60;
         for(int i=0;i<2;i++)
@@ -69,6 +81,13 @@ internal sealed partial class ImportedBattleView : Node2D
 
     internal (int Frame,float X,bool Blocked) Probe()=> (_round.Left.Action.Frame,_round.Left.Action.X,_error!=null);
     internal int PaidContacts=>_round.Continuity?.Paid.Count??0;
+    internal (int Frame,float Y,float Unit,float Ground,float Camera,bool Blocked) PlayabilityProbe()=>
+        (_round.Left.Action.Frame,_round.Left.Action.Y,Unit,Ground,_cameraX,_error!=null);
+    internal (double Median,double P95,int Samples) PlayabilityTiming()
+    {
+        var sorted=(_playabilityTimings??[]).Skip(16).Order().ToArray();
+        return sorted.Length==0?(0,0,0):(sorted[sorted.Length/2],sorted[(int)(.95*(sorted.Length-1))],sorted.Length);
+    }
     internal bool StageReady=>_stageVisual!=null&&!_stageVisual.HasMissingTexture;
     internal bool IsPaused=>_paused;
     internal bool IsTraining=>_training;
@@ -98,8 +117,8 @@ internal sealed partial class ImportedBattleView : Node2D
     {
         _round=_program.Begin(-_start,_start,_roundNumber,
             InitialPower(0),InitialPower(1));_clock=_roundSeconds*60;
-        _winner=null;_intermission=0;_settled=false;_keys.Clear();_cameraX=0;
-        _reviewFrames.Clear();_reviewCursor=null;_reviewIndex=-1;_reviewError=null;
+        _winner=null;_intermission=0;_settled=false;_keys.Clear();_cameraX=0;_cameraMotion.Reset();
+        _reviewFrames.Clear();_reviewCursor=null;_reviewIndex=-1;_reviewError=null;Array.Clear(_trails);
     }
 
     public override void _Input(InputEvent ev)
@@ -294,10 +313,13 @@ internal sealed partial class ImportedBattleView : Node2D
             var prior=_round.Continuity?.Paid.Count??0;
             var before=_round;
             var input=new SourceImportedRoundInput(_round.Left.Action.Frame,Read(0),ReadDummy());
+            long start=_playabilityTimings!=null?System.Diagnostics.Stopwatch.GetTimestamp():0;
             var step=_program.StepMeteredCombat(before,input);
+            if(_playabilityTimings!=null)_playabilityTimings.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             if(step.Status!=SourceImportedRoundStatus.Advanced)
                 throw new InvalidOperationException(step.Status+": "+step.Reason);
             _round=step.After;
+            AdvanceTrails(before,step);
             if(_training)
             {
                 _reviewFrames.Add(new(before,input,_round));
@@ -320,26 +342,83 @@ internal sealed partial class ImportedBattleView : Node2D
         catch(Exception e){_error=e.Message;GD.PushError("[ImportedMatch] "+e);}
         QueueRedraw();
     }
+    private void AdvanceTrails(SourceImportedRoundCursor before,SourceImportedRoundStep step)
+    {
+        foreach(var cue in step.ReactionVisuals??[])
+        {
+            if(cue.Seat is <0 or >1||cue.HelperInstanceId!=null||cue.Effect.Kind is not ("afterimage" or "afterimagetime"))continue;
+            var fields=cue.Effect.Values;
+            int ReadInt(string k,int fallback)=>fields.TryGetValue(k,out var v)?v.AsInt:fallback;
+            if(cue.Effect.Kind=="afterimagetime")
+            {
+                int requested=ReadInt("time",0);
+                if(requested is 0 or 1)_trails[cue.Seat]=null;
+                else if(_trails[cue.Seat] is {} old){old.Time=requested;old.Age=0;}
+                continue;
+            }
+            int time=ReadInt("time",0);
+            if(time is 0 or 1){_trails[cue.Seat]=null;continue;}
+            float Tint(string component)=>Math.Clamp((ReadInt("palcontrast"+component,256)+ReadInt("palbright"+component,0))/256f,0,1.4f);
+            _trails[cue.Seat]=new(){Time=time,Length=ReadInt("length",20),FrameGap=ReadInt("framegap",4),TimeGap=ReadInt("timegap",1),
+                IgnoreHitPause=ReadInt("ignorehitpause",0)!=0,Tint=new(Tint(""),Tint(".2"),Tint(".3"),.55f)};
+        }
+        for(int seat=0;seat<2;seat++)
+        {
+            if(_trails[seat] is not {} trail)continue;
+            var prev=(seat==0?before.Left:before.Right).Action;
+            var current=(seat==0?step.After.Left:step.After.Right).Action;
+            bool advanced=current.State!=prev.State||current.Time!=prev.Time||current.AirTime!=prev.AirTime;
+            if(!advanced&&!trail.IgnoreHitPause)continue;
+            if(trail.Time>=0&&trail.Age>=trail.TimeGap*trail.Length+trail.Time-1){_trails[seat]=null;continue;}
+            if(trail.Age++%trail.TimeGap!=0)continue;
+            var bank=_roles[seat].Program.Actions;
+            var element=bank.ReadCursorAir(current,_roles[1-seat].Program.Actions).Pose.Frame;
+            int owner=current.BorrowedAnimation is {} b&&b.Owner!=bank.Identity?1-seat:seat;
+            trail.Poses.Add(new(owner,element,current.X,current.Y,current.Facing));
+            if(trail.Poses.Count>trail.Length)trail.Poses.RemoveAt(0);
+        }
+    }
+    private void DrawTrails()
+    {
+        if(_reviewCursor!=null)return;
+        foreach(var trail in _trails)
+        {
+            if(trail==null)continue;
+            // Draw oldest first. Use authored sample spacing and length. Texture
+            // modulation is the current renderer's approximation of palette FX.
+            for(int i=(trail.Poses.Count-1)/trail.FrameGap;i>=1;i--)
+            {
+                var p=trail.Poses[trail.Poses.Count-1-i*trail.FrameGap];
+                var tint=trail.Tint;tint.A*=Math.Max(.2f,1f-(i-1)*.2f);
+                Pose(p.Seat,p.Element,Screen(p.X,p.Y),p.Facing,tint:tint);
+            }
+        }
+    }
     private void UpdateStage(double delta,SourceImportedRoundCursor? cursor=null)
     {
         if(_stageVisual==null)return;
         var shown=cursor??_round;
-        float desired=(shown.Left.Action.X+shown.Right.Action.X)*.5f;
-        float travel=Math.Max(0,_half-160);
-        _cameraX=Mathf.Lerp(_cameraX,Math.Clamp(desired,-travel,travel),delta==0?1f:.15f);
+        var lens=_cameraMotion.ResolveImportedFrame(-_half,_half,_stage.CameraMinX-StageRuntime.WorldCenterX,
+            _stage.CameraMaxX-StageRuntime.WorldCenterX,shown.Left.Action.X,shown.Right.Action.X,
+            _stage.StageId!="interactive-training",delta,960,540,snap:delta==0);
+        Unit=(float)lens.Unit;Ground=(float)lens.Ground;_cameraX=(float)lens.CenterX;
+        _stageVisual.Scale=new(Unit,Unit);
         _stageVisual.Position=new(480-(StageRuntime.WorldCenterX+_cameraX)*Unit,Ground-StageRuntime.WorldGroundY*Unit);
-        _stageVisual.SetCamera(new(StageRuntime.WorldCenterX+_cameraX,StageRuntime.WorldGroundY-(Ground-270)/Unit),4,4);
+        float zoom=Unit*GlobalTransform.X.Length();
+        double outputScale=GetViewport().GetFinalTransform().X.Length();
+        _stageVisual.SetCamera(new(StageRuntime.WorldCenterX+_cameraX,StageRuntime.WorldGroundY-(Ground-270)/Unit),zoom*outputScale,zoom);
+        if(_stage.Scene3D!=null){_stageVisual.SetContact(0,shown.Left.Action.X,-shown.Left.Action.Y);_stageVisual.SetContact(1,shown.Right.Action.X,-shown.Right.Action.Y);}
         _stageVisual.Advance(delta,false);
     }
     private Vector2 Screen(float x,float y)=>new(480+(x-_cameraX)*Unit,Ground+y*Unit);
-    private void Pose(int seat,SourceActionElement a,Vector2 origin,int facing,float scaleX=1,float scaleY=1)
+    private void Pose(int seat,SourceActionElement a,Vector2 origin,int facing,float scaleX=1,float scaleY=1,Color? tint=null)
     {
         if(a.Group<0||a.Image<0||!_roles[seat].Sprites.TryGetValue((a.Group,a.Image),out var s))return;
         float fx=facing*(a.Flip.Contains('H',StringComparison.OrdinalIgnoreCase)?-1:1);
         float fy=a.Flip.Contains('V',StringComparison.OrdinalIgnoreCase)?-1:1;
         DrawSetTransform(origin+new Vector2(facing*a.X*Unit*scaleX,a.Y*Unit*scaleY),-a.Appearance.Angle*Mathf.Pi/180,
             new(fx*Unit*a.Appearance.ScaleX*scaleX,fy*Unit*a.Appearance.ScaleY*scaleY));
-        DrawTextureRectRegion(_pages[seat][s.Page],new(-s.AxisX,-s.AxisY,s.Width,s.Height),new(s.X,s.Y,s.Width,s.Height));
+        DrawTextureRectRegion(_pages[seat][s.Page],new(-s.AxisX,-s.AxisY,s.Width,s.Height),new(s.X,s.Y,s.Width,s.Height),tint??Colors.White);
         DrawSetTransform(Vector2.Zero);
     }
     private void Fighter(int seat,SourceActionCursor actor,bool debug=true)
@@ -372,6 +451,7 @@ internal sealed partial class ImportedBattleView : Node2D
     {
         var shown=_reviewCursor??_round;
         foreach(var e in shown.Pair.Explods.Instances.Where(e=>e.RootVisual is {OnTop:false,SpritePriority:<0}))Effect(e);
+        DrawTrails();
         Fighter(0,shown.Left.Action);Fighter(1,shown.Right.Action);
         foreach(var h in shown.Pair.Helpers?.Instances??[])Fighter(h.Birth.Seat,h.Cursor,false);
         foreach(var p in shown.Projectiles?.Instances??[])

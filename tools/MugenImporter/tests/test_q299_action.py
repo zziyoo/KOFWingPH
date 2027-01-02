@@ -11,5 +11,5 @@ class Q299Action(unittest.TestCase):
         self.assertIsNone(r['barrier'])
         self.assertEqual('1',r['values']['time']['value'])
     def test_unknown_afterimage_history_is_not_ignored(self):
-        for fields in ['time=2','time=1\nlength=2','time=1\nredirectid=4']:
+        for fields in ['time=random','time=1\nlength=0','time=1\nredirectid=4']:
             self.assertIsNotNone(lower('type=AfterImage\n'+fields)['barrier'])

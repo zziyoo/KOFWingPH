@@ -100,6 +100,12 @@ def controller(sec, guard_masks=False):
         effect={'kind':'envcolor-local','red':255,'green':255,'blue':255,'time':1,'under':1}
     elif guard_masks and kind == 'afterimage' and attrs == {'time':'1'} and int(pause)==0:
         effect={'kind':'reaction-afterimage','time':1}
+    elif guard_masks and kind == 'afterimage' and int(pause) in (0,1):
+        from .action_bank import operands
+        fields=dict(attrs)
+        if explicit_pause:fields['ignorehitpause']=pause
+        try:effect={'kind':'afterimage-local','values':operands('afterimage',fields)}
+        except ValueError:effect={'kind':'unsupported','sourceKind':kind}
     elif guard_masks and kind == 'nothitby' and set(attrs) <= {'value','value2','time'}:
         slots=[k for k in ('value','value2') if k in attrs]
         mask=re.sub(r'\s+','',attrs[slots[0]]).upper() if len(slots)==1 else ''

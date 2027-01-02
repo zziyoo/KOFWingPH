@@ -95,6 +95,11 @@ internal sealed class SourceRootHelperTransaction
     // Native DestroySelf marks the character; ID-map removal happens in CharList.update after scans.
     // Preserve only same-frame read authority, never inventory, allocation or parent writes.
     private readonly Dictionary<int,Pending> _retiredParentReads=new();
+    // These caches live for exactly one ordered transaction. Replacing a
+    // cursor or pending helper after a write creates a new reference and therefore
+    // a new snapshot, so parent/peer reads cannot see stale registers.
+    private readonly Dictionary<SourceActionCursor,Dictionary<int,int>> _integerSnapshots=new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Pending,SourceActionSubject> _helperSnapshots=new(ReferenceEqualityComparer.Instance);
     private int _next,_native;
     private readonly HashSet<int> _processed=new();
     private readonly List<SourceRootHelperStep> _steps=new();
@@ -152,11 +157,22 @@ internal sealed class SourceRootHelperTransaction
     // DestroySelf excludes the actor from NumHelper immediately, but the native
     // helperIndex is not reusable until CharList.update prunes it.
     internal bool HasCapacity(int seat)=>Count(seat)+_retiredSlots[seat]<_capacity;
-    private static Dictionary<int,int> Ints(SourceActionCursor c)=>c.Execution.Variables.Where(x=>x.Key.StartsWith("var(",StringComparison.Ordinal)).ToDictionary(
-        x=>int.Parse(x.Key.AsSpan(4,x.Key.Length-5),System.Globalization.CultureInfo.InvariantCulture),x=>x.Value);
+    private Dictionary<int,int> Ints(SourceActionCursor c)
+    {
+        if(_integerSnapshots.TryGetValue(c,out var known))return known;
+        var vars=new Dictionary<int,int>(60);
+        foreach(var v in c.Execution.Variables)if(v.Key.StartsWith("var(",StringComparison.Ordinal))
+            vars.Add(int.Parse(v.Key.AsSpan(4,v.Key.Length-5),System.Globalization.CultureInfo.InvariantCulture),v.Value);
+        _integerSnapshots.Add(c,vars);return vars;
+    }
     private static Dictionary<int,int> ZeroInts()=>Enumerable.Range(0,60).ToDictionary(i=>i,_=>0);
     private static Dictionary<int,float> ZeroFloats()=>Enumerable.Range(0,40).ToDictionary(i=>i,_=>0f);
-    private static SourceActionSubject Subject(Pending p)
+    private SourceActionSubject Subject(Pending p)
+    {
+        if(_helperSnapshots.TryGetValue(p,out var known))return known;
+        var subject=CreateSubject(p);_helperSnapshots.Add(p,subject);return subject;
+    }
+    private SourceActionSubject CreateSubject(Pending p)
     {
         var b=p.Birth;
         // The deferred native header has not yet run. Only known newborn fields are exposed.
@@ -206,12 +222,12 @@ internal sealed class SourceRootHelperTransaction
         if(!birth.Valid||phase==0&&!bank.OwnsPositiveHelperBirth(birth))throw new InvalidOperationException("Unproved native helper birth.");
         _live.Add(new(birth,null,birth.KeyControl?_programs[seat].Commands.Begin():null));
     }
-    private static SourceActionSubject RootSubject(SourceUnifiedRootCursor c,SourceLiveRouteActor actor,SourceCommandBank commands,float cameraX,int? roundState)
+    private SourceActionSubject RootSubject(SourceUnifiedRootCursor c,SourceLiveRouteActor actor,SourceCommandBank commands,float cameraX,int? roundState,IReadOnlyCollection<string>? currentCommands=null)
     {
         var a=c.Action;
         return new(c.NativeActorId!.Value,a.State,a.Time,a.Animation,a.Execution.MoveType,a.Execution.StateType,
             a.Control,a.Facing,Math.Max(0,actor.Body.LifeMax-actor.Round.Damage),Ints(a),a.Floats)
-            {NativeId=c.NativeActorId,Power=a.Power,HitOver=actor.Body.HitOver,Win=actor.Body.Win,Lose=actor.Body.Lose,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,DrawGame=roundState is >=0 and <3?false:actor.Body.DrawGame,Palette=actor.Body.Palette,Alive=actor.Body.Alive,LifeMax=actor.Body.LifeMax,PositionX=a.X-cameraX,PositionY=a.Y,VelocityX=a.VelocityX,VelocityY=a.VelocityY,Commands=actor.Body.KeyControl?commands.ActiveNames(c.Commands).ToArray():[]};
+            {NativeId=c.NativeActorId,Power=a.Power,HitOver=actor.Body.HitOver,Win=actor.Body.Win,Lose=actor.Body.Lose,TeamSide=actor.Body.TeamSide,TeamMode=actor.Body.TeamMode,DrawGame=roundState is >=0 and <3?false:actor.Body.DrawGame,Palette=actor.Body.Palette,Alive=actor.Body.Alive,LifeMax=actor.Body.LifeMax,PositionX=a.X-cameraX,PositionY=a.Y,VelocityX=a.VelocityX,VelocityY=a.VelocityY,Commands=currentCommands??(actor.Body.KeyControl?commands.ActiveNames(c.Commands):[])};
     }
     private static SourceActionCursor Write(SourceActionCursor a,string slot,SourceActionValue value,bool add)
     {
@@ -388,8 +404,7 @@ internal sealed class SourceRootHelperTransaction
             var peer=roots[1-seat].Action;var peerBody=_actors[1-seat];var box=_programs[1-seat].Actions.PlayerBox(peer.Execution.StateType);
             SourceActionSubject RootAt(int target)
             {
-                var subject=RootSubject(roots[target],_actors[target],_programs[target].Commands,host.CameraX,host.RoundState);
-                return subject with{Commands=_rootCommands?[target]??subject.Commands};
+                return RootSubject(roots[target],_actors[target],_programs[target].Commands,host.CameraX,host.RoundState,_rootCommands?[target]);
             }
             SourceActionSubject Root()=>RootAt(seat);
             Pending ParentHelper()=>_live.FirstOrDefault(p=>p.Birth.NativeId==b.ActualParentId&&p.Birth.Seat==seat)

@@ -1703,8 +1703,12 @@ public sealed partial class SourceActionBank
                     if(_borrowedState||_facts.HelperContext!=null||!_facts.AirAwareGroundGuard||
                         Eval(fields["channel"]).AsInt is <0 or >255)throw Missing("local positive root sound stop");
                     Effect(index,site);break;
+                case "afterimage":
+                    Effect(index,site);
+                    _effects[^1]=_effects[^1] with{VisualOwner=StateBank.Identity};
+                    break;
                 case "playsnd": case "width": case "hitby": case "nothitby":
-                case "assertspecial": case "attackdist": case "makedust": case "afterimage":
+                case "assertspecial": case "attackdist": case "makedust":
                     Effect(index, site);
                     break;
                 case "null": break;

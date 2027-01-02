@@ -2,8 +2,9 @@
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
-    <!-- The plain .NET SDK does not recognize Godot's ExportRelease as Release. -->
-    <Optimize Condition="'$(Configuration)' == 'ExportRelease'">true</Optimize>
+    <!-- Editor play uses Debug; simulation must still meet the 60 Hz budget.
+         Debug symbols remain available; developers may override Optimize=false. -->
+    <Optimize Condition="'$(Configuration)' == 'ExportRelease' Or '$(Configuration)' == 'Debug'">true</Optimize>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>

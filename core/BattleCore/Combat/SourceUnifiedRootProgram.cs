@@ -145,6 +145,9 @@ public sealed class SourceUnifiedRootProgram
         var constants=new Dictionary<string,int>(route.Integers,StringComparer.Ordinal);
         var scalarConstants=new Dictionary<string,float>(route.Floats,StringComparer.Ordinal);
         Actions.BindRouteConstants(constants,scalarConstants);
+        // The positive source cursor already owns native system registers. The
+        // negative scans must see that same boundary, including native zero initialization.
+        for(int i=0;i<16;i++)constants[$"sysvar({i})"]=cursor.Action.Execution.Variables.GetValueOrDefault($"sysvar({i})");
         if(facts.ScriptedPauseTime is int observedPause)
         {
             Need(observedPause==0,"Unlinked executing root PauseTime.");

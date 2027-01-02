@@ -123,6 +123,16 @@ public sealed partial class SourceActionBank
         fall.envshake.phase dizzypoints guardpoints
         """).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
+    internal static void ValidateAfterImageLiteralFields(Dictionary<string,JsonElement> values)
+    {
+        // Negative banks sort JSON object keys. All palette operands are literal,
+        // so order is restored here before the shared shape/range validator.
+        string[] colors=["palbright","palcontrast","palpostbright","paladd","palmul"];
+        string[] order=["time","length","timegap","framegap","palcolor","palinvertall",..colors.SelectMany(k=>new[]{k,k+".2",k+".3"}),"trans","sprpriority","ignorehitpause"];
+        Need(values.Keys.All(order.Contains),"Unexpected AfterImage operand.");
+        ValidateFields("afterimage",order.Where(values.ContainsKey).ToDictionary(k=>k,k=>values[k],StringComparer.Ordinal));
+    }
+
     private static void ValidateFields(string kind, Dictionary<string, JsonElement> values)
     {
         bool Has(string name) => values.ContainsKey(name);
@@ -148,6 +158,23 @@ public sealed partial class SourceActionBank
         bool OptionalSound(string name) => !Has(name + ".bank") && !Has(name + ".group") && !Has(name + ".number") || Sound(name);
         bool Axis(string name, string allowed) => values.TryGetValue(name, out var value) &&
             Text(value, "kind") == "string" && Text(value, "value") is { Length: 1 } flag && allowed.Contains(flag[0]);
+        if(kind=="afterimage")
+        {
+            string[] colors=["palbright","palcontrast","palpostbright","paladd","palmul"];
+            string[] order=["time","length","timegap","framegap","palcolor","palinvertall",..colors.SelectMany(k=>new[]{k,k+".2",k+".3"}),"trans","sprpriority","ignorehitpause"];
+            bool OptionalInt(string name,int low,int high)=>!Has(name)||SignedLiteral(name,low,high);
+            bool Palette(string k)
+            {
+                var keys=new[]{k,k+".2",k+".3"};
+                return keys.All(x=>!Has(x))||keys.All(x=>Has(x)&&(k=="palmul"?
+                    Text(values[x],"kind")=="number"&&float.TryParse(Text(values[x],"value"),NumberStyles.Float,CultureInfo.InvariantCulture,out float v)&&v is >=0 and <=8:
+                    SignedLiteral(x,-4096,4096)));
+            }
+            Need(Ordered(order)&&SignedLiteral("time",-1,600)&&OptionalInt("length",1,60)&&OptionalInt("timegap",1,60)&&OptionalInt("framegap",1,60)&&
+                OptionalInt("palcolor",0,256)&&OptionalInt("palinvertall",0,1)&&OptionalInt("sprpriority",-16,16)&&OptionalInt("ignorehitpause",0,1)&&
+                colors.All(Palette)&&(!Has("trans")||Flag("trans","NONE|ADD|ADD1|SUB")),"Invalid bounded AfterImage operands.");
+            return;
+        }
         if(kind=="reversaldef")
         {
             string[] fields=["reversal.attr",..HitFields];
@@ -243,7 +270,6 @@ public sealed partial class SourceActionBank
             "pause" => values.Count==4&&Ordered("time","movetime","pausebg","endcmdbuftime")&&
                 new[]{"movetime","pausebg","endcmdbuftime"}.All(k=>Has(k)&&Text(values[k],"kind")=="number"&&Text(values[k],"value")== (k=="pausebg"?"1":"0")),
             "afterimagetime" => Ordered("time") && Has("time") && Text(values["time"], "kind")=="number" && Text(values["time"], "value")=="0",
-            "afterimage" => Ordered("time") && Has("time") && Text(values["time"], "kind")=="number" && Text(values["time"], "value")=="1",
             "makedust" => Ordered("spacing", "pos", "pos.2", "pos2", "pos2.2"),
             "hitoverride" => values.Count==4&&Ordered("attr","slot","stateno","time")&&Flag("attr","SCA,AP|SCA,NT,ST,HT,NA,SA,HA,NP,SP,HP")&&
                 new[]{"slot","stateno","time"}.All(k=>Text(values[k],"kind")=="number")&&Text(values["slot"],"value")=="0"&&
@@ -356,7 +382,7 @@ public sealed partial class SourceActionBank
 
         private SourceActionValue Count(string kind, int id)
         {
-            if (kind == "numhelper") return new(Helpers.Count(h => id <= 0 || h.Id == id));
+            if (kind == "numhelper") return new(_facts.RootHelperSpawner?.Count(_facts.RootHelperSeat,id)??Helpers.Count(h => id <= 0 || h.Id == id));
             if (kind == "numprojid") return new(Projectiles.Count(p => p == Math.Max(0, id)));
             if(kind=="numexplod"&&_facts.ExplodContext is {} transaction)return new(transaction.Count(id));
             var ids = (kind == "numtarget" ? _facts.Subjects?.TargetHitIds : _facts.Subjects?.ExplodIds)
