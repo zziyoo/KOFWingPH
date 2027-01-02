@@ -571,6 +571,57 @@ def challenge_ack(source):
         reject('shaper.json', 'Inconsistent F2', lambda r: attempts(r)[1]['coalesced'].clear())
 
 
+def challenge_quiet(source, candidate):
+    """Untraced X11 jitter proof. Keep the process logs as a second copy of each report."""
+    from rollback_l8_pair import assemblies
+    from rollback_l9_quiet import collect
+    build = assemblies(candidate)
+    with TemporaryDirectory() as d:
+        target = Path(d)/'proof'
+        shutil.copytree(source, target)
+
+        def check():
+            return collect(target, build, 3, 'x11', 'jitter')
+
+        def reject(name, reason, change):
+            path = target/name
+            original = path.read_bytes() if path.exists() else None
+            if path.suffix == '.json':
+                data = json.loads(original)
+                change(data)
+                path.write_text(json.dumps(data))
+            else:
+                path.write_bytes(change(original))
+            try:
+                check()
+            except ValueError as exc:
+                require(reason in str(exc), f'{name}: wrong rejection: {exc}')
+            else:
+                raise ValueError(f'{name}: altered untraced report accepted')
+            finally:
+                if original is None:
+                    path.unlink()
+                else:
+                    path.write_bytes(original)
+
+        valid = check()
+        require(valid[1][0]['replayed'] > 0, 'Use an X11 jitter proof with P1 rollbacks')
+        reject('p2/frames.csv', 'seat CSVs differ', lambda b: b.splitlines(keepends=True)[0])
+        for key, value in [('display', 'headless'), ('witness', True), ('profile', 'clean'), ('sameAssemblies', False)]:
+            reject('load.json', 'settings', lambda r: r.update({key: value}))
+        reject('p2/report.json', 'seal R6', lambda r: r['rounds'][5].update(reliable=1149))
+        reject('p1/report.json', 'room', lambda r: r.update(trace=True))
+        reject('p1/report.json', 'samples', lambda r: r['profile']['hashMs'].update(count=6899))
+        reject('p2/report.json', 'samples', lambda r: r['profile']['updateMs'].update(p99=-1))
+        reject('p2/ticks.csv', 'room', lambda _: b'ticks')
+        for name in ('replay.csv', 'batches.csv'):
+            reject('p1/'+name, 'replay counts', lambda b: b.splitlines(keepends=True)[0])
+        reject('shaper.json', 'Missing loss', lambda r: r['toHost'].update(dropped=0))
+        reject('join.txt', 'process report', lambda b: b.replace(b'[LAN] complete', b'[LAN] incomplete'))
+        require(check() == valid, 'Untraced report did not restore')
+        print('Rejected 14 untraced report changes and rechecked the original')
+
+
 def challenge(source):
     # A successful hold must include an early copy and at least one replay.
     _, reference = audit(source)
