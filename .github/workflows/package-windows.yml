@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 45
     env:
       GODOT_TAG: '4.7.2-stable'
-      ASSET_REF: 'assets/converted-runtime-v1'
+      ASSET_REF: '1ce0cc1e316273c867982664dd493cf59bff31dd'
       NewKofTournamentBuild: 'false'
     steps:
       - name: Checkout packaging scripts
@@ -123,16 +123,19 @@ jobs:
           $proc = Start-Process -FilePath "$game\NewKOF.exe" -ArgumentList "--headless --log-file `"$locked`" -- --ui-imported-smoke --no-mods" -WorkingDirectory $game -WindowStyle Hidden -Wait -PassThru
           if ($proc.ExitCode -ne 0 -or !(Select-String -LiteralPath $locked -Pattern 'IMPORTED SHELL NO-PACK PASS' -SimpleMatch)) { throw 'No-mods isolation failed' }
           $practice = Join-Path $out 'exported-imported-practice-smoke.log'
-          $proc = Start-Process -FilePath "$game\NewKOF.exe" -ArgumentList "--headless --fixed-fps 60 --log-file `"$practice`" -- --ui-imported-practice-smoke" -WorkingDirectory $game -WindowStyle Hidden -Wait -PassThru
+          $proc = Start-Process -FilePath "$game\NewKOF.exe" -ArgumentList "--headless --fixed-fps 60 --log-file `"$practice`" -- --ui-imported-practice-smoke --ui-imported-fullpower-required" -WorkingDirectory $game -WindowStyle Hidden -Wait -PassThru
           if ($proc.ExitCode -ne 0 -or !(Select-String -LiteralPath $practice -Pattern 'IMPORTED PRACTICE PASS entries=6' -SimpleMatch)) {
             if (Test-Path $practice) { Get-Content -LiteralPath $practice -Tail 80 }
             throw 'Six-role regular practice smoke failed'
+          }
+          if (@(Select-String -LiteralPath $practice -Pattern 'IMPORTED PRACTICE PAIR PASS .*fullPower=True').Count -ne 6) {
+            throw 'Full-power source data missing or incomplete'
           }
           New-Item -ItemType Directory -Path "$game\mods" | Out-Null
           @'
           外置资源目录：每个角色、2D 地图、BGM 资源包在独立子目录内提供 pack.json。
           不要将原始压缩包、脚本或第三方可执行文件放入此处。
-          程序同级 wingph-imports 保存校验过的六名角色数据；从普通双人对战或自由练习选人，Tab 可切换回原有阵容。
+          程序同级 wingph-imports 保存校验过的六名角色数据；从普通双人对战或自由练习选人，Tab 可切换回原有阵容。此版已校验满气练习；相同的旧版原包索引自动使用随附新数据，不覆盖自定义阵容。
           无用户外置 BGM 时仍使用内置 BGM；正式内置角色与地图按现有 PCK 机制加载。
           此包是开发候选，不是正式发行或赛事包。
           '@ | Set-Content -LiteralPath "$game\mods\README.txt" -Encoding UTF8
