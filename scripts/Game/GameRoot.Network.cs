@@ -4,7 +4,7 @@ namespace NewKOF.Game;
 
 public sealed partial class GameRoot
 {
-    private enum NetworkRow { Load, Round, Delay, Window, Transport, Copy }
+    private enum NetworkRow { Load, Round, Delay, Window, Transport, Copy, Launch }
     private NetworkRow _networkRow;
     private NetworkProof? _proof;
     private int _proofRound;
@@ -84,9 +84,10 @@ public sealed partial class GameRoot
         _clipboardStatus = "";
         if (input.Command is MenuCommand.Up or MenuCommand.Down)
         {
-            int count = (int)NetworkRow.Copy + 1;
+            int count = (int)NetworkRow.Launch + 1;
             do _networkRow = (NetworkRow)(((int)_networkRow + step + count) % count);
-            while (_networkRow == NetworkRow.Round && _proof is not { Count: > 1 });
+            while (_networkRow == NetworkRow.Round && _proof is not { Count: > 1 } ||
+                _networkRow == NetworkRow.Launch && !Netplay.FriendRoom.CanOpenFromMenu);
         }
         else if (confirm || input.Command is MenuCommand.Left or MenuCommand.Right)
         {
@@ -104,6 +105,20 @@ public sealed partial class GameRoot
                 case NetworkRow.Delay: _roomDelay = (_roomDelay + step + 9) % 9; break;
                 case NetworkRow.Window: _roomWindow = (_roomWindow + step + 23) % 24 + 1; break;
                 case NetworkRow.Transport: _roomRedundant = !_roomRedundant; break;
+                case NetworkRow.Launch when confirm:
+                    if (!Netplay.FriendRoom.CanOpenFromMenu) return;
+                    _audio.Confirm();
+                    _networkPicking = true;
+                    Callable.From(() =>
+                    {
+                        if (!Netplay.FriendRoom.OpenFromMenu(GetTree(), _roomDelay, _roomWindow, _roomRedundant))
+                        {
+                            _networkPicking = false;
+                            _clipboardStatus = "launchFailed";
+                            Rebuild();
+                        }
+                    }).CallDeferred();
+                    return;
                 case NetworkRow.Copy when confirm:
                     if (DisplayServer.HasFeature(DisplayServer.Feature.Clipboard))
                     {
@@ -140,12 +155,13 @@ public sealed partial class GameRoot
 
         Panel room = AddPanel(new(64, 340, 394, 292));
         AddLabel(room, NetText("room"), new(23, 10), new(350, 38), 18, _bold, GameUi.Cyan);
-        Row(room, NetworkRow.Delay, "delay", 52, $"{_roomDelay} F");
-        Row(room, NetworkRow.Window, "window", 99, $"{_roomWindow} F");
-        Row(room, NetworkRow.Transport, "transport", 146, NetText(_roomRedundant ? "redundant" : "reliable"));
-        Row(room, NetworkRow.Copy, "copy", 193, "›");
+        Row(room, NetworkRow.Delay, "delay", 43, $"{_roomDelay} F");
+        Row(room, NetworkRow.Window, "window", 85, $"{_roomWindow} F");
+        Row(room, NetworkRow.Transport, "transport", 127, NetText(_roomRedundant ? "redundant" : "reliable"));
+        Row(room, NetworkRow.Copy, "copy", 169, "›");
+        Row(room, NetworkRow.Launch, "launch", 211, "›");
         AddLabel(room, NetText(_clipboardStatus == "" ? "roomHelp" : _clipboardStatus),
-            new(23, 241), new(350, 35), 15, _regular, _clipboardStatus == "" ? GameUi.Muted : GameUi.Gold);
+            new(23, 255), new(350, 34), 15, _regular, _clipboardStatus == "" ? GameUi.Muted : GameUi.Gold);
 
         Panel data = AddPanel(new(474, 132, 742, 500));
         AddLabel(data, NetText("history"), new(23, 10), new(310, 40), 22, _extra);
@@ -173,18 +189,19 @@ public sealed partial class GameRoot
             bool selected = row == _networkRow;
             if (selected)
             {
-                panel.AddChild(new ColorRect { Position = new(10, y), Size = new(374, 44),
+                panel.AddChild(new ColorRect { Position = new(10, y), Size = new(374, 40),
                     Color = new Color(1, 0.78f, 0.24f, 0.11f) });
-                panel.AddChild(new ColorRect { Position = new(10, y), Size = new(4, 44), Color = GameUi.Gold });
+                panel.AddChild(new ColorRect { Position = new(10, y), Size = new(4, 40), Color = GameUi.Gold });
             }
-            bool dim = row == NetworkRow.Round && _proof is not { Count: > 1 };
+            bool dim = row == NetworkRow.Round && _proof is not { Count: > 1 } ||
+                row == NetworkRow.Launch && !Netplay.FriendRoom.CanOpenFromMenu;
             Color color = selected ? GameUi.Gold : dim ? GameUi.Muted : GameUi.Text;
             AddLabel(panel, NetText(key), new(24, y), new(220, 44), 19, _bold, color);
-            bool adjust = row is not (NetworkRow.Load or NetworkRow.Copy);
+            bool adjust = row is not (NetworkRow.Load or NetworkRow.Copy or NetworkRow.Launch);
             if (adjust && !dim) value = $"‹  {value}  ›";
             AddLabel(panel, value, new(214, y), new(154, 44), 18, _bold, color, HorizontalAlignment.Right);
             if (dim) return;
-            var target = MoveRect(panel, 10, y, 374, 44, "00000000");
+            var target = MoveRect(panel, 10, y, 374, 40, "00000000");
             target.MouseFilter = MouseFilterEnum.Stop;
             target.MouseDefaultCursorShape = CursorShape.PointingHand;
             target.GuiInput += e =>

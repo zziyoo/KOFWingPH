@@ -27,6 +27,7 @@ public sealed record SourceRouteFacts(IReadOnlyDictionary<string,int> Integers,
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootWidthTransaction? WidthTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal SourceRootVelocityTransaction? VelocityTransaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootGuardMask {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootPower {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal SourceTargetTransfer? TargetTransfer {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootReactionVisual {get;init;}
     [System.Text.Json.Serialization.JsonIgnore] internal bool AcceptRootPresentationVisual {get;init;}
@@ -81,6 +82,8 @@ public sealed record SourceRouteChoice(SourceRouteStatus Status,int? State,int? 
     int? ControllerIndex,int? SourceLine,string? Reason,IReadOnlyDictionary<int,int> VariableWrites)
 {
     public IReadOnlyDictionary<int,float> FloatWrites {get;init;}=new Dictionary<int,float>();
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? PowerWrite {get;init;}
     public SourceRootAssertions Assertions {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceScriptPauseRequest? Pause {get;init;}
     public SourceRootDefense? DefenseWrite {get;init;}
@@ -197,6 +200,8 @@ public sealed class SourceOrderedSelection
                 foreach(string key in keys.Skip(1).Take(3))ValidateExpr(effect.GetProperty(key),0);
                 if(effect.TryGetProperty("ignorehitpause",out var ihp))ValidateExpr(ihp,0);
             }
+            if(effect.GetProperty("kind").GetString()=="poweradd-root")
+            {Need(effect.EnumerateObject().Count()==2,"Invalid root PowerAdd shape.");ValidateExpr(effect.GetProperty("value"),0);}
             if(effect.GetProperty("kind").GetString()=="removeexplod-root")ValidateExpr(effect.GetProperty("id"),0);
             if(effect.GetProperty("kind").GetString()=="targetstate-root"){ValidateExpr(effect.GetProperty("id"),0);ValidateExpr(effect.GetProperty("destination"),0);}
             if(effect.GetProperty("kind").GetString() is "displaytoclipboard" or "appendtoclipboard")
@@ -295,11 +300,11 @@ public sealed class SourceOrderedSelection
         SourceRootDefense? defense=null;
         SourceRootAttack? attack=null;
         SourceScriptPauseRequest? pause=null;
+        var eval=new Evaluation(facts,active,writes,floatWrites,random);
         SourceRouteChoice Result(SourceRouteStatus status,int? state,int? anim,bool? ctrl,int? row,string? reason)
             =>new(status,state,anim,ctrl,row,row is int r?rows[r].GetProperty("line").GetInt32():null,
-                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,Pause=status==SourceRouteStatus.Refused?null:pause,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray(),HitByWrites=status==SourceRouteStatus.Refused||hitBy.Count==0?null:hitBy.ToArray(),ReactionVisuals=status==SourceRouteStatus.Refused||visuals.Count==0?null:visuals.ToArray()};
+                reason,status==SourceRouteStatus.Refused?new Dictionary<int,int>():new Dictionary<int,int>(writes)){PowerWrite=status==SourceRouteStatus.Refused?null:eval.PowerWrite,FloatWrites=status==SourceRouteStatus.Refused?new Dictionary<int,float>():new Dictionary<int,float>(floatWrites),Diagnostics=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteDiagnostic>():diagnostics.ToArray(),Assertions=status==SourceRouteStatus.Refused?SourceRootAssertions.None:assertions,DefenseWrite=status==SourceRouteStatus.Refused?null:defense,AttackWrite=status==SourceRouteStatus.Refused?null:attack,Pause=status==SourceRouteStatus.Refused?null:pause,SoundStops=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundStop>():soundStops.ToArray(),SoundPlays=status==SourceRouteStatus.Refused?Array.Empty<SourceRouteSoundPlay>():soundPlays.ToArray(),HitByWrites=status==SourceRouteStatus.Refused||hitBy.Count==0?null:hitBy.ToArray(),ReactionVisuals=status==SourceRouteStatus.Refused||visuals.Count==0?null:visuals.ToArray()};
         if(suppressed)return Result(SourceRouteStatus.Suppressed,null,null,null,null,null);
-        var eval=new Evaluation(facts,active,writes,floatWrites,random);
         for(int i=0;i<rows.Length;i++)
         {
             var row=rows[i];
@@ -341,6 +346,10 @@ public sealed class SourceOrderedSelection
                             new Dictionary<string,SourceActionValue>{{slot==0?"value":"value2",SourceActionValue.Literal(effect.GetProperty("mask").GetString()!)},{"time",new(duration)}}));
                         continue;
                     case "null":continue;
+                    case "poweradd-root":
+                        if(!facts.AcceptRootPower)throw new Gap("Unlinked local root PowerAdd host.");
+                        eval.AddPower(eval.Read(effect.GetProperty("value")).Integer());
+                        continue;
                     case "varset":
                     case "varadd":
                         int index=eval.Read(effect.GetProperty("index")).Integer();
@@ -523,6 +532,13 @@ public sealed class SourceOrderedSelection
     }
     private sealed class Evaluation(SourceRouteFacts facts,HashSet<string> active,Dictionary<int,int> writes,Dictionary<int,float> floatWrites,SourceRandomFrame? random)
     {
+        public int? PowerWrite {get;private set;}
+        public void AddPower(int delta)
+        {
+            int current=IntegerFact("power"),max=IntegerFact("powermax");
+            if(max<0||current<0||current>max)throw new Gap("Invalid live root power boundary.");
+            PowerWrite=(int)Math.Clamp((long)current+delta,0,max);
+        }
         public int Variable(int index)
         {
             if(index is <0 or >=60)throw new Gap("unproved root variable index");
@@ -532,6 +548,7 @@ public sealed class SourceOrderedSelection
         public int NativeId()=>IntegerFact("id");
         private int IntegerFact(string key)
         {
+            if(key=="power"&&PowerWrite is int power)return power;
             if(facts.HelperTransaction is {} helpers)
             {
                 int seat=facts.HelperSeat;string member=key;
@@ -880,7 +897,8 @@ public sealed class SourceOrderedSelection
                     }
                     // Native legacy ProjContactID = 1 is ProjContactTime(ID)==0,
                     // not an integer comparison against a status or the timer's age.
-                    // =0 negates this default comparison; comma variants stay out of scope.
+                    // =0 negates this default comparison; the ordered compiler lowers
+                    // bounded literal comma variants to explicit guarded timer ASTs.
                     if(args[0].GetProperty("kind").GetString()=="symbol")
                     {
                         string key=args[0].GetProperty("value").GetString()!;

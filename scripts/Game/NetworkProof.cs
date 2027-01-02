@@ -64,7 +64,7 @@ internal sealed record NetworkProof(NetworkProof.Peer? P1, NetworkProof.Peer? P2
             int? snapshot = root.TryGetProperty("snapshotProtocol", out var s) ? s.GetInt32() : null;
             if (CountOf(root, "Seat") != seat || delay > 8 || window is < 1 or > 24 ||
                 transport is not ("Reliable" or "Redundant") || wire is < 1 or > 3 ||
-                snapshot is < 1 or > 2 || wire == 3 && snapshot != 2)
+                snapshot is < 1 or > 3 || wire == 3 && snapshot is not (2 or 3) || snapshot == 3 && wire != 3)
                 throw new InvalidDataException();
 
             int confirmed = CountOf(root, "confirmed"), samples = CountOf(root, "samples");

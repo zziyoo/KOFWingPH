@@ -1,0 +1,11 @@
+# Q415: source-owned conditional helper capture and ground recovery
+
+The authenticated standing receiver of the conditional helper HitDef now owns a finite foreign non-attacking animation, receiver palette, release state and native floor exit. Receiver registers and animation ownership remain distinct from the attacker's root and the independently scheduled helper. A repeat requires the same native helper birth and a distinct authored activation; the dense case additionally requires the prior exact pending receipt to have been paid on this tick and the original helper activation and subsequent activation to be present in the respective snapshots. Unrelated helper overlap is still refused atomically.
+
+A non-falling HitDef can carry the original latent fall group. The new explicit marker requires an unguarded non-falling receiver with a zero fall clock. The ordinary non-fall domain remains unchanged. The borrowed release can cross the floor only with the proved authored StateTime and downward velocity predicate and the receiver's native floor-reset state. No artificial clamping or substitute receiver animation is used. Dynamic palette requests preserve the authored explicit color and evaluated RGB operands, not a claim of visible client rendering.
+
+The actual current grounded routes cover the original two-stage capture: light near and heavy near/far, left and right; light far whiffs. Each capture pays 20 and 36 once, receives two counted hits, ends at life 944 from 1000, and returns both roots to controllable standing via the original borrowed launch and native landing/recovery. The airborne destination is not claimed closed; no airborne defense is added. Private original material and compiled banks remain excluded.
+
+Verification: 39 focused C# tests and five legacy Python tests passed. All eight target routes completed across 2,606 logic frames, strict rollback on each frame. Full Iori matrix: 52/64 complete (24 hit, 28 whiff), 9,272 frames, 9,284 rollback/refusal checks. The remaining 12 all stop atomically at the same distinct counted-strike TargetState transfer, not at this helper capture.
+
+The final code also passes the old five-role quick gate: 96/96 routes, 12,264 logical frames, 314 checkpoint checks.

@@ -185,9 +185,22 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=(), 
         def state_compiler_ref(key):
             return key in ('cmd','stcommon') or re.fullmatch(r'st[0-9]*',key) is not None
         state_members=[member for key,member in dependencies.items() if state_compiler_ref(key)]
+        repeated={member for member in state_members if state_members.count(member)>1}
+        ikemen=[v for sec in info_sections for k,v in sec.entries if k=='ikemenversion']
+        # The pinned native legacy CNS loader uses negoverride=true for all
+        # character ST files: reading the same physical member a second time
+        # cannot replace either positive or negative StateDefs. Only identical
+        # ST references at distinct numeric ranks are collapsed; a duplicate
+        # command/common role, a new dialect or an ambiguous rank is unproved.
+        legacy_repeat=not ikemen or ikemen==['0.0']
+        if repeated:
+            for member in repeated:
+                keys=[key for key,name in dependencies.items() if name==member and state_compiler_ref(key)]
+                ranks=[key[2:].lstrip('0') or '0' for key in keys if re.fullmatch(r'st[0-9]*',key)]
+                legacy_repeat=legacy_repeat and len(ranks)==len(keys)==len(set(ranks)) and not member.lower().endswith('.zss')
         if ('coordinateScopeError' not in properties and not any(state_compiler_ref(g['field']) for g in missing) and
-            len(state_members)==len(set(state_members))):
-            properties['stateCompilerMembers']=state_members
+            (not repeated or legacy_repeat)):
+            properties['stateCompilerMembers']=list(dict.fromkeys(state_members))
             # Native CNS Compile loads st/stN in natural numeric order,
             # then cmd, then stcommon. Preserve source member inventory
             # separately; neither DEF row order nor basename order is proof.
@@ -203,7 +216,7 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=(), 
                 if len(ranked)==len({rank for rank,_ in ranked}):
                     keys=[key for _,key in sorted(ranked)]
                     keys.extend(key for key in ('cmd','stcommon') if key in dependencies)
-                    properties['stateCompilerOrder']=[dependencies[key] for key in keys]
+                    properties['stateCompilerOrder']=list(dict.fromkeys(dependencies[key] for key in keys))
         cmd_fields=[v for sec in files for k,v in sec.entries if k=='cmd']
         if len(cmd_fields)==1 and dependencies.get('cmd') in inputs:
             properties['commandMember']=dependencies['cmd']

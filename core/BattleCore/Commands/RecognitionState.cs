@@ -388,6 +388,27 @@ public sealed partial class RecognitionState
         int? actionBufferFrames = null,
         bool actionInputLocked = false,
         bool airActionInputLocked = false,
+        bool sourceHistory = false) =>
+        AdvanceForRoster(false, bits, facing, frame, playerIndex, definitions, useCommandPriority,
+            inHitPause, globalPaused, inSuperPause, inMaxActivationPause, keepMaxActivationInputs,
+            actionBufferFrames, actionInputLocked, airActionInputLocked, sourceHistory);
+
+    internal RecognitionState AdvanceForRoster(
+        bool frozenReplayInputs,
+        InputBits bits,
+        Facing facing,
+        int frame,
+        int playerIndex,
+        IReadOnlyList<CommandDefinition> definitions,
+        bool useCommandPriority = false,
+        bool inHitPause = false,
+        bool globalPaused = false,
+        bool inSuperPause = false,
+        bool inMaxActivationPause = false,
+        bool keepMaxActivationInputs = false,
+        int? actionBufferFrames = null,
+        bool actionInputLocked = false,
+        bool airActionInputLocked = false,
         bool sourceHistory = false)
     {
         ArgumentNullException.ThrowIfNull(definitions);
@@ -549,13 +570,20 @@ public sealed partial class RecognitionState
         {
             CommandDefinition definition = definitions[definitionIndex];
             if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, definition.KeyboardOverlapDirections ? keyboardDirections : directions, presses, buffer,
-                    deferredConsumedPresses, attacks, rootDirection, inHitPause, keyboardEdges, wing426Kicks, actionBufferFrames.HasValue,
+                    deferredConsumedPresses, attacks, rootDirection, inHitPause, keyboardEdges, wing426Kicks, actionBufferFrames.HasValue, !frozenReplayInputs,
                     frame, playerIndex, out CommandMatch? match, out int pressIndex, out int endFrame))
                 continue;
 
-            if (match.ButtonFrame >= 0 && presses.FirstOrDefault(p =>
-                    p.Frame == match.ButtonFrame && p.SampledWithActionBuffer) is { SampledWithActionBuffer: true } origin)
-                match = match.WithAirInputUnlocked(!origin.PressedWhileAirActionLocked);
+            // A captured match in FirstOrDefault allocates even for every failed TryMatch.
+            if (match.ButtonFrame >= 0)
+            {
+                foreach (var origin in presses)
+                {
+                    if (origin.Frame != match.ButtonFrame || !origin.SampledWithActionBuffer) continue;
+                    match = match.WithAirInputUnlocked(!origin.PressedWhileAirActionLocked);
+                    break;
+                }
+            }
             if (pressIndex >= 0)
                 candidatePressIndexes.Add(pressIndex);
             if (definition.ChargeHoldFrames > 0)
@@ -925,6 +953,7 @@ public sealed partial class RecognitionState
         IReadOnlyList<KeyboardEdge> keyboardEdges,
         InputBits wing426Kicks,
         bool rejectStartedEdges,
+        bool enforceDirectionalCd,
         int frame,
         int playerIndex,
         out CommandMatch match,
@@ -948,7 +977,7 @@ public sealed partial class RecognitionState
                 : definition.BufferLifetimeFrames == 0 && definition.BufferPolicy is null &&
                   !sequence.Contains(directions[^1].Direction))
                 return false;
-            pressIndex = FindPressIndex(presses, definition.RequiredButtons, frame, tolerance: 0, directional: sequence.Count > 0);
+            pressIndex = FindPressIndex(presses, definition.RequiredButtons, frame, tolerance: 0, excludeCdOverlap: enforceDirectionalCd && sequence.Count > 0);
             if (pressIndex < 0)
                 return false;
             // A held direction qualifies on each new edge without consuming the motion history.
@@ -965,9 +994,7 @@ public sealed partial class RecognitionState
             if (definition.RollingChordFrames > 0 &&
                 TryMatchRollingChord(presses, definition, frame, rejectStartedEdges, out int rollingButtonFrame,
                     out List<int> rollingIndexes) &&
-                !buffer.Any(result =>
-                    string.Equals(result.Match.CommandId, definition.CommandId, StringComparison.Ordinal) &&
-                    result.Match.ButtonFrame == rollingButtonFrame))
+                !HasBufferedPress(buffer, definition.CommandId, rollingButtonFrame))
             {
                 match = CreateMatch(definition, playerIndex, frame, sequenceStartFrame: frame,
                     directions, endIndex: 0, matchElementCount: 0, rollingButtonFrame);
@@ -1011,23 +1038,29 @@ public sealed partial class RecognitionState
             {
                 // A throw candidate may have recognized D without starting a move.
                 // That parser-consumed edge must still permit the ordinary fallback.
-                barePressIndex = presses.FindLastIndex(p => frame - p.Frame == Wing426EarlyKickFrames &&
-                    p.Bits == definition.RequiredButtons && !p.UsedByMove && !p.PreventNewChord &&
-                    IsWing426PrefixKick(p, keyboardEdges, wing426Kicks) &&
-                    !keyboardEdges.Any(e => e.Frame > p.Frame && e.Direction == CommandDirection.Forward));
+                for (int i = presses.Count - 1; i >= 0; i--)
+                {
+                    PressRecord p = presses[i];
+                    if (frame - p.Frame == Wing426EarlyKickFrames &&
+                        p.Bits == definition.RequiredButtons && !p.UsedByMove && !p.PreventNewChord &&
+                        IsWing426PrefixKick(p, keyboardEdges, wing426Kicks) &&
+                        !HasForwardAfter(keyboardEdges, p.Frame))
+                    {
+                        barePressIndex = i;
+                        break;
+                    }
+                }
             }
             if (barePressIndex < 0)
                 return false;
             if (wingKick && frame - presses[barePressIndex].Frame < Wing426EarlyKickFrames &&
                 IsWing426PrefixKick(presses[barePressIndex], keyboardEdges, wing426Kicks) &&
-                !keyboardEdges.Any(e => e.Frame > presses[barePressIndex].Frame && e.Direction == CommandDirection.Forward))
+                !HasForwardAfter(keyboardEdges, presses[barePressIndex].Frame))
                 return false;
             // 等待窗口结束的命令可以复用已被占位/单键消费的边沿；同一边沿只能
             // 完成一次该命令，因此用已识别缓冲去重，并在命中后移除边沿。
             int bareButtonFrame = presses[barePressIndex].Frame;
-            if (windowed && buffer.Any(result =>
-                    string.Equals(result.Match.CommandId, definition.CommandId, StringComparison.Ordinal) &&
-                    result.Match.ButtonFrame == bareButtonFrame))
+            if (windowed && HasBufferedPress(buffer, definition.CommandId, bareButtonFrame))
                 return false;
 
             match = CreateMatch(definition, playerIndex, frame, sequenceStartFrame: frame,
@@ -1046,14 +1079,14 @@ public sealed partial class RecognitionState
         }
 
         if (definition.MatchHeldMotion)
-            return TryMatchHeldMotion(definition, directions, presses, consumedEndFrames, frame, playerIndex,
+            return TryMatchHeldMotion(enforceDirectionalCd, definition, directions, presses, consumedEndFrames, frame, playerIndex,
                 out match, out pressIndex, out matchedEndFrame);
 
         if (definition.MatchHeldDirection)
         {
             if (directions[^1].Direction != sequence[0])
                 return false;
-            int heldPress = FindPressIndex(presses, definition.RequiredButtons, frame, tolerance: 0, directional: true);
+            int heldPress = FindPressIndex(presses, definition.RequiredButtons, frame, tolerance: 0, excludeCdOverlap: enforceDirectionalCd);
             if (heldPress < 0)
                 return false;
             match = CreateMatch(definition, playerIndex, frame, directions[^1].Frame, directions,
@@ -1137,7 +1170,7 @@ public sealed partial class RecognitionState
             }
 
             int foundPressIndex = FindPressIndex(presses, definition.RequiredButtons, endFrame,
-                definition.ButtonToleranceFrames, exact: definition.ExactButtons, directional: true);
+                definition.ButtonToleranceFrames, exact: definition.ExactButtons, excludeCdOverlap: enforceDirectionalCd);
             if (foundPressIndex < 0)
                 continue;
 
@@ -1149,11 +1182,30 @@ public sealed partial class RecognitionState
         }
 
         return definition.KeyboardWing246 &&
-            TryMatchWing246(definition, keyboardEdges, presses, consumedEndFrames, frame, playerIndex,
+            TryMatchWing246(enforceDirectionalCd, definition, keyboardEdges, presses, consumedEndFrames, frame, playerIndex,
                 out match, out pressIndex, out matchedEndFrame) ||
             definition.KeyboardWing426 &&
-            TryMatchWing426(definition, keyboardEdges, directions, presses, consumedEndFrames, frame, playerIndex,
+            TryMatchWing426(enforceDirectionalCd, definition, keyboardEdges, directions, presses, consumedEndFrames, frame, playerIndex,
                 out match, out pressIndex, out matchedEndFrame);
+    }
+
+    // TryMatch runs once per definition on both seats. Capturing predicates in
+    // this method would allocate a closure even for commands that exit early.
+    private static bool HasBufferedPress(List<BufferedResult> buffer, string commandId, int frame)
+    {
+        foreach (var result in buffer)
+            if (result.Match.ButtonFrame == frame &&
+                string.Equals(result.Match.CommandId, commandId, StringComparison.Ordinal))
+                return true;
+        return false;
+    }
+
+    private static bool HasForwardAfter(IReadOnlyList<KeyboardEdge> edges, int frame)
+    {
+        for (int i = 0; i < edges.Count; i++)
+            if (edges[i].Frame > frame && edges[i].Direction == CommandDirection.Forward)
+                return true;
+        return false;
     }
 
     private static bool IsWing426PrefixKick(PressRecord press, IReadOnlyList<KeyboardEdge> edges, InputBits enabled)
@@ -1171,7 +1223,7 @@ public sealed partial class RecognitionState
             press.Frame - edges[index].Frame <= Wing426EdgeGapFrames;
     }
 
-    private static bool TryMatchWing426(CommandDefinition definition, IReadOnlyList<KeyboardEdge> edges,
+    private static bool TryMatchWing426(bool enforceDirectionalCd, CommandDefinition definition, IReadOnlyList<KeyboardEdge> edges,
         IReadOnlyList<DirectionEntry> directions, List<PressRecord> presses, IReadOnlyList<int> consumedEndFrames,
         int frame, int playerIndex, out CommandMatch match, out int pressIndex, out int matchedEndFrame)
     {
@@ -1201,7 +1253,7 @@ public sealed partial class RecognitionState
             return false;
 
         int button = FindPressIndex(presses, definition.RequiredButtons, anchor, definition.ButtonToleranceFrames,
-            exact: true, ignoreConsumed: true, rejectUsedByMove: true, directional: true,
+            exact: true, ignoreConsumed: true, rejectUsedByMove: true, excludeCdOverlap: enforceDirectionalCd,
             earliest: Math.Max(down.Frame, forward.Frame - Wing426EarlyKickFrames));
         if (button < 0 || presses[button].Held != definition.RequiredButtons)
             return false;
@@ -1214,7 +1266,7 @@ public sealed partial class RecognitionState
         return true;
     }
 
-    private static bool TryMatchWing246(CommandDefinition definition, IReadOnlyList<KeyboardEdge> edges,
+    private static bool TryMatchWing246(bool enforceDirectionalCd, CommandDefinition definition, IReadOnlyList<KeyboardEdge> edges,
         List<PressRecord> presses, IReadOnlyList<int> consumedEndFrames, int frame, int playerIndex,
         out CommandMatch match, out int pressIndex, out int matchedEndFrame)
     {
@@ -1245,7 +1297,7 @@ public sealed partial class RecognitionState
         // Recover a pending early press, but never reuse a button that already started another move.
         // The initiating attack cannot be reused as the new super's button.
         int button = FindPressIndex(presses, definition.RequiredButtons, end, definition.ButtonToleranceFrames,
-            exact: definition.ExactButtons, ignoreConsumed: true, rejectUsedByMove: true, directional: true,
+            exact: definition.ExactButtons, ignoreConsumed: true, rejectUsedByMove: true, excludeCdOverlap: enforceDirectionalCd,
             earliest: Math.Max(edges[back].Frame, end - Wing246EarlyButtonFrames));
         if (button < 0)
             return false;
@@ -1258,7 +1310,7 @@ public sealed partial class RecognitionState
         return true;
     }
 
-    private static bool TryMatchHeldMotion(CommandDefinition definition, List<DirectionEntry> directions,
+    private static bool TryMatchHeldMotion(bool enforceDirectionalCd, CommandDefinition definition, List<DirectionEntry> directions,
         List<PressRecord> presses, IReadOnlyList<int> consumedEndFrames, int frame, int playerIndex,
         out CommandMatch match, out int pressIndex, out int matchedEndFrame)
     {
@@ -1267,7 +1319,7 @@ public sealed partial class RecognitionState
         pressIndex = FindPressIndex(presses, definition.RequiredButtons, frame,
             tolerance: definition.KeyboardOverlapDirections ? definition.ButtonToleranceFrames : 0,
             exact: definition.ExactButtons, ignoreConsumed: definition.KeyboardOverlapDirections,
-            rejectUsedByMove: definition.KeyboardOverlapDirections, directional: true);
+            rejectUsedByMove: definition.KeyboardOverlapDirections, excludeCdOverlap: enforceDirectionalCd);
         IReadOnlyList<CommandDirection> sequence = definition.DirectionSequence;
         if (pressIndex < 0)
             return false;
@@ -1460,7 +1512,7 @@ public sealed partial class RecognitionState
         bool rejectUsedByMove = false,
         int earliest = 0,
         bool rejectReusedAction = false,
-        bool directional = false)
+        bool excludeCdOverlap = false)
     {
         int bestIndex = -1;
         int bestDistance = int.MaxValue;
@@ -1474,7 +1526,7 @@ public sealed partial class RecognitionState
                 continue;
             // Motion commands never let a C+D chord stand in for lone C/D (24CD != 24C, 3CD != 3C).
             // Bare-button non-exact fallbacks (e.g. 2CD -> crouching C when CD is not reserved) keep legacy rules.
-            if (directional && (press.Bits & cdChord) == cdChord && (requiredButtons & cdChord) != cdChord)
+            if (excludeCdOverlap && (press.Bits & cdChord) == cdChord && (requiredButtons & cdChord) != cdChord)
                 continue;
             if (exact ? press.Bits != requiredButtons : (press.Bits & requiredButtons) != requiredButtons)
                 continue;
