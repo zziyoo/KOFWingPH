@@ -59,3 +59,8 @@ docs/**/*.import
 # Development copy only. Installed packs live outside res://.
 mods/*
 !mods/.gdignore
+
+# Local offline AI research output (never commit models, exchanges or samples).
+*.aix.jsonl
+*.aisamples.jsonl
+*.aipolicy.json
