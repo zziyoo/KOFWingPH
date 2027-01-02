@@ -142,8 +142,21 @@ public sealed partial class DuelVerificationTests(ITestOutputHelper output)
                 {
                     Assert.Equal(1, sessions[1].VerifiedFrame);
                     Assert.Equal(130, sessions[1].NextFrame);
-                    Assert.False(sessions[1].CanAdvance);
+                    Assert.Equal(129, sessions[1].ConfirmedFrame);
+                    Assert.True(sessions[1].IsWaiting);
+                    Assert.Equal(9, stalls[1]); // Ticks 130..138, with no prediction gap.
                 }
+                else if (!lateRequest && !firstLost.HasValue)
+                {
+                    // F2 is still withheld. Completing F130..138 requires matching
+                    // at least F2..10, before draining any of the held originals.
+                    Assert.Equal(139, sessions[1].NextFrame);
+                    Assert.InRange(sessions[1].VerifiedFrame, 10, sessions[1].ConfirmedFrame);
+                    Assert.Equal(0, stalls[1]);
+                }
+                output.WriteLine($"before release tick={tick} P2 next={sessions[1].NextFrame} " +
+                    $"confirmed={sessions[1].ConfirmedFrame} verified={sessions[1].VerifiedFrame} " +
+                    $"reliable={channels[1].ReliableHashFrame} guardTicks={stalls[1]}");
             }
             while (wire.TryPeek(out var item, out var due) && due.Due <= tick)
             {
@@ -175,7 +188,7 @@ public sealed partial class DuelVerificationTests(ITestOutputHelper output)
         Assert.All(channels, c => Assert.Equal(frames - 1, c.ReliableHashFrame));
         Assert.Equal(hashes[0], hashes[1]);
         output.WriteLine($"waits={stalls[0]}/{stalls[1]} copies={copies} requests={requests}");
-        if (loseCopies) Assert.True(stalls[1] > 0);
+        if (loseCopies) Assert.Equal(9, stalls[1]);
         else if (!lateRequest && !lateTail) Assert.Equal(0, stalls.Sum());
     }
 
