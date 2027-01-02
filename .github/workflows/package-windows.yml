@@ -1,0 +1,143 @@
+name: 一键打包 WingPH Windows 候选版
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 游戏源码
+        type: choice
+        required: true
+        default: main
+        options:
+          - main
+          - Q430
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/package-windows.yml'
+      - 'tools/ci_package.py'
+      - 'tools/test_ci_package.py'
+permissions:
+  contents: read
+concurrency:
+  group: wingph-windows-package-${{ github.ref }}-${{ inputs.source || 'main' }}
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      GODOT_TAG: '4.7.2-stable'
+      ASSET_REF: 'assets/converted-runtime-v1'
+      NewKofTournamentBuild: 'false'
+    steps:
+      - name: Checkout packaging scripts
+        uses: actions/checkout@v4
+        with:
+          path: pipeline
+          sparse-checkout: tools
+          persist-credentials: false
+      - name: Checkout selected game source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'Q430' && 'integration/q430-unified-acceptance' || github.sha }}
+          path: source
+          sparse-checkout: |
+            core
+            data
+            mods
+            scenes
+            scripts
+            tools
+          persist-credentials: false
+      - name: Checkout approved converted role assets
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ASSET_REF }}
+          path: converted-assets
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.428'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate and stage assets (no raw source packages)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sourceCommit = (git -C source rev-parse HEAD).Trim()
+          $assetCommit = (git -C converted-assets rev-parse HEAD).Trim()
+          "SOURCE_COMMIT=$sourceCommit" >> $env:GITHUB_ENV
+          "ASSET_COMMIT=$assetCommit" >> $env:GITHUB_ENV
+          python -m unittest discover -s pipeline/tools -p test_ci_package.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging checks failed' }
+          New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\wingph-output" | Out-Null
+          python pipeline/tools/ci_package.py stage converted-assets source "$env:RUNNER_TEMP\wingph-output\staged-assets.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Asset staging failed' }
+      - name: Install exact Godot .NET editor and export templates
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = "https://github.com/godotengine/godot-builds/releases/download/$env:GODOT_TAG"
+          $editorZip = Join-Path $env:RUNNER_TEMP 'godot-editor.zip'
+          $templateZip = Join-Path $env:RUNNER_TEMP 'godot-templates.zip'
+          curl.exe -fL --retry 3 "$base/Godot_v${env:GODOT_TAG}_mono_win64.zip" -o $editorZip
+          if ($LASTEXITCODE -ne 0) { throw 'Editor download failed' }
+          curl.exe -fL --retry 3 "$base/Godot_v${env:GODOT_TAG}_mono_export_templates.tpz" -o $templateZip
+          if ($LASTEXITCODE -ne 0) { throw 'Template download failed' }
+          Expand-Archive -LiteralPath $editorZip -DestinationPath "$env:RUNNER_TEMP\godot-editor"
+          Expand-Archive -LiteralPath $templateZip -DestinationPath "$env:RUNNER_TEMP\godot-templates"
+          $godot = @(Get-ChildItem "$env:RUNNER_TEMP\godot-editor" -Filter '*_console.exe' -Recurse)
+          if ($godot.Count -ne 1) { throw 'Godot console executable not found uniquely' }
+          $version = (& $godot[0].FullName --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable\.mono') { throw "Wrong Godot: $version" }
+          $templates = Join-Path $env:RUNNER_TEMP 'godot-templates\templates'
+          $templateVersion = (Get-Content -LiteralPath (Join-Path $templates 'version.txt') -Raw).Trim()
+          if ($templateVersion -ne '4.7.2.stable.mono') { throw "Wrong template version: $templateVersion" }
+          $templateDest=Join-Path $env:APPDATA "Godot\export_templates\$templateVersion"
+          New-Item -ItemType Directory -Path $templateDest -Force | Out-Null
+          Copy-Item -Path "$templates\*" -Destination $templateDest -Recurse -Force
+          "GODOT_EXE=$($godot[0].FullName)" >> $env:GITHUB_ENV
+      - name: Build and export Windows x64 candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $src = (Resolve-Path source).Path
+          $out = Join-Path $env:RUNNER_TEMP 'wingph-output'
+          $game = Join-Path $out 'package'
+          New-Item -ItemType Directory -Path $game | Out-Null
+          dotnet build "$src\NewKOF.csproj" -c Release *> "$out\build.log"
+          if ($LASTEXITCODE -ne 0) { Get-Content "$out\build.log" -Tail 60; throw 'Build failed' }
+          & $env:GODOT_EXE --headless --editor --path $src --import *> "$out\import.log"
+          if ($LASTEXITCODE -ne 0) { Get-Content "$out\import.log" -Tail 60; throw 'Godot import failed' }
+          & $env:GODOT_EXE --headless --path $src --export-release 'Windows Desktop' "$game\NewKOF.exe" --quit *> "$out\export.log"
+          if ($LASTEXITCODE -ne 0) { Get-Content "$out\export.log" -Tail 60; throw 'Windows export failed' }
+          python pipeline/tools/ci_package.py verify $src $game "$out\staged-assets.json" $env:SOURCE_COMMIT $env:ASSET_COMMIT "$out\package-verification.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Package integrity check failed' }
+          New-Item -ItemType Directory -Path "$game\mods" | Out-Null
+          @'
+          外置资源目录：每个角色、2D 地图、BGM 资源包在独立子目录内提供 pack.json。
+          不要将原始压缩包、脚本或第三方可执行文件放入此处。
+          无外置包时仍使用内置 BGM；正式内置角色与地图按现有 PCK 机制加载。
+          此包是开发候选，不是正式发行或赛事包。
+          '@ | Set-Content -LiteralPath "$game\mods\README.txt" -Encoding UTF8
+          Copy-Item -LiteralPath "$out\package-verification.json" -Destination "$game\package-verification.json"
+          "SHORT_SHA=$($env:SOURCE_COMMIT.Substring(0,12))" >> $env:GITHUB_ENV
+      - name: Upload playable candidate (only after integrity checks)
+        uses: actions/upload-artifact@v4
+        with:
+          name: WingPH-Windows-candidate-${{ env.SHORT_SHA }}
+          path: ${{ runner.temp }}/wingph-output/package
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: WingPH-package-diagnostics
+          path: |
+            ${{ runner.temp }}/wingph-output/*.log
+            ${{ runner.temp }}/wingph-output/*.json
+          if-no-files-found: ignore
+          retention-days: 7
