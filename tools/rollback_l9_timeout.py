@@ -8,13 +8,34 @@ from rollback_l4_summary import read
 from rollback_l8_audit import SEATS, audit
 
 
+def lost_release(target, records, route):
+    """R5 F2 negative control. Missing ACKs alone cannot establish where the loss occurred."""
+    from rollback_l9_ordered import align_release, jitter_due
+    attempts, numbers = [], []
+    for row in records:
+        if (row['sender'], row['op'], row['round'], row['frame']) != ('1', 'Hash', '5', '2'):
+            continue
+        seq, arrival = int(row['seq']), int(row['arrivalNs'])
+        require(row['version'] == '3' and row['value'] == target['hash'] and not row['sentNs'] and
+                (not numbers or numbers[-1] < seq and attempts[-1][0] <= arrival),
+                'Mismatched, reordered or forwarded F2')
+        # Independently recompute loss from the second relay's datagram index.
+        jitter_due(1, seq, arrival, 0, route)
+        numbers.append(seq)
+        attempts.append((arrival, 0, int(row['sequence'])))
+    require(len(attempts) >= 2 and 'ackS' not in target and route['profile'] == 'jitter',
+            'Expected an unacknowledged release and retries')
+    return dict(align_release(target, attempts, 2225), jitterLosses=numbers)
+
+
 def check(folder, raw, good):
     load, shape = (read(folder/name) for name in ('load.json', 'shaper.json'))
+    recorded = load.get('recordOrdered', False)
     require(good['wireVersion'] == 3 and good['delay'] == 2 and good['window'] == 8 and
             good['load']['assemblies'] == load['assemblies'] and good['matches'] == load['matches'] and
             load['sameAssemblies'] and load['witness'] and load['transport'] == 'Redundant' and
             load['display'] == 'headless' and load['delay'] == 2 and
-            not any(load.get(x) for x in ('observer', 'jitDump', 'keyProbe', 'recordEnet', 'recordOrdered')),
+            not any(load.get(x) for x in ('observer', 'jitDump', 'keyProbe', 'recordEnet')),
             'Need an audited matching reference and D2 redundant witness peers')
     require(shape['done'] and not shape['ackObserved'] and set(shape['targets']) == {'2'} and
             not shape['partialReply'] and shape['requestsAfter'] is None and not shape['delayMs'],
@@ -26,7 +47,15 @@ def check(folder, raw, good):
     require(target['version'] == 3 and 'ackS' not in target and len(attempts) >= 2 and
             all(a['arrivalS'] < b['arrivalS'] and a['datagram'] < b['datagram']
                 for a, b in zip(attempts, attempts[1:])), 'Missing reliable retries or unexpected ACK')
-    if load['profile'] == 'outage':
+    release = None
+    if recorded:
+        require((rd, f, load['matches'], shape['holdMs']) == (5, 2, 10, 2225) and
+                load['profile'] == 'hold' and shape['profile'] == 'hash-hold' and dropped and
+                load['backgroundJitter'] and load['relayExits'] == [1, 0],
+                'Expected the observed R5 F2 negative control')
+        background = folder/'background'
+        release = lost_release(target, rows(background/'ordered.csv'), read(background/'shaper.json'))
+    elif load['profile'] == 'outage':
         require((rd, f, load['matches'], shape['holdMs']) == (1, 2, 1, 0) and
                 load['outageDropCopies'] is dropped and shape['profile'] == 'hash-outage' and
                 not load['backgroundJitter'] and load['relayExits'] == [0] and
@@ -53,6 +82,8 @@ def check(folder, raw, good):
     verified = f - 1 if dropped else f + 127
     limit = verified + 129
     result = dict(round=rd, frame=f, dropped=dropped, attempts=len(attempts), hostLeave=left)
+    if release:
+        result['release'] = release
     for seat in SEATS:
         root = folder/seat
         prefix = (root/'frames.csv').read_bytes()
@@ -81,6 +112,14 @@ def check(folder, raw, good):
             sent = [x['value'] for x in wire if x['dir'] == 'tx' and x['op'] == 'Hash' and int(x['frame']) == f]
             require(sent == [target['hash']] and hi == c+9 and ticks[-1]['waitMask'] == '1',
                     'P1 did not emit target or stop at its input window')
+            if release:
+                channel = [x for x in rows(root/'wire.csv') if x['dir'] == 'tx' and x['channel'] == '0']
+                index, = [i for i, x in enumerate(channel, 1) if x['op'] == 'Hash' and
+                          int(x['round']) == rd and int(x['frame']) == f]
+                require(index % 65536 == target['sequence'] and
+                        int(channel[index-1]['qpc']) <= target['firstS']*1e9 and
+                        sum(x['op'] == 'HashCopy' and x['dir'] == 'tx' for x in wire) >= target['copiesDropped'] > 0,
+                        'Wrong R5 original or copy count')
             continue
         originals = [int(x['frame']) for x in wire if x['dir'] == 'rx' and x['op'] == 'Hash']
         copies = {(int(x['frame']), x['value']) for x in wire if x['dir'] == 'rx' and x['op'] == 'HashCopy'}

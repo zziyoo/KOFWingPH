@@ -63,11 +63,11 @@ def check_retry(target, attempts, sequence, losses):
     return [round(1000*(e['arrivalS']-target['firstS']), 4) for e in events[:losses]]
 
 
-def check_hold(target, attempts, hold_ms, first_due_ns):
-    """Align release, any later retries and the ACK. Do not infer receipt from a relay send."""
+def align_release(target, attempts, hold_ms):
+    """Match the first relay's release and retries even if the next relay drops every one."""
     events = target['attempts']
     reason = 'Inconsistent held attempt or jitter path'
-    require(events and attempts and any(s for _, s, _ in attempts), reason)
+    require(events and attempts, reason)
     # The first relay retains only the latest attempt before the deadline.
     # Every later attempt must pass to the independent jitter schedule.
     offset = len(events) - len(attempts)
@@ -80,23 +80,30 @@ def check_hold(target, attempts, hold_ms, first_due_ns):
     held = events[offset]
     arrival, forwarded, _ = attempts[0]
     later = events[offset+1:]
-    # Even the earliest surviving attempt has a scheduled delay, and
-    # the reverse ACK has to pass the same jitter relay (at least 9 ms).
-    # sentNs is sampled after sendto, so it cannot be used as a lower bound.
-    first_arrival = min(a for a, s, _ in attempts if s)
     require(events[0]['arrivalS'] == first and held['arrivalS'] < due == held['dueS'] <= held['releaseS'] and
             held['releaseS'] <= arrival/1e9 and all(n == target['sequence'] for _, _, n in attempts) and
             target.get('passS') == (later[0]['arrivalS'] if later else None) and
-            all(due <= e['arrivalS'] <= stamp/1e9 for e, (stamp, _, _) in zip(later, attempts[1:])) and
-            first_arrival + 9_000_000 <= first_due_ns <= min(s for _, s, _ in attempts if s) and
-            (first_due_ns + 9_000_000)/1e9 <= target['ackS'], reason)
+            all(due <= e['arrivalS'] <= stamp/1e9 for e, (stamp, _, _) in zip(later, attempts[1:])), reason)
 
     def elapsed(t):
         return round((t-first)*1000, 4)
 
     return dict(suppressed=offset, releaseMs=elapsed(held['releaseS']), atJitterMs=elapsed(arrival/1e9),
                 forwardedMs=elapsed(forwarded/1e9) if forwarded else None,
-                extraAttempts=len(later), firstAckMs=elapsed(target['ackS']))
+                extraAttempts=len(later))
+
+
+def check_hold(target, attempts, hold_ms, first_due_ns):
+    """Successful controls require both a surviving attempt and a plausible ACK."""
+    result = align_release(target, attempts, hold_ms)
+    # Even the earliest surviving attempt has a scheduled delay, and
+    # the reverse ACK has to pass the same jitter relay (at least 9 ms).
+    # sentNs is sampled after sendto, so it cannot be used as a lower bound.
+    passed = [(a, s) for a, s, _ in attempts if s]
+    require(passed and min(a for a, _ in passed) + 9_000_000 <= first_due_ns <= min(s for _, s in passed) and
+            (first_due_ns + 9_000_000)/1e9 <= target.get('ackS', 0), 'Inconsistent held attempt or jitter path')
+    result['firstAckMs'] = round((target['ackS']-target['firstS'])*1000, 4)
+    return result
 
 
 def reliable_numbers(messages, operations=('Input', 'Hash')):

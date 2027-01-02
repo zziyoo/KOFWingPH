@@ -116,6 +116,31 @@ def check_held_paths():
         except ValueError:
             continue
         raise ValueError('Accepted inconsistent two-relay observations')
+    # When neither packet survives the second relay, only a failed-run
+    # audit is possible. The same capture must not qualify as recovery.
+    from rollback_l9_timeout import lost_release
+    del target['ackS']
+    target['hash'] = 'FE017EE590314521'
+    target['firstS'] = target['attempts'][0]['arrivalS'] = 10.4
+    route = dict(profile='jitter', toGuest=dict(received=82))
+    row = dict(op='Hash', version='3', round='5', frame='2', sender='1', value=target['hash'],
+               sequence='843', sentNs='')
+    lost = [dict(row, seq='34', arrivalNs='12627000000'), dict(row, seq='81', arrivalNs='13701000000')]
+    result = lost_release(target, lost, route)
+    require(result['jitterLosses'] == [34, 81] and result['suppressed'] == 1, 'Incorrect held losses')
+    try:
+        check_hold(target, [(int(a['arrivalNs']), 0, 843) for a in lost], 2225, 12_636_000_000)
+    except ValueError:
+        pass
+    else:
+        raise ValueError('Accepted recovery without delivery')
+    for change in (dict(seq='82'), dict(seq='34'), dict(sentNs='13750000000'), dict(value='0'),
+                   dict(version='2'), dict(sender='2'), dict(sequence='844'), dict(arrivalNs='1370000000')):
+        try:
+            lost_release(target, [lost[0], dict(lost[1], **change)], route)
+        except ValueError:
+            continue
+        raise ValueError('Accepted corrupted timeout evidence')
 
 
 def check_barriers():
