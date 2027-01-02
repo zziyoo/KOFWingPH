@@ -285,6 +285,12 @@ public sealed partial class UiCapture : Node
                         break;
                     }
                 case "CharacterSelect":
+                    // Exercise the same visible roster toggle when a legacy-only acceptance
+                    // fixture is being tested with both resource catalogs present.
+                    if(game.SourceRosterActive&&OS.GetCmdlineUserArgs().Contains("--ui-auto-original-roster"))
+                    {
+                        SendKey(Key.Tab,true);_autoUps.Add(Key.Tab);break;
+                    }
                     if ((_autoMode2 || _autoP2Default || _autoRb2Seat >= 0) && !_autoModeSelected)
                     {
                         if (_autoMode2) SendP1Tap(FightAction.Right);

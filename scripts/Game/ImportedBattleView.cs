@@ -15,7 +15,16 @@ internal sealed partial class ImportedBattleView : Node2D
     private readonly StageRuntime _stage;
     private readonly InputBindings _bindings;
     private readonly Font _font;
-    private readonly Action _exit;
+    private readonly Action _exit, _reselect;
+    private readonly bool _training;
+    private bool _framePaused, _stepRequested, _trainingSettings, _trainingInfo=true;
+    private int _dummyMode, _trainingSettingIndex;
+    private bool _startOneStock;
+    private sealed record ReviewFrame(SourceImportedRoundCursor Before, SourceImportedRoundInput Input, SourceImportedRoundCursor After);
+    private readonly List<ReviewFrame> _reviewFrames=[];
+    private SourceImportedRoundCursor? _reviewCursor;
+    private int _reviewIndex=-1;
+    private string? _reviewError;
     private readonly Action<string> _sound;
     private readonly int _roundSeconds, _roundsToWin, _maxRounds;
     private readonly float _half, _start;
@@ -33,9 +42,9 @@ internal sealed partial class ImportedBattleView : Node2D
 
     internal ImportedBattleView(ImportedRosterCatalog.Loaded left, ImportedRosterCatalog.Loaded right,
         StageRuntime stage, InputBindings bindings, Font font, int seconds, int rounds, int maxRounds,
-        Action exit, Action<string> sound)
+        Action exit, Action reselect, Action<string> sound, bool training=false)
     {
-        _roles = [left,right]; _stage=stage; _bindings=bindings; _font=font; _exit=exit; _sound=sound;
+        _roles = [left,right]; _stage=stage; _bindings=bindings; _font=font; _exit=exit; _reselect=reselect; _sound=sound; _training=training;
         _roundSeconds=Math.Max(1,seconds); _roundsToWin=Math.Max(1,rounds); _maxRounds=Math.Max(maxRounds,2*_roundsToWin-1);
         _half=Math.Max(80f,Math.Min((float)Math.Abs(stage.Definition.MinX.ToDouble()),(float)Math.Abs(stage.Definition.MaxX.ToDouble())));
         _start=Math.Min(_half-10,Math.Clamp(stage.StartHalfDistance,30,65));
@@ -62,18 +71,29 @@ internal sealed partial class ImportedBattleView : Node2D
     internal int PaidContacts=>_round.Continuity?.Paid.Count??0;
     internal bool StageReady=>_stageVisual!=null&&!_stageVisual.HasMissingTexture;
     internal bool IsPaused=>_paused;
+    internal bool IsTraining=>_training;
+    internal bool FramePaused=>_framePaused;
+    internal bool TrainingSettingsOpen=>_trainingSettings;
+    internal int DummyMode=>_dummyMode;
+    internal bool PracticePowerPreset=>_round.Left.Action.Power==Math.Min(1000,_round.Left.Action.PowerMax)&&_round.Right.Action.Power==Math.Min(1000,_round.Right.Action.PowerMax);
+    internal (int Frame,string StateType,int Clock,int ReviewCount,int ReviewIndex,int DisplayFrame,bool ReviewVerified) PracticeProbe()=>
+        (_round.Left.Action.Frame,_round.Right.Action.Execution.StateType,_clock,_reviewFrames.Count,_reviewIndex,
+            (_reviewCursor??_round).Left.Action.Frame,_reviewCursor!=null&&_reviewError==null);
     private string FighterName(int i)=> L10n.Chinese?_roles[i].Entry.DisplayNameZh:_roles[i].Entry.DisplayName;
     private string T(string zh,string en)=>L10n.Chinese?zh:en;
     private void Exit()=>Callable.From(_exit).CallDeferred();
 
     private void RestartMatch()
     {
-        Array.Clear(_wins);_roundNumber=1;_finished=false;_paused=false;_error=null;NewRound();
+        Array.Clear(_wins);_roundNumber=1;_finished=false;_paused=false;_error=null;_trainingSettings=false;_framePaused=false;_stepRequested=false;NewRound();
     }
     private void NewRound()
     {
-        _round=_program.Begin(-_start,_start,_roundNumber);_clock=_roundSeconds*60;
+        _round=_program.Begin(-_start,_start,_roundNumber,
+            _training&&_startOneStock?Math.Min(1000,_roles[0].Program.Actions.Profile.PowerMax):0,
+            _training&&_startOneStock?Math.Min(1000,_roles[1].Program.Actions.Profile.PowerMax):0);_clock=_roundSeconds*60;
         _winner=null;_intermission=0;_settled=false;_keys.Clear();_cameraX=0;
+        _reviewFrames.Clear();_reviewCursor=null;_reviewIndex=-1;_reviewError=null;
     }
 
     public override void _Input(InputEvent ev)
@@ -81,10 +101,19 @@ internal sealed partial class ImportedBattleView : Node2D
         if(ev is InputEventJoypadButton pad)
         {
             if(!pad.Pressed||Enumerable.Range(0,2).All(seat=>_bindings.PadIndex(seat)!=pad.Device))return;
+            if(_training&&_reviewIndex>=0)
+            {
+                if(_bindings.MatchesPad(MenuAction.Pause,pad.ButtonIndex))CloseReview();
+                else if(pad.ButtonIndex==JoyButton.DpadLeft)SeekReview(_reviewIndex-1);
+                else if(pad.ButtonIndex==JoyButton.DpadRight)SeekReview(_reviewIndex+1);
+                return;
+            }
             if(_bindings.MatchesPad(MenuAction.Pause,pad.ButtonIndex))HandleMenu(Key.Escape);
             else if(_paused||_finished||_error!=null)
             {
                 if(pad.ButtonIndex==JoyButton.DpadUp)HandleMenu(Key.Up);
+                else if(pad.ButtonIndex==JoyButton.DpadLeft)HandleMenu(Key.Left);
+                else if(pad.ButtonIndex==JoyButton.DpadRight)HandleMenu(Key.Right);
                 else if(pad.ButtonIndex==JoyButton.DpadDown)HandleMenu(Key.Down);
                 else if(_bindings.MatchesPad(MenuAction.Confirm,pad.ButtonIndex))HandleMenu(Key.Enter);
             }
@@ -94,26 +123,99 @@ internal sealed partial class ImportedBattleView : Node2D
         Key key=k.PhysicalKeycode==Key.None?k.Keycode:k.PhysicalKeycode;
         if(!k.Pressed){_keys.Remove(key);return;}
         if(k.Echo)return;
+        if(_training&&_reviewIndex>=0)
+        {
+            if(key is Key.Escape or Key.F12){CloseReview();return;}
+            if(key is Key.Left or Key.Right or Key.F10 or Key.Home or Key.End or Key.Pageup or Key.Pagedown)
+            {
+                int next=key switch {Key.Left=>_reviewIndex-1,Key.Right or Key.F10=>_reviewIndex+1,Key.Home=>0,Key.End=>_reviewFrames.Count-1,
+                    Key.Pageup=>FindContact(-1),_=>FindContact(1)};
+                SeekReview(next);GetViewport().SetInputAsHandled();return;
+            }
+            return;
+        }
         if(HandleMenu(key))return;
+        if(_training&&!_bindings.IsBound(key))
+        {
+            if(key==Key.F12&&_reviewFrames.Count!=0){_keys.Clear();SeekReview(_reviewFrames.Count-1);GetViewport().SetInputAsHandled();return;}
+            if(key==Key.F3){_framePaused=!_framePaused;_stepRequested=false;QueueRedraw();GetViewport().SetInputAsHandled();return;}
+            if(key==Key.F10){_framePaused=true;_stepRequested=true;GetViewport().SetInputAsHandled();return;}
+            if(key==Key.F5){_trainingInfo=!_trainingInfo;QueueRedraw();GetViewport().SetInputAsHandled();return;}
+        }
         if(key==Key.Ctrl){_debug=!_debug;QueueRedraw();return;}
         _keys.Add(key);
+    }
+    private int FindContact(int direction)
+    {
+        for(int i=_reviewIndex+direction;i>=0&&i<_reviewFrames.Count;i+=direction)
+        {
+            var f=_reviewFrames[i];
+            if((f.After.Continuity?.Paid.Count??0)>(f.Before.Continuity?.Paid.Count??0))return i;
+        }
+        return _reviewIndex;
+    }
+    private void SeekReview(int index)
+    {
+        if(_reviewFrames.Count==0)return;
+        _reviewIndex=Math.Clamp(index,0,_reviewFrames.Count-1);_reviewCursor=null;_reviewError=null;
+        try
+        {
+            var f=_reviewFrames[_reviewIndex];
+            var restored=SourceImportedRoundCheckpoint.Restore(SourceImportedRoundCheckpoint.Capture(f.Before));
+            var replayed=_program.StepMeteredCombat(restored,f.Input);
+            if(replayed.Status!=SourceImportedRoundStatus.Advanced||
+                !SourceImportedRoundCheckpoint.Capture(replayed.After).SequenceEqual(SourceImportedRoundCheckpoint.Capture(f.After)))
+                throw new InvalidDataException("Source replay checkpoint mismatch.");
+            _reviewCursor=replayed.After;
+            UpdateStage(0,_reviewCursor);
+        }
+        catch(Exception e){_reviewError=e.Message;GD.PushWarning("[ImportedPracticeReview] "+e.Message);}
+        QueueRedraw();
+    }
+    private void CloseReview()
+    {
+        _reviewIndex=-1;_reviewCursor=null;_reviewError=null;_keys.Clear();UpdateStage(0);QueueRedraw();
+        GetViewport().SetInputAsHandled();
     }
     private bool HandleMenu(Key key)
     {
         if(_bindings.Matches(MenuAction.Pause,key)||key==Key.Escape)
         {
             _keys.Clear();
+            if(_trainingSettings){_trainingSettings=false;_pauseIndex=1;QueueRedraw();GetViewport().SetInputAsHandled();return true;}
             if(_finished||_error!=null){Exit();return true;}
             _paused=!_paused;_pauseIndex=0;QueueRedraw();GetViewport().SetInputAsHandled();return true;
         }
         if(_finished||_error!=null||_paused)
         {
-            if(key is Key.Up or Key.W)_pauseIndex=(_pauseIndex+2)%3;
-            if(key is Key.Down or Key.S)_pauseIndex=(_pauseIndex+1)%3;
+            if(_trainingSettings)
+            {
+                if(key is Key.Up or Key.W)_trainingSettingIndex=(_trainingSettingIndex+2)%3;
+                if(key is Key.Down or Key.S)_trainingSettingIndex=(_trainingSettingIndex+1)%3;
+                if(key is Key.Left or Key.A or Key.Right or Key.D)
+                {
+                    int delta=key is Key.Left or Key.A?-1:1;
+                    if(_trainingSettingIndex==0)_dummyMode=(_dummyMode+delta+5)%5;
+                    else if(_trainingSettingIndex==1)_startOneStock=!_startOneStock;
+                    else if(_trainingSettingIndex==2)_trainingInfo=!_trainingInfo;
+                }
+                if(key==Key.Enter||_bindings.Matches(MenuAction.Confirm,key)){_trainingSettings=false;_pauseIndex=1;}
+                QueueRedraw();GetViewport().SetInputAsHandled();return true;
+            }
+            int count=_training&&!_finished&&_error==null?5:3;
+            if(key is Key.Up or Key.W)_pauseIndex=(_pauseIndex+count-1)%count;
+            if(key is Key.Down or Key.S)_pauseIndex=(_pauseIndex+1)%count;
             if(key==Key.Enter||_bindings.Matches(MenuAction.Confirm,key))
             {
                 if(_finished||_error!=null){if(_pauseIndex==2)Exit();else RestartMatch();}
                 else if(_pauseIndex==0)_paused=false;
+                else if(_training)
+                {
+                    if(_pauseIndex==1){_trainingSettings=true;_trainingSettingIndex=0;}
+                    else if(_pauseIndex==2)RestartMatch();
+                    else if(_pauseIndex==3)Callable.From(_reselect).CallDeferred();
+                    else Exit();
+                }
                 else if(_pauseIndex==1)RestartMatch();
                 else Exit();
             }
@@ -149,6 +251,20 @@ internal sealed partial class ImportedBattleView : Node2D
         if(Held(seat,FightAction.Taunt))keys|=SourceCommandKeys.Start;
         return keys;
     }
+    private string DummyName()=>_dummyMode switch {
+        0=>T("站立","Stand"),1=>T("下蹲","Crouch"),2=>T("站防输入","Stand guard input"),
+        3=>T("蹲防输入","Crouch guard input"),_=>T("P2 手动","P2 manual")};
+    private SourceCommandKeys ReadDummy()
+    {
+        if(!_training||_dummyMode==4)return Read(1);
+        var keys=_dummyMode is 1 or 3?SourceCommandKeys.Down:SourceCommandKeys.None;
+        // Actual source back input only while an attack/projectile is live.
+        // The native ground guard check remains authoritative; don't inject a guard state.
+        if(_dummyMode is 2 or 3&&(_round.Left.Action.Execution.MoveType=="A"||
+            (_round.Projectiles?.Instances.Any(p=>p.DefinitionSeat==0)??false)))
+            keys|=_round.Right.Action.Facing==1?SourceCommandKeys.Left:SourceCommandKeys.Right;
+        return keys;
+    }
     private float Health(int i)=>_round.Continuity?.Life(i)??_roles[i].Program.Actions.Profile.Life;
     private float HealthRatio(int i)=>Math.Clamp(Health(i)/Math.Max(1,_roles[i].Program.Actions.Profile.Life),0,1);
     private void FinishRound(int? winner)
@@ -160,23 +276,35 @@ internal sealed partial class ImportedBattleView : Node2D
     }
     public override void _PhysicsProcess(double delta)
     {
-        if(_paused||_error!=null)return;
+        if(_paused||_error!=null||_reviewIndex>=0||(_training&&_framePaused&&!_stepRequested))return;
+        _stepRequested=false;
         if(_settled)
         {
-            if(!_finished&&--_intermission<=0){_roundNumber++;NewRound();}
+            if(!_finished&&--_intermission<=0){if(!_training)_roundNumber++;NewRound();}
             QueueRedraw();return;
         }
         try
         {
             var prior=_round.Continuity?.Paid.Count??0;
-            var step=_program.StepMeteredCombat(_round,new(_round.Left.Action.Frame,Read(0),Read(1)));
+            var before=_round;
+            var input=new SourceImportedRoundInput(_round.Left.Action.Frame,Read(0),ReadDummy());
+            var step=_program.StepMeteredCombat(before,input);
             if(step.Status!=SourceImportedRoundStatus.Advanced)
                 throw new InvalidOperationException(step.Status+": "+step.Reason);
             _round=step.After;
+            if(_training)
+            {
+                _reviewFrames.Add(new(before,input,_round));
+                if(_reviewFrames.Count>600)_reviewFrames.RemoveAt(0);
+            }
             if(_round.Continuity is {} ledger&&ledger.Paid.Count>prior)
                 _sound(ledger.Paid.Last().Receipt.Guarded?"res://data/audio/battle/guard.wav":"res://data/audio/battle/hit.wav");
-            if(_round.WinnerSeat is int winner)FinishRound(winner);
-            else if(--_clock<=0)
+            if(_round.WinnerSeat is int winner)
+            {
+                if(_training){_winner=winner;_settled=true;_intermission=60;}
+                else FinishRound(winner);
+            }
+            else if(!_training&&--_clock<=0)
             {
                 float diff=HealthRatio(0)-HealthRatio(1);
                 FinishRound(Math.Abs(diff)<0.00001f?null:diff>0?0:1);
@@ -186,10 +314,11 @@ internal sealed partial class ImportedBattleView : Node2D
         catch(Exception e){_error=e.Message;GD.PushError("[ImportedMatch] "+e);}
         QueueRedraw();
     }
-    private void UpdateStage(double delta)
+    private void UpdateStage(double delta,SourceImportedRoundCursor? cursor=null)
     {
         if(_stageVisual==null)return;
-        float desired=(_round.Left.Action.X+_round.Right.Action.X)*.5f;
+        var shown=cursor??_round;
+        float desired=(shown.Left.Action.X+shown.Right.Action.X)*.5f;
         float travel=Math.Max(0,_half-160);
         _cameraX=Mathf.Lerp(_cameraX,Math.Clamp(desired,-travel,travel),delta==0?1f:.15f);
         _stageVisual.Position=new(480-(StageRuntime.WorldCenterX+_cameraX)*Unit,Ground-StageRuntime.WorldGroundY*Unit);
@@ -235,44 +364,69 @@ internal sealed partial class ImportedBattleView : Node2D
     }
     public override void _Draw()
     {
-        foreach(var e in _round.Pair.Explods.Instances.Where(e=>e.RootVisual is {OnTop:false,SpritePriority:<0}))Effect(e);
-        Fighter(0,_round.Left.Action);Fighter(1,_round.Right.Action);
-        foreach(var h in _round.Pair.Helpers?.Instances??[])Fighter(h.Birth.Seat,h.Cursor,false);
-        foreach(var p in _round.Projectiles?.Instances??[])
+        var shown=_reviewCursor??_round;
+        foreach(var e in shown.Pair.Explods.Instances.Where(e=>e.RootVisual is {OnTop:false,SpritePriority:<0}))Effect(e);
+        Fighter(0,shown.Left.Action);Fighter(1,shown.Right.Action);
+        foreach(var h in shown.Pair.Helpers?.Instances??[])Fighter(h.Birth.Seat,h.Cursor,false);
+        foreach(var p in shown.Projectiles?.Instances??[])
         {
             var bank=_roles[p.DefinitionSeat].Program.Actions;
             Pose(p.DefinitionSeat,bank.ReadAir(p.Animation,p.Clock).Pose.Frame,Screen(p.X,p.Y),p.Facing,bank.Profile.ScaleX,bank.Profile.ScaleY);
         }
-        foreach(var e in _round.Pair.Explods.Instances.Where(e=>e.RootVisual is {} v&&(v.OnTop||v.SpritePriority>=0)))Effect(e);
+        foreach(var e in shown.Pair.Explods.Instances.Where(e=>e.RootVisual is {} v&&(v.OnTop||v.SpritePriority>=0)))Effect(e);
         for(int i=0;i<2;i++)
         {
             float x=i==0?30:570;
             DrawRect(new(x-3,33,366,24),new Color("#171c25"));
-            float hp=HealthRatio(i);
+            float hp=Math.Clamp((shown.Continuity?.Life(i)??_roles[i].Program.Actions.Profile.Life)/(float)Math.Max(1,_roles[i].Program.Actions.Profile.Life),0,1);
             DrawRect(new(i==0?x:x+360*(1-hp),36,360*hp,18),new Color("#57da88"));
             DrawString(_font,new(x,27),FighterName(i),fontSize:19,modulate:Colors.White);
-            DrawString(_font,new(x,77),new string('●',_wins[i]),fontSize:18,modulate:Colors.Gold);
-            var actor=i==0?_round.Left.Action:_round.Right.Action;
-            float meter=Math.Clamp(actor.Power/3000f,0,1);
+            if(!_training)DrawString(_font,new(x,77),new string('●',_wins[i]),fontSize:18,modulate:Colors.Gold);
+            var actor=i==0?shown.Left.Action:shown.Right.Action;
+            float meter=Math.Clamp(actor.Power/(float)Math.Max(1,actor.PowerMax),0,1);
             DrawRect(new(x,502,360,16),new Color("#171c25"));
             DrawRect(new(x,502,360*meter,16),new Color("#e4b34d"));
             DrawString(_font,new(x,497),$"POWER {actor.Power}",fontSize:14);
-            if(_round.Meters?.At(i) is {} m)
+            if(shown.Meters?.At(i) is {} m)
             {
                 DrawRect(new(x,60,360,4),Colors.DarkSlateGray);
                 DrawRect(new(x,60,360*Math.Clamp(m.Guard/(float)Math.Max(1,m.GuardMax),0,1),4),Colors.DodgerBlue);
                 DrawRect(new(x,65,360*Math.Clamp(m.Dizzy/(float)Math.Max(1,m.DizzyMax),0,1),4),Colors.Orange);
             }
         }
-        DrawString(_font,new(437,53),Math.Max(0,(_clock+59)/60).ToString("00"),fontSize:35,modulate:Colors.Gold);
-        if(_settled&&!_finished)Center(_winner is int w?$"{FighterName(w)} {T("胜利","WINS")}":T("平局","DRAW"),257,32,Colors.Gold);
+        DrawString(_font,new(437,53),_training?"∞":Math.Max(0,(_clock+59)/60).ToString("00"),fontSize:35,modulate:Colors.Gold);
+        if(_training&&_trainingInfo)
+        {
+            DrawRect(new(16,84,928,47),new Color(0,0,0,.55f));
+            Center($"{T("练习","PRACTICE")}   {T("假人","DUMMY")} {DummyName()}   {T("逻辑帧","FRAME")} {shown.Left.Action.Frame}   {T("命中结算","CONTACTS")} {shown.Continuity?.Paid.Count??0}",102,16,Colors.White);
+            Center($"{T("状态","STATE")} {shown.Left.Action.State} / {shown.Right.Action.State}   F3 {(_framePaused?T("继续","RESUME"):T("暂停","PAUSE"))}   F10 {T("单帧","STEP")}   F5 {T("信息","INFO")}   F12 {T("回看","REVIEW")}",123,14,Colors.Gold);
+        }
+        if(_reviewIndex>=0)
+        {
+            DrawRect(new(0,435,960,54),new Color(0,0,0,.82f));
+            Center(_reviewError!=null?T("回看校验失败","REVIEW VERIFICATION FAILED"):
+                $"{T("逐帧回看","FRAME REVIEW")} {_reviewIndex+1}/{_reviewFrames.Count}   {T("逻辑帧","FRAME")} {shown.Left.Action.Frame}   {T("已校验","VERIFIED")}",456,18,_reviewError==null?Colors.Gold:Colors.OrangeRed);
+            Center(T("← / → 单帧 | Home / End 首尾 | PgUp / PgDn 命中 | F12 返回","Left / Right step | Home / End ends | PgUp / PgDn contact | F12 back"),477,14,Colors.White);
+        }
+        if(_settled&&!_finished&&!_training)Center(_winner is int w?$"{FighterName(w)} {T("胜利","WINS")}":T("平局","DRAW"),257,32,Colors.Gold);
         if(_paused||_finished||_error!=null)
         {
             DrawRect(new(0,0,960,540),new Color(0,0,0,.65f));
             Center(_error!=null?T("战斗中断","MATCH INTERRUPTED"):_finished?T("对战结束","MATCH OVER"):T("暂停","PAUSE"),181,38,Colors.Gold);
             if(_error!=null)Center(_error.Length>90?_error[..90]:_error,216,12,Colors.OrangeRed);
-            string[] items=[_finished||_error!=null?T("再战","REMATCH"):T("继续","RESUME"),T("重新开始","RESTART"),T("返回主菜单","MAIN MENU")];
-            for(int i=0;i<items.Length;i++)Center(items[i],268+i*42,24,i==_pauseIndex?Colors.Gold:Colors.White);
+            if(_trainingSettings)
+            {
+                string[] settings=[T("假人：","Dummy: ")+DummyName(),T("重置时气量：","Power on reset: ")+(_startOneStock?"1000":"0"),T("训练信息：","Training info: ")+(_trainingInfo?T("开","On"):T("关","Off"))];
+                for(int i=0;i<settings.Length;i++)Center("◀  "+settings[i]+"  ▶",250+i*38,23,i==_trainingSettingIndex?Colors.Gold:Colors.White);
+                Center(T("方向键修改，确认或 Esc 返回","Arrows change; Confirm or Esc back"),400,16,Colors.White);
+            }
+            else
+            {
+                string[] items=_training&&!_finished&&_error==null?
+                    [L10n.T("pause.resume"),L10n.T("pause.training"),L10n.T("pause.reset"),L10n.T("pause.charSelect"),L10n.T("pause.mainMenu")]:
+                    [_finished||_error!=null?T("再战","REMATCH"):T("继续","RESUME"),T("重新开始","RESTART"),T("返回主菜单","MAIN MENU")];
+                for(int i=0;i<items.Length;i++)Center(items[i],230+i*39,24,i==_pauseIndex?Colors.Gold:Colors.White);
+            }
         }
     }
     private void Center(string s,float y,int size,Color color)

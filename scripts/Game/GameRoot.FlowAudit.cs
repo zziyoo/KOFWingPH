@@ -31,6 +31,7 @@ public sealed partial class GameRoot
                 JsonSerializer.Serialize(new { render, labels }));
         }
         var state = _battle?.CurrentBattleState;
+        (int Frame,string StateType,int Clock,int ReviewCount,int ReviewIndex,int DisplayFrame,bool ReviewVerified)? sourcePractice = _importedRound?.IsTraining==true?_importedRound.PracticeProbe():null;
         var clips = _battle?.TrainingDirector?.Recordings;
         var team = _mode == MatchMode.Team ? _battle?.CurrentTeamState : null;
         var duel = _mode != MatchMode.Team ? _battle?.CurrentMatchState : null;
@@ -38,12 +39,12 @@ public sealed partial class GameRoot
         {
             render, screen = _screen.ToString(), mode = _mode.ToString(),
             mainIndex = _mainIndex, mainId = _screen == Screen.MainMenu ? MainItems()[_mainIndex].Id : null,
-            stage = Stage.StageId, p1 = _sourceDuel?SourceEntry(0).Id:P1Entry.FighterId, p2 = _sourceDuel?SourceEntry(1).Id:P2Entry.FighterId,
+            stage = Stage.StageId, p1 = _sourceMatch?SourceEntry(0).Id:P1Entry.FighterId, p2 = _sourceMatch?SourceEntry(1).Id:P2Entry.FighterId,
             team1 = _p1Team.Select(i => Selectable[i].FighterId).ToArray(),
             team2 = _p2Team.Select(i => Selectable[i].FighterId).ToArray(),
-            count = _sourceDuel?_importedCatalog!.Entries.Count:Selectable.Count, index1 = _sourceDuel?_importedIndices[0]:_p1Index, index2 = _sourceDuel?_importedIndices[1]:_p2Index,
-            ready1 = _sourceDuel?_importedReady[0]:_p1Ready, ready2 = _sourceDuel?_importedReady[1]:_p2Ready,
-            battle = _battle is not null, paused = _battle?.ManagedPaused,
+            count = _sourceMatch?_importedCatalog!.Entries.Count:Selectable.Count, index1 = _sourceMatch?_importedIndices[0]:_p1Index, index2 = _sourceMatch?_importedIndices[1]:_p2Index,
+            ready1 = _sourceMatch?_importedReady[0]:_p1Ready, ready2 = _sourceMatch?_importedReady[1]:_p2Ready,
+            battle = _battle is not null||_importedRound!=null, paused = _importedRound?.IsPaused??_battle?.ManagedPaused,
             pauseMenu = _pauseOpen, intro = _introActive,
             pauseVisible = _hud.PauseVisible, trainingMenu = _trainingMenu, moveList = _trainingMoveList,
             pauseItems = _pauseOpen ? PauseItems() : null, pauseIndex = _pauseIndex,
@@ -51,9 +52,9 @@ public sealed partial class GameRoot
             trainingIds = _trainingMenu ? TrainingOptions.Select(o => o.Id.ToString()).ToArray() : null,
             trainingScroll = _trainingRowScroll,
             trainingTools = _trainingTools, toolIndex = (int)_toolIndex,
-            reviewCount = _battle?.Replay?.Count, review = _review is not null,
-            reviewFrame = _review is { Index: >= 0 } r ? r.Log[r.Index].Frame.LogicFrame : (int?)null,
-            reviewVerified = _review?.Verified, reviewEvent = _review?.Event.Text,
+            reviewCount = sourcePractice?.ReviewCount??_battle?.Replay?.Count, review = sourcePractice?.ReviewIndex>=0||_review is not null,
+            reviewFrame = sourcePractice is { ReviewIndex: >= 0 } sr?sr.DisplayFrame:_review is { Index: >= 0 } r ? r.Log[r.Index].Frame.LogicFrame : (int?)null,
+            reviewVerified = sourcePractice?.ReviewVerified??_review?.Verified, reviewEvent = _review?.Event.Text,
             reviewSpeed = _review is null ? (double?)null : ReviewSpeeds[_review.Speed],
             reviewPlaying = _review?.Playing, reviewBoxes = _review?.Preview.Boxes,
             netStatus = _screen == Screen.Network ? _proofStatus : null, netPicking = _networkPicking,
@@ -65,7 +66,7 @@ public sealed partial class GameRoot
             meterMarks = _frameMeter?.History.Latest.P1.Marks.ToString(),
             meterAdv = _frameMeter?.History.AdvantageP1,
             lessons = LessonsOpen, lessonRunning = LessonRunning,
-            framePaused = _battle?.FramePaused, debugBoxes = _battle?.DebugBoxesVisible,
+            framePaused = _importedRound?.FramePaused??_battle?.FramePaused, debugBoxes = _battle?.DebugBoxesVisible,
             guardThreatBoxes = _battle?.GuardThreatBoxesVisible,
             slot = clips?.SelectedSlot, recordDirection = clips?.Current.DirectionMode.ToString(), recordFrames = clips?.Current.FrameCount,
             preview = clips?.PreviewIndex, delay = clips?.StartDelayFrames, remainingDelay = clips?.RemainingDelayFrames,
@@ -76,7 +77,7 @@ public sealed partial class GameRoot
             moveClosed = _trainingMoveList ? Side.Closed : null,
             moveSeat = _moveListSeat, moveCategory = _moveListCategory[_moveListSeat],
             moveScroll = _moveListScroll[_moveListSeat],
-            logic = _battle?.CurrentLogicFrame,
+            logic = _importedRound?.Probe().Frame??_battle?.CurrentLogicFrame,
             phase = team?.Phase.ToString() ?? duel?.Phase.ToString(),
             round = team?.BoutNumber ?? duel?.RoundNumber,
             reason = team?.LastBoutReason.ToString() ?? duel?.CurrentRoundReason.ToString(),

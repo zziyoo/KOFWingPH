@@ -261,6 +261,7 @@ public sealed partial class GameRoot : Control
             GD.Print("[NetMenu] back to shell");
             if (probe) Callable.From(() => GetTree().Quit()).CallDeferred();
         }
+        else if (HasArg("--ui-imported-practice-smoke")) _ = RunImportedPracticeSmoke();
         else if (HasArg("--ui-imported-smoke")) _ = RunImportedSmoke();
         PerfProbe.End("boot-title", perfTitle);
         ResourceWarmup.WarmCommon();
@@ -373,7 +374,7 @@ public sealed partial class GameRoot : Control
             _menu.ObserveAxis(motion);
             return;
         }
-        if(_screen==Screen.CharacterSelect&&_mode==MatchMode.Duel&&_importedCatalog!=null&&@event is InputEventKey rosterKey&&rosterKey.Pressed&&!rosterKey.Echo&&rosterKey.Keycode==Key.Tab){ToggleDuelRoster();GetViewport().SetInputAsHandled();return;}
+        if(_screen==Screen.CharacterSelect&&_mode is (MatchMode.Duel or MatchMode.Training)&&_importedCatalog!=null&&@event is InputEventKey rosterKey&&rosterKey.Pressed&&!rosterKey.Echo&&rosterKey.Keycode==Key.Tab){ToggleSourceRoster();GetViewport().SetInputAsHandled();return;}
         if (@event is not InputEventKey key)
             return;
 
@@ -620,7 +621,7 @@ public sealed partial class GameRoot : Control
             case Screen.CharacterSelect:
                 {
                     // 练习模式单人操作：P1 确认自己的角色后，方向/确认自动转到假人席位。
-                    if(_sourceDuel){SourceSelectInput(input);break;}
+                    if(_sourceMatch){SourceSelectInput(input);break;}
                     int seat = _mode == MatchMode.Training && input.Seat == 0 && _p1Ready
                         ? 1 : input.Seat;
                     if (input.Command is MenuCommand.Left or MenuCommand.Right)
@@ -750,10 +751,10 @@ public sealed partial class GameRoot : Control
                     Go(Screen.MainMenu);
                 }));
                 break;
-            case Screen.CharacterSelect: if(_sourceDuel)BuildSourcePicker();else BuildCharacterSelect(); break;
+            case Screen.CharacterSelect: if(_sourceMatch)BuildSourcePicker();else BuildCharacterSelect(); break;
             case Screen.TeamSelect: BuildTeamSelect(); break;
             case Screen.StageSelect: BuildStageSelect(); break;
-            case Screen.Versus: if(_sourceDuel)BuildSourceVersus();else BuildVersus(); break;
+            case Screen.Versus: if(_sourceMatch)BuildSourceVersus();else BuildVersus(); break;
             case Screen.Results: BuildResults(); break;
             case Screen.Settings: BuildSettings(); break;
             case Screen.KeyConfig: BuildKeyConfig(); break;
@@ -763,7 +764,7 @@ public sealed partial class GameRoot : Control
         switch (_screen)
         {
             case Screen.CharacterSelect:
-                if(_sourceDuel)break;
+                if(_sourceMatch)break;
                 ResourceWarmup.WarmFighter(P1Entry.VisualId);
                 ResourceWarmup.WarmFighter(P2Entry.VisualId);
                 break;
@@ -796,7 +797,7 @@ public sealed partial class GameRoot : Control
 
     private void ShowTitle()
     {
-        _sourceDuel=false; _mode = MatchMode.Duel;
+        _sourceMatch=false; _mode = MatchMode.Duel;
         _p1Index = 0;
         _p2Index = Math.Min(1, Selectable.Count - 1);
         _p1Ready = _p2Ready = false;
@@ -813,7 +814,7 @@ public sealed partial class GameRoot : Control
         FreeBattle();
         _palettePicks.Clear();
         _p1Ready = _p2Ready = false;
-        _sourceDuel=false; _mode = MatchMode.Duel;
+        _sourceMatch=false; _mode = MatchMode.Duel;
         _stageIndex = DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
         _mainIndex = 0;
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
@@ -888,7 +889,7 @@ public sealed partial class GameRoot : Control
                 break;
             case Screen.StageSelect:
                 _audio.Back();
-                _p1Ready = _p2Ready = false; if(_sourceDuel)_importedReady[0]=_importedReady[1]=false;
+                _p1Ready = _p2Ready = false; if(_sourceMatch)_importedReady[0]=_importedReady[1]=false;
                 Go(_mode == MatchMode.Team ? Screen.TeamSelect : Screen.CharacterSelect);
                 break;
             case Screen.Settings:
@@ -964,8 +965,8 @@ public sealed partial class GameRoot : Control
 
     private void BeginSelection(MatchMode mode)
     {
-        if(mode==MatchMode.Duel&&!ResourcePolicy.DisablePacks&&_importedCatalog!=null){BeginSourceDuel();return;}
-        _sourceDuel=false;
+        if(mode is (MatchMode.Duel or MatchMode.Training)&&!ResourcePolicy.DisablePacks&&_importedCatalog!=null){BeginSourceMatch(mode);return;}
+        _sourceMatch=false;
         if (mode == MatchMode.Team)
         {
             BeginTeamSelection();
@@ -991,7 +992,7 @@ public sealed partial class GameRoot : Control
 
     private void BeginTeamSelection()
     {
-        _sourceDuel=false; _mode = MatchMode.Team;
+        _sourceMatch=false; _mode = MatchMode.Team;
         _stageIndex = DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
         _p1Ready = _p2Ready = false;
         _p1TeamCursor = _p2TeamCursor = 0;
@@ -1206,7 +1207,7 @@ public sealed partial class GameRoot : Control
 
     private void StartBattle()
     {
-        if(_sourceDuel){StartSourceBattle();return;}
+        if(_sourceMatch){StartSourceBattle();return;}
         long perfBattle = PerfProbe.Begin();
         long allocated = PerfProbe.Enabled ? GC.GetAllocatedBytesForCurrentThread() : 0;
         long perfStep = PerfProbe.Begin();

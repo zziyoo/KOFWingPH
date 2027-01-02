@@ -9,7 +9,8 @@ public sealed partial class GameRoot
     private readonly int[] _importedIndices=[0,1];
     private readonly bool[] _importedReady=[false,false];
     private readonly Dictionary<string,Texture2D?> _importedPortraits=new();
-    private bool _sourceDuel;
+    private bool _sourceMatch;
+    internal bool SourceRosterActive=>_sourceMatch;
     private string _importedError="";
     private void OpenImportedCatalog()
     {
@@ -25,28 +26,28 @@ public sealed partial class GameRoot
         try{_importedCatalog=ImportedRosterCatalog.Open(path);GD.Print($"[ImportedRoster] entries={_importedCatalog.Entries.Count}");}
         catch(Exception e){GD.PushWarning("[ImportedRoster] "+e.Message);}
     }
-    private void BeginSourceDuel()
+    private void BeginSourceMatch(MatchMode mode)
     {
-        _sourceDuel=true;_mode=MatchMode.Duel;
-        _stageIndex=DefaultStageIndex(_versusStages,"wing-twin-dragon-tower");
+        _sourceMatch=true;_mode=mode;
+        _stageIndex=mode==MatchMode.Training?DefaultStageIndex(_trainingStages,"interactive-training"):DefaultStageIndex(_versusStages,"wing-twin-dragon-tower");
         _importedIndices[0]=0;_importedIndices[1]=Math.Min(1,_importedCatalog!.Entries.Count-1);
         _importedReady[0]=_importedReady[1]=false;_importedError="";
         _audio.PlayBgm(ExternalResources.Bgm("select","res://data/audio/bgm/select.mp3"),loop:false);
         Go(Screen.CharacterSelect);
     }
-    private void ToggleDuelRoster()
+    private void ToggleSourceRoster()
     {
-        if(_mode!=MatchMode.Duel||_screen!=Screen.CharacterSelect||_importedCatalog==null)return;
-        _sourceDuel=!_sourceDuel;
+        if(_mode is not (MatchMode.Duel or MatchMode.Training)||_screen!=Screen.CharacterSelect||_importedCatalog==null)return;
+        _sourceMatch=!_sourceMatch;
         _importedReady[0]=_importedReady[1]=false;_p1Ready=_p2Ready=false;_importedError="";
         _audio.Move();Rebuild();
     }
-    private void AddDuelRosterToggle()
+    private void AddSourceRosterToggle()
     {
-        if(_mode!=MatchMode.Duel||_importedCatalog==null)return;
-        var toggle=new Button{Text=_sourceDuel?(L10n.Chinese?"原有阵容 (Tab)":"Original roster (Tab)"):(L10n.Chinese?"新角色阵容 (Tab)":"New roster (Tab)"),
+        if(_mode is not (MatchMode.Duel or MatchMode.Training)||_importedCatalog==null)return;
+        var toggle=new Button{Text=_sourceMatch?(L10n.Chinese?"原有阵容 (Tab)":"Original roster (Tab)"):(L10n.Chinese?"新角色阵容 (Tab)":"New roster (Tab)"),
             Position=new(495,600),Size=new(290,44)};
-        toggle.Pressed+=ToggleDuelRoster;_ui.AddChild(toggle);
+        toggle.Pressed+=ToggleSourceRoster;_ui.AddChild(toggle);
     }
     private ImportedRosterCatalog.Entry SourceEntry(int seat)=>_importedCatalog!.Entries[_importedIndices[seat]];
     private string SourceName(int seat)=>L10n.Chinese?SourceEntry(seat).DisplayNameZh:SourceEntry(seat).DisplayName;
@@ -79,12 +80,13 @@ public sealed partial class GameRoot
     {
         _backdrop.Dimmed=true;_backdrop.Art=LoadTex("res://data/ui/wing/select-brush.png");_backdrop.ArtOpacity=.55f;
         AddCentered(L10n.T("select.fighter"),38,46,_extra,Colors.White);
-        AddCentered(L10n.T("select.pvp"),94,18,_bold,GameUi.Gold);
+        AddCentered(L10n.T(_mode==MatchMode.Training?"select.practice":"select.pvp"),94,18,_bold,GameUi.Gold);
+        if(_mode==MatchMode.Training)AddCentered(L10n.T("select.practiceHelp"),118,14,_regular,GameUi.Muted);
         for(int seat=0;seat<2;seat++)
         {
             int s=seat;float x=seat==0?36:814;
             var panel=AddPanel(new Rect2(x,146,430,356),GameUi.Panel,_importedReady[seat]?GameUi.Gold:new Color(1,1,1,.18f),12);
-            AddLabel(panel,$"P{seat+1}",new(22,14),new(170,30),18,_bold,GameUi.Muted);
+            AddLabel(panel,seat==1&&_mode==MatchMode.Training?L10n.T("versus.dummy"):$"P{seat+1}",new(22,14),new(170,30),18,_bold,GameUi.Muted);
             AddLabel(panel,_importedReady[seat]?L10n.T("select.ready"):L10n.T("select.choosing"),new(240,14),new(168,30),18,_extra,GameUi.Gold,HorizontalAlignment.Right);
             AddSourcePortrait(panel,seat,new(22,52,180,216));
             AddLabel(panel,SourceName(seat),new(218,58),new(188,44),30,_extra,Colors.White);
@@ -96,7 +98,7 @@ public sealed partial class GameRoot
             panel.AddChild(prev);panel.AddChild(next);panel.AddChild(ok);
         }
         AddLabel(_ui,"VS",new(580,286),new(120,60),48,_extra,GameUi.Accent,HorizontalAlignment.Center);
-        AddDuelRosterToggle();
+        AddSourceRosterToggle();
         AddCentered(L10n.T("select.back"),664,14,_regular,GameUi.Muted);
         if(_importedError.Length>0)AddCentered(_importedError,585,16,_regular,Colors.OrangeRed);
     }
@@ -108,7 +110,7 @@ public sealed partial class GameRoot
     }
     private void SourceSelectInput(MenuInput input)
     {
-        int seat=input.Seat;
+        int seat=_mode==MatchMode.Training&&input.Seat==0&&_importedReady[0]?1:input.Seat;
         switch(input.Command)
         {
             case MenuCommand.Left:case MenuCommand.Up:MoveSource(seat,-1);break;
@@ -145,7 +147,7 @@ public sealed partial class GameRoot
             var right=_importedCatalog.Load(SourceEntry(1).Id);
             _importedRound=new ImportedBattleView(left,right,Stage,_bindings,_bold,
                 ArgInt("--ui-round-time",_settings.RoundTimeSeconds),ArgInt("--ui-rounds",_settings.RoundsToWin),
-                _settings.MaxRounds,ShowMainMenu,path=>_audio.Sfx(path)){Name="ImportedBattle",Scale=new(1280f/960,720f/540)};
+                _settings.MaxRounds,ShowMainMenu,ReselectSourceFighters,path=>_audio.Sfx(path),_mode==MatchMode.Training){Name="ImportedBattle",Scale=new(1280f/960,720f/540)};
             _menu.ReleaseAll();_screen=Screen.Battle;_screenEpoch++;
             _ui.Visible=false;_backdrop.Visible=false;_hud.Visible=false;
             AddChild(_importedRound);
@@ -157,6 +159,10 @@ public sealed partial class GameRoot
             FreeBattle();_importedReady[0]=_importedReady[1]=false;_importedError=e.Message;
             GD.PushError("[ImportedMatch] "+e);Go(Screen.CharacterSelect);
         }
+    }
+    private void ReselectSourceFighters()
+    {
+        var mode=_mode;FreeBattle();BeginSourceMatch(mode);
     }
     private void FreeSourceBattle()
     {
@@ -176,14 +182,14 @@ public sealed partial class GameRoot
             if(_importedCatalog==null)
             {
                 _mainIndex=menu;ConfirmMain();
-                if(_sourceDuel||_screen!=Screen.CharacterSelect)throw new InvalidOperationException("No-pack changed regular roster.");
+                if(_sourceMatch||_screen!=Screen.CharacterSelect)throw new InvalidOperationException("No-pack changed regular roster.");
                 GD.Print("IMPORTED SHELL NO-PACK PASS");GetTree().Quit();return;
             }
             for(int pair=0;pair<_importedCatalog.Entries.Count;pair++)
             {
                 _mainIndex=menu;ConfirmMain();
-                if(_screen!=Screen.CharacterSelect||!_sourceDuel)throw new InvalidOperationException("Standard picker did not open source roster.");
-                if(pair==0){ToggleDuelRoster();if(_sourceDuel)throw new InvalidOperationException("Original roster unavailable.");ToggleDuelRoster();if(!_sourceDuel)throw new InvalidOperationException("New roster unavailable.");}
+                if(_screen!=Screen.CharacterSelect||!_sourceMatch)throw new InvalidOperationException("Standard picker did not open source roster.");
+                if(pair==0){ToggleSourceRoster();if(_sourceMatch)throw new InvalidOperationException("Original roster unavailable.");ToggleSourceRoster();if(!_sourceMatch)throw new InvalidOperationException("New roster unavailable.");}
                 for(int i=0;i<pair;i++){SourceSelectInput(new(MenuCommand.Right,0));SourceSelectInput(new(MenuCommand.Right,1));}
                 SourceSelectInput(new(MenuCommand.Confirm,0));SourceSelectInput(new(MenuCommand.Confirm,1));
                 if(_screen!=Screen.StageSelect)throw new InvalidOperationException("Standard stage selection not opened.");
@@ -231,4 +237,103 @@ public sealed partial class GameRoot
         }
         catch(Exception e){GD.PushError("IMPORTED SHELL FAIL "+e);GetTree().Quit(7);}
     }
+    // Tests the real practice menu; no debug-only picker.
+    private async Task RunImportedPracticeSmoke()
+    {
+        try
+        {
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            ShowMainMenu();_mainIndex=MainMenuIndex("menu.practice");ConfirmMain();
+            if(_screen!=Screen.CharacterSelect||_mode!=MatchMode.Training)
+                throw new InvalidOperationException("Normal practice picker not reached.");
+            if(_importedCatalog==null)
+            {
+                if(_sourceMatch)throw new InvalidOperationException("No-pack practice opened the imported roster.");
+                GD.Print("IMPORTED PRACTICE NO-PACK PASS");GetTree().Quit();return;
+            }
+            if(!_sourceMatch)throw new InvalidOperationException("Normal practice did not open the source roster.");
+            for(int n=0;n<_importedCatalog.Entries.Count;n++)
+            {
+                if(n>0){_mainIndex=MainMenuIndex("menu.practice");ConfirmMain();}
+                if(n==0){ToggleSourceRoster();if(_sourceMatch)throw new InvalidOperationException("Original training roster inaccessible.");ToggleSourceRoster();}
+                for(int j=0;j<n;j++)SourceSelectInput(new(MenuCommand.Right,0));
+                SourceSelectInput(new(MenuCommand.Confirm,0));
+                for(int j=0;j<n;j++)SourceSelectInput(new(MenuCommand.Right,0));
+                SourceSelectInput(new(MenuCommand.Confirm,0));
+                if(_screen!=Screen.StageSelect||_mode!=MatchMode.Training)throw new InvalidOperationException("Training P1 sequential selection failed.");
+                Confirm();
+                for(int i=0;i<360&&_screen==Screen.Versus;i++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+                if(_screen!=Screen.Battle||_importedRound==null||!_importedRound.IsTraining||!_importedRound.StageReady||_backdrop.Visible)
+                    throw new InvalidOperationException("Training scene missing.");
+                void Tap(Key k){Input.ParseInputEvent(new InputEventKey{Keycode=k,PhysicalKeycode=k,Pressed=true});Input.FlushBufferedEvents();Input.ParseInputEvent(new InputEventKey{Keycode=k,PhysicalKeycode=k,Pressed=false});Input.FlushBufferedEvents();}
+                Tap(Key.F3);
+                int frame=_importedRound.Probe().Frame;
+                for(int j=0;j<4;j++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+                if(_importedRound.Probe().Frame!=frame||!_importedRound.FramePaused)throw new InvalidOperationException("Training frame pause failed.");
+                Tap(Key.F10);
+                for(int j=0;j<4;j++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+                if(_importedRound.Probe().Frame!=frame+1||_importedRound.Probe().Blocked)throw new InvalidOperationException("Training single step failed.");
+                Tap(Key.F3);
+                for(int j=0;j<6;j++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+                if(_importedRound.Probe().Frame<=frame+1)throw new InvalidOperationException("Training resume failed.");
+                void Hold(Key k,bool down){Input.ParseInputEvent(new InputEventKey{Keycode=k,PhysicalKeycode=k,Pressed=down});Input.FlushBufferedEvents();}
+                Key move=_bindings.Keys(0,FightAction.Right)[0];
+                var movementStart=_importedRound.Probe();
+                int initialClock=_importedRound.PracticeProbe().Clock;
+                Hold(move,true);
+                for(int j=0;j<18;j++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+                Hold(move,false);
+                if(_importedRound.Probe().Blocked||_importedRound.Probe().X<=movementStart.X||_importedRound.PracticeProbe().Clock!=initialClock)
+                    throw new InvalidOperationException("Training real movement or unlimited time failed.");
+                if(n==0)
+                {
+                    Hold(move,true);for(int j=0;j<22;j++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);Hold(move,false);
+                    int paid=_importedRound.PaidContacts;
+                    Key attack=_bindings.Keys(0,FightAction.LightPunch)[0];Hold(attack,true);
+                    for(int j=0;j<48;j++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+                    Hold(attack,false);
+                    if(_importedRound.Probe().Blocked||_importedRound.PaidContacts<=paid)throw new InvalidOperationException("Practice actual contact missing.");
+                    Tap(Key.F12);int endIndex=_importedRound.PracticeProbe().ReviewIndex;Tap(Key.Pageup);
+                    if(!_importedRound.PracticeProbe().ReviewVerified||_importedRound.PracticeProbe().ReviewIndex>=endIndex)
+                        throw new InvalidOperationException("Review previous contact not reachable.");
+                    Tap(Key.F12);
+                    for(int j=0;j<620;j++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+                    if(_importedRound.PracticeProbe().ReviewCount!=600||_importedRound.Probe().Blocked)
+                        throw new InvalidOperationException("600-frame practice history not retained.");
+                }
+                int live=_importedRound.Probe().Frame;
+                Tap(Key.F12);
+                var review=_importedRound.PracticeProbe();
+                if(!review.ReviewVerified||review.DisplayFrame!=live||review.ReviewIndex!=review.ReviewCount-1)throw new InvalidOperationException("Practice review could not verify live end frame.");
+                Tap(Key.Home);
+                var first=_importedRound.PracticeProbe();
+                if(!first.ReviewVerified||first.ReviewIndex!=0||first.DisplayFrame>=live)throw new InvalidOperationException("Practice review could not restore earliest frame.");
+                for(int j=0;j<4;j++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+                if(_importedRound.Probe().Frame!=live)throw new InvalidOperationException("Review modified live simulation.");
+                Tap(Key.Right);Tap(Key.End);Tap(Key.F12);
+                if(_importedRound.PracticeProbe().ReviewIndex!=-1||_importedRound.Probe().Frame!=live)
+                    throw new InvalidOperationException("Closing review changed the practice state.");
+                Tap(Key.Escape);
+                if(!_importedRound.IsPaused)throw new InvalidOperationException("Training pause menu failed.");
+                Tap(Key.Down);Tap(Key.Enter); // Training settings
+                if(!_importedRound.TrainingSettingsOpen)throw new InvalidOperationException("Training settings inaccessible.");
+                Tap(Key.Right);
+                if(_importedRound.DummyMode==0)throw new InvalidOperationException("Training dummy setting did not change.");
+                Tap(Key.Down);Tap(Key.Right); // 1000 initial power
+                Tap(Key.Escape);Tap(Key.Down);Tap(Key.Enter); // Reset position
+                if(_importedRound.IsPaused||_importedRound.Probe().Frame>2||_importedRound.DummyMode==0||!_importedRound.PracticePowerPreset)
+                    throw new InvalidOperationException("Training reset failed or lost configuration.");
+                for(int j=0;j<10;j++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+                if(_importedRound.PracticeProbe().StateType!="C"||_importedRound.Probe().Blocked)
+                    throw new InvalidOperationException("Crouching dummy input did not reach the source state.");
+                Tap(Key.Escape);for(int j=0;j<4;j++)Tap(Key.Down);Tap(Key.Enter);
+                for(int j=0;j<3;j++)await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                if(_screen!=Screen.MainMenu||_importedRound!=null)throw new InvalidOperationException("Training return failed.");
+                GD.Print($"IMPORTED PRACTICE PAIR PASS {n}");
+            }
+            GD.Print($"IMPORTED PRACTICE PASS entries={_importedCatalog.Entries.Count}");GetTree().Quit();
+        }
+        catch(Exception e){GD.PushError("IMPORTED PRACTICE FAIL "+e);GetTree().Quit(7);}
+    }
+
 }

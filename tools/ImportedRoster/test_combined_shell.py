@@ -97,10 +97,14 @@ def run(opts):
         assert entry.count("packs=1 rejected=0") >= 2
         assert "[LAN] bound" not in entry
 
-        # The existing ordinary training timeline must remain independent of
-        # the optional imported-round picker even with both catalogs active.
+        # Standard imported practice and old training timeline both work
+        # when both resource catalogs are present.
+        practice = boot("source-practice", both, ["--ui-imported-practice-smoke"], frames=3000)
+        assert f"IMPORTED PRACTICE PASS entries={len(entries)}" in practice
+        assert practice.count("IMPORTED PRACTICE PAIR PASS") == len(entries)
+        # Direct the legacy training acceptance through the visible Tab toggle.
         capacity = boot("capacity", both, ["--ui-flow-audit", "--no-preload",
-                        "--ui-auto-start=training", "--training-spot=3",
+                        "--ui-auto-start=training", "--ui-auto-original-roster", "--training-spot=3",
                         "--ui-quit-frame=1320", *tap(1010,"F3"), *tap(1040,"F12"),
                         *tap(1070,"Home"), *tap(1100,"End"),
                         *tap(1160,"Escape"), *tap(1220,"F10")])
