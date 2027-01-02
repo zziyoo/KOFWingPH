@@ -1,15 +1,6 @@
 name: 一键打包 WingPH Windows 候选版
 on:
   workflow_dispatch:
-    inputs:
-      source:
-        description: 游戏源码
-        type: choice
-        required: true
-        default: main
-        options:
-          - main
-          - Q430
   push:
     branches: [main]
     paths:
@@ -19,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: wingph-windows-package-${{ github.ref }}-${{ inputs.source || 'main' }}
+  group: wingph-windows-package-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   package:
@@ -40,7 +31,7 @@ jobs:
       - name: Checkout selected game source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'Q430' && 'integration/q430-unified-acceptance' || github.sha }}
+          ref: ${{ github.sha }}
           path: source
           sparse-checkout: |
             core
@@ -123,6 +114,10 @@ jobs:
           if ($proc.ExitCode -ne 0 -or !(Select-String -LiteralPath $smoke -Pattern 'IMPORTED SHELL PASS entries=6' -SimpleMatch)) {
             if (Test-Path $smoke) { Get-Content -LiteralPath $smoke -Tail 80 }
             throw 'Six-role exported entry smoke failed'
+          }
+          if (!(Select-String -LiteralPath $smoke -Pattern '[ImportedMatch] real keyboard contact PASS' -SimpleMatch) -or
+              !(Select-String -LiteralPath $smoke -Pattern '[MvpScreen] StageSelect' -SimpleMatch)) {
+            throw 'Native versus route or real keyboard contact was not verified'
           }
           $locked = Join-Path $out 'exported-no-mods-smoke.log'
           $proc = Start-Process -FilePath "$game\NewKOF.exe" -ArgumentList "--headless --log-file `"$locked`" -- --ui-imported-smoke --no-mods" -WorkingDirectory $game -WindowStyle Hidden -Wait -PassThru
