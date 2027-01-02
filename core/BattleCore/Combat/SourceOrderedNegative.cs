@@ -35,6 +35,7 @@ public sealed class SourceOrderedNegative
 {
     private readonly string _archive,_bank;
     private readonly JsonElement[][] _rows;
+    internal bool HasUncompiledRootPowerWrites=>_rows.Any(rows=>rows.Any(SourceOrderedSelection.UncompiledRootPowerWrite));
     private static bool Hex(string? s)=>s is {Length:64}&&s.All(Uri.IsHexDigit);
     private static void Need(bool ok,string why){if(!ok)throw new ArgumentException(why);}
     private SourceOrderedNegative(JsonElement root,SourceCommandBank bank)

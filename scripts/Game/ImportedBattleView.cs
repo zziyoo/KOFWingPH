@@ -19,7 +19,7 @@ internal sealed partial class ImportedBattleView : Node2D
     private readonly bool _training;
     private bool _framePaused, _stepRequested, _trainingSettings, _trainingInfo=true;
     private int _dummyMode, _trainingSettingIndex;
-    private bool _startOneStock;
+    private int _startPowerMode;
     private sealed record ReviewFrame(SourceImportedRoundCursor Before, SourceImportedRoundInput Input, SourceImportedRoundCursor After);
     private readonly List<ReviewFrame> _reviewFrames=[];
     private SourceImportedRoundCursor? _reviewCursor;
@@ -75,7 +75,14 @@ internal sealed partial class ImportedBattleView : Node2D
     internal bool FramePaused=>_framePaused;
     internal bool TrainingSettingsOpen=>_trainingSettings;
     internal int DummyMode=>_dummyMode;
-    internal bool PracticePowerPreset=>_round.Left.Action.Power==Math.Min(1000,_round.Left.Action.PowerMax)&&_round.Right.Action.Power==Math.Min(1000,_round.Right.Action.PowerMax);
+    internal bool CanUseFullPower=>_roles.All(r=>!r.Program.HasUncompiledRootPowerWrites);
+    internal bool PracticePowerPreset=>_round.Left.Action.Power==InitialPower(0)&&_round.Right.Action.Power==InitialPower(1);
+    private int InitialPower(int seat)=>!_training?0:_startPowerMode switch
+    {
+        1=>Math.Min(1000,_roles[seat].Program.Actions.Profile.PowerMax),
+        2=>_roles[seat].Program.Actions.Profile.PowerMax,
+        _=>0
+    };
     internal (int Frame,string StateType,int Clock,int ReviewCount,int ReviewIndex,int DisplayFrame,bool ReviewVerified) PracticeProbe()=>
         (_round.Left.Action.Frame,_round.Right.Action.Execution.StateType,_clock,_reviewFrames.Count,_reviewIndex,
             (_reviewCursor??_round).Left.Action.Frame,_reviewCursor!=null&&_reviewError==null);
@@ -90,8 +97,7 @@ internal sealed partial class ImportedBattleView : Node2D
     private void NewRound()
     {
         _round=_program.Begin(-_start,_start,_roundNumber,
-            _training&&_startOneStock?Math.Min(1000,_roles[0].Program.Actions.Profile.PowerMax):0,
-            _training&&_startOneStock?Math.Min(1000,_roles[1].Program.Actions.Profile.PowerMax):0);_clock=_roundSeconds*60;
+            InitialPower(0),InitialPower(1));_clock=_roundSeconds*60;
         _winner=null;_intermission=0;_settled=false;_keys.Clear();_cameraX=0;
         _reviewFrames.Clear();_reviewCursor=null;_reviewIndex=-1;_reviewError=null;
     }
@@ -196,7 +202,7 @@ internal sealed partial class ImportedBattleView : Node2D
                 {
                     int delta=key is Key.Left or Key.A?-1:1;
                     if(_trainingSettingIndex==0)_dummyMode=(_dummyMode+delta+5)%5;
-                    else if(_trainingSettingIndex==1)_startOneStock=!_startOneStock;
+                    else if(_trainingSettingIndex==1){int options=CanUseFullPower?3:2;_startPowerMode=(_startPowerMode+delta+options)%options;}
                     else if(_trainingSettingIndex==2)_trainingInfo=!_trainingInfo;
                 }
                 if(key==Key.Enter||_bindings.Matches(MenuAction.Confirm,key)){_trainingSettings=false;_pauseIndex=1;}
@@ -416,9 +422,10 @@ internal sealed partial class ImportedBattleView : Node2D
             if(_error!=null)Center(_error.Length>90?_error[..90]:_error,216,12,Colors.OrangeRed);
             if(_trainingSettings)
             {
-                string[] settings=[T("假人：","Dummy: ")+DummyName(),T("重置时气量：","Power on reset: ")+(_startOneStock?"1000":"0"),T("训练信息：","Training info: ")+(_trainingInfo?T("开","On"):T("关","Off"))];
+                string[] settings=[T("假人：","Dummy: ")+DummyName(),T("重置时气量：","Power on reset: ")+(_startPowerMode switch{1=>"1000",2=>T("满气","Full"),_=>"0"}),T("训练信息：","Training info: ")+(_trainingInfo?T("开","On"):T("关","Off"))];
                 for(int i=0;i<settings.Length;i++)Center("◀  "+settings[i]+"  ▶",250+i*38,23,i==_trainingSettingIndex?Colors.Gold:Colors.White);
                 Center(T("方向键修改，确认或 Esc 返回","Arrows change; Confirm or Esc back"),400,16,Colors.White);
+                if(!CanUseFullPower)Center(T("此角色的旧数据需更新后才可选择满气","Update the older source data to enable full power"),423,14,Colors.Orange);
             }
             else
             {

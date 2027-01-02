@@ -15,16 +15,21 @@ public sealed partial class GameRoot
     private void OpenImportedCatalog()
     {
         if(ResourcePolicy.DisablePacks)return;
-        var path=ArgString("--ui-imported-data");
-        if(path==null)
+        ImportedRosterCatalog? TryCatalog(string path)
         {
-            path=ProjectSettings.GlobalizePath("user://wingph-imports");
-            if(!System.IO.File.Exists(Path.Combine(path,"imported-roster.json"))&&!OS.HasFeature("editor"))
-                path=Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!,"wingph-imports");
+            if(!System.IO.File.Exists(Path.Combine(path,"imported-roster.json")))return null;
+            try{return ImportedRosterCatalog.Open(path);}
+            catch(Exception e){GD.PushWarning("[ImportedRoster] "+e.Message);return null;}
         }
-        if(!System.IO.File.Exists(Path.Combine(path,"imported-roster.json")))return;
-        try{_importedCatalog=ImportedRosterCatalog.Open(path);GD.Print($"[ImportedRoster] entries={_importedCatalog.Entries.Count}");}
-        catch(Exception e){GD.PushWarning("[ImportedRoster] "+e.Message);}
+        var path=ArgString("--ui-imported-data");
+        if(path!=null)_importedCatalog=TryCatalog(path);
+        else
+        {
+            var user=TryCatalog(ProjectSettings.GlobalizePath("user://wingph-imports"));
+            var bundled=OS.HasFeature("editor")?null:TryCatalog(Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!,"wingph-imports"));
+            _importedCatalog=ImportedRosterCatalog.PreferDefault(user,bundled);
+        }
+        if(_importedCatalog!=null)GD.Print($"[ImportedRoster] entries={_importedCatalog.Entries.Count}");
     }
     private void BeginSourceMatch(MatchMode mode)
     {
@@ -252,6 +257,20 @@ public sealed partial class GameRoot
                 GD.Print("IMPORTED PRACTICE NO-PACK PASS");GetTree().Quit();return;
             }
             if(!_sourceMatch)throw new InvalidOperationException("Normal practice did not open the source roster.");
+            if(ArgString("--ui-imported-older-data") is {} oldPath)
+            {
+                var old=ImportedRosterCatalog.Open(oldPath);
+                if(!ReferenceEquals(ImportedRosterCatalog.PreferDefault(old,_importedCatalog),_importedCatalog)||
+                   !ReferenceEquals(ImportedRosterCatalog.PreferDefault(_importedCatalog,old),_importedCatalog))
+                    throw new InvalidOperationException("Exact preceding catalog did not upgrade safely.");
+                if(ArgString("--ui-imported-custom-data") is {} customPath)
+                {
+                    var custom=ImportedRosterCatalog.Open(customPath);
+                    if(!ReferenceEquals(ImportedRosterCatalog.PreferDefault(custom,_importedCatalog),custom))
+                        throw new InvalidOperationException("A custom user catalog was overridden.");
+                }
+                GD.Print("IMPORTED CATALOG UPGRADE PASS");
+            }
             for(int n=0;n<_importedCatalog.Entries.Count;n++)
             {
                 if(n>0){_mainIndex=MainMenuIndex("menu.practice");ConfirmMain();}
@@ -319,17 +338,21 @@ public sealed partial class GameRoot
                 if(!_importedRound.TrainingSettingsOpen)throw new InvalidOperationException("Training settings inaccessible.");
                 Tap(Key.Right);
                 if(_importedRound.DummyMode==0)throw new InvalidOperationException("Training dummy setting did not change.");
-                Tap(Key.Down);Tap(Key.Right); // 1000 initial power
+                Tap(Key.Down);Tap(Key.Right);
+                bool full=_importedRound.CanUseFullPower;
+                if(full)Tap(Key.Right);
+                else if(HasArg("--ui-imported-fullpower-required"))throw new InvalidOperationException("Outdated compiled source power controller.");
+                // Full power is selected only when both verified banks can execute the native write.
                 Tap(Key.Escape);Tap(Key.Down);Tap(Key.Enter); // Reset position
                 if(_importedRound.IsPaused||_importedRound.Probe().Frame>2||_importedRound.DummyMode==0||!_importedRound.PracticePowerPreset)
                     throw new InvalidOperationException("Training reset failed or lost configuration.");
-                for(int j=0;j<10;j++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
+                for(int j=0;j<120;j++)await ToSignal(GetTree(),SceneTree.SignalName.PhysicsFrame);
                 if(_importedRound.PracticeProbe().StateType!="C"||_importedRound.Probe().Blocked)
                     throw new InvalidOperationException("Crouching dummy input did not reach the source state.");
                 Tap(Key.Escape);for(int j=0;j<4;j++)Tap(Key.Down);Tap(Key.Enter);
                 for(int j=0;j<3;j++)await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
                 if(_screen!=Screen.MainMenu||_importedRound!=null)throw new InvalidOperationException("Training return failed.");
-                GD.Print($"IMPORTED PRACTICE PAIR PASS {n}");
+                GD.Print($"IMPORTED PRACTICE PAIR PASS {n} fullPower={full}");
             }
             GD.Print($"IMPORTED PRACTICE PASS entries={_importedCatalog.Entries.Count}");GetTree().Quit();
         }

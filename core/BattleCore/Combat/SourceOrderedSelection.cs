@@ -105,6 +105,11 @@ public sealed class SourceOrderedSelection
 {
     private const string Engine="5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0";
     private readonly JsonElement[] _rows;
+    internal bool HasUncompiledRootPowerWrites=>_rows.Any(UncompiledRootPowerWrite);
+    internal static bool UncompiledRootPowerWrite(JsonElement row)=>
+        row.TryGetProperty("effect",out var effect)&&effect.ValueKind==JsonValueKind.Object&&
+        effect.TryGetProperty("kind",out var kind)&&kind.GetString()=="unsupported"&&
+        effect.TryGetProperty("sourceKind",out var source)&&source.GetString() is "poweradd" or "powerset";
     private readonly string _bank;
     private readonly string _archive;
     private static readonly HashSet<string> IntegerSymbols=new(StringComparer.Ordinal)
@@ -200,8 +205,8 @@ public sealed class SourceOrderedSelection
                 foreach(string key in keys.Skip(1).Take(3))ValidateExpr(effect.GetProperty(key),0);
                 if(effect.TryGetProperty("ignorehitpause",out var ihp))ValidateExpr(ihp,0);
             }
-            if(effect.GetProperty("kind").GetString()=="poweradd-root")
-            {Need(effect.EnumerateObject().Count()==2,"Invalid root PowerAdd shape.");ValidateExpr(effect.GetProperty("value"),0);}
+            if(effect.GetProperty("kind").GetString() is "poweradd-root" or "powerset-root")
+            {Need(effect.EnumerateObject().Count()==2,"Invalid root power write shape.");ValidateExpr(effect.GetProperty("value"),0);}
             if(effect.GetProperty("kind").GetString()=="removeexplod-root")ValidateExpr(effect.GetProperty("id"),0);
             if(effect.GetProperty("kind").GetString()=="targetstate-root"){ValidateExpr(effect.GetProperty("id"),0);ValidateExpr(effect.GetProperty("destination"),0);}
             if(effect.GetProperty("kind").GetString() is "displaytoclipboard" or "appendtoclipboard")
@@ -347,8 +352,11 @@ public sealed class SourceOrderedSelection
                         continue;
                     case "null":continue;
                     case "poweradd-root":
-                        if(!facts.AcceptRootPower)throw new Gap("Unlinked local root PowerAdd host.");
-                        eval.AddPower(eval.Read(effect.GetProperty("value")).Integer());
+                    case "powerset-root":
+                        if(!facts.AcceptRootPower)throw new Gap("Unlinked local root power write host.");
+                        int rootPower=eval.Read(effect.GetProperty("value")).Integer();
+                        if(kind=="poweradd-root")eval.AddPower(rootPower);
+                        else eval.SetPower(rootPower);
                         continue;
                     case "varset":
                     case "varadd":
@@ -538,6 +546,12 @@ public sealed class SourceOrderedSelection
             int current=IntegerFact("power"),max=IntegerFact("powermax");
             if(max<0||current<0||current>max)throw new Gap("Invalid live root power boundary.");
             PowerWrite=(int)Math.Clamp((long)current+delta,0,max);
+        }
+        public void SetPower(int value)
+        {
+            int current=IntegerFact("power"),max=IntegerFact("powermax");
+            if(max<0||current<0||current>max)throw new Gap("Invalid live root power boundary.");
+            PowerWrite=Math.Clamp(value,0,max);
         }
         public int Variable(int index)
         {

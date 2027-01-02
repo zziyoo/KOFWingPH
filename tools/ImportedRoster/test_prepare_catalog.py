@@ -1,6 +1,6 @@
 import unittest, tempfile, json, struct
 from pathlib import Path
-from prepare_catalog import build,digest,PRODUCTS
+from prepare_catalog import build,digest,PRODUCTS,supersede_catalog
 class CatalogTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.base=Path(self.tmp.name)
@@ -17,6 +17,14 @@ class CatalogTests(unittest.TestCase):
   (self.b/'source-unified-root.json').write_text(json.dumps(self.bank));(self.a/'manifest.json').write_text(json.dumps(self.art))
  def test_good(self):
   self.assertEqual(1,len(build(self.base,self.labels)['characters']))
+ def test_exact_prior_upgrade_and_custom_roster_rejected(self):
+  old=build(self.base,self.labels)
+  wire=json.dumps(old).encode()
+  upgraded=build(self.base,self.labels)
+  upgraded['characters'][0]['bankManifestSha256']='f'*64
+  self.assertEqual([digest(wire)],supersede_catalog(upgraded,wire)['supersedesCatalogSha256'])
+  upgraded['characters'][0]['displayName']='Different'
+  with self.assertRaisesRegex(ValueError,'roster mismatch'):supersede_catalog(upgraded,wire)
  def test_wrong_product(self):
   (self.b/PRODUCTS[0]).write_bytes(b'changed')
   with self.assertRaisesRegex(ValueError,'product mismatch'):build(self.base,self.labels)

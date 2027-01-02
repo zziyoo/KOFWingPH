@@ -15,9 +15,23 @@ internal sealed class ImportedRosterCatalog
     internal readonly record struct Sprite(int Page,int X,int Y,int Width,int Height,int AxisX,int AxisY);
     internal sealed record Loaded(Entry Entry,SourceUnifiedRootProgram Program,
         IReadOnlyDictionary<(int Group,int Image),Sprite> Sprites,IReadOnlyDictionary<int,ReadOnlyMemory<byte>> Atlases);
-    private readonly string _root;
+    private readonly string _root,_catalogSha;
+    private readonly IReadOnlyList<string> _supersedes;
     internal IReadOnlyList<Entry> Entries {get;}
-    private ImportedRosterCatalog(string root,IReadOnlyList<Entry> entries)=>(_root,Entries)=(root,entries);
+    private ImportedRosterCatalog(string root,IReadOnlyList<Entry> entries,string catalogSha,IReadOnlyList<string> supersedes)
+        =>(_root,Entries,_catalogSha,_supersedes)=(root,entries,catalogSha,supersedes);
+    // A packaged, explicitly generated upgrade can supersede the exact prior
+    // roster index without overwriting the player's files. Custom catalogs win.
+    internal static ImportedRosterCatalog? PreferDefault(ImportedRosterCatalog? user,ImportedRosterCatalog? bundled)
+    {
+        if(user==null)return bundled;
+        if(bundled==null||!bundled._supersedes.Contains(user._catalogSha,StringComparer.Ordinal)||user.Entries.Count!=bundled.Entries.Count)return user;
+        bool same=user.Entries.Zip(bundled.Entries).All(pair=>
+            pair.First.Id==pair.Second.Id&&pair.First.DisplayName==pair.Second.DisplayName&&pair.First.DisplayNameZh==pair.Second.DisplayNameZh&&
+            pair.First.Archive==pair.Second.Archive&&pair.First.DefinitionSource==pair.Second.DefinitionSource&&pair.First.ArtManifestSha256==pair.Second.ArtManifestSha256&&
+            pair.First.Atlases.OrderBy(p=>p.Key).SequenceEqual(pair.Second.Atlases.OrderBy(p=>p.Key)));
+        return same?bundled:user;
+    }
     private static readonly string[] Products=["source-command-bank.json","source-ordered-selection.json","source-ordered-negative.json","source-action-bank.json"];
     private static void Need(bool condition,string reason){if(!condition)throw new InvalidDataException(reason);}
     private static string Dig(byte[] data)=>Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
@@ -52,7 +66,8 @@ internal sealed class ImportedRosterCatalog
     internal static ImportedRosterCatalog Open(string dataRoot)
     {
         string root=Path.GetFullPath(dataRoot);
-        using var json=JsonDocument.Parse(Read(root,"imported-roster.json"));
+        var raw=Read(root,"imported-roster.json");
+        using var json=JsonDocument.Parse(raw);
         var doc=json.RootElement;
         Need(Str(doc,"schema")=="wingph-imported-roster-v1","Unsupported imported roster schema.");
         var list=doc.GetProperty("characters");
@@ -73,7 +88,18 @@ internal sealed class ImportedRosterCatalog
             Need(pages.Count is >0 and <=256,"No atlas pages.");
             entries.Add(new(id,name,zh,Hash(item,"archive"),Hash(item,"definitionSource"),Hash(item,"bankManifestSha256"),Hash(item,"artManifestSha256"),new System.Collections.ObjectModel.ReadOnlyDictionary<string,string>(pages)));
         }
-        return new(root,entries.AsReadOnly());
+        var supersedes=new List<string>();
+        if(doc.TryGetProperty("supersedesCatalogSha256",out var upgrades))
+        {
+            Need(upgrades.ValueKind==JsonValueKind.Array&&upgrades.GetArrayLength()<=32,"Invalid catalog upgrade list.");
+            foreach(var item in upgrades.EnumerateArray())
+            {
+                var value=item.GetString()??"";
+                Need(Regex.IsMatch(value,@"\A[0-9a-f]{64}\z")&&!supersedes.Contains(value),"Invalid catalog upgrade digest.");
+                supersedes.Add(value);
+            }
+        }
+        return new(root,entries.AsReadOnly(),Dig(raw),supersedes.AsReadOnly());
     }
     internal Loaded Load(string roleId)
     {

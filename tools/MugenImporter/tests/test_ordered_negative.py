@@ -71,6 +71,12 @@ class OrderedNegativeTest(unittest.TestCase):
         self.assertEqual({'kind':'poweradd-root','value':ordered_selection.expression('1')},effect)
         self.assertEqual('unsupported',self.build(raw+'redirectid=1\n')['phases'][1]['controllers'][0]['effect']['kind'])
 
+    def test_root_powerset_preserves_absolute_value_and_refuses_redirect(self):
+        raw='[Statedef -2]\n[State -2,energy]\ntype=PowerSet\ntrigger1=power > 2000\nvalue=powermax-1000\n'
+        effect=self.build(raw)['phases'][1]['controllers'][0]['effect']
+        self.assertEqual({'kind':'powerset-root','value':ordered_selection.expression('powermax-1000')},effect)
+        self.assertEqual('unsupported',self.build(raw+'redirectid=1\n')['phases'][1]['controllers'][0]['effect']['kind'])
+
     def test_legacy_projectile_time_comma_is_not_a_redirect(self):
         x=ordered_selection.expression('ProjHit = 1,1')
         self.assertEqual('binary',x['kind'])

@@ -88,4 +88,43 @@ public sealed class SourceOrderedPowerTests
         Assert.Equal(SourceRouteStatus.None,untouched.Status);
         Assert.Null(untouched.PowerWrite);
     }
+
+    static object Set(int value)=>new{kind="powerset-root",value=Number(value)};
+
+    [Fact]
+    public void AbsolutePowerWriteIsOrderedClampedAndVisibleToLaterController()
+    {
+        var r=RunRows(Facts(),Row(1,Set(1000)),Row(2,Record(0),IsPower(1000)),
+            Row(3,Add(50)),Row(4,Record(1),IsPower(1050)),Row(5,Set(int.MaxValue)),
+            Row(6,Record(2),IsPower(3000)),Row(7,Set(int.MinValue)));
+        Assert.Equal(SourceRouteStatus.None,r.Status);
+        Assert.Equal(0,r.PowerWrite);
+        Assert.Equal(1000,r.VariableWrites[0]);
+        Assert.Equal(1050,r.VariableWrites[1]);
+        Assert.Equal(3000,r.VariableWrites[2]);
+    }
+
+    [Fact]
+    public void AbsolutePowerWriteNeedsAuthoritativeHostAndCrossPhaseRead()
+    {
+        var refused=RunRows(Facts(false),Row(1,Set(10)));
+        Assert.Equal(SourceRouteStatus.Refused,refused.Status);
+        Assert.Null(refused.PowerWrite);
+        var bank=Bank();
+        var negative=Negative(bank,new[]{Row(2,Set(2000))},new[]{Row(11,Record(0),IsPower(2000)),Row(12,Add(-100))});
+        var result=negative.Run(bank,bank.Begin(),Facts());
+        Assert.Equal(SourceRouteStatus.None,result.Status);
+        Assert.Equal(1900,result.PowerWrite);
+        Assert.Equal(2000,result.VariableWrites[0]);
+    }
+
+    [Fact]
+    public void StaleNegativeBankReportsUncompiledPowerButAdmittedBankDoesNot()
+    {
+        var bank=Bank();
+        Assert.True(Negative(bank,[],[Row(12,new{kind="unsupported",sourceKind="powerset"})]).HasUncompiledRootPowerWrites);
+        Assert.True(Negative(bank,[],[Row(12,new{kind="unsupported",sourceKind="poweradd"})]).HasUncompiledRootPowerWrites);
+        Assert.False(Negative(bank,[],[Row(12,Set(1000))]).HasUncompiledRootPowerWrites);
+        Assert.False(Negative(bank,[],[Row(12,new{kind="unsupported",sourceKind="unknown"})]).HasUncompiledRootPowerWrites);
+    }
 }

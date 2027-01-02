@@ -44,8 +44,19 @@ def build(root,entries):
             definitionSource=bank['definitionSource'],bankManifestSha256=digest(bm),artManifestSha256=digest(am),
             atlases=dict(sorted(pages.items()))))
     return {'schema':'wingph-imported-roster-v1','characters':roles}
+def supersede_catalog(current, prior_wire):
+    """Bind a verified recompile to the exact earlier index, never override custom rosters."""
+    prior=json.loads(prior_wire)
+    need(prior.get('schema')==current.get('schema')=='wingph-imported-roster-v1','upgrade schema mismatch')
+    def identity(role):return {k:v for k,v in role.items() if k!='bankManifestSha256'}
+    need([identity(r) for r in current['characters']]==[identity(r) for r in prior['characters']],'upgrade source roster mismatch')
+    older=prior.get('supersedesCatalogSha256',[])
+    need(isinstance(older,list) and len(older)<32 and len(set(older))==len(older) and all(isinstance(x,str) and re.fullmatch('[0-9a-f]{64}',x) for x in older),'invalid prior upgrade chain')
+    return dict(current,supersedesCatalogSha256=sorted(set([digest(prior_wire),*older])))
 def main():
-    p=argparse.ArgumentParser();p.add_argument('data',type=Path);p.add_argument('labels',type=Path)
+    p=argparse.ArgumentParser();p.add_argument('data',type=Path);p.add_argument('labels',type=Path);p.add_argument('--supersedes',type=Path)
     args=p.parse_args();root=args.data.resolve();labels=json.loads(args.labels.read_text(encoding='utf-8'))
-    output=build(root,labels);tmp=root/'imported-roster.json.tmp';tmp.write_text(json.dumps(output,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');tmp.replace(root/'imported-roster.json')
+    output=build(root,labels)
+    if args.supersedes:output=supersede_catalog(output,args.supersedes.read_bytes())
+    tmp=root/'imported-roster.json.tmp';tmp.write_text(json.dumps(output,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');tmp.replace(root/'imported-roster.json')
 if __name__=='__main__':main()

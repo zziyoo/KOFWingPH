@@ -30,6 +30,7 @@ public sealed class SourceUnifiedRootProgram
     private readonly SourceOrderedNegative _negative;
     public SourceActionBank Actions {get;}
     public SourceCommandBank Commands {get;}
+    public bool HasUncompiledRootPowerWrites=>_negative.HasUncompiledRootPowerWrites||_selection.HasUncompiledRootPowerWrites;
     public SourceLiveRootLabels? Labels {get;}
     private SourceUnifiedRootProgram(string identity,SourceCommandBank commands,SourceOrderedSelection selection,SourceOrderedNegative negative,SourceActionBank actions,SourceLiveRootLabels? labels)
         =>(_identity,Commands,_selection,_negative,Actions,Labels)=(identity,commands,selection,negative,actions,labels);
