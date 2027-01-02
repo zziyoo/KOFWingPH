@@ -28,8 +28,6 @@ public sealed partial class GameRoot : Control
         PadConfig,
         InputTest,
         Network,
-        ImportedSelect,
-        ImportedFight,
     }
 
     private enum MatchMode { Duel, Cpu, Team, Training }
@@ -299,7 +297,7 @@ public sealed partial class GameRoot : Control
     }
 
     /// <summary>Current authoritative logic frame of the live battle, or -1 in menus.</summary>
-    public int CurrentLogicFrame => _battle?.CurrentLogicFrame ?? -1;
+    public int CurrentLogicFrame => _importedRound?.Probe().Frame ?? _battle?.CurrentLogicFrame ?? -1;
 
     /// <summary>Last presented logic frame (debug drivers map renders to it), or -1.</summary>
     public int DebugLogicFrame => _battle is { LastPresentationLogicFrame: >= 0 } battle
@@ -355,7 +353,7 @@ public sealed partial class GameRoot : Control
     {
         // The editor owns its LineEdits, shortcuts and modal dialogs. Typing a
         // direction or saving a draft must not arm a repeat on the main menu.
-        if (_screen == Screen.ImportedFight) return;
+        if (_importedRound != null) return;
         if (_screen == Screen.PaletteEditor) return;
         if (@event is InputEventJoypadButton pad)
         {
@@ -375,6 +373,7 @@ public sealed partial class GameRoot : Control
             _menu.ObserveAxis(motion);
             return;
         }
+        if(_screen==Screen.CharacterSelect&&_mode==MatchMode.Duel&&_importedCatalog!=null&&@event is InputEventKey rosterKey&&rosterKey.Pressed&&!rosterKey.Echo&&rosterKey.Keycode==Key.Tab){ToggleDuelRoster();GetViewport().SetInputAsHandled();return;}
         if (@event is not InputEventKey key)
             return;
 
@@ -448,7 +447,7 @@ public sealed partial class GameRoot : Control
 
     public override void _Process(double delta)
     {
-        if (_screen == Screen.ImportedFight) return;
+        if (_importedRound != null) { if(_quitRequested&&--_quitFrames<=0)GetTree().Quit();return; }
         ResourceWarmup.Poll();
         if (PerfProbe.Enabled)
         {
@@ -537,7 +536,7 @@ public sealed partial class GameRoot : Control
 
     /// <summary>双席独立光标的界面按席位解析方向，其余界面合并双方方向。</summary>
     private MenuInputScope MenuScope() =>
-        _screen is Screen.CharacterSelect or Screen.TeamSelect or Screen.ImportedSelect
+        _screen is Screen.CharacterSelect or Screen.TeamSelect
             ? MenuInputScope.PerSeat
             : MenuInputScope.Merged;
 
@@ -615,14 +614,13 @@ public sealed partial class GameRoot : Control
                     Rebuild();
                 }
                 break;
-            case Screen.ImportedSelect:
-                ImportedSelectInput(input);break;
             case Screen.PaletteEditor:
                 // Keyboard and pointer input are handled by PaletteEditor.
                 break;
             case Screen.CharacterSelect:
                 {
                     // 练习模式单人操作：P1 确认自己的角色后，方向/确认自动转到假人席位。
+                    if(_sourceDuel){SourceSelectInput(input);break;}
                     int seat = _mode == MatchMode.Training && input.Seat == 0 && _p1Ready
                         ? 1 : input.Seat;
                     if (input.Command is MenuCommand.Left or MenuCommand.Right)
@@ -752,11 +750,10 @@ public sealed partial class GameRoot : Control
                     Go(Screen.MainMenu);
                 }));
                 break;
-            case Screen.ImportedSelect: BuildImportedPicker(); break;
-            case Screen.CharacterSelect: BuildCharacterSelect(); break;
+            case Screen.CharacterSelect: if(_sourceDuel)BuildSourcePicker();else BuildCharacterSelect(); break;
             case Screen.TeamSelect: BuildTeamSelect(); break;
             case Screen.StageSelect: BuildStageSelect(); break;
-            case Screen.Versus: BuildVersus(); break;
+            case Screen.Versus: if(_sourceDuel)BuildSourceVersus();else BuildVersus(); break;
             case Screen.Results: BuildResults(); break;
             case Screen.Settings: BuildSettings(); break;
             case Screen.KeyConfig: BuildKeyConfig(); break;
@@ -766,6 +763,7 @@ public sealed partial class GameRoot : Control
         switch (_screen)
         {
             case Screen.CharacterSelect:
+                if(_sourceDuel)break;
                 ResourceWarmup.WarmFighter(P1Entry.VisualId);
                 ResourceWarmup.WarmFighter(P2Entry.VisualId);
                 break;
@@ -792,13 +790,13 @@ public sealed partial class GameRoot : Control
         _pauseOpen = false;
         _hud.ShowPause(false);
         _menu.ResetLatches();
-        _ui.Visible = screen is not (Screen.Battle or Screen.ImportedFight);
+        _ui.Visible = screen != Screen.Battle;
         Rebuild();
     }
 
     private void ShowTitle()
     {
-        _mode = MatchMode.Duel;
+        _sourceDuel=false; _mode = MatchMode.Duel;
         _p1Index = 0;
         _p2Index = Math.Min(1, Selectable.Count - 1);
         _p1Ready = _p2Ready = false;
@@ -815,7 +813,7 @@ public sealed partial class GameRoot : Control
         FreeBattle();
         _palettePicks.Clear();
         _p1Ready = _p2Ready = false;
-        _mode = MatchMode.Duel;
+        _sourceDuel=false; _mode = MatchMode.Duel;
         _stageIndex = DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
         _mainIndex = 0;
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
@@ -890,7 +888,7 @@ public sealed partial class GameRoot : Control
                 break;
             case Screen.StageSelect:
                 _audio.Back();
-                _p1Ready = _p2Ready = false;
+                _p1Ready = _p2Ready = false; if(_sourceDuel)_importedReady[0]=_importedReady[1]=false;
                 Go(_mode == MatchMode.Team ? Screen.TeamSelect : Screen.CharacterSelect);
                 break;
             case Screen.Settings:
@@ -929,7 +927,7 @@ public sealed partial class GameRoot : Control
         new("menu.network", !ResourcePolicy.Tournament, OpenNetwork),
         new("menu.quit", true, () => GetTree().Quit()),
         };
-        if(!ResourcePolicy.DisablePacks&&_importedCatalog!=null)list.Insert(list.Count-1,new("menu.imported",true,ShowImportedPicker));
+
         return list;
     }
 
@@ -966,6 +964,8 @@ public sealed partial class GameRoot : Control
 
     private void BeginSelection(MatchMode mode)
     {
+        if(mode==MatchMode.Duel&&!ResourcePolicy.DisablePacks&&_importedCatalog!=null){BeginSourceDuel();return;}
+        _sourceDuel=false;
         if (mode == MatchMode.Team)
         {
             BeginTeamSelection();
@@ -991,7 +991,7 @@ public sealed partial class GameRoot : Control
 
     private void BeginTeamSelection()
     {
-        _mode = MatchMode.Team;
+        _sourceDuel=false; _mode = MatchMode.Team;
         _stageIndex = DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
         _p1Ready = _p2Ready = false;
         _p1TeamCursor = _p2TeamCursor = 0;
@@ -1206,6 +1206,7 @@ public sealed partial class GameRoot : Control
 
     private void StartBattle()
     {
+        if(_sourceDuel){StartSourceBattle();return;}
         long perfBattle = PerfProbe.Begin();
         long allocated = PerfProbe.Enabled ? GC.GetAllocatedBytesForCurrentThread() : 0;
         long perfStep = PerfProbe.Begin();
@@ -1360,6 +1361,7 @@ public sealed partial class GameRoot : Control
 
     private void FreeBattle()
     {
+        FreeSourceBattle();
         _perfFrames?.Finish();
         DetachTrainingTools();
         if (_battle is not null)

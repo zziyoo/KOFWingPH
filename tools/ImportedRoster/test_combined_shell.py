@@ -66,16 +66,16 @@ def run(opts):
         assert "policy=disabled packs=0" in off and "IMPORTED SHELL NO-PACK PASS" in off
         assert "[ImportedRoster]" not in off and "signal-demo" not in off
 
-        # Normal menu edges: resources -> main -> conditional imported picker -> main
+        # Normal menu edges: resources -> main -> standard character picker -> main
         # -> offline network diagnostics -> main; keep all three destinations reachable.
         keys = [*tap(12,"Enter"), *tap(24,"Right"), *tap(50,"Escape"),
-                *tap(70,"Up"), *tap(90,"Up"), *tap(110,"Enter"),
-                *tap(150,"Escape"), *tap(190,"Up"), *tap(200,"Up"), *tap(210,"Up"),
+                *tap(110,"Enter"),
+                *tap(150,"Escape"), *tap(190,"Up"), *tap(210,"Up"),
                 *tap(230,"Enter"), *tap(260,"Escape")]
         text = boot("menus",both,["--ui-flow-audit","--ui-menu-audit","--ui-quit-frame=300",*keys])
         states = {r["render"]:r for r in events(text,"FlowAudit")}
         assert states[30]["screen"] == "ResourcePacks"
-        assert states[120]["screen"] == "ImportedSelect"
+        assert states[120]["screen"] == "CharacterSelect" and states[120]["count"] == len(entries)
         assert states[180]["screen"] == "MainMenu"
         assert states[240]["screen"] == "Network" and states[240]["netStatus"] == "empty"
         assert states[270]["screen"] == "MainMenu"
@@ -84,11 +84,11 @@ def run(opts):
                 assert row["neededWidth"] <= row["width"]+1 and row["neededHeight"] <= row["height"]+1, row
                 assert 0 <= row["x"] <= 1281-row["width"] and 0 <= row["y"] <= 721-row["height"], row
 
-        # From the nine-item menu enter the real friend-room setup; the
+        # From the standard menu enter the real friend-room setup; the
         # headless transition probe never opens a socket and returns to a fresh
         # shell, proving both optional catalogs survive the ordinary round trip.
         netkeys = [*tap(12,"Enter"), *tap(24,"Right"), *tap(50,"Escape"),
-                   *tap(70,"Up"), *tap(90,"Up"), *tap(100,"Up"), *tap(110,"Enter"),
+                   *tap(70,"Up"), *tap(100,"Up"), *tap(110,"Enter"),
                    *tap(135,"Up"), *tap(155,"Enter")]
         entry = boot("net-menu",both,["--ui-flow-audit","--ui-net-menu-probe",
                     "--ui-quit-frame=350",*netkeys])

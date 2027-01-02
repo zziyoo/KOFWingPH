@@ -202,6 +202,7 @@ public sealed partial class GameRoot
             GameUi.Accent, HorizontalAlignment.Center);
 
         // 只保留小型返回提示：双方确认后自动进入地图选择。
+        AddDuelRosterToggle();
         AddCentered(L10n.T("select.back"), 664, 14, _regular, GameUi.Muted);
     }
 

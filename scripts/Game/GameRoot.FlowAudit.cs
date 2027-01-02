@@ -9,7 +9,7 @@ public sealed partial class GameRoot
     internal void PrintFlowAudit(int render)
     {
         bool tableAudit = _trainingMoveList && OS.GetCmdlineUserArgs().Contains("--ui-move-list-audit");
-        bool menuAudit = (_review is not null || _trainingMenu || _screen is Screen.MainMenu or Screen.ResourcePacks or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus or Screen.Network or Screen.ImportedSelect)
+        bool menuAudit = (_review is not null || _trainingMenu || _screen is Screen.MainMenu or Screen.ResourcePacks or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus or Screen.Network)
             && OS.GetCmdlineUserArgs().Contains("--ui-menu-audit");
         if (tableAudit || menuAudit)
         {
@@ -38,11 +38,11 @@ public sealed partial class GameRoot
         {
             render, screen = _screen.ToString(), mode = _mode.ToString(),
             mainIndex = _mainIndex, mainId = _screen == Screen.MainMenu ? MainItems()[_mainIndex].Id : null,
-            stage = Stage.StageId, p1 = P1Entry.FighterId, p2 = P2Entry.FighterId,
+            stage = Stage.StageId, p1 = _sourceDuel?SourceEntry(0).Id:P1Entry.FighterId, p2 = _sourceDuel?SourceEntry(1).Id:P2Entry.FighterId,
             team1 = _p1Team.Select(i => Selectable[i].FighterId).ToArray(),
             team2 = _p2Team.Select(i => Selectable[i].FighterId).ToArray(),
-            count = Selectable.Count, index1 = _p1Index, index2 = _p2Index,
-            ready1 = _p1Ready, ready2 = _p2Ready,
+            count = _sourceDuel?_importedCatalog!.Entries.Count:Selectable.Count, index1 = _sourceDuel?_importedIndices[0]:_p1Index, index2 = _sourceDuel?_importedIndices[1]:_p2Index,
+            ready1 = _sourceDuel?_importedReady[0]:_p1Ready, ready2 = _sourceDuel?_importedReady[1]:_p2Ready,
             battle = _battle is not null, paused = _battle?.ManagedPaused,
             pauseMenu = _pauseOpen, intro = _introActive,
             pauseVisible = _hud.PauseVisible, trainingMenu = _trainingMenu, moveList = _trainingMoveList,
