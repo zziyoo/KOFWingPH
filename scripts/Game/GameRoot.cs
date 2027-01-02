@@ -254,6 +254,12 @@ public sealed partial class GameRoot : Control
 
         long perfTitle = PerfProbe.Begin();
         ShowTitle();
+        if (Netplay.FriendRoom.TakeReturn() is bool probe)
+        {
+            ShowMainMenu();
+            GD.Print("[NetMenu] back to shell");
+            if (probe) Callable.From(() => GetTree().Quit()).CallDeferred();
+        }
         PerfProbe.End("boot-title", perfTitle);
         ResourceWarmup.WarmCommon();
         ResourceWarmup.WarmFighter(P1Entry.VisualId);

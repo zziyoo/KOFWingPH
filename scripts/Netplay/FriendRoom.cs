@@ -39,6 +39,40 @@ public sealed partial class FriendRoom : Node
     private bool Demo { get; set; }
     private string? Fault { get; set; }
 
+    private sealed record MenuEntry(int Delay, int Window, DuelTransport Transport, bool Probe);
+    private static MenuEntry? _pendingMenu;
+    private static bool? _pendingReturn;
+    private MenuEntry? _menuEntry;
+    internal static bool CanOpenFromMenu
+    {
+        get
+        {
+            if (ResourcePolicy.Tournament) return false;
+            string[] args = OS.GetCmdlineUserArgs();
+            if (args.All(a => a == "--no-mods")) return true;
+            // A precise headless scene-transition probe has no socket permission.
+            return DisplayServer.GetName() == "headless" && args.Contains("--ui-net-menu-probe") &&
+                args.All(a => a is "--ui-net-menu-probe" or "--ui-flow-audit" or "--ui-menu-audit" or "--no-mods" ||
+                    a.StartsWith("--ui-key=", StringComparison.Ordinal) || a.StartsWith("--ui-quit-frame=", StringComparison.Ordinal));
+        }
+    }
+    internal static bool OpenFromMenu(SceneTree tree, int delay, int window, bool redundant)
+    {
+        if (!CanOpenFromMenu || _pendingMenu is not null || delay is < 0 or > 8 || window is < 1 or > 24)
+            return false;
+        _pendingMenu = new(delay, window, redundant ? DuelTransport.Redundant : DuelTransport.Reliable,
+            OS.GetCmdlineUserArgs().Contains("--ui-net-menu-probe"));
+        if (tree.ChangeSceneToFile("res://scenes/FriendRoom.tscn") == Error.Ok) return true;
+        _pendingMenu = null;
+        return false;
+    }
+    internal static bool? TakeReturn()
+    {
+        bool? result = _pendingReturn;
+        _pendingReturn = null;
+        return result;
+    }
+
     public override void _Ready()
     {
         // Direct scene launches must not bypass the official-only event entry.
@@ -50,13 +84,28 @@ public sealed partial class FriendRoom : Node
             return;
         }
         GD.Print("[LAN] official duel roster only; external packs are not mounted");
-        Demo = _args.Contains("--net-auto");
+        _menuEntry = _pendingMenu;
+        _pendingMenu = null;
+        Demo = _menuEntry is null && _args.Contains("--net-auto");
         BuildRoom();
         try
         {
+            if (_menuEntry is not null)
+            {
+                if (!CanOpenFromMenu) throw new ArgumentException("Unsupported menu launch.");
+                LoadSettings();
+                _delay.Value = _menuEntry.Delay;
+                _window.Value = _menuEntry.Window;
+                _transport = _menuEntry.Transport;
+                SetupStatus();
+                GD.Print($"[NetMenu] entered delay={_delay.Value:0} window={_window.Value:0} transport={_transport}");
+                if (_menuEntry.Probe) CallDeferred(nameof(Leave));
+                return;
+            }
             if (_args.Any(a => a != "--netplay" && !a.StartsWith("--net-", StringComparison.Ordinal)))
                 throw new ArgumentException("Offline and research overrides are disabled in friend rooms.");
             LoadSettings();
+            SetupStatus();
             if (Arg("--net-role") is { } role)
                 ConnectRoom(role switch { "host" => 0, "join" => 1, _ => throw new ArgumentException("Invalid role.") });
         }
@@ -65,7 +114,7 @@ public sealed partial class FriendRoom : Node
 
     private void ConnectRoom(int seat)
     {
-        if (_phase != Phase.Setup) return;
+        if (_phase != Phase.Setup || _menuEntry?.Probe == true) return;
         try
         {
             _local = DuelPacket.Hello(seat, _form.Selected, _arena.Selected, (int)_delay.Value, (int)_window.Value, _transport);
@@ -94,7 +143,8 @@ public sealed partial class FriendRoom : Node
             if (key.Keycode == Key.Enter && _phase == Phase.Lobby) { ReadyUp(); return; }
             if (key.Keycode == Key.R && _phase is Phase.Failed or Phase.Complete)
             {
-                GetTree().ReloadCurrentScene();
+                _pendingMenu = _menuEntry;
+                if (GetTree().ReloadCurrentScene() != Error.Ok) _pendingMenu = null;
                 return;
             }
         }
@@ -470,6 +520,16 @@ public sealed partial class FriendRoom : Node
         _link?.Dispose();
         _link = null;
         _audio?.Shutdown();
+        if (_menuEntry is { } menu)
+        {
+            _pendingReturn = menu.Probe;
+            if (GetTree().ChangeSceneToFile("res://scenes/Game.tscn") != Error.Ok)
+            {
+                _pendingReturn = null;
+                GetTree().Quit(2);
+            }
+            return;
+        }
         GetTree().Quit();
     }
 
