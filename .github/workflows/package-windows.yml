@@ -113,13 +113,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Get-Content "$out\import.log" -Tail 60; throw 'Godot import failed' }
           & $env:GODOT_EXE --headless --path $src --export-release 'Windows Desktop' "$game\NewKOF.exe" --quit *> "$out\export.log"
           if ($LASTEXITCODE -ne 0) { Get-Content "$out\export.log" -Tail 60; throw 'Windows export failed' }
+          python pipeline/tools/ci_package.py imports converted-assets $game
+          if ($LASTEXITCODE -ne 0) { throw 'External six-role catalog verification failed' }
           python pipeline/tools/ci_package.py verify $src $game "$out\staged-assets.json" $env:SOURCE_COMMIT $env:ASSET_COMMIT "$out\package-verification.json"
           if ($LASTEXITCODE -ne 0) { throw 'Package integrity check failed' }
+          # Exercise the actual exported executable; discovery must use its adjacent catalog.
+          $smoke = Join-Path $out 'exported-imported-smoke.log'
+          $proc = Start-Process -FilePath "$game\NewKOF.exe" -ArgumentList "--headless --log-file `"$smoke`" -- --ui-imported-smoke" -WorkingDirectory $game -WindowStyle Hidden -Wait -PassThru
+          if ($proc.ExitCode -ne 0 -or !(Select-String -LiteralPath $smoke -Pattern 'IMPORTED SHELL PASS entries=6' -SimpleMatch)) {
+            if (Test-Path $smoke) { Get-Content -LiteralPath $smoke -Tail 80 }
+            throw 'Six-role exported entry smoke failed'
+          }
+          $locked = Join-Path $out 'exported-no-mods-smoke.log'
+          $proc = Start-Process -FilePath "$game\NewKOF.exe" -ArgumentList "--headless --log-file `"$locked`" -- --ui-imported-smoke --no-mods" -WorkingDirectory $game -WindowStyle Hidden -Wait -PassThru
+          if ($proc.ExitCode -ne 0 -or !(Select-String -LiteralPath $locked -Pattern 'IMPORTED SHELL NO-PACK PASS' -SimpleMatch)) { throw 'No-mods isolation failed' }
           New-Item -ItemType Directory -Path "$game\mods" | Out-Null
           @'
           外置资源目录：每个角色、2D 地图、BGM 资源包在独立子目录内提供 pack.json。
           不要将原始压缩包、脚本或第三方可执行文件放入此处。
-          无外置包时仍使用内置 BGM；正式内置角色与地图按现有 PCK 机制加载。
+          程序同级 wingph-imports 是已校验的六角色外置对战数据；启动后从主菜单进入导入对战。
+          无用户外置 BGM 时仍使用内置 BGM；正式内置角色与地图按现有 PCK 机制加载。
           此包是开发候选，不是正式发行或赛事包。
           '@ | Set-Content -LiteralPath "$game\mods\README.txt" -Encoding UTF8
           Copy-Item -LiteralPath "$out\package-verification.json" -Destination "$game\package-verification.json"
