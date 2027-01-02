@@ -521,14 +521,22 @@ def check_recovery(baseline, result, negative):
     ack = profile == 'once' and 'earlyAck' in result
     fixtures = {(False, 1): (1, 2, 2265), (True, 3): (5, 2, 2225),
                 (True, 6): (11, 536, 2100), (True, 10): (5, 2, 2225)}
-    # A non-targeted R12 F460 loss in the R11 comparison required four
-    # transmissions. Replay its 3200 ms retry horizon in a separate trial.
-    target = result['seats']['p2']['targetFromOriginalTx']
+    reverse = result['seats']['p1']['targetFromOriginalTx'] is not None
+    receiver, other = ('p1', 'p2') if reverse else ('p2', 'p1')
+    target = result['seats'][receiver]['targetFromOriginalTx']
+    # P2 -> P1 R2 F328 stalled before the R5 F2 intervention.
+    if reverse:
+        from rollback_l9_ordered import HOLDS
+        require(profile == 'hold' and jitter and result['load'].get('recordOrdered') and
+                HOLDS.get((matches, 2, 328, 3175)) == '1', 'Wrong reverse hold fixture')
+        fixtures[True, matches] = (2, 328, 3175)
     # A non-targeted R4 F722 delay before an R5 control crossed 33 steps.
-    if profile == 'hold' and target and target['round'] == 4:
+    elif profile == 'hold' and target and target['round'] == 4:
         require(result['load'].get('recordOrdered'), 'R4 F722 needs a recorded second relay')
         fixtures[True, 3] = (4, 722, 2625)
-    if profile == 'hold' and target and target['round'] == 12:
+    # A non-targeted R12 F460 loss in the R11 comparison required four
+    # transmissions. Replay its 3200 ms retry horizon in a separate trial.
+    elif profile == 'hold' and target and target['round'] == 12:
         fixtures[True, 6] = (12, 460, 3200)
     if ack:
         rd, frame, hold, delay = 2, 178, 0, result['load']['ackDelayMs']
@@ -541,7 +549,7 @@ def check_recovery(baseline, result, negative):
             hold = 0
     limit = frame + 128
     for case in (baseline, result, negative):
-        seat = case['seats']['p2']
+        seat = case['seats'][receiver]
         target = seat['targetFromOriginalTx']
         load = case['load']
         if ack:
@@ -558,7 +566,7 @@ def check_recovery(baseline, result, negative):
                 load['transport'] == 'Redundant' and load['witness'] and not load['keyProbe'] and
                 not load['jitDump'] and not load['observer'] and
                 case['wireVersion'] == (2 if case is baseline else 3) and
-                case['seats']['p1']['targetFromOriginalTx'] is None and target and
+                case['seats'][other]['targetFromOriginalTx'] is None and target and
                 target.get('requestsAfter') is None and
                 (target['round'], target['frame'], target['holdMs'], target['delayMs']) == (rd, frame, hold, delay),
                 'Expected identical one-way verification fixtures')
@@ -580,7 +588,7 @@ def check_recovery(baseline, result, negative):
                     any(g['round'] == rd and g['next'] == limit and g['entryVerified'] == frame-1 and
                         g['entries'] > 1 and g['pollEndSpanMs'] and g['pollEndSpanMs'] > 0 for g in seat['hashGuards']),
                     'Control did not reproduce the expected wait')
-    rejected = negative['seats']['p2']
+    rejected = negative['seats'][receiver]
     require(rejected['targetFromOriginalTx']['copiesDropped'] > 0 and
             any(w['round'] == rd and w['next'] == limit and w['verified'] == frame-1 and w['mask'] == 2 and w['ms'] > 0
                 for w in rejected['waits'] or ()), 'Negative control did not restore a measured hash-only wait')

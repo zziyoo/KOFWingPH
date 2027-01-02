@@ -13,9 +13,10 @@ from rollback_l3_summary import require, rows
 from rollback_l4_summary import read
 from rollback_l8_relay import commands
 
-# Independent hold controls, not retry-loss controls. Only the second
-# (jitter) relay records channel 0 after the first one releases the Hash.
-HOLDS = {(3, 4, 722, 2625), (3, 5, 2, 2225), (10, 5, 2, 2225)}
+# (matches, round, frame, hold ms) -> receiver. The jitter relay records
+# channel 0 AFTER the hold relay, including the reverse R2 F328 fixture.
+HOLDS = {(3, 4, 722, 2625): '2', (3, 5, 2, 2225): '2', (10, 5, 2, 2225): '2',
+         (3, 2, 328, 3175): '1', (10, 2, 328, 3175): '1'}
 
 
 def write(capture, folder, checkpoints, stop_checks):
@@ -172,12 +173,15 @@ def inspect(folder, result, wires, hz):
     path = folder/'background' if paired else folder
     summary = read(path/'shaper.json')
     intervention = read(folder/'shaper.json') if paired else None
+    destination = '2'
     if hold:
-        require(set(intervention['targets']) == {'2'} and result['delay'] == 2 and
+        fixture = (result['matches'], intervention['round'], intervention['frame'], intervention['holdMs'])
+        destination = HOLDS.get(fixture)
+        require(destination and set(intervention['targets']) == {destination} and result['delay'] == 2 and
                 not intervention['delayMs'] and intervention.get('requestsAfter') is None and
-                not intervention.get('partialReply') and
-                (result['matches'], intervention['round'], intervention['frame'], intervention['holdMs']) in HOLDS,
-                'Wrong observed hold fixture')
+                not intervention.get('partialReply'), 'Wrong observed hold fixture')
+        held_sender = 3 - int(destination)
+        held_key = 'Hash', intervention['round'], intervention['frame']
     if retry:
         # The first instrumented pilot always removed three attempts.
         forced_losses = load.get('retryLosses', 3)
@@ -204,7 +208,7 @@ def inspect(folder, result, wires, hz):
         if sent and last[0] != seq:
             forwarded.append((int(row['round']), stamp, due, sent))
         key = row['op'], int(row['round']), int(row['frame']), int(row['value'], 16)
-        if hold and sent and sender == 1 and key[:3] == ('Hash', intervention['round'], intervention['frame']):
+        if hold and sent and sender == held_sender and key[:3] == held_key:
             held_due.append(due)
         records[sender-1][key].append((stamp, sent, number))
     meta = read(path/'ordered.json')
@@ -287,10 +291,10 @@ def inspect(folder, result, wires, hz):
                     peak=describe(peak), guards=[describe(hashes[g['round'], g['entryVerified']+1]) for g in guards])
         if wraps:
             seat['wraps'] = wraps
-        if paired and receiver == 'p2':
+        if paired and receiver == 'p'+destination:
             k = hashes[intervention['round'], intervention['frame']]
             seat['target'] = describe(k)
-            target = intervention['targets']['2']
+            target = intervention['targets'][destination]
             if hold:
                 require(held_due and min(held_due) <= rx[k], 'Original decoded before held attempt was due')
                 seat['release'] = check_hold(target, attempts[k], intervention['holdMs'], min(held_due))

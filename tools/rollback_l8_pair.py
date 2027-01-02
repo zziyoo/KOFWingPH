@@ -117,9 +117,9 @@ def run(args):
             raise ValueError('Use retry with background jitter, D2, to P2, three matches R5 F2 or six R11 F536')
     if args.record_ordered:
         from rollback_l9_ordered import HOLDS
-        paired = (args.profile == 'hold' and args.background_jitter and args.to == '2' and args.delay == 2
+        paired = (args.profile == 'hold' and args.background_jitter and args.delay == 2
                   and not args.delay_ms and args.requests_after is None and not args.partial_reply and
-                  (args.matches, args.round, args.frame, args.hold_ms) in HOLDS)
+                  HOLDS.get((args.matches, args.round, args.frame, args.hold_ms)) == args.to)
         if (args.profile != 'jitter' and not paired) or args.record_enet or args.transport != 'redundant':
             raise ValueError('Use --record-ordered only for redundant jitter or a supported hold with jitter')
     if args.defer_stats and (not args.record_ordered or args.profile != 'jitter'):
@@ -158,7 +158,12 @@ def run(args):
 
     try:
         if args.profile != 'clean':
-            cmd = [sys.executable, '-B', Path(__file__).with_name('rollback_l8_relay.py'), str(args.port), folder,
+            # Only the recorded R2 F328 fixture has P2 as its source.
+            # Keep the hold on the sender side, before jitter in both directions.
+            hold_port, jitter_port = args.port, args.port+1
+            if args.record_ordered and args.profile == 'hold' and args.to == '1':
+                hold_port, jitter_port = jitter_port, hold_port
+            cmd = [sys.executable, '-B', Path(__file__).with_name('rollback_l8_relay.py'), str(hold_port), folder,
                    '--to', args.to, '--round', str(args.round), '--frame', str(args.frame), '--hold-ms', str(args.hold_ms),
                    '--delay-ms', str(args.delay_ms)]
             if args.drop_copies:
@@ -187,12 +192,12 @@ def run(args):
                     cmd.append('--defer-stats')
             launch_relay(cmd, folder)
             if args.background_jitter:
-                # P1 <-> hash relay <-> original L7 jitter relay <-> P2.
+                # Sender <-> hash relay <-> original L7 jitter relay <-> receiver.
                 # Keep the original datagram impairment and its counters intact.
                 network = folder/'background'
                 network.mkdir()
                 cmd = [sys.executable, '-B', Path(__file__).with_name('rollback_loopback.py'),
-                       str(args.port+1), 'jitter', network]
+                       str(jitter_port), 'jitter', network]
                 if args.profile == 'retry' or args.record_ordered:
                     cmd.append('--record-ordered')
                 launch_relay(cmd, network)
@@ -275,7 +280,8 @@ if __name__ == '__main__':
     p.add_argument('--profile', choices=('clean', 'once', 'hold', 'retry', 'outage', 'burst', 'loss', 'jitter', 'step'),
                    default='hold', help='outage must exit unsuccessfully when verification times out')
     p.add_argument('--record-ordered', action='store_true',
-                   help='Observe channel 0 at jitter ingress, including R4 F722 or R5 F2 holds. Automatic for retry.')
+                   help='Observe channel 0 at jitter ingress, including R2 F328 to P1, R4 F722 or R5 F2 to P2. '
+                        'Automatic for retry.')
     p.add_argument('--defer-stats', action='store_true',
                    help='With --record-ordered, write relay statistics at startup and exit only')
     p.add_argument('--retry-losses', type=int, choices=(3, 4),

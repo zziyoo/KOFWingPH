@@ -88,7 +88,13 @@ def check_clock():
 
 def check_held_paths():
     """A held Hash can be dropped after release. ACK of a later attempt is not proof of delivery of the release."""
-    from rollback_l9_ordered import check_hold
+    from rollback_l9_ordered import HOLDS, check_hold
+    for n in (3, 10):
+        require(HOLDS.get((n, 2, 328, 3175)) == '1' and HOLDS.get((n, 5, 2, 2225)) == '2',
+                'Observed intervention must face the original sender')
+    require(HOLDS.get((3, 4, 722, 2625)) == '2' and
+            all(k not in HOLDS for k in ((1, 2, 328, 3175), (3, 2, 328, 3176), (3, 4, 328, 3175))),
+            'Unexpected observed intervention')
     target = dict(sequence=843, firstS=10., ackS=14., passS=13.7, attempts=[
         dict(datagram=43, arrivalS=10., action='drop'),
         dict(datagram=48, arrivalS=11., action='release', dueS=12.625, releaseS=12.626),
@@ -245,10 +251,12 @@ def challenge_controls(receipt):
     case = json.loads(receipt.read_text())
     baseline, negative = case['baseline'], case['negativeControl']
     check_recovery(baseline, case, negative)
+    receiver, = [p for p in SEATS if case['seats'][p]['targetFromOriginalTx']]
     for label, alter in (
             ('assembly', lambda c: c['load']['assemblies'].update({'NewKOF.dll': '0' * 64})),
             ('profile', lambda c: c['load'].update(profile='clean')),
-            ('wait cause', lambda c: c['seats']['p2']['waits'].clear())):
+            ('direction', lambda c: c.update(seats={'p1': c['seats']['p2'], 'p2': c['seats']['p1']})),
+            ('wait cause', lambda c: c['seats'][receiver]['waits'].clear())):
         altered = deepcopy(negative)
         alter(altered)
         try:
@@ -261,7 +269,7 @@ def challenge_controls(receipt):
     # A real ten-match trace verified 96 copies yet reached F130 only
     # after the original had arrived, because of unrelated input waits.
     late = deepcopy(case)
-    late['seats']['p2']['targetFromOriginalTx'].update(nextBeforeOriginal=114, guardAdvanceLeadMs=-266.8987)
+    late['seats'][receiver]['targetFromOriginalTx'].update(nextBeforeOriginal=114, guardAdvanceLeadMs=-266.8987)
     try:
         check_recovery(baseline, late, negative)
     except ValueError as exc:
@@ -476,17 +484,19 @@ def challenge_retry(source):
 def challenge_hold(source):
     """The first relay's release and the unreliable path must agree."""
     _, receipt = audit(source)
-    require(receipt['load']['profile'] == 'hold' and 'release' in receipt['ordered']['p2'],
+    require(receipt['load']['profile'] == 'hold' and receipt['load']['backgroundJitter'],
             'Use an observed hold with background jitter')
+    dst, = [p[-1] for p in SEATS if 'release' in receipt['ordered'][p]]
     def release(data):
-        return next(e for e in data['targets']['2']['attempts'] if e['action'] == 'release')
+        return next(e for e in data['targets'][dst]['attempts'] if e['action'] == 'release')
     with mutations(source) as reject:
         reject('load.json', 'Missing ordered observation', lambda r: r.pop('recordOrdered'))
+        reject('shaper.json', 'Wrong observed hold fixture', lambda r: r.update(holdMs=r['holdMs']-1))
         reject('shaper.json', 'held attempt', lambda r: release(r).update(action='pass'))
         reject('shaper.json', 'held attempt', lambda r: release(r).update(dueS=0))
-        reject('shaper.json', 'held attempt', lambda r: r['targets']['2'].update(ackS=0))
-        reject('shaper.json', 'held attempt', lambda r: r['targets']['2'].update(ackS=release(r)['releaseS']+.017))
-        reject('shaper.json', 'held attempt', lambda r: r['targets']['2'].update(sequence=-1))
+        reject('shaper.json', 'held attempt', lambda r: r['targets'][dst].update(ackS=0))
+        reject('shaper.json', 'held attempt', lambda r: r['targets'][dst].update(ackS=release(r)['releaseS']+.017))
+        reject('shaper.json', 'held attempt', lambda r: r['targets'][dst].update(sequence=-1))
         reject('background/ordered.csv', 'Missing ordered attempts')
         reject('background/ordered.csv', 'Inconsistent datagram drop', lambda r: r.update(sentNs=r['arrivalNs']))
 
