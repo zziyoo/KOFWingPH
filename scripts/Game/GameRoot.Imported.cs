@@ -12,7 +12,15 @@ public sealed partial class GameRoot
     private void OpenImportedCatalog()
     {
         if(ResourcePolicy.DisablePacks)return;
-        var path=ArgString("--ui-imported-data")??ProjectSettings.GlobalizePath("user://wingph-imports");
+        var path=ArgString("--ui-imported-data");
+        if(path==null)
+        {
+            path=ProjectSettings.GlobalizePath("user://wingph-imports");
+            // Distributions may carry the converted catalog beside the executable.
+            // Explicit/user data takes priority; the editor never probes its install directory.
+            if(!System.IO.File.Exists(Path.Combine(path,"imported-roster.json"))&&!OS.HasFeature("editor"))
+                path=Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!,"wingph-imports");
+        }
         if(!System.IO.File.Exists(Path.Combine(path,"imported-roster.json")))return;
         try{_importedCatalog=ImportedRosterCatalog.Open(path);GD.Print($"[ImportedRoster] entries={_importedCatalog.Entries.Count}");}
         catch(Exception e){GD.PushWarning("[ImportedRoster] "+e.Message);}
