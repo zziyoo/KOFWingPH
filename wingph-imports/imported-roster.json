@@ -36,7 +36,7 @@
       "displayNameZh": "卢卡尔",
       "archive": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
       "definitionSource": "622dee4e4c5165aaf749e6467b173453bde57636f2b3169e1a082a55f3aad8eb",
-      "bankManifestSha256": "086afa8bba878bd7c167f8d33d1a8db13dafb727efc5c0640b094cad9a9233f2",
+      "bankManifestSha256": "bce81e67936185e8968d0fa72dd05d929f17050a1de72731005177067ec5d03c",
       "artManifestSha256": "8108cd6cdf4fa7d913fe3ea93b29e5a73860e8846791feebbcb17cbd9c5e5689",
       "atlases": {
         "atlas-000.png": "772bc7c17c2cc60faa98487d9290e2aed943729f38a472294bd9da198ae105f2",
@@ -51,7 +51,7 @@
       "displayNameZh": "克隆零",
       "archive": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
       "definitionSource": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490",
-      "bankManifestSha256": "1e7ab688b72b071559ec4aad489635b0a326607d7ce4a94902bae10ce7725947",
+      "bankManifestSha256": "ce3f8b9a754e6fdf78afdf2405a4667e6abe9c12b0f055f6f1407cee6ecdbac4",
       "artManifestSha256": "136145880922814fed661fa947cd7253ed7dd4d1d5b3757ea7785448d4944e20",
       "atlases": {
         "atlas-000.png": "8365b60d4aa9bd0a966008de4a05e0d3db044a69d4b697f4bfe27e8a7824a1e8",
@@ -65,7 +65,7 @@
       "displayNameZh": "特瑞",
       "archive": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
       "definitionSource": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7",
-      "bankManifestSha256": "b86e377a80defd645afee155a2519766bd89299e2160d354bc23ad08d6b902c8",
+      "bankManifestSha256": "ea5532dc0baf4c6e93d7d90043a8539dcf7e4bfcf417354baff79849425d587b",
       "artManifestSha256": "d81091a91b65ebe1f707354a065ad525af6bed738b0896902e8585123cf576f1",
       "atlases": {
         "atlas-000.png": "3d3e672ff04b51bb15ccce59194e45f3e2f98c64fc3f69a4a509b4b71369e6c0",
@@ -92,5 +92,8 @@
         "atlas-002.png": "fd6bfeb43e6853cf48ba68ca518377c3fdad8c2ab5c2be4f6ab270accb349075"
       }
     }
+  ],
+  "supersedesCatalogSha256": [
+    "6a10bfa1ada13020c68af60a7373ec49a6a0e9aab55201440dd767487261620d"
   ]
 }
