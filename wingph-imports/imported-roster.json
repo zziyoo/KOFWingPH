@@ -1,0 +1,96 @@
+{
+  "schema": "wingph-imported-roster-v1",
+  "characters": [
+    {
+      "id": "0",
+      "displayName": "Krizalid",
+      "displayNameZh": "古利查力度",
+      "archive": "f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2",
+      "definitionSource": "a2da0b4195f728ed6925145929bcb610d865153ba63f1530f7ac046c978490cd",
+      "bankManifestSha256": "c8bc71f3255055dea5433ddf84c4cbad7198c18549669079ee559b73b53e040a",
+      "artManifestSha256": "41ceb1e4437af3a113a60095e7b930f61db66d5bee7323543a556bc999c0f05e",
+      "atlases": {
+        "atlas-000.png": "b51546b1ef177cb9e317bdf92b96e5146440e7521931fa68dce569e4893d9e04",
+        "atlas-001.png": "3edbe4a90d1d1bb05fa32e267b7988b182c251d1cbb734b1ba92c73d961d1b1d",
+        "atlas-002.png": "fcc33fb29229edbcf2bee0b84ffa6ef21b4cb270c0da7cdfd6b45bb8556ce097",
+        "atlas-003.png": "df7eba04c27a8190ff02103a337c546633523ff98bf6a82fa7014f232ddc0f41"
+      }
+    },
+    {
+      "id": "1",
+      "displayName": "Kyo",
+      "displayNameZh": "草薙京",
+      "archive": "f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb",
+      "definitionSource": "f0c91f5ef7a72122ff91af59f36c21ab92a3596f758073ddb1527e7593027b3c",
+      "bankManifestSha256": "93df24b6cf51424ed297db47fc90c881d54c527c52bb97c1cc6b8b3608c264cf",
+      "artManifestSha256": "538aa74cc64079707e28f444fbeee4ac86f7341f79213d5061c9077526dbd37e",
+      "atlases": {
+        "atlas-000.png": "34aebfbfb2d3a795d4c4d3485bd030fe904489cfc85d431460cebe4767767367",
+        "atlas-001.png": "662022125311c41879eea74ba0ee6fd77f282ef9f86d5f437330b6b1a6d02d21",
+        "atlas-002.png": "4c29caa12b940f0bfba45f6013a202bd4ccb9912b9562eb58f08cb7f0e9eecc8"
+      }
+    },
+    {
+      "id": "2",
+      "displayName": "Rugal",
+      "displayNameZh": "卢卡尔",
+      "archive": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
+      "definitionSource": "622dee4e4c5165aaf749e6467b173453bde57636f2b3169e1a082a55f3aad8eb",
+      "bankManifestSha256": "086afa8bba878bd7c167f8d33d1a8db13dafb727efc5c0640b094cad9a9233f2",
+      "artManifestSha256": "8108cd6cdf4fa7d913fe3ea93b29e5a73860e8846791feebbcb17cbd9c5e5689",
+      "atlases": {
+        "atlas-000.png": "772bc7c17c2cc60faa98487d9290e2aed943729f38a472294bd9da198ae105f2",
+        "atlas-001.png": "80479874635c38bd24f4b412ae9af73e4f9e31418b7c7e0e6fe9f85efec85678",
+        "atlas-002.png": "5101d9454c20a33a8921218a1e0d60cd1cad18af748782afa40448181b2cd278",
+        "atlas-003.png": "813352982075bfc516f1906f74f54d44f65b21f90ee6c5760f09ca587b26cb3e"
+      }
+    },
+    {
+      "id": "3",
+      "displayName": "Clone Zero",
+      "displayNameZh": "克隆零",
+      "archive": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+      "definitionSource": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490",
+      "bankManifestSha256": "1e7ab688b72b071559ec4aad489635b0a326607d7ce4a94902bae10ce7725947",
+      "artManifestSha256": "136145880922814fed661fa947cd7253ed7dd4d1d5b3757ea7785448d4944e20",
+      "atlases": {
+        "atlas-000.png": "8365b60d4aa9bd0a966008de4a05e0d3db044a69d4b697f4bfe27e8a7824a1e8",
+        "atlas-001.png": "5c58e9878ddc862587299d323bc01830546561e3049993399754e74e40f3360f",
+        "atlas-002.png": "18e1cc92c3f7c3e2a400e9b4779db1f9172e70c6f5927213b7e20595bc41afd7"
+      }
+    },
+    {
+      "id": "4",
+      "displayName": "Terry",
+      "displayNameZh": "特瑞",
+      "archive": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+      "definitionSource": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7",
+      "bankManifestSha256": "b86e377a80defd645afee155a2519766bd89299e2160d354bc23ad08d6b902c8",
+      "artManifestSha256": "d81091a91b65ebe1f707354a065ad525af6bed738b0896902e8585123cf576f1",
+      "atlases": {
+        "atlas-000.png": "3d3e672ff04b51bb15ccce59194e45f3e2f98c64fc3f69a4a509b4b71369e6c0",
+        "atlas-001.png": "2e1bae3131de9359ebe7ca8f682a91f00ba50eaac9509d3d332e2016ff50690a",
+        "atlas-002.png": "91108306d4c4c85adb5d017e09e072f8e96585a744dc9559c2129aa904e44dae",
+        "atlas-003.png": "b3630c915168da3eb637e3b27000b62bb21d865a34d251b5ee78c523a225aff1",
+        "atlas-004.png": "41f577152dc49dcd58b3af4f30a8fc226d428ead3b42a1682c3b2979a1f0c8c2",
+        "atlas-005.png": "1c2ca8a8f984a944e7a8b58e12296806f859bf67455b7c217cfc1907cc228b76",
+        "atlas-006.png": "4238bb1e58a99b5e0e14791f990471f371af3b4d65056002faaad0f5e9d5c47f",
+        "atlas-007.png": "91fc7b22f008b43641de176f16d089b85a85ab4facb194ad103e3a50da0209b1"
+      }
+    },
+    {
+      "id": "5",
+      "displayName": "Iori",
+      "displayNameZh": "八神庵",
+      "archive": "6c2dccf9033900ba620e0b43926007eecd4c9c1a8d3504135267ee8e12fab789",
+      "definitionSource": "f182401e10979aa12a76605015f6a81513fb42934a5e0a08a03e88955666c369",
+      "bankManifestSha256": "ba6048c408c2766775d0338178402ce6e59d60c3bcf3771451743814f49f0bb2",
+      "artManifestSha256": "bd85729f745762b3fb35e22b2c5eb55865853ab98101fcd26766f64597df3f37",
+      "atlases": {
+        "atlas-000.png": "06cb60e06a4d369bf0212fae41206584aabe72620ed7d43f730f1232a5da3d72",
+        "atlas-001.png": "e53aed1b0d81cd74a3783262d213e00f9ef078883113f93d35992259a22e45fc",
+        "atlas-002.png": "fd6bfeb43e6853cf48ba68ca518377c3fdad8c2ab5c2be4f6ab270accb349075"
+      }
+    }
+  ]
+}
